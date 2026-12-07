@@ -1,0 +1,27 @@
+{
+  "name": "wanla",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wanla (玩啦): วางแผนเที่ยวจีนเป็นภาษาไทย แผนที่ออฟไลน์ รถไฟฟ้า ภาษาจีน",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "sync": "node scripts/build-www.mjs && npx cap sync",
+    "android": "node scripts/build-www.mjs && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/app-launcher": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/geolocation": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.1.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.0"
+  }
+}

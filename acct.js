@@ -1,0 +1,26 @@
+/* ===== แท็บ "บัญชี": บัญชี · สมาชิก · แจ้งเตือน · ติดตั้ง · เกี่ยวกับแอป ===== */
+const aboutCardHTML = () => `<div class="section-title">เกี่ยวกับแอป</div><div class="card"><div class="panel about"><a href="privacy.html">🔒 นโยบายความเป็นส่วนตัว</a><a href="credits.html">📚 แหล่งข้อมูลและเครดิต</a><span class="about-brand"><img class="logo-l" src="brand/Wanla-logo.png" alt="Wanla"><img class="logo-d" src="brand/Wanla-logo-dark.png" alt="Wanla"><span class="mut">玩啦 · เวอร์ชัน ${APP_VERSION}</span></span></div></div>`;
+function renderAcct() {
+  const el = document.getElementById("v-acct"); if (!el) return;
+  const y = window.scrollY;
+  el.innerHTML = `<div class="page-h"><h1>บัญชี</h1><p class="mut">บัญชี · สมาชิก · การตั้งค่า</p></div>
+    ${accountCardHTML().replace('<div class="section-title">บัญชีของฉัน</div>', "")}
+    ${typeof subCardHTML === "function" ? subCardHTML() : ""}
+    ${typeof langCardHTML === "function" ? langCardHTML() : ""}
+    <button class="btn howto-btn" id="ac-ai">✨ ฟีเจอร์สมาชิก (AI · นำทาง · รีวิว)</button>
+    ${notiCardHTML()}
+    ${isNative ? "" : installCardHTML()}
+    <button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button>
+    <button class="btn howto-btn" id="ac-start" style="margin-top:8px">🏠 หน้าเริ่มต้น</button>
+    ${aboutCardHTML()}`;
+  if (!isNative) refreshInstallCard();
+  bindAccountCard(); if (typeof bindSubCard === "function") bindSubCard();
+  const nt = document.getElementById("noti-on"); if (nt) nt.onchange = () => setNoti(nt.checked);
+  const st = document.getElementById("ac-start"); if (st) st.onclick = () => startScreen();
+  const ai = document.getElementById("ac-ai"); if (ai) ai.onclick = () => show("ai");
+  window.scrollTo(0, y);
+}
+/* acct.js / calendar.js โหลดหลัง app.js (ที่วาดหน้าครั้งแรกไปแล้ว) จึงวาดหน้าบัญชีและปฏิทินครั้งแรกที่นี่ */
+try { renderAcct(); renderCal(); } catch (e) { console.warn("acct/cal", e); }
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-sn]"); if (b) show(b.dataset.sn); });   // แถบหมวดในแท็บทริป
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-dback]"); if (!b) return; const f = DLG_BACK; DLG_BACK = null; if (f) f(); else document.getElementById("dlg").close(); });   // ปุ่ม ← ย้อนกลับ

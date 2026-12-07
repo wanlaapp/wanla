@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wanla · เที่ยวจีนภาษาไทย</title>
+<meta name="description" content="Wanla (玩啦) วางแผนเที่ยวจีนเป็นภาษาไทย แผนที่ออฟไลน์ รถไฟฟ้า ประโยคภาษาจีน">
+<meta name="theme-color" content="#FFF7EC">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Wanla">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero">
+  <button class="hero-btn" id="hero-trips" aria-label="ทริปทั้งหมด">☰ ทริปทั้งหมด</button>
+  <div class="brandmark"><img class="logo-l" src="brand/Wanla-logo.png" alt="Wanla"><img class="logo-d" src="brand/Wanla-logo-dark.png" alt="Wanla"></div>
+  <div class="kicker" id="hero-kicker"></div>
+  <h1 id="hero-title"></h1>
+  <div class="sub" id="hero-sub"></div>
+  <div class="stats" id="stats"></div>
+</header>
+<div class="minibar" id="minibar"><b id="mb-title"></b><button id="mb-trips" aria-label="ทริปทั้งหมด">☰ ทริป</button></div>
+<nav class="subnav hide" id="subnav" aria-label="หมวดในทริป"></nav>
+<nav class="chips" id="chips" aria-label="เลือกวัน"></nav>
+<main>
+  <section class="view on" id="v-days"></section>
+  <section class="view" id="v-metro"></section>
+  <section class="view" id="v-trips"></section>
+  <section class="view" id="v-lang"></section>
+  <section class="view" id="v-notes"></section>
+  <section class="view" id="v-ai"></section>
+  <section class="view" id="v-cal"></section>
+  <section class="view" id="v-acct"></section>
+</main>
+<nav class="tabbar" id="tabbar">
+  <button class="tab on" data-v="days"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>ทริป</button>
+  <button class="tab" data-v="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r=".7"/><circle cx="12" cy="14.5" r=".7"/><circle cx="15.5" cy="14.5" r=".7"/></svg>ปฏิทิน</button>
+  <button class="tab" data-v="acct"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>บัญชี</button>
+</nav>
+<button class="fab" id="fab-add" aria-label="เพิ่มสถานที่" title="เพิ่มสถานที่">+</button>
+<div class="pickbar hide" id="pickbar"><span>📍 แตะตำแหน่งบนแผนที่ที่ต้องการ</span><button id="pick-x">ยกเลิก</button></div>
+<dialog id="dlg"></dialog>
+<script src="data.js"></script>
+<script src="cities.js"></script>
+<script src="config.js"></script>
+<script src="datefield.js"></script>
+<script src="accounts.js"></script>
+<script src="trips.js"></script>
+<script src="geo.js"></script>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="vendor/pmtiles.js"></script>
+<script src="metro-chengdu.js"></script>
+<script src="metro-beijing.js"></script>
+<script src="metro-shanghai.js"></script>
+<script src="metro-harbin.js"></script>
+<script src="metro-chongqing.js"></script>
+<script src="metro-guangzhou.js"></script>
+<script src="metro-shenzhen.js"></script>
+<script src="metro-xian.js"></script>
+<script src="metro-hangzhou.js"></script>
+<script src="basemap.js"></script>
+<script src="metro-ui.js"></script>
+<script src="phrases.js"></script>
+<script src="phrase-audio.js"></script>
+<script src="suggest.js"></script>
+<script src="spots.js"></script>
+<script src="poi.js"></script>
+<script src="place-img.js"></script>
+<script src="nearby.js"></script>
+<script src="search.js"></script>
+<script src="placeform.js"></script>
+<script src="world.js"></script>
+<script src="flightmap.js"></script>
+<script src="flights.js"></script>
+<script src="platform.js"></script>
+<script src="native.js"></script>
+<script src="account-ui.js"></script>
+<script src="timeline.js"></script>
+<script src="holidays.js"></script>
+<script src="legs.js"></script>
+<script src="promos.js"></script>
+<script src="weather.js"></script>
+<script src="app.js"></script>
+<script src="subs.js"></script>
+<script src="start.js"></script>
+<script src="booking.js"></script>
+<script src="members.js"></script>
+<script src="calendar.js"></script>
+<script src="lang-en.js"></script>
+<script src="lang-en-1.js"></script>
+<script src="lang-en-2.js"></script>
+<script src="lang-en-3.js"></script>
+<script src="lang-en-4.js"></script>
+<script src="lang-en-5.js"></script>
+<script src="lang-en-6.js"></script>
+<script src="lang-en-7.js"></script>
+<script src="lang-en-8.js"></script>
+<script src="lang-en-9.js"></script>
+<script src="lang-en-places.js"></script>
+<script src="lang-en-extra.js"></script>
+<script src="lang.js"></script>
+<script src="acct.js"></script>
+<script src="onboarding.js"></script>
+</body>
+</html>

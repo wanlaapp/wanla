@@ -1,0 +1,17 @@
+{
+  "appId": "app.wanla",
+  "appName": "Wanla",
+  "webDir": "www",
+  "backgroundColor": "#FFF7EC",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#D8352A"
+    }
+  }
+}

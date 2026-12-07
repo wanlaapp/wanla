@@ -1,0 +1,33 @@
+# ตรวจทุกครั้งที่ push (ทุก branch) ก่อนรวมเข้า main: syntax, ชื่อซ้ำข้ามไฟล์, build, เปิดแอปจริงในขนาดมือถือ
+# ภาพหน้าจอดูได้ที่แท็บ Actions > รอบนั้น > Artifacts > smoke-screens
+name: Check
+on:
+  workflow_dispatch:
+  push:
+    paths-ignore: ["**.md"]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Syntax (node --check)
+        run: for f in *.js scripts/*.mjs; do node --check "$f" || exit 1; done
+      - name: ชื่อซ้ำข้ามไฟล์
+        run: node scripts/check-dups.mjs
+      - name: ไฟล์ใน sw.js ครบ (build-www)
+        run: node scripts/build-www.mjs
+      - name: ติดตั้ง Chromium
+        run: npm i --no-save --no-audit --no-fund playwright@1 && npx playwright install --with-deps chromium
+      - name: เปิดแอปจริง (375×812 สว่าง + มืด)
+        run: node scripts/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-screens
+          path: smoke/*.png
+          if-no-files-found: ignore

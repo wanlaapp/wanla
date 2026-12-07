@@ -1,0 +1,115 @@
+/* ฟอร์มเพิ่ม/แก้ไขสถานที่ (วันปัจจุบัน) + ปักหมุดบนแผนที่ + วางลิงก์/พิกัด */
+let pickCb = null;
+
+/* แปลงข้อความที่วางมาเป็นพิกัดแบบ Amap (GCJ-02) [lng, lat]
+   - ลิงก์ Amap (position=lng,lat) และพิกัด "lng,lat" ใช้ตรงๆ
+   - ลิงก์ Google Maps ในจีนใช้ระบบพิกัดเดียวกับ Amap (ทดสอบแล้ว) จึงใช้ตรงๆ เช่นกัน */
+function parsePos(text) {
+  const t = String(text || "").trim(); if (!t) return null;
+  const ok = (lng, lat) => lng > 70 && lng < 140 && lat > 0 && lat < 56 ? [lng, lat] : null;
+  let m;
+  if ((m = t.match(/position=(-?\d+\.?\d*),(-?\d+\.?\d*)/))) return ok(+m[1], +m[2]);
+  if ((m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/))) return ok(+m[2], +m[1]);
+  if ((m = t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/))) return ok(+m[2], +m[1]);
+  if ((m = t.match(/[?&](?:q|query|ll|center)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/))) return ok(+m[2], +m[1]);
+  if ((m = t.match(/^(-?\d+\.\d+)[,\s]+(-?\d+\.\d+)$/))) { const a = +m[1], b = +m[2]; return a > 70 ? ok(a, b) : ok(b, a); }
+  return null;
+}
+const fmtLL = ll => ll ? ll[0].toFixed(6) + "," + ll[1].toFixed(6) : "";
+
+function placeForm(idx, draft) {
+  const day = S.days[cur], editing = idx != null && idx >= 0, base = editing ? day.points[idx] : {};
+  const v = Object.assign({ name: base.name || "", zh: base.zh || "", en: editing ? enOf(base) : "", tag: base.tag || "see", desc: base.desc || "", ll: base.ll || null }, draft || {});
+  const canPick = BM.ok() && !!BM.get("day") && !!document.getElementById("v-days").querySelector(".bmap");
+  const fresh = !editing && !draft;
+  /* เพิ่มใหม่: ที่เที่ยวฮิตอยู่บนสุด → ค้นหา/พิมพ์ชื่อเอง (Amap หาตำแหน่งให้) → ฟอร์มละเอียดพับไว้ล่างสุด */
+  dlg(`<h3 style="margin-top:0">${editing ? "แก้ไขสถานที่" : "เพิ่มสถานที่"} · DAY ${esc(day.no)}</h3>
+    ${fresh ? `<div id="fd-def"><div id="sg"></div>${nearbyAnchor() ? `<button class="btn nb-open" id="nb-open">🧭 ที่เที่ยวใกล้ ${esc(nearbyAnchor().label)}</button>` : ""}</div><div class="sg-or">หรือค้นหา / พิมพ์ชื่อสถานที่เอง</div>${findBoxHTML()}<div id="nm-quick" class="nm-quick hide"></div>` : ""}
+    ${fresh ? `<details class="pf-more"><summary>เพิ่มเองแบบละเอียด (ลิงก์ / พิกัด / ปักหมุด)</summary>` : ""}
+    <label class="flab">ชื่อที่แสดง</label><input class="fld" id="f-n" value="${esc(v.name)}" placeholder="เช่น ร้านหม้อไฟ ชื่ออะไรก็ได้">
+    <label class="flab">ชื่อภาษาจีน (ใช้ค้นใน Amap และโชว์คนขับ)</label><input class="fld" id="f-z" value="${esc(v.zh)}" placeholder="เช่น 宽窄巷子">
+    <label class="flab">ชื่ออังกฤษ (ใช้พิมพ์ค้นใน Didi/Google/Trip.com)</label><input class="fld" id="f-e" value="${esc(v.en || "")}" placeholder="เช่น Kuanzhai Alley" autocapitalize="words" autocomplete="off">
+    <label class="flab">ประเภท</label><select class="fld" id="f-t">${[["see", "เที่ยว"], ["eat", "กิน"], ["shop", "ช้อป"], ["cafe", "คาเฟ่"]].map(([k, l]) => `<option value="${k}" ${v.tag === k ? "selected" : ""}>${l}</option>`).join("")}</select>
+    <label class="flab">โน้ต</label><input class="fld" id="f-d" value="${esc(v.desc)}" placeholder="เช่น เปิดถึง 22:00">
+    <label class="flab">ตำแหน่ง (วางลิงก์ Amap/Google Maps หรือพิกัด หรือปักหมุดบนแผนที่)</label>
+    <input class="fld" id="f-ll" value="${esc(fmtLL(v.ll))}" placeholder="วางลิงก์หรือพิกัดที่นี่ (ไม่ใส่ก็ได้)" autocomplete="off">
+    <div class="acts" style="margin-bottom:6px">${canPick ? `<button class="btn sm" id="f-pick">📍 ปักหมุดบนแผนที่</button>` : `<span class="mut">วันนี้ไม่มีแผนที่ถนนให้ปักหมุด ใช้การวางลิงก์/พิกัดแทน</span>`}</div>
+    <p class="mut" style="margin:0 0 10px;font-size:13px">ลิงก์สั้นของ Google (maps.app.goo.gl) แปลงพิกัดไม่ได้ ให้เปิดลิงก์แล้วคัดลอกที่อยู่เต็มจากเบราว์เซอร์ หรือใช้ปักหมุดแทน ถ้าไม่ใส่ตำแหน่ง ปุ่มนำทางจะค้นจากชื่อจีน</p>
+    <div class="acts"><button class="btn primary" id="f-ok" style="--c:var(--accent)">${editing ? "บันทึก" : "เพิ่มเข้าแผน"}</button><button class="btn" id="f-x">ยกเลิก</button>${editing ? `<button class="btn ghost" id="f-del" style="color:#B8261D">ลบสถานที่นี้</button>` : ""}</div>${fresh ? "</details>" : ""}`);
+  /* พิมพ์ชื่อแล้วเพิ่มได้เลยโดยไม่ต้องมีพิกัด: ปุ่มพาไปเลยให้ Amap ค้นชื่อและหาตำแหน่งเอง */
+  { const fq = $("#fd-q"), nq = $("#nm-quick");
+    if (fq && nq) {
+      const upd = () => { const q = fq.value.trim(); nq.classList.toggle("hide", !q); if (q) nq.innerHTML = `<div class="acts"><button class="btn primary" id="nm-add" type="button" style="--c:var(--accent)">+ เพิ่ม “${esc(q)}” เลย</button><a class="btn" href="${esc(amapNear(q, null))}" target="_blank" rel="noopener">📍 ตรวจใน Amap</a></div><p class="mut" style="font-size:13px;margin:4px 0 0">ไม่ต้องมีพิกัด ปุ่ม “พาไปเลย” จะให้ Amap ค้นชื่อนี้และหาตำแหน่งให้เอง (ชื่อภาษาจีนแม่นที่สุด) ถ้ามีผลค้นหาด้านล่าง แตะเพื่อเอาตำแหน่งที่ตรงกว่า</p>`; };
+      fq.addEventListener("input", upd);
+      nq.onclick = e => { if (!e.target.closest("#nm-add")) return; const q = fq.value.trim(); if (!q) return; day.points.push({ tag: "see", name: q, zh: q, en: "", desc: "" }); save(); renderDays(); renderHero(); toast("เพิ่ม " + q + " แล้ว (Amap จะหาตำแหน่งตอนกดนำทาง)"); fq.value = ""; upd(); };
+    } }
+  if (!editing && !draft) { sgCity = null; sgTag = "all"; renderSg(); }   // เริ่มที่เมืองของทริปทุกครั้ง
+  if (!editing && !draft) bindFindBox(
+    x => {   // แตะผลค้นหา = เติมฟอร์มให้ตรวจก่อน
+      $("#f-n").value = x.name; $("#f-z").value = x.zh; $("#f-e").value = x.en || ""; $("#f-t").value = x.tag || "see"; $("#f-d").value = x.sub || ""; $("#f-ll").value = fmtLL(x.ll);
+      const ok = $("#f-ok"); ok.scrollIntoView({ behavior: "smooth", block: "center" }); ok.classList.add("pulse"); setTimeout(() => ok.classList.remove("pulse"), 1500);
+      toast("เติมข้อมูลแล้ว ตรวจแล้วกด \"เพิ่มเข้าแผน\"");
+    },
+    x => { day.points.push({ tag: x.tag || "see", name: x.name, zh: x.zh, en: x.en || "", desc: x.sub || "", ll: x.ll }); save(); renderDays(); renderHero(); toast("เพิ่ม " + x.name + " แล้ว"); },
+    on => { const d = $("#fd-def"); if (d) d.classList.toggle("hide", on); }
+  );
+  const nbBtn = $("#nb-open"); if (nbBtn) nbBtn.onclick = () => { const a = nearbyAnchor(); nearbyDialog(a.ll, a.label, day.points.length); };
+  const read = () => ({ name: $("#f-n").value.trim(), zh: $("#f-z").value.trim(), en: $("#f-e").value.trim(), tag: $("#f-t").value, desc: $("#f-d").value.trim(), raw: $("#f-ll").value });
+  $("#f-x").onclick = () => $("#dlg").close();
+  const pickBtn = $("#f-pick");
+  if (pickBtn) pickBtn.onclick = () => {
+    const d = read(); d.ll = parsePos(d.raw) || v.ll; delete d.raw;
+    $("#dlg").close();
+    $("#pickbar").classList.remove("hide");
+    const mapEl = BM.get("day").el; mapEl.scrollIntoView({ block: "center", behavior: "smooth" });
+    pickCb = ll => { pickCb = null; $("#pickbar").classList.add("hide"); placeForm(idx, Object.assign(d, { ll })); };
+  };
+  const del = $("#f-del");
+  if (del) del.onclick = () => confirmDlg("ลบ \"" + base.name + "\" ออกจากแผนวันนี้?", () => { day.points.splice(idx, 1); save(); renderDays(); });
+  $("#f-ok").onclick = () => {
+    const f = read();
+    if (!f.name && !f.zh) return toast("ใส่ชื่อสถานที่");
+    const name = f.name || f.zh, zh = f.zh || f.name;
+    let ll = null;
+    if (f.raw.trim()) { ll = parsePos(f.raw); if (!ll) return toast("อ่านตำแหน่งไม่ออก วางพิกัดแบบ ลองจิจูด,ละติจูด หรือลิงก์เต็ม"); }
+    const p = editing ? base : {};
+    const moved = editing && (zh !== base.zh || (ll && base.ll && (Math.abs(ll[0] - base.ll[0]) > 1e-6 || Math.abs(ll[1] - base.ll[1]) > 1e-6)) || (!!ll !== !!base.ll));
+    Object.assign(p, { name, zh, tag: f.tag, desc: f.desc });
+    if (f.en) p.en = f.en; else delete p.en;
+    if (ll) p.ll = ll; else delete p.ll;
+    if (moved) delete p.link;
+    if (!editing) day.points.push(p);
+    save(); $("#dlg").close(); renderDays();
+    if (!editing && !p.ll) toast("เพิ่มแล้ว (ยังไม่มีพิกัด จึงไม่ขึ้นบนแผนที่)");
+  };
+}
+const addPlaceDialog = () => placeForm(null);
+
+/* ===== ที่เที่ยวฮิตแนะนำ (อยู่บนสุดของหน้าต่างเพิ่มสถานที่) ===== */
+let sgCity = null, sgTag = "all";
+function renderSg() {
+  const box = document.getElementById("sg"); if (!box) return;
+  if (!sgCity || !SUGGEST[sgCity]) sgCity = SUGGEST[tripCity()] ? tripCity() : "chengdu";
+  const day = S.days[cur], list = SUGGEST[sgCity];
+  const where = zh => { if (day.points.some(p => p.zh === zh)) return "today"; const d = S.days.find(x => x.points.some(p => p.zh === zh)); return d ? "DAY " + d.no : ""; };
+  const tags = ["all"].concat(Object.keys(TAG).filter(k => list.some(s => s.tag === k)));
+  const rows = list.map((s, i) => ({ s, i })).filter(x => sgTag === "all" || x.s.tag === sgTag).map(({ s, i }) => {
+    const w = where(s.zh);
+    return `<div class="sg-row">${placeThumb(s.zh, TAGI[s.tag] || "📍")}<div class="sg-b"><b>${esc(s.name)}</b>${s.en ? `<span class="sg-en">${esc(s.en)}</span>` : ""}<span class="sg-z">${esc(s.zh)}${w && w !== "today" ? ` · มีใน ${w}` : ""}</span><span class="sg-d">${esc(s.desc)}${s.far ? " · นอกแผนที่ออฟไลน์" : ""}</span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-sg="${i}" aria-label="เพิ่ม ${esc(s.name)}">+</button>`}</div>`;
+  }).join("");
+  box.innerHTML = `<div class="sg-h"><span>⭐ ที่เที่ยวฮิต</span><select class="sg-city" id="sg-city">${Object.keys(SUGGEST).map(k => `<option value="${k}" ${k === sgCity ? "selected" : ""}>${CITIES[k].th}</option>`).join("")}</select></div>
+    <div class="sg-f">${tags.map(k => `<button class="sg-tag ${k === sgTag ? "on" : ""}" data-sgtag="${k}">${k === "all" ? "ทั้งหมด" : TAGI[k] + " " + TAG[k]}</button>`).join("")}</div>
+    <div class="sg-list">${rows}</div>`;
+  $("#sg-city").onchange = e => { sgCity = e.target.value; sgTag = "all"; renderSg(); };
+  box.onclick = e => {
+    const t = e.target.closest("button"); if (!t) return;
+    e.stopPropagation();
+    if (t.dataset.sgtag) { sgTag = t.dataset.sgtag; return renderSg(); }
+    if (t.dataset.sg !== undefined) {
+      const s = SUGGEST[sgCity][+t.dataset.sg];
+      day.points.push({ tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc, ll: suggestLL(s) });
+      save(); renderDays(); renderHero(); renderSg(); toast("เพิ่ม " + s.name + " แล้ว");
+    }
+  };
+}
+function cancelPick() { pickCb = null; $("#pickbar").classList.add("hide"); }

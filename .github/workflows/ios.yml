@@ -1,0 +1,52 @@
+# สร้างไฟล์แอป iPhone แบบยังไม่เซ็น (.ipa) บนเครื่อง Mac ในคลาวด์ของ GitHub
+# ใช้ทดสอบผ่าน AltStore/SideStore (เซ็นด้วย Apple ID ฟรีตอนติดตั้ง อายุ 7 วัน)
+# ดาวน์โหลด: https://github.com/<owner>/<repo>/releases/download/ios-latest/wanla-unsigned.ipa
+name: iOS IPA (unsigned)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", ".github/workflows/android.yml", "android/**"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Syntax check
+        run: for f in *.js scripts/*.mjs; do node --check "$f" || exit 1; done; node scripts/check-dups.mjs
+      - run: node scripts/build-www.mjs
+      - run: npx cap sync ios
+      - name: Build (no code signing)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -n 40
+          test -d build/Build/Products/Release-iphoneos/App.app
+      - name: Package IPA
+        run: |
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry wanla-unsigned.ipa Payload && ls -lh wanla-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wanla-unsigned-ipa
+          path: wanla-unsigned.ipa
+          retention-days: 30
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-latest
+          name: "Wanla · iPhone ทดสอบ (ยังไม่เซ็น · ใช้กับ AltStore)"
+          body: "ไฟล์ทดสอบล่าสุดจาก commit ${{ github.sha }} · ติดตั้งด้วย AltStore/SideStore (เซ็นด้วย Apple ID ตอนติดตั้ง ต่ออายุทุก 7 วัน) · ไม่ใช่ไฟล์สำหรับ App Store"
+          prerelease: true
+          make_latest: false
+          files: wanla-unsigned.ipa
+

@@ -1,0 +1,47 @@
+# สร้างแอป Android (APK สำหรับทดสอบ) บนคลาวด์ของ GitHub ทุกครั้งที่กดสั่ง หรือเมื่อมีการ push ที่แก้ไฟล์แอป
+# ดาวน์โหลด APK ได้ที่แท็บ Actions > รอบล่าสุด > Artifacts
+name: Android APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", ".github/workflows/ios.yml", "ios/**"]
+permissions:
+  contents: write   # อัปโหลด APK ขึ้นหน้า Releases (ลิงก์ดาวน์โหลดตรง)
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Syntax check (กันไฟล์ JS พังหลุดออกไป)
+        run: for f in *.js scripts/*.mjs; do node --check "$f" || exit 1; done; node scripts/check-dups.mjs
+      - run: node scripts/build-www.mjs
+      - run: npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wanla-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+      # ลิงก์ดาวน์โหลดตรงสำหรับติดตั้งบนมือถือ Android (ทดสอบ):
+      # https://github.com/<owner>/<repo>/releases/download/android-latest/wanla-test.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk wanla-test.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: "Wanla · Android ทดสอบ (ล่าสุด)"
+          body: "ไฟล์ทดสอบล่าสุด สร้างอัตโนมัติจาก commit ${{ github.sha }} · ติดตั้งบน Android: ดาวน์โหลด wanla-test.apk แล้วเปิดไฟล์ (อนุญาตติดตั้งจากแหล่งนี้ครั้งแรก)"
+          prerelease: true
+          make_latest: false
+          files: wanla-test.apk

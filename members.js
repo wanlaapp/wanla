@@ -1,0 +1,619 @@
+/* ===== หน้าสมาชิก "✨ AI & สมาชิก" (แถบหมวดในแท็บทริป) =====
+   ฟีเจอร์ที่ต้องต่อบริการภายนอก (AI ของ Anthropic, API ของ Amap) ยังไม่เชื่อมจริง: กดแล้วบอกว่ากำลังเตรียม
+   ส่วนที่ทำได้ในเครื่องโดยไม่ต้องใช้ AI/API ใช้ได้จริงแล้ว: เวลาพระอาทิตย์ขึ้น-ตก/แสงสวย, หาชื่อสถานที่จากข้อความรีวิวที่วาง, ระยะทางและเวลาโดยประมาณ */
+
+/* พระอาทิตย์ขึ้น-ตก (สูตรประมาณของ NOAA) คืนค่าเป็นนาทีตามเวลาจีน (UTC+8) */
+function sunTimes(iso, lng, lat) {
+  const [y, m, d] = iso.split("-").map(Number), N = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 864e5);
+  const gm = 2 * Math.PI / 365 * (N - 1);
+  const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(gm) - 0.032077 * Math.sin(gm) - 0.014615 * Math.cos(2 * gm) - 0.040849 * Math.sin(2 * gm));
+  const de = 0.006918 - 0.399912 * Math.cos(gm) + 0.070257 * Math.sin(gm) - 0.006758 * Math.cos(2 * gm) + 0.000907 * Math.sin(2 * gm) - 0.002697 * Math.cos(3 * gm) + 0.00148 * Math.sin(3 * gm);
+  const la = lat * Math.PI / 180, c = (Math.cos(90.833 * Math.PI / 180) / (Math.cos(la) * Math.cos(de))) - Math.tan(la) * Math.tan(de);
+  if (c < -1 || c > 1) return null;
+  const ha = Math.acos(c) * 180 / Math.PI, utc = mins => mins + 8 * 60;
+  return { rise: utc(720 - 4 * (lng + ha) - eq), set: utc(720 - 4 * (lng - ha) - eq) };
+}
+const mm2 = n => { n = Math.round(n); return String(Math.floor(n / 60) % 24).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0"); };
+const dayCity = di => { const d = S.days[di]; return d && d.city && CITIES[d.city] ? d.city : cityOf(activeTrip()); };
+
+const AI_PREFS = [["photo", "📸 เน้นถ่ายรูปสวย"], ["crowd", "👥 เลี่ยงคนเยอะ"], ["walk", "🚶 เดินน้อย"], ["food", "🍜 เน้นของกิน"], ["kids", "🧒 มีเด็ก/ผู้สูงอายุ"]];
+let AI_UNDO = null;   // แผนก่อนให้ AI จัด (กดย้อนกลับได้จนกว่าจะปิดแอป)
+function aiPrefs() { ALL.aiPrefs = ALL.aiPrefs || { pace: "normal", tags: ["photo"] }; return ALL.aiPrefs; }
+function soonDialog(title, body) {
+  dlg(`<h3 style="margin-top:0">${title}</h3><div class="pw-lock" style="margin-bottom:10px">⏳ กำลังเตรียมเปิดใช้</div><p style="margin:0 0 10px;line-height:1.6">${body}</p><div class="acts"><button class="btn" id="sn-x">เข้าใจแล้ว</button></div>`);
+  document.getElementById("sn-x").onclick = () => document.getElementById("dlg").close();
+}
+
+function renderAI() {
+  const el = document.getElementById("v-ai"); if (!el) return;
+  const p = aiPrefs(), days = S.days.map((d, di) => {
+    let iso = ""; try { iso = tripISO(di); } catch (e) { }
+    const ci = CITIES[dayCity(di)], st = iso && ci ? sunTimes(iso, ci.center[0], ci.center[1]) : null, cr = iso ? cnCrowd(iso) : null;
+    return `<div class="ai-day"><b>DAY ${esc(d.no)}</b> <span class="mut">${esc(iso ? thaiDate(iso) : "")} · ${esc(ci ? ci.th : "เมืองอื่น")}</span>
+      <div class="ai-line">${st ? `🌅 ขึ้น ${mm2(st.rise)} · แสงเช้าสวย ${mm2(st.rise)}–${mm2(st.rise + 60)} · 🌇 แสงเย็น ${mm2(st.set - 60)}–${mm2(st.set)} · ตก ${mm2(st.set)}` : "ไม่มีข้อมูลเวลาแสงของเมืองนี้"}</div>
+      <div class="ai-line">${typeof wxIcon === "function" && wxIcon(di) ? "อากาศ " + wxIcon(di) + " · " : ""}${d.points.length} จุด${cr ? ` · <span class="hol-chip c${cr.lv}" style="display:inline-block;padding:1px 8px">👥 ${esc(cr.txt.replace(/^🇨🇳 /, ""))}</span>` : ""}</div></div>`;
+  }).join("");
+  el.innerHTML = `<div class="page-h" style="padding-top:4px"><h1 style="font-size:22px">✨ AI & สมาชิก</h1><p class="mut">ไม่มีค่าใช้จ่ายเพิ่ม · ส่วนที่มี ⏳ กำลังเตรียมเปิดใช้</p></div>
+  <div class="card"><div class="panel">
+    <h3 style="margin-top:0">🤖 AI จัดเวลาและเส้นทาง</h3>
+    <p class="mut" style="margin:0 0 8px;font-size:14px">จัดลำดับสถานที่ของแต่ละวันให้เดินทางน้อยที่สุด วางร้านอาหารให้ตรงมื้อกลางวัน/เย็น เคารพเวลานัด บอกช่วงแสงเย็นสวยและวันคนเยอะ ดูแผนก่อนแล้วค่อยกดใช้ · คำนวณในเครื่อง ใช้ได้ทันทีแม้ไม่มีเน็ต</p>
+    <label class="flab">สไตล์ทริปของคุณ</label>
+    <div class="ai-tags">${AI_PREFS.map(([k, l]) => `<button class="${p.tags.includes(k) ? "on" : ""}" data-aitag="${k}">${l}</button>`).join("")}</div>
+    <label class="flab">จังหวะ</label><div class="ai-tags">${[["slow", "สบายๆ"], ["normal", "ปกติ"], ["fast", "แน่นๆ"]].map(([k, l]) => `<button class="${p.pace === k ? "on" : ""}" data-aipace="${k}">${l}</button>`).join("")}</div>
+    <div class="acts" style="margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="ai-plan" style="--c:var(--accent)">🤖 จัดแผนทริปนี้อัตโนมัติ</button>${AI_UNDO ? `<button class="btn" id="ai-undo">↩ ย้อนเป็นแผนเดิม</button>` : ""}</div>
+    <h3>✅ ข้อมูลที่ AI จะใช้ (ดูได้แล้วตอนนี้)</h3>
+    <p class="mut" style="font-size:13px;margin:0 0 6px">เวลาพระอาทิตย์คำนวณจากใจกลางเมือง เป็นค่าประมาณ ใช้วางแผนถ่ายรูปช่วงแสงเช้า-เย็นได้</p>
+    ${days}</div></div>
+  <div class="card"><div class="panel">
+    <h3 style="margin-top:0">🎬 AI อ่านรีวิว คลิป และรูป</h3>
+    <p class="mut" style="margin:0 0 8px;font-size:14px">วางข้อความรีวิว (เช่น ใต้คลิป TikTok / 小红书) หรือลิงก์ TikTok (AI อ่านคำบรรยายใต้คลิปให้) หรืออัปโหลดคลิป แล้วเพิ่มสถานที่ที่เจอเข้าแผนได้</p>
+    <textarea class="note-box" id="tk-t" placeholder="วางข้อความรีวิว หรือลิงก์ TikTok เช่น 成都必去：宽窄巷子、锦里… หรือ https://vt.tiktok.com/…"></textarea>
+    <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button class="btn primary" id="tk-find" style="--c:var(--accent)">✅ หาชื่อทันที (ในเครื่อง)</button><button class="btn" id="tk-ai">🤖 ให้ AI อ่านละเอียด</button></div>
+    <div id="tk-out"></div>
+    <div class="aiq-up"><label class="btn" for="aiq-file">🎬 อัปโหลดคลิปให้ AI ดู</label><input type="file" id="aiq-file" accept="video/mp4,video/quicktime,video/webm" hidden></div>
+    <p class="mut" style="font-size:13px;margin:6px 0 0;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน เก็บแค่ชื่อสถานที่<br>AI ของ Wanla อ่านให้ตามคิว ปกติได้ผลในราว 1 นาที ถ้าระบบปิดพักอยู่จะได้ผลเมื่อเปิดอีกครั้ง (อาจหลายชั่วโมง) ผลจะขึ้นในรายการด้านล่าง</p>
+    <div class="flab" style="margin-top:12px">📷 ถ่ายรูปให้ AI ช่วย</div>
+    <div class="aiq-photo">
+      <label><i>🍜</i>แปลเมนูอาหาร<input type="file" accept="image/*" data-aiqphoto="menu" hidden></label>
+      <label><i>🎫</i>อ่านตั๋ว / ใบจอง<input type="file" accept="image/*" data-aiqphoto="ticket" hidden></label>
+      <label><i>🔍</i>ป้ายนี้คืออะไร<input type="file" accept="image/*" data-aiqphoto="sign" hidden></label>
+    </div>
+    <p class="mut" style="font-size:13px;margin:6px 0 0;line-height:1.55">ถ่ายใหม่หรือเลือกรูป/ภาพหน้าจอได้ · รูปถูกลบทันทีหลังอ่าน · ตั๋ว: AI ไม่เก็บชื่อผู้โดยสาร เลขบัตร หรือเบอร์โทร</p>
+    <div class="flab" style="margin-top:12px">งานที่ส่งให้ AI</div>
+    <div id="aiq-jobs"><p class="mut" style="font-size:13px;margin:6px 0 0">กำลังโหลด…</p></div></div></div>
+  <div class="card"><div class="panel">
+    <h3 style="margin-top:0">🧭 นำทางในแอป <span class="ai-soon">⏳ รอเชื่อม Amap</span></h3>
+    <p class="mut" style="margin:0 0 8px;font-size:14px">ดูเส้นทางตามถนนจริง เดิน รถไฟฟ้า แท็กซี่ ในแอปโดยไม่ต้องสลับไป Amap ตอนนี้แสดงระยะเส้นตรงและเวลาโดยประมาณของวันที่เปิดอยู่</p>
+    <div id="nv-out">${navEstimateHTML(cur)}</div>
+    <div class="acts" style="margin-top:8px"><button class="btn" id="nv-soon">🧭 เปิดนำทางในแอป ⏳</button></div></div></div>
+  <div class="card"><div class="panel">
+    <h3 style="margin-top:0">🔎 ค้นจาก Amap (คะแนน รีวิว รูป) <span class="ai-soon">⏳ รอเชื่อม Amap</span></h3>
+    <p class="mut" style="margin:0 0 8px;font-size:14px">ค้นร้านและที่เที่ยวจากฐานข้อมูล Amap พร้อมคะแนนและรูป ตอนนี้ใช้การค้นในเครื่องและปุ่ม "ค้นใน Amap" ในหน้าเพิ่มสถานที่ได้</p>
+    <div class="acts"><button class="btn" id="am-soon">🔎 ค้นจาก Amap ⏳</button><button class="btn ghost" id="am-local">ใช้การค้นในเครื่อง</button></div></div></div>`;
+  bindAI();
+}
+function navEstimateHTML(di) {
+  const day = S.days[di]; if (!day) return "";
+  const seq = typeof sequence === "function" ? sequence(day).filter(p => p.ll && p.kind !== "air") : [];
+  if (seq.length < 2) return `<p class="mut" style="margin:0">วันนี้ยังมีจุดที่มีพิกัดไม่ถึง 2 จุด</p>`;
+  const rows = []; for (let i = 1; i < seq.length; i++) {
+    const a = seq[i - 1], b = seq[i], d = km(a.ll, b.ll); if (d < .03) continue;
+    const walk = Math.round(d * 1.3 / 4.5 * 60), taxi = Math.round(d * 1.3 / 25 * 60 + 5);
+    rows.push(`<div class="nv-row"><b>${esc(String(a.name).split(" · ")[0])} → ${esc(String(b.name).split(" · ")[0])}</b><span class="mut">${d.toFixed(1)} กม. (เส้นตรง) · 🚶 ~${walk} นาที · 🚕 ~${taxi} นาที</span></div>`);
+  }
+  return `<div class="mut" style="font-size:13px;margin-bottom:4px">DAY ${esc(day.no)} · เวลาประมาณจากระยะเส้นตรง x1.3 ไม่ใช่เส้นทางจริง</div>${rows.join("")}`;
+}
+/* หาชื่อสถานที่ที่แอปรู้จักในข้อความที่วาง (ไม่ใช้ AI ไม่ส่งข้อมูลออกนอกเครื่อง) */
+function findPlacesInText(text) {
+  const t = String(text || ""), tl = t.toLowerCase(), out = [], seen = new Set();
+  const push = x => { if (!x.zh || seen.has(x.zh)) return; seen.add(x.zh); out.push(x); };
+  /* ชื่อย่อที่คนเขียนในโพสต์: ตัดชื่อเมืองนำหน้า และคำท้ายอย่าง 古街 古镇 景区 (锦里古街→锦里, 成都大熊猫繁育研究基地→大熊猫基地) */
+  const zhAliases = zh => {
+    const out = new Set([zh]); let a = zh;
+    Object.values(CITIES).forEach(c => { if (c.zh && a.startsWith(c.zh) && a.length > c.zh.length + 1) a = a.slice(c.zh.length); });
+    out.add(a); out.add(a.replace(/繁育研究基地$/, "基地"));
+    [/古街$/, /古镇$/, /风景区$/, /景区$/].forEach(re => { if (re.test(a)) out.add(a.replace(re, "")); });
+    const generic = /^(博物馆|博物院|美术馆|公园|广场|大剧院|剧院|图书馆|动物园|植物园|火车站|大学|体育场|古城|古镇|老街|步行街|大街|寺|塔|站)$/;
+    return [...out].filter(x => x.length >= 2 && !generic.test(x));
+  };
+  Object.keys(SUGGEST).forEach(c => SUGGEST[c].forEach(s => {
+    const th = String(s.name).split(" (")[0];
+    if ((s.zh && zhAliases(s.zh).some(a => t.includes(a))) || (s.en && s.en.length >= 5 && tl.includes(s.en.toLowerCase())) || (th.length >= 4 && t.includes(th)))
+      push({ city: c, tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc || "", ll: suggestLL(s) });
+  }));
+  Object.keys(typeof POI !== "undefined" ? POI : {}).forEach(c => POI[c].forEach(r => {
+    if (r[2] && r[2].length >= 3 && t.includes(r[2])) push({ city: c, tag: "see", name: r[4] || r[3] || r[2], zh: r[2], en: r[3] || "", desc: "", ll: GEO.wgs2gcj([r[0], r[1]]) });
+  }));
+  return out.slice(0, 40);
+}
+function bindAI() {
+  const g = id => document.getElementById(id), p = aiPrefs();
+  document.querySelectorAll("[data-aitag]").forEach(b => b.onclick = () => { const k = b.dataset.aitag, i = p.tags.indexOf(k); if (i >= 0) p.tags.splice(i, 1); else p.tags.push(k); save(); renderAI(); });
+  document.querySelectorAll("[data-aipace]").forEach(b => b.onclick = () => { p.pace = b.dataset.aipace; save(); renderAI(); });
+  g("ai-plan").onclick = aiPlanStart;
+  if (g("ai-undo")) g("ai-undo").onclick = aiUndo;
+  g("tk-ai").onclick = () => { const t = g("tk-t").value.trim(); if (t.length < 4) return toast("วางข้อความรีวิวก่อน"); aiqSend("text", t.slice(0, 6000)); };
+  g("aiq-file").onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) aiqSend("clip", f); };
+  document.querySelectorAll("[data-aiqphoto]").forEach(inp => inp.onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) aiqSend(inp.dataset.aiqphoto, f); });
+  aiqRefresh();
+  g("nv-soon").onclick = () => soonDialog("🧭 นำทางในแอป", "จะเปิดใช้หลังเชื่อมต่อ API เส้นทางของ Amap (กำลังติดต่อ Alibaba Cloud) ระหว่างนี้กด \"พาไปเลย\" ที่การ์ดสถานที่เพื่อเปิดแอป Amap หรือใช้รถไฟฟ้าในแอปได้");
+  g("am-soon").onclick = () => soonDialog("🔎 ค้นจาก Amap", "จะเปิดใช้หลังเชื่อมต่อ API ค้นหาสถานที่ของ Amap ระหว่างนี้ในหน้าเพิ่มสถานที่ มีปุ่ม \"ค้นใน Amap\" ที่เปิดแอป Amap ค้นให้");
+  g("am-local").onclick = () => { show("days"); placeForm(null); };
+  g("tk-find").onclick = () => {
+    const txt = g("tk-t").value.trim(); if (!txt) return toast("วางข้อความรีวิวก่อน");
+    const list = findPlacesInText(txt), links = (txt.match(/https?:\/\/\S+/g) || []).length;
+    g("tk-out").innerHTML = `${links ? `<p class="mut" style="font-size:13px;margin:8px 0 4px">พบลิงก์ ${links} ลิงก์ (แอปไม่ได้เปิดอ่านลิงก์)</p>` : ""}${list.length ? list.map((x, i) => `<div class="nv-row"><b>${esc(String(x.name).split(" (")[0])}</b><span class="mut">${esc(x.zh)} · ${esc((CITIES[x.city] || {}).th || "")}${x.ll ? "" : " · ไม่มีพิกัด (Amap หาให้ตอนนำทาง)"}</span>${addDayHTML(x, "tk|" + i)}</div>`).join("") : `<p class="mut" style="margin:8px 0 0">ไม่พบชื่อสถานที่ที่แอปรู้จัก ลองวางชื่อภาษาจีนของสถานที่ (เช่น 宽窄巷子)</p>`}`;
+    g("tk-out").querySelectorAll("[data-tkadd]").forEach(b => b.onclick = () => { const x = list[+b.dataset.tkadd]; S.days[cur].points.push({ tag: x.tag, name: x.name, zh: x.zh, en: x.en, desc: x.desc, ll: x.ll || undefined }); save(); renderDays(); renderHero(); b.disabled = true; b.textContent = "✓ เพิ่มแล้ว"; toast("เพิ่ม " + String(x.name).split(" (")[0] + " แล้ว"); });
+  };
+}
+/* เมนู ⋯ ของสถานที่: นำทางในแอป (ตัวอย่างระยะและเวลาโดยประมาณ จนกว่าจะเชื่อม Amap) */
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-navin]"); if (!b) return;
+  const i = +b.dataset.navin, s = SHEETS[i]; if (!s || !s.prev || !s.prev.ll || !s.p.ll) return;
+  const d = km(s.prev.ll, s.p.ll), walk = Math.round(d * 1.3 / 4.5 * 60), taxi = Math.round(d * 1.3 / 25 * 60 + 5);
+  DLG_NEXT = () => openSheet(i);
+  soonDialog("🧭 นำทางในแอป", `จาก <b>${esc(String(s.prev.name).split(" · ")[0])}</b> ไป <b>${esc(String(s.p.name).split(" · ")[0])}</b><br>ระยะเส้นตรง ${d.toFixed(1)} กม. · เดินราว ${walk} นาที · แท็กซี่ราว ${taxi} นาที (ประมาณ)<br><br>นำทางตามถนนจริงในแอปสำหรับสมาชิกจะเปิดใช้หลังเชื่อมต่อ Amap ระหว่างนี้กด "พาไปเลย" เพื่อเปิดแอป Amap`);
+});
+
+/* ===== AI ของ Wanla (ไม่เสียค่า API) =====
+   1) จัดแผนอัตโนมัติ: คำนวณในเครื่องทันที (ลดเวลาเดินทาง วางมื้ออาหารให้ตรงเวลา เคารพเวลานัด) ไม่ส่งข้อมูลออก
+   2) อ่านรีวิว/คลิป: ส่งเข้าคิวบน Supabase ให้ AI บนคอมของผู้ดูแล (tools/clip-reader/worker.py) อ่าน แล้วส่งชื่อสถานที่กลับ
+      คลิปถูกลบทันทีหลังอ่าน ได้ผลเมื่อคอมเปิดอยู่ (ราว 1 นาที) ถ้าปิดอยู่จะได้ผลเมื่อเปิดครั้งถัดไป */
+const aiLL = ll => Array.isArray(ll) ? [+(+ll[0]).toFixed(5), +(+ll[1]).toFixed(5)] : null;
+const aiName = p => String(p.name || p.zh || "").split(" · ")[0].split(" (")[0];
+function aiWait(title, sub) {
+  dlg(`<h3 style="margin-top:0">${title}</h3><div class="ai-wait"><span class="ai-spin" aria-hidden="true"></span><span>${sub}</span></div>`);
+}
+
+/* ----- จัดแผนอัตโนมัติ (ในเครื่อง) ----- */
+function aiTripPayload() {
+  const ids = {};
+  S.days.forEach((d, di) => d.points.forEach((p, pi) => { if (!p.kind || p.kind === "stop") ids["d" + di + "p" + pi] = { di, pi, p }; }));
+  return { ids };
+}
+/* ตรวจแผน: ทุก id อยู่ครั้งเดียว id ที่ไม่รู้จักทิ้ง id ที่หายไปคืนวันเดิมท้ายรายการ */
+function aiCheckPlan(res, ids) {
+  const seen = new Set(), days = S.days.map(() => ({ items: [], tips: [] }));
+  (res.days || []).forEach(d => {
+    const di = +d.day; if (!days[di]) return;
+    days[di].tips = (d.tips || []).map(String).slice(0, 4);
+    (d.items || []).forEach(it => { if (ids[it.id] && !seen.has(it.id)) { seen.add(it.id); days[di].items.push({ id: it.id, stay: +it.stay > 0 ? Math.max(10, Math.min(300, Math.round(+it.stay))) : null, why: String(it.why || "").slice(0, 80) }); } });
+  });
+  Object.keys(ids).forEach(id => { if (!seen.has(id)) days[ids[id].di].items.push({ id, stay: null, why: "" }); });
+  return { summary: String(res.summary || ""), days };
+}
+let TM_WALK = 1.2;   // เดินได้ไกลสุด (กม.) ถ้าเลือก "เดินน้อย" ลดเหลือ 0.6
+const tMove = (a, b) => { const k = km(a, b); return k < TM_WALK ? k * 1.3 / 4.5 * 60 : k * 1.3 / 22 * 60 + 8; };
+function autoPlan(ids) {
+  let before = 0, after = 0, moved = 0; const pf = aiPrefs().tags; TM_WALK = pf.includes("walk") ? 0.6 : 1.2; const mealW = pf.includes("food") ? 1.2 : 0.6;
+  const days = S.days.map((d, di) => {
+    const its = Object.keys(ids).filter(id => ids[id].di === di).map(id => ({ id, p: ids[id].p, pi: ids[id].pi }));
+    const st = d.start && d.start.ll ? d.start.ll : null, en = d.end && d.end.ll ? d.end.ll : null, t0 = toMin(d.startTime) ?? 540;
+    const geo = its.filter(x => x.p.ll), loose = its.filter(x => !x.p.ll);
+    /* จำลองทั้งวัน: เวลาเดินทาง + ปรับโทษถ้ามื้ออาหารห่างจากเที่ยง/เย็น ไปถึงหลังเวลานัด หรือจบดึกเกิน 22:00 */
+    const sim = ord => {
+      let t = t0, pos = st, pen = 0, tr = 0;
+      ord.forEach(x => {
+        if (pos) { const m = tMove(pos, x.p.ll); t += m; tr += m; }
+        const a = toMin(x.p.at); if (a != null) { if (t < a) t = a; else pen += (t - a) * 3; }
+        if (x.p.tag === "eat") pen += Math.max(0, Math.min(Math.abs(t - 750), Math.abs(t - 1110)) - 45) * mealW;
+        t += stayOf(x.p); pos = x.p.ll;
+      });
+      if (en && pos) tr += tMove(pos, en);
+      if (t > 1320) pen += (t - 1320) * 2;
+      return { cost: tr + pen, tr, end: t };
+    };
+    let ord = [], rest = geo.slice(), pos = st || (rest[0] && rest[0].p.ll);
+    while (rest.length) { let bi = 0, bd = Infinity; rest.forEach((x, i) => { const k = km(pos, x.p.ll); if (k < bd) { bd = k; bi = i; } }); const x = rest.splice(bi, 1)[0]; ord.push(x); pos = x.p.ll; }
+    let best = sim(ord), improved = true, guard = 0;
+    while (improved && guard++ < 60) {
+      improved = false;
+      for (let i = 0; i < ord.length; i++) for (let j = 0; j < ord.length; j++) {
+        if (i === j) continue; const o = ord.slice(), x = o.splice(i, 1)[0]; o.splice(j, 0, x);
+        const s = sim(o); if (s.cost < best.cost - 0.5) { ord = o; best = s; improved = true; }
+      }
+      for (let i = 0; i < ord.length - 1; i++) for (let j = i + 1; j < ord.length; j++) {
+        const o = ord.slice(0, i).concat(ord.slice(i, j + 1).reverse(), ord.slice(j + 1));
+        const s = sim(o); if (s.cost < best.cost - 0.5) { ord = o; best = s; improved = true; }
+      }
+    }
+    const orig = sim(geo.slice().sort((a, b) => a.pi - b.pi));
+    if (orig.cost <= best.cost) { ord = geo.slice().sort((a, b) => a.pi - b.pi); best = orig; }
+    before += orig.tr; after += best.tr;
+    if (ord.map(x => x.id).join() !== geo.slice().sort((a, b) => a.pi - b.pi).map(x => x.id).join()) moved++;
+    const fin = ord.slice(); loose.sort((a, b) => a.pi - b.pi).forEach(x => fin.splice(Math.min(x.pi, fin.length), 0, x));
+    /* เหตุผลสั้นๆ ของแต่ละจุด */
+    let t = t0, p0 = st, first = true;
+    const items = fin.map(x => {
+      if (!x.p.ll) return { id: x.id, stay: null, why: "ไม่มีพิกัด คงตำแหน่งเดิม" };
+      const why = [];
+      if (p0) { const k = km(p0, x.p.ll), m = tMove(p0, x.p.ll); t += m; why.push((k < TM_WALK ? "🚶 เดิน" : "🚕 นั่งรถ") + " ~" + Math.max(1, Math.round(m)) + " นาทีจาก" + (first && st ? "ที่พัก" : "จุดก่อนหน้า")); }
+      const a = toMin(x.p.at); if (a != null) { if (t < a) t = a; why.push("นัด " + x.p.at); }
+      if (x.p.tag === "eat") { if (Math.abs(t - 750) <= 75) why.push("ช่วงมื้อกลางวัน"); else if (Math.abs(t - 1110) <= 75) why.push("ช่วงมื้อเย็น"); }
+      t += stayOf(x.p); p0 = x.p.ll; first = false;
+      return { id: x.id, stay: null, why: why.join(" · ") };
+    });
+    /* เคล็ดลับของวัน */
+    const tips = []; let iso = ""; try { iso = tripISO(di); } catch (e) { }
+    const ci = CITIES[dayCity(di)], sun = iso && ci ? sunTimes(iso, ci.center[0], ci.center[1]) : null, cr = iso && typeof cnCrowd === "function" ? cnCrowd(iso) : null;
+    if (sun && its.some(x => x.p.tag === "see")) tips.push(`แสงเย็นสวย ${mm2(sun.set - 60)}–${mm2(sun.set)} เหมาะกับจุดถ่ายรูป`);
+    if (cr && cr.lv >= 2) tips.push(String(cr.txt).replace(/^🇨🇳 /, ""));
+    if (best.end > 1320) tips.push(`แผนแน่น จบราว ${mm2(best.end)} ลองลดเวลาบางจุดหรือย้ายไปวันอื่น`);
+    if (loose.length) tips.push(`${loose.length} จุดยังไม่มีพิกัด แอปคงตำแหน่งเดิมไว้`);
+    return { day: di, items, tips };
+  });
+  const B = Math.round(before), A = Math.round(after);
+  const summary = !moved ? "ลำดับเดิมดีอยู่แล้ว เพิ่มเคล็ดลับของแต่ละวันให้" : A < B - 2 ? `จัดลำดับใหม่ ${moved} วัน ลดเวลาเดินทางรวมได้ราว ${B - A} นาที (ประมาณจากระยะทาง)` : `จัดลำดับใหม่ ${moved} วัน ให้ร้านอาหารตรงมื้อและไม่เลยเวลานัด`;
+  return { summary, days };
+}
+function aiPlanStart() {
+  if (gated("ai")) { show("ai"); return; }
+  const { ids } = aiTripPayload();
+  if (Object.keys(ids).length < 2) return toast("ต้องมีสถานที่ในทริปอย่างน้อย 2 ที่");
+  aiPlanPreview(aiCheckPlan(autoPlan(ids), ids), ids);
+}
+function aiPlanPreview(plan, ids) {
+  const body = plan.days.map((d, di) => {
+    if (!d.items.length && !d.tips.length) return "";
+    const rows = d.items.map((it, n) => { const x = ids[it.id]; return `<li><b>${n + 1}. ${esc(aiName(x.p))}</b>${x.di !== di ? ` <span class="ai-mv">↪ ย้ายจาก DAY ${esc(S.days[x.di].no)}</span>` : ""}${it.why || it.stay ? `<br><span class="mut">${esc(it.why)}${it.stay ? ` · อยู่ ~${fmtMin(it.stay)}` : ""}</span>` : ""}</li>`; }).join("");
+    return `<div class="ai-pd"><div class="ai-pd-h">DAY ${esc(S.days[di].no)} <span class="mut">${esc(S.days[di].title || "")}</span></div><ol>${rows}</ol>${d.tips.map(t => `<div class="ai-tip">💡 ${esc(t)}</div>`).join("")}</div>`;
+  }).join("");
+  dlg(`<h3 style="margin-top:0">🤖 แผนที่แนะนำ</h3>${plan.summary ? `<p style="margin:0 0 8px;line-height:1.6">${esc(plan.summary)}</p>` : ""}<div class="ai-prev">${body}</div>
+    <p class="mut" style="font-size:13px;margin:8px 0">เวลาเดินทางเป็นค่าประมาณ เวลาเปิด-ปิดตรวจกับสถานที่อีกครั้ง</p>
+    <div class="acts"><button class="btn primary" id="ai-ok" style="--c:var(--accent)">✅ ใช้แผนนี้</button><button class="btn" id="ai-x">ยังไม่ใช้</button></div>`);
+  const d = document.getElementById("dlg");
+  document.getElementById("ai-x").onclick = () => d.close();
+  document.getElementById("ai-ok").onclick = () => { aiApplyPlan(plan, ids); d.close(); };
+}
+function aiApplyPlan(plan, ids) {
+  AI_UNDO = JSON.stringify(S.days.map(d => ({ points: d.points, aiTips: d.aiTips })));
+  const fixed = S.days.map(d => d.points.map((p, pi) => ({ p, pi })).filter(x => x.p.kind && x.p.kind !== "stop"));
+  S.days.forEach((d, di) => {
+    const pts = plan.days[di].items.map(it => { const p = Object.assign({}, ids[it.id].p); if (it.stay) p.stay = it.stay; return p; });
+    fixed[di].forEach(x => pts.splice(Math.min(x.pi, pts.length), 0, x.p));   // สนามบิน/จุดพิเศษ คงตำแหน่งเดิม
+    d.points = pts;
+    if (plan.days[di].tips.length) d.aiTips = plan.days[di].tips; else delete d.aiTips;
+  });
+  save(); renderAll(); if (view === "ai") renderAI();
+  toast("ใช้แผนใหม่แล้ว · ย้อนกลับได้ในหน้า AI & สมาชิก");
+}
+function aiUndo() {
+  if (!AI_UNDO) return;
+  const old = JSON.parse(AI_UNDO);
+  S.days.forEach((d, i) => { if (!old[i]) return; d.points = old[i].points; if (old[i].aiTips) d.aiTips = old[i].aiTips; else delete d.aiTips; });
+  AI_UNDO = null; save(); renderAll(); renderAI(); toast("ย้อนเป็นแผนเดิมแล้ว");
+}
+function aiTipsHTML(day) {
+  return day && day.aiTips && day.aiTips.length ? `<div class="ai-tips-day">${day.aiTips.map(t => `<div>💡 ${esc(t)}</div>`).join("")}</div>` : "";
+}
+
+/* ----- คิว AI อ่านรีวิว/คลิป (Supabase: clip_jobs, text_submit, clip_submit) ----- */
+const AIQ_ERR = {
+  sign_in: "ต้องเข้าสู่ระบบบัญชีออนไลน์ก่อน (แท็บบัญชี)",
+  quota_day: "วันนี้ส่งครบโควตาแล้ว ลองใหม่พรุ่งนี้",
+  quota_month: "เดือนนี้ส่งครบโควตาแล้ว",
+  too_many_pending: "มีงานรออยู่ 3 งานแล้ว รอให้เสร็จก่อนค่อยส่งเพิ่ม",
+  not_ready: "ระบบ AI อ่านรีวิว/คลิปยังไม่เปิดที่เซิร์ฟเวอร์",
+  net: "เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ต (ในจีนอาจต้องใช้ eSIM/VPN)",
+  too_big: "ไฟล์ใหญ่เกิน 50 MB",
+  bad_type: "รองรับเฉพาะวิดีโอ mp4 / mov / webm",
+  bad_text: "ข้อความสั้นหรือยาวเกินไป (ไม่เกิน 6,000 ตัวอักษร)",
+  upload_failed: "อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง",
+  bad_image: "เปิดรูปนี้ไม่ได้ ลองถ่ายใหม่หรือเลือกรูป JPG/PNG",
+  failed: "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง"
+};
+const JOB_ERR = e => /^clip_too_long:(\d+)/.test(e || "") ? `คลิปยาวเกิน 3 นาที (${RegExp.$1} วินาที) ตัดให้สั้นลงแล้วส่งใหม่` : e === "download_failed" ? "เปิดไฟล์ไม่ได้ ลองส่งใหม่" : e === "not_a_menu" ? "ไม่เห็นเมนูอาหารในรูปนี้ ลองถ่ายให้ชัดและเต็มหน้า" : e === "not_a_ticket" ? "ไม่เห็นตั๋วหรือใบจองในรูปนี้" : "อ่านไม่สำเร็จ ลองส่งใหม่";
+const JOB_KIND = { text: "📝 ข้อความ", clip: "🎬 คลิป", menu: "🍜 เมนู", ticket: "🎫 ตั๋ว/ใบจอง", sign: "🔍 ป้าย" };
+const MEAT = { pork: "หมู", beef: "เนื้อวัว", chicken: "ไก่", lamb: "แกะ", fish: "ปลา", seafood: "ทะเล", offal: "เครื่องใน", none: "ไม่มีเนื้อ" };
+let AIQ_TIMER = null, AIQ_JOBS = null, AIQ_HAS_KIND = true;
+async function aiqToken() {
+  if (!cloudOn() || !ACCT || ACCT.demo) throw { code: "sign_in" };
+  try { return await acctToken(); } catch (e) { throw { code: e && e.net ? "net" : "sign_in" }; }
+}
+function aiqCode(e) {
+  const m = String((e && (e.message || "")) + " " + (e && e.code || ""));
+  for (const k of ["quota_day", "quota_month", "too_many_pending", "bad_text"]) if (m.includes(k)) return k;
+  if (e && e.net) return "net";
+  if (e && (e.status === 401 || /not signed in|28000/.test(m))) return "sign_in";
+  if (e && (e.status === 404 || /PGRST202|42883|42P01|does not exist|Could not find/i.test(m))) return "not_ready";
+  return e && AIQ_ERR[e.code] ? e.code : "failed";
+}
+async function aiqSubmitText(text) {
+  const tok = await aiqToken();
+  try { return await sb("/rest/v1/rpc/text_submit", { method: "POST", token: tok, body: { p_text: text } }); } catch (e) { throw { code: aiqCode(e) }; }
+}
+/* อัปไฟล์ขึ้น bucket แล้วเรียก RPC ส่งงาน ถ้าส่งงานไม่ผ่านจะลบไฟล์ทิ้ง */
+async function aiqUpload(bucket, blob, type, ext, rpc, args) {
+  const tok = await aiqToken(), base = CFG.supabaseUrl.replace(/\/$/, "");
+  const path = ACCT.id + "/" + crypto.randomUUID() + "." + ext, hdr = { Authorization: "Bearer " + tok, apikey: CFG.supabaseAnonKey };
+  let r; try { r = await fetch(base + "/storage/v1/object/" + bucket + "/" + path, { method: "POST", headers: Object.assign({ "Content-Type": type, "x-upsert": "false" }, hdr), body: blob }); } catch (e) { throw { code: "net" }; }
+  if (!r.ok) { const t = await r.text().catch(() => ""); throw { code: r.status === 413 || /too large|exceeded/i.test(t) ? "too_big" : /bucket not found|not found/i.test(t) ? "not_ready" : /mime|type/i.test(t) ? "bad_type" : "upload_failed" }; }
+  try { return await sb("/rest/v1/rpc/" + rpc, { method: "POST", token: tok, body: Object.assign({ p_path: path }, args || {}) }); }
+  catch (e) { fetch(base + "/storage/v1/object/" + bucket + "/" + path, { method: "DELETE", headers: hdr }).catch(() => { }); throw { code: aiqCode(e) }; }
+}
+async function aiqSubmitClip(file) {
+  if (!/^video\/(mp4|quicktime|webm)$/.test(file.type)) throw { code: "bad_type" };
+  if (file.size > 50 * 1024 * 1024) throw { code: "too_big" };
+  const ext = file.type === "video/quicktime" ? "mov" : file.type === "video/webm" ? "webm" : "mp4";
+  return aiqUpload("clips", file, file.type, ext, "clip_submit");
+}
+/* ย่อรูปเหลือด้านยาวไม่เกิน 1600px เป็น JPEG (เร็วขึ้น และลบข้อมูล EXIF/GPS ในรูปไปด้วย) */
+async function aiqShrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const s = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * s)); c.height = Math.max(1, Math.round(img.naturalHeight * s));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.85)); if (!b) throw 0; return b;
+  } catch (e) { throw { code: "bad_image" }; } finally { URL.revokeObjectURL(url); }
+}
+async function aiqSubmitPhoto(kind, file) {
+  if (!/^image\//.test(file.type || "image/")) throw { code: "bad_image" };
+  const blob = await aiqShrink(file);
+  if (blob.size > 5 * 1024 * 1024) throw { code: "too_big" };
+  return aiqUpload("photos", blob, "image/jpeg", "jpg", "photo_submit", { p_kind: kind });
+}
+async function aiqList() {
+  const tok = await aiqToken(), q = "&order=created_at.desc&limit=10";
+  try { return await sb("/rest/v1/clip_jobs?select=id," + (AIQ_HAS_KIND ? "kind," : "") + "status,result,error,created_at" + q, { token: tok }); }
+  catch (e) { if (AIQ_HAS_KIND && /42703|kind/.test(String(e.message) + e.code)) { AIQ_HAS_KIND = false; return aiqList(); } throw { code: aiqCode(e) }; }
+}
+async function aiqDelete(id) { const tok = await aiqToken(); await sb("/rest/v1/clip_jobs?id=eq." + encodeURIComponent(id), { method: "DELETE", token: tok }); }
+/* หาสถานที่ที่แอปรู้จักจากชื่อจีน (ใช้ข้อมูลและพิกัดของแอป) */
+function knownSpot(zh) {
+  if (!zh) return null;
+  for (const c of Object.keys(SUGGEST)) { const s = SUGGEST[c].find(x => x.zh === zh); if (s) return { tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc || "", ll: suggestLL(s), city: c }; }
+  return findPlacesInText(zh).find(s => s.zh === zh) || null;
+}
+const aiqPlaces = j => ((j.result && j.result.places) || []).filter((x, i, all) => x && x.zh && all.findIndex(y => y && y.zh === x.zh) === i).slice(0, 30).map(x => {
+  const k = knownSpot(x.known) || knownSpot(x.zh);
+  return { tag: k ? k.tag : ["see", "eat", "shop", "cafe"].includes(x.tag) ? x.tag : "see", name: k ? k.name : x.zh + (x.en ? " · " + x.en : ""), zh: k ? k.zh : x.zh, en: k ? k.en : x.en || "", desc: k ? k.desc : "", ll: k ? k.ll : null, city: (k && k.city) || (j.result && j.result.city) || "", sure: !!k || x.sure !== false, as: String(x.as || "").slice(0, 60) };
+});
+function aiqJobsHTML(jobs) {
+  if (!jobs.length) return `<p class="mut" style="font-size:13px;margin:6px 0 0">ยังไม่มีงานที่ส่ง</p>`;
+  const ST = { queued: ["⏳", "รอคิว"], processing: ["🔄", "กำลังอ่าน"], done: ["✅", "เสร็จแล้ว"], error: ["⚠️", "ไม่สำเร็จ"] };
+  return jobs.map(j => {
+    const s = ST[j.status] || ["•", j.status], when = new Date(j.created_at), kind = JOB_KIND[j.kind || "clip"] || j.kind;
+    const pl = j.status === "done" ? aiqPlaces(j) : [];
+    const res = j.status === "done" && j.kind === "menu" ? aiqMenuHTML(j) : j.status === "done" && j.kind === "ticket" ? aiqTicketHTML(j) : j.status === "done" ? (j.kind === "sign" ? aiqSignHTML(j) : aiqLinksHTML(j)) + (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("") : j.kind === "sign" ? "" : `<p class="mut" style="margin:4px 0 0;font-size:13px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:13px">${esc(JOB_ERR(j.error))}</p>` : "";
+    return `<div class="aiq-job"><div class="aiq-h"><span>${s[0]} ${kind} · ${s[1]}</span><span class="mut">${when.toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span><button class="aiq-del" data-aiqdel="${esc(j.id)}" aria-label="ลบงานนี้">✕</button></div>${res}</div>`;
+  }).join("");
+}
+async function aiqRefresh() {
+  const box = document.getElementById("aiq-jobs"); if (!box) return;
+  if (!cloudOn() || !ACCT || ACCT.demo) { box.innerHTML = `<p class="mut" style="font-size:13px;margin:6px 0 0">เข้าสู่ระบบบัญชีออนไลน์เพื่อส่งงานให้ AI</p>`; return; }
+  try { AIQ_JOBS = await aiqList(); } catch (e) { box.innerHTML = `<p class="mut" style="font-size:13px;margin:6px 0 0">${esc(AIQ_ERR[e.code] || AIQ_ERR.failed)}</p>`; return; }
+  if (TKV) tkvRender();
+  if (!document.getElementById("aiq-jobs")) return;
+  document.getElementById("aiq-jobs").innerHTML = aiqJobsHTML(AIQ_JOBS);
+  clearTimeout(AIQ_TIMER);
+  if (AIQ_JOBS.some(j => j.status === "queued" || j.status === "processing")) AIQ_TIMER = setTimeout(() => { if (view === "ai" && !document.hidden) aiqRefresh(); }, 10000);
+}
+async function aiqSend(kind, val) {
+  if (gated("ai")) { show("ai"); return; }
+  aiWait(kind === "text" ? "📝 ส่งข้อความให้ AI" : (JOB_KIND[kind] || "") + " ส่งให้ AI", kind === "text" ? "กำลังส่ง…" : kind === "clip" ? "กำลังอัปโหลด… (คลิปใหญ่อาจใช้เวลาสักครู่)" : "กำลังย่อรูปและอัปโหลด…");
+  const d = document.getElementById("dlg");
+  let jid = null;
+  try { if (kind === "text") jid = await aiqSubmitText(val); else if (kind === "clip") await aiqSubmitClip(val); else await aiqSubmitPhoto(kind, val); }
+  catch (e) {
+    const c = (e && e.code) || "failed";
+    dlg(`<h3 style="margin-top:0">ส่งไม่สำเร็จ</h3><p style="line-height:1.6;margin:0 0 12px">${esc(AIQ_ERR[c] || AIQ_ERR.failed)}</p><div class="acts">${c === "sign_in" ? `<button class="btn primary" id="aiq-acct" style="--c:var(--accent)">ไปหน้าบัญชี</button>` : ""}<button class="btn" id="aiq-x">ปิด</button></div>`);
+    document.getElementById("aiq-x").onclick = () => d.close();
+    const ga = document.getElementById("aiq-acct"); if (ga) ga.onclick = () => { d.close(); show("acct"); };
+    return;
+  }
+  if (kind === "text" && jid && TIKTOK_RE.test(val)) return tkViewer(val.match(TIKTOK_RE)[0], jid);   // ลิงก์ TikTok: เปิดคลิปในแอป + AI อ่านไปพร้อมกัน
+  d.close(); toast("ส่งแล้ว ผลจะขึ้นในรายการด้านล่าง"); aiqRefresh();
+}
+document.addEventListener("click", async e => {
+  const a = e.target.closest && e.target.closest("[data-aiqadd]");
+  if (a) {
+    const [id, i] = a.dataset.aiqadd.split("|"), j = (AIQ_JOBS || []).find(x => x.id === id), x = j && aiqPlaces(j)[+i]; if (!x) return;
+    S.days[cur].points.push({ tag: x.tag, name: x.name, zh: x.zh, en: x.en, desc: x.desc, ll: x.ll || undefined });
+    save(); renderDays(); renderHero(); a.disabled = true; a.textContent = "✓ เพิ่มแล้ว"; toast("เพิ่ม " + aiName(x) + " แล้ว");
+    return;
+  }
+  const del = e.target.closest && e.target.closest("[data-aiqdel]");
+  if (del) { del.disabled = true; try { await aiqDelete(del.dataset.aiqdel); } catch (err) { } aiqRefresh(); }
+});
+/* ----- ผลจากรูป: เมนู / ตั๋ว / ป้าย ----- */
+const aiqJob = id => (AIQ_JOBS || []).find(x => x.id === id);
+function aiqMenuHTML(j) {
+  const it = ((j.result && j.result.items) || []).filter(x => x && (x.zh || x.th)).slice(0, 60);
+  if (!it.length) return `<p class="mut" style="margin:4px 0 0;font-size:13px">ไม่พบรายการอาหาร</p>`;
+  return it.map((x, i) => {
+    const meat = (Array.isArray(x.meat) ? x.meat : []).map(m => MEAT[m]).filter(Boolean).map(tl).join(" · ");
+    const sp = Math.max(0, Math.min(3, +x.spicy || 0));
+    return `<div class="aiq-pl"><span><b>${esc(LANG === "en" ? (x.en || x.th || x.zh) : (x.th || x.en || x.zh))}</b>${sp ? ` <span class="mn-sp" aria-label="เผ็ดระดับ ${sp}">${"🌶️".repeat(sp)}</span>` : ""}${x.price ? ` <span class="mut">¥${esc(String(x.price).replace(/^¥/, ""))}</span>` : ""}<br><span class="mut">${esc(x.zh || "")}${x.py ? " · " + esc(x.py) : ""}${LANG !== "en" && x.th && x.en ? " · " + esc(x.en) : ""}</span>${(LANG === "en" ? x.desc_en : x.desc) || meat ? `<br><span style="font-size:13px">${esc(LANG === "en" ? (x.desc_en || "") : (x.desc || ""))}${(LANG === "en" ? x.desc_en : x.desc) && meat ? " · " : ""}${meat ? (LANG === "en" ? "Contains " : "มี ") + esc(meat) : ""}</span>` : ""}</span>${x.zh ? `<button class="btn sm" data-mnshow="${esc(j.id)}|${i}">ชี้ให้ร้านดู</button>` : ""}</div>`;
+  }).join("") + `<p class="aiq-warn" style="margin:6px 0 0">AI ประเมินจากสูตรทั่วไป ถามร้านก่อนถ้าแพ้อาหาร/ไม่ทานหมู-เนื้อ (ใช้ประโยคในหน้า "พูดจีน")</p>`;
+}
+const TK_TYPE = { flight: "✈️ เที่ยวบิน", train: "🚄 รถไฟ", hotel: "🏨 ที่พัก", attraction: "🎟️ บัตรเข้าชม", other: "🎫 การจอง" };
+function aiqTicketHTML(j) {
+  const r = j.result || {};
+  if (!r.type && !r.date && !r.number && !r.place_zh) return `<p class="mut" style="margin:4px 0 0;font-size:13px">อ่านรายละเอียดไม่ได้</p>`;
+  const row = (k, v) => v ? `<div class="tk-r"><span class="mut">${k}</span><span>${esc(v)}</span></div>` : "";
+  return `<div class="tk-box"><b>${TK_TYPE[r.type] || TK_TYPE.other}${r.number ? " " + esc(r.number) : ""}</b>
+    ${row("วันที่", [r.date ? dmyOf(r.date) : "", r.time].filter(Boolean).join(" "))}${row("ถึง/สิ้นสุด", [r.end_date ? dmyOf(r.end_date) : "", r.end_time].filter(Boolean).join(" "))}
+    ${row("จาก → ถึง", r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "")}${row("ที่", r.place_zh)}${row("ที่อยู่", r.address_zh)}${row("ที่นั่ง", r.seat)}${row("รหัสจอง", r.ref)}${row("หมายเหตุ", LANG === "en" && r.note_en ? r.note_en : r.note_th)}
+    <button class="btn sm primary" data-tkai="${esc(j.id)}" style="--c:var(--accent);margin-top:6px">+ เพิ่มเข้าทริป</button></div>`;
+}
+/* ลิงก์ TikTok ที่ AI อ่านคำบรรยายให้: ปุ่มเปิดคลิปต้นฉบับ (ไม่ได้โหลดวิดีโอ) */
+function aiqLinksHTML(j) {
+  const ls = (j.result && Array.isArray(j.result.links) ? j.result.links : []).filter(l => l && /^https:\/\/(www\.|vt\.|vm\.)?tiktok\.com\//.test(l.url || "")).slice(0, 3);
+  if (!ls.length) return "";
+  return `<div class="aiq-links">${ls.map(l => `${tkId(l.url) ? `<button class="btn sm primary" style="--c:var(--accent)" data-tkv="${esc(j.id)}|${esc(l.url)}">▶ ดูคลิปในแอป</button>` : ""}<a class="btn sm" href="${esc(l.url)}" target="_blank" rel="noopener">เปิดใน TikTok${l.author ? " · " + esc(l.author) : ""}</a>`).join("")}</div>${ls.some(l => l.ok === false) ? `<p class="aiq-warn" style="margin:4px 0 0">TikTok ไม่ส่งคำบรรยายให้ อ่านจากลิงก์อย่างเดียวไม่ได้ · กด "ดูคลิปในแอป" แล้วแคปหน้าจอตอนมีชื่อสถานที่ส่งให้ AI หรือบันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา</p>` : ""}`;
+}
+const TIKTOK_RE = /https?:\/\/(www\.|vt\.|vm\.|m\.)?tiktok\.com\/\S+/i;
+function aiqSignHTML(j) {
+  const r = j.result || {}, tx = (Array.isArray(r.texts) ? r.texts : []).slice(0, 8);
+  return `${(LANG === "en" && r.en ? r.en : r.th) ? `<p style="margin:4px 0 2px;font-size:14px"><b>แปล:</b> ${esc(LANG === "en" && r.en ? r.en : r.th)}</p>` : ""}${tx.length ? `<p class="mut" style="margin:0 0 4px;font-size:13px">${tx.map(esc).join(" · ")}</p>` : ""}`;
+}
+/* เพิ่มตั๋วเข้าทริป: เที่ยวบิน → รายการเที่ยวบิน (+สนามบินในวันบิน) อื่นๆ → รายการจอง */
+function aiqAddTicket(r) {
+  const when = [r.date ? dmyOf(r.date) : "", r.time].filter(Boolean).join(" ");
+  if (r.type === "flight" && (r.number || r.from)) {
+    const n = { no: String(r.number || "").replace(/\s+/g, "").toUpperCase(), date: r.date || "", from: String(r.from || "").toUpperCase().slice(0, 3), to: String(r.to || "").toUpperCase().slice(0, 3), dep: r.time || "", arr: r.end_time || "", seat: r.seat || "", pnr: r.ref || "" };
+    const old = n.no && S.flights.find(f => f.no === n.no && f.date === n.date);
+    if (old) Object.keys(n).forEach(k => { if (n[k]) old[k] = n[k]; }); else S.flights.push(n);
+    const added = typeof addFlightsToDays === "function" && /^[A-Z]{3}$/.test(n.from) && /^[A-Z]{3}$/.test(n.to) ? addFlightsToDays([n]) : 0;
+    return "เพิ่มเที่ยวบิน " + (n.no || "") + " แล้ว" + (added ? " และใส่สนามบินลงวันบิน" : "");
+  }
+  const t = [TK_TYPE[r.type] || TK_TYPE.other, r.number, r.place_zh, r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "", r.seat ? "ที่นั่ง " + r.seat : "", r.ref ? "รหัส " + r.ref : "", r.end_date ? "ถึง " + dmyOf(r.end_date) : ""].filter(Boolean).join(" · ");
+  S.bookings.push({ d: when, t });
+  return "เพิ่มในรายการจองแล้ว (แท็บกระเป๋า)";
+}
+document.addEventListener("click", e => {
+  const m = e.target.closest && e.target.closest("[data-mnshow]");
+  if (m) {
+    const [id, i] = m.dataset.mnshow.split("|"), j = aiqJob(id), x = j && j.result && j.result.items && j.result.items[+i]; if (!x) return;
+    dlg(`<div class="mn-big"><div class="mn-zh">我要这个：</div><div class="mn-dish">${esc(x.zh)}</div><div class="mut">${esc(x.py || "")}</div><div style="margin-top:10px;font-size:14px">ขอสั่งอันนี้: ${esc(x.th || x.en || "")}</div></div><div class="acts" style="margin-top:12px"><button class="btn" id="mn-x">ปิด</button></div>`);
+    document.getElementById("mn-x").onclick = () => document.getElementById("dlg").close();
+    return;
+  }
+  const k = e.target.closest && e.target.closest("[data-tkai]");
+  if (k) { const j = aiqJob(k.dataset.tkai); if (!j || !j.result) return; const msg = aiqAddTicket(j.result); save(); renderAll(); k.disabled = true; k.textContent = "✓ เพิ่มแล้ว"; toast(msg); }
+});
+/* ----- รับของที่ "แชร์" เข้าแอป (Android: แกลเลอรี/TikTok/Files → แชร์ → Wanla) -----
+   คลิป → ถามแล้วส่งให้ AI อ่าน · รูป → เลือกว่าเป็นเมนู/ตั๋ว/ป้าย · ข้อความ/ลิงก์ → วางในช่องรีวิว */
+function shareInConfirmClip(file) {
+  const mb = (file.size / 1048576).toFixed(1);
+  dlg(`<h3 style="margin-top:0">🎬 ส่งคลิปนี้ให้ AI อ่าน?</h3><p style="margin:0 0 8px;line-height:1.6">${esc(file.name)} · ${mb} MB</p><p class="mut" style="font-size:13px;margin:0 0 12px;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน</p><div class="acts"><button class="btn primary" id="si-ok" style="--c:var(--accent)">ส่งให้ AI อ่าน</button><button class="btn" id="si-x">ยกเลิก</button></div>`);
+  const d = document.getElementById("dlg");
+  document.getElementById("si-x").onclick = () => d.close();
+  document.getElementById("si-ok").onclick = () => aiqSend("clip", file);
+}
+function shareInPickPhoto(file) {
+  dlg(`<h3 style="margin-top:0">📷 ให้ AI ช่วยอะไรกับรูปนี้?</h3><div class="aiq-photo"><button class="btn" data-sik="menu"><i>🍜</i>แปลเมนู</button><button class="btn" data-sik="ticket"><i>🎫</i>อ่านตั๋ว/ใบจอง</button><button class="btn" data-sik="sign"><i>🔍</i>ป้ายนี้คืออะไร</button></div><div class="acts" style="margin-top:10px"><button class="btn ghost" id="si-x">ยกเลิก</button></div>`);
+  const d = document.getElementById("dlg");
+  document.getElementById("si-x").onclick = () => d.close();
+  d.querySelectorAll("[data-sik]").forEach(b => b.onclick = () => aiqSend(b.dataset.sik, file));
+}
+async function shareInHandle(x) {
+  if (!x || (!x.path && !x.text && !x.error)) return;
+  show("ai");
+  if (x.error) return toast(x.error === "too_big" ? "ไฟล์ใหญ่เกินไป (คลิปไม่เกิน 50 MB)" : "เปิดไฟล์ที่แชร์มาไม่ได้");
+  if (x.path) {
+    let blob; try { blob = await (await fetch(CAP.convertFileSrc("file://" + x.path))).blob(); } catch (e) { return toast("เปิดไฟล์ที่แชร์มาไม่ได้"); }
+    const type = x.type && !/\*/.test(x.type) ? x.type : blob.type || "";
+    const file = new File([blob], x.name || "shared", { type });
+    if (/^video\//.test(type)) return shareInConfirmClip(file);
+    if (/^image\//.test(type)) return shareInPickPhoto(file);
+    return toast("ไฟล์ชนิดนี้ยังไม่รองรับ");
+  }
+  if (x.text && TIKTOK_RE.test(x.text)) {
+    const link = x.text.match(TIKTOK_RE)[0];
+    dlg(`<h3 style="margin-top:0">🎬 ให้ AI อ่านคลิป TikTok นี้?</h3><p class="mut" style="margin:0 0 8px;font-size:13px;word-break:break-all">${esc(link)}</p><p style="margin:0 0 12px;line-height:1.6;font-size:14px">AI จะอ่านคำบรรยายใต้คลิปแล้วหาชื่อสถานที่ให้ (ไม่ได้ดูวิดีโอ) ถ้าอยากให้อ่านป้ายและเสียงในคลิปด้วย ให้บันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา</p><div class="acts"><button class="btn primary" id="si-ok" style="--c:var(--accent)">อ่านคำบรรยาย</button><button class="btn" id="si-x">ยกเลิก</button></div>`);
+    const d = document.getElementById("dlg");
+    document.getElementById("si-x").onclick = () => d.close();
+    document.getElementById("si-ok").onclick = () => aiqSend("text", String(x.text).slice(0, 6000));
+    return;
+  }
+  if (x.text) {
+    const ta = document.getElementById("tk-t");
+    if (ta) { ta.value = String(x.text).slice(0, 6000); ta.scrollIntoView({ block: "center" }); }
+    toast(/tiktok\.com|xhslink|xiaohongshu/i.test(x.text) ? "วางข้อความแล้ว · ถ้าอยากให้ AI ดูคลิปด้วย ให้บันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา" : "วางข้อความที่แชร์มาแล้ว กด \"ให้ AI อ่านละเอียด\"");
+  }
+}
+addEventListener("load", () => {
+  if (typeof isNative === "undefined" || !isNative || !CAP) return;
+  const SI = CAP.registerPlugin ? CAP.registerPlugin("ShareIn") : plug("ShareIn"); if (!SI) return;
+  try { SI.addListener("shared", shareInHandle); SI.take().then(shareInHandle).catch(() => { }); } catch (e) { }
+});
+/* ----- ดูคลิป TikTok ในแอป (ตัวเล่นทางการของ TikTok) + อ่านไปพร้อมดู -----
+   TikTok ไม่ส่งคำบรรยายคลิปให้ และ AI ดูภาพ/เสียงในตัวเล่นไม่ได้ (TikTok ไม่อนุญาต)
+   วิธีอ่านไปพร้อมดู: เห็นชื่อร้าน/ป้ายในคลิป → แคปหน้าจอ → กด "ส่งภาพแคป" ใต้คลิป → AI อ่านแล้วขึ้นสถานที่ใต้คลิปเลย */
+let TKV = null;   // { jobId, url, id, shots: [jobId ของภาพแคป] }
+const tkId = u => { const m = String(u || "").match(/\/video\/(\d{6,})/) || String(u || "").match(/\/player\/v1\/(\d{6,})/); return m ? m[1] : null; };
+const aiqPlaceRows = j => aiqPlaces(j).map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("");
+const tkvWait = t => `<div class="ai-wait"><span class="ai-spin" aria-hidden="true"></span><span>${t}</span></div>`;
+function tkViewer(url, jobId) {
+  TKV = { jobId, url, id: tkId(url), shots: [] };
+  dlg(`<h3 style="margin-top:0">🎬 คลิป TikTok</h3><div id="tkv-player" class="tkv-player"></div>
+    <div class="tkv-shot"><label class="btn sm primary" style="--c:var(--accent)">📸 ส่งภาพแคปจากคลิปให้ AI อ่าน<input type="file" accept="image/*" id="tkv-file" hidden></label>
+    <span class="mut">เห็นชื่อร้าน ป้าย หรือซับที่บอกสถานที่: แคปหน้าจอแล้วกดปุ่มนี้ ทำได้หลายรูป</span></div>
+    <div class="flab" style="margin-top:10px">🤖 สถานที่ที่ AI เจอ</div><div id="tkv-places"></div>
+    <p class="mut" style="font-size:13px;margin:8px 0 0;line-height:1.55">อยากให้ AI ดูทั้งคลิป (ป้าย + เสียงพูด): บันทึกวิดีโอใน TikTok แล้วแชร์ไฟล์เข้า Wanla · ในจีนต้องใช้ VPN ถึงจะเล่นคลิป TikTok ได้</p>
+    <div class="acts" style="margin-top:10px"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">เปิดใน TikTok</a><button class="btn" id="tkv-x">ปิด</button></div>`);
+  document.getElementById("tkv-x").onclick = () => { TKV = null; document.getElementById("dlg").close(); };
+  document.getElementById("tkv-file").onchange = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f || !TKV) return;
+    const box = document.getElementById("tkv-places"), tmp = document.createElement("div"); tmp.innerHTML = tkvWait("กำลังส่งภาพแคป…"); box.prepend(tmp);
+    try { const id = await aiqSubmitPhoto("sign", f); if (TKV) TKV.shots.push(id); toast("ส่งภาพแล้ว AI กำลังอ่าน"); }
+    catch (err) { toast(AIQ_ERR[err && err.code] || AIQ_ERR.failed); }
+    tmp.remove(); aiqRefresh();
+  };
+  tkvRender(); aiqRefresh();
+}
+function tkvRender() {
+  if (!TKV) return;
+  const pl = document.getElementById("tkv-player"), box = document.getElementById("tkv-places");
+  if (!pl || !box) { TKV = null; return; }
+  const find = id => (AIQ_JOBS || []).find(x => x.id === id), j = find(TKV.jobId);
+  const links = j && j.result && Array.isArray(j.result.links) ? j.result.links : [];
+  const link = links.find(l => l && tkId(l.url)) || null, done = j && (j.status === "done" || j.status === "error");
+  if (!TKV.id && link) TKV.id = tkId(link.url);
+  if (TKV.id && !pl.querySelector("iframe")) pl.innerHTML = `<iframe src="https://www.tiktok.com/player/v1/${TKV.id}?description=1&music_info=1&rel=0" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen title="คลิป TikTok"></iframe>`;
+  else if (!TKV.id) pl.innerHTML = done ? `<p class="mut" style="margin:0">เปิดคลิปในแอปไม่ได้ (คลิปส่วนตัวหรือถูกลบ) ลองกด "เปิดใน TikTok"</p>` : tkvWait("กำลังเปิดคลิป… (รอ AI ของ Wanla หาลิงก์เต็ม)");
+  const parts = [];
+  TKV.shots.slice().reverse().forEach((sid, n) => {
+    const s = find(sid), lab = `<div class="tkv-lab">📸 ภาพแคป ${TKV.shots.length - n}</div>`;
+    if (!s || s.status === "queued" || s.status === "processing") parts.push(lab + tkvWait("AI กำลังอ่านภาพแคป… (ราว 1 นาที)"));
+    else if (s.status === "error") parts.push(lab + `<p class="mut" style="margin:2px 0 0;font-size:13px">${esc(JOB_ERR(s.error))}</p>`);
+    else { const rows = aiqPlaceRows(s); parts.push(lab + aiqSignHTML(s) + (rows || `<p class="mut" style="margin:2px 0 0;font-size:13px">ไม่พบชื่อสถานที่ในภาพนี้</p>`)); }
+  });
+  if (j && j.status === "done") { const rows = aiqPlaceRows(j); if (rows) parts.push(`<div class="tkv-lab">📝 จากข้อความที่แชร์มา</div>` + rows); }
+  else if (!done) parts.push(tkvWait("กำลังเตรียมคลิป…"));
+  box.innerHTML = parts.length ? parts.join("") : `<p class="mut" style="margin:4px 0 0;font-size:13px">ยังไม่มี · ดูคลิปแล้วแคปหน้าจอตอนเห็นชื่อสถานที่ แล้วกด "📸 ส่งภาพแคป" ด้านบน</p>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-tkv]"); if (!b) return;
+  const i = b.dataset.tkv.indexOf("|"); tkViewer(b.dataset.tkv.slice(i + 1), b.dataset.tkv.slice(0, i));
+});
+/* ----- เพิ่มสถานที่จากผล AI: แนะนำวันที่เหมาะสุดให้เลย + ปุ่ม ▾ เลือกวันอื่น -----
+   เทียบระยะจากที่ใหม่ไปถึงสถานที่/ที่พักเดิมของแต่ละวัน วันที่ใกล้สุดคือวันที่แนะนำ
+   ถ้าที่ใหม่ไม่มีพิกัด: เลือกวันในเมืองเดียวกันที่มีที่เที่ยวน้อยสุด แล้วแทรกในตำแหน่งที่อ้อมน้อยสุดของวันนั้น */
+const PICKS = new Map();
+function dayFit(p) {
+  return S.days.map((d, di) => {
+    const pts = [d.start, ...d.points, d.end].filter(x => x && x.ll && x.kind !== "air");
+    let best = null;
+    if (p.ll) pts.forEach(x => { const k = km(p.ll, x.ll); if (!best || k < best.km) best = { km: k, near: x }; });
+    return { di, km: best ? best.km : null, near: best ? best.near : null, city: dayCity(di), n: d.points.filter(x => !x.kind || x.kind === "stop").length };
+  });
+}
+function suggestDay(p) {
+  const f = dayFit(p), close = f.filter(x => x.km != null && x.km < 25).sort((a, b) => a.km - b.km);
+  const near = close.length ? close.filter(x => x.km <= close[0].km + 0.5).sort((a, b) => a.n - b.n || a.km - b.km)[0] : null;   // ใกล้พอๆ กัน → เลือกวันที่ว่างกว่า
+  if (near) return { di: near.di, why: `ใกล้ ${aiName(near.near)} ${fmtKm(near.km)}` };
+  const same = p.city ? f.filter(x => x.city === p.city).sort((a, b) => a.n - b.n)[0] : null;
+  if (same) return { di: same.di, why: `วันใน${(CITIES[p.city] || {}).th || "เมืองนี้"} ที่ยังว่างสุด` };
+  if (p.city && CITIES[p.city]) return { di: cur, why: `ทริปนี้ไม่มีวันใน${CITIES[p.city].th}` };
+  return { di: cur, why: "" };
+}
+/* แทรกในลำดับที่ทำให้ระยะทางทั้งวันเพิ่มน้อยที่สุด (ไม่มีพิกัด = ต่อท้าย) */
+function bestSlot(day, ll) {
+  const pts = day.points; if (!ll) return pts.length;
+  const at = i => i < 0 ? day.start && day.start.ll : i >= pts.length ? day.end && day.end.ll : pts[i].ll;
+  let bi = pts.length, bc = Infinity;
+  for (let i = 0; i <= pts.length; i++) {
+    if (pts[i - 1] && pts[i - 1].kind === "air" && i < pts.length) continue;   // ไม่แทรกหลังสนามบินขาออก
+    const a = at(i - 1), b = at(i), c = (a ? km(a, ll) : 0) + (b ? km(ll, b) : 0) - (a && b ? km(a, b) : 0);
+    if (c <= bc) { bc = c; bi = i; }
+  }
+  return bi;
+}
+function addPlaceToDay(p, di) {
+  const day = S.days[di]; if (!day) return;
+  const i = bestSlot(day, p.ll);
+  day.points.splice(i, 0, { tag: p.tag || "see", name: p.name, zh: p.zh, en: p.en || "", desc: p.desc || "", ll: p.ll || undefined });
+  save(); renderDays(); renderHero();
+  toast(`เพิ่ม ${aiName(p)} ไว้ DAY ${day.no} ลำดับที่ ${day.points.slice(0, i + 1).filter(x => !x.kind || x.kind === "stop").length}`);
+}
+function addDayHTML(p, key) {
+  PICKS.set(key, p);
+  const s = suggestDay(p);
+  return `<span class="addday"><span class="addday-row"><button class="btn sm primary" style="--c:var(--accent)" data-addto="${esc(key)}|${s.di}">+ DAY ${esc(S.days[s.di].no)}</button><button class="btn sm addday-more" data-addpick="${esc(key)}" aria-label="เลือกวันอื่น" aria-expanded="false">▾</button></span>${s.why ? `<span class="addday-why">${esc(s.why)}</span>` : ""}</span>`;
+}
+function dayPickHTML(key) {
+  const p = PICKS.get(key); if (!p) return "";
+  const s = suggestDay(p);
+  return `<div class="daypick">${dayFit(p).map(f => {
+    const d = S.days[f.di], info = f.km != null ? `ใกล้สุด ${fmtKm(f.km)} จาก ${aiName(f.near)}` : (CITIES[f.city] || {}).th || "";
+    return `<button class="dp-b ${f.di === s.di ? "on" : ""}" data-addto="${esc(key)}|${f.di}"><b>DAY ${esc(d.no)}</b> ${esc(d.title || "")}${f.di === s.di ? " ⭐ แนะนำ" : ""}<span>${esc(info)} · ${f.n} ที่</span></button>`;
+  }).join("")}</div>`;
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest && e.target.closest("[data-addto],[data-addpick]"); if (!t) return;
+  if (t.dataset.addpick) {
+    const row = t.closest(".aiq-pl, .nv-row"), open = row && row.nextElementSibling && row.nextElementSibling.classList.contains("daypick");
+    document.querySelectorAll(".daypick").forEach(x => x.remove()); document.querySelectorAll("[data-addpick]").forEach(x => x.setAttribute("aria-expanded", "false"));
+    if (row && !open) { row.insertAdjacentHTML("afterend", dayPickHTML(t.dataset.addpick)); t.setAttribute("aria-expanded", "true"); }
+    return;
+  }
+  const k = t.dataset.addto, i = k.lastIndexOf("|"), key = k.slice(0, i), di = +k.slice(i + 1), p = PICKS.get(key); if (!p) return;
+  addPlaceToDay(p, di);
+  const pick = t.closest(".daypick"), row = pick ? pick.previousElementSibling : t.closest(".aiq-pl, .nv-row");
+  if (pick) pick.remove();
+  const main = row && row.querySelector(".addday-row .btn.primary"); if (main) { main.disabled = true; main.textContent = "✓ DAY " + S.days[di].no; }
+});

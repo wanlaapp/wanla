@@ -1,0 +1,280 @@
+/* ===== เที่ยวบิน: การ์ดไฟลต์ + อ่านข้อความจากตั๋ว (ทำงานในเครื่องทั้งหมด ไม่ส่งข้อมูลออก) =====
+   S.flights = [{ no, date:"YYYY-MM-DD", from, to, dep:"HH:MM", arr, termD, termA, gate, seat, pnr }] */
+
+/* สนามบิน: [lng, lat (WGS-84 จาก OpenStreetMap), ชื่อไทย, ชื่อจีน/ทางการ, 1 = จีนแผ่นดินใหญ่ (เก็บพิกัดเป็น GCJ-02)] */
+const AIRPORTS = {
+  BKK: [100.75232, 13.68167, "สุวรรณภูมิ", "Suvarnabhumi Airport"], DMK: [100.60406, 13.91264, "ดอนเมือง", "Don Mueang Airport"],
+  CNX: [98.9647, 18.76651, "เชียงใหม่", "Chiang Mai Airport"], CEI: [99.88176, 19.95065, "เชียงราย", "Chiang Rai Airport"],
+  HKT: [98.31775, 8.11001, "ภูเก็ต", "Phuket Airport"], KBV: [98.98569, 8.09593, "กระบี่", "Krabi Airport"],
+  USM: [100.06259, 9.54881, "สมุย", "Samui Airport"], HDY: [100.39484, 6.93004, "หาดใหญ่", "Hat Yai Airport"],
+  UTH: [102.78758, 17.38567, "อุดรธานี", "Udon Thani Airport"], KKC: [102.78342, 16.46622, "ขอนแก่น", "Khon Kaen Airport"],
+  CAN: [113.3017, 23.38622, "กว่างโจว ไป๋หยุน", "广州白云国际机场", 1], SZX: [113.80454, 22.63769, "เซินเจิ้น เป่าอัน", "深圳宝安国际机场", 1],
+  CTU: [103.94633, 30.55468, "เฉิงตู ซวงหลิว", "成都双流国际机场", 1], TFU: [104.45778, 30.30355, "เฉิงตู เทียนฝู่", "成都天府国际机场", 1],
+  PEK: [116.59383, 40.08033, "ปักกิ่ง โส่วตู", "北京首都国际机场", 1], PKX: [116.43136, 39.49727, "ปักกิ่ง ต้าซิง", "北京大兴国际机场", 1],
+  PVG: [121.8148, 31.14266, "เซี่ยงไฮ้ ผู่ตง", "上海浦东国际机场", 1], SHA: [121.33422, 31.19765, "เซี่ยงไฮ้ หงเฉียว", "上海虹桥国际机场", 1],
+  HRB: [126.23566, 45.60571, "ฮาร์บิน ไท่ผิง", "哈尔滨太平国际机场", 1], CKG: [106.65619, 29.72666, "ฉงชิ่ง", "重庆江北国际机场", 1],
+  KMG: [102.93915, 25.10875, "คุนหมิง", "昆明长水国际机场", 1], XIY: [108.76012, 34.44234, "ซีอาน", "西安咸阳国际机场", 1],
+  HGH: [120.42925, 30.23667, "หางโจว", "杭州萧山国际机场", 1], NKG: [118.86346, 31.73185, "หนานจิง", "南京禄口国际机场", 1],
+  WUH: [114.21818, 30.77583, "อู่ฮั่น", "武汉天河国际机场", 1], CSX: [113.22122, 28.19004, "ฉางซา", "长沙黄花国际机场", 1],
+  XMN: [118.12968, 24.54385, "เซี่ยเหมิน", "厦门高崎国际机场", 1], TAO: [120.08851, 36.36071, "ชิงเต่า", "青岛胶东国际机场", 1],
+  SYX: [109.41472, 18.3048, "ซานย่า", "三亚凤凰国际机场", 1], HAK: [110.4625, 19.94427, "ไหโข่ว", "海口美兰国际机场", 1],
+  TSN: [117.35418, 39.12734, "เทียนจิน", "天津滨海国际机场", 1], DLC: [121.538, 38.96412, "ต้าเหลียน", "大连周水子国际机场", 1],
+  SHE: [123.48659, 41.63701, "เสิ่นหยาง", "沈阳桃仙国际机场", 1], CGO: [113.851, 34.52836, "เจิ้งโจว", "郑州新郑国际机场", 1],
+  KWL: [110.04333, 25.22222, "กุ้ยหลิน", "桂林两江国际机场", 1], LJG: [100.24383, 26.67476, "ลี่เจียง", "丽江三义国际机场", 1],
+  LXA: [90.90832, 29.29627, "ลาซา", "拉萨贡嘎国际机场", 1], URC: [87.47584, 43.91411, "อุรุมชี", "乌鲁木齐天山国际机场", 1],
+  HKG: [113.91134, 22.31255, "ฮ่องกง", "香港国际机场"], MFM: [113.58404, 22.14988, "มาเก๊า", "澳门国际机场"],
+  TPE: [121.23135, 25.07917, "ไทเป เถาหยวน", "桃园国际机场"], SIN: [103.99509, 1.35109, "สิงคโปร์ ชางงี", "Singapore Changi Airport"],
+  KUL: [101.70046, 2.74317, "กัวลาลัมเปอร์", "Kuala Lumpur Airport"], ICN: [126.43938, 37.46376, "โซล อินชอน", "Incheon Airport"],
+  NRT: [140.38354, 35.77589, "โตเกียว นาริตะ", "Narita Airport"], HND: [139.78986, 35.54571, "โตเกียว ฮาเนดะ", "Haneda Airport"],
+  KIX: [135.23308, 34.43441, "โอซาก้า คันไซ", "Kansai Airport"], SGN: [106.65574, 10.81812, "โฮจิมินห์", "Tan Son Nhat Airport"],
+  HAN: [105.80226, 21.21932, "ฮานอย", "Noi Bai Airport"]
+};
+/* ชื่อสนามบินที่มักเขียนแทนรหัส (อังกฤษ/ไทย/จีน) */
+const AP_ALIAS = [
+  ["Suvarnabhumi|สุวรรณภูมิ|素万那普", "BKK"], ["Don Mue?ang|ดอนเมือง|廊曼", "DMK"], ["Baiyun|ไป[๋่]หยุน|白云", "CAN"],
+  ["Shuangliu|ซวงหลิว|双流", "CTU"], ["Tianfu|เทียนฝู่|天府国际|天府機場|天府机场", "TFU"], ["Bao'?an|เป่าอัน|宝安", "SZX"],
+  ["Beijing Capital|首都国际|首都机场", "PEK"], ["Daxing|ต้าซิง|大兴", "PKX"], ["Pudong|ผู่ตง|浦东", "PVG"], ["Hongqiao|หงเฉียว|虹桥", "SHA"],
+  ["Taiping|太平国际|太平机场", "HRB"], ["Jiangbei|江北国际|江北机场", "CKG"], ["Changshui|长水", "KMG"], ["Xianyang|咸阳", "XIY"],
+  ["Xiaoshan|萧山", "HGH"], ["Lukou|禄口", "NKG"], ["Tianhe|天河国际|天河机场", "WUH"], ["Huanghua|黄花", "CSX"], ["Gaoqi|高崎", "XMN"],
+  ["Jiaodong|胶东", "TAO"], ["Sanya Phoenix|凤凰国际", "SYX"], ["Meilan|美兰", "HAK"], ["Binhai|滨海国际", "TSN"], ["Zhoushuizi|周水子", "DLC"],
+  ["Taoxian|桃仙", "SHE"], ["Xinzheng|新郑", "CGO"], ["Liangjiang|两江", "KWL"], ["Changi|樟宜", "SIN"], ["Incheon|仁川", "ICN"],
+  ["Narita|成田", "NRT"], ["Haneda|羽田", "HND"], ["Kansai|关西", "KIX"], ["Tan Son Nhat|新山一", "SGN"], ["Noi Bai|内排", "HAN"]
+].map(([s, c]) => [new RegExp(s, "g"), c]);
+/* รหัสสายการบิน IATA -> ICAO (FlightAware ใช้รหัส ICAO จึงเปิดหน้าเที่ยวบินได้ตรง) */
+const ICAO = { CZ: "CSN", MU: "CES", CA: "CCA", "3U": "CSC", HU: "CHH", ZH: "CSZ", MF: "CXA", FM: "CSH", HO: "DKH", "9C": "CQH", SC: "CDG", GS: "GCR", G5: "HXA", KN: "CUA", PN: "CHB", JD: "CBJ", "8L": "LKE", EU: "UEA", TV: "TBA", GJ: "CDC", TG: "THA", FD: "AIQ", SL: "TLM", WE: "THD", DD: "NOK", PG: "BKP", VZ: "TVJ", XJ: "TAX", CX: "CPA", HX: "CRK", UO: "HKE", NX: "AMU", JL: "JAL", NH: "ANA", KE: "KAL", OZ: "AAR", SQ: "SIA", TR: "TGW", MH: "MAS", AK: "AXM", VN: "HVN", VJ: "VJC", BR: "EVA", CI: "CAL" };
+const NOT_AIRLINE = new Set(["AM", "PM", "NO", "ID", "TO", "AT", "ON", "IN", "BY", "OF", "OR", "UP", "MY", "GO", "IS", "IT", "AS", "BE", "DO", "IF", "SO", "WE", "US", "HR", "KG", "KM", "MB", "GB", "EX", "VAT", "TEL"]);
+
+const apInfo = c => AIRPORTS[c] || null;
+const apName = c => apInfo(c) ? apInfo(c)[2] : c || "";
+function apLL(c) { const a = apInfo(c); if (!a) return null; return a[4] ? GEO.wgs2gcj([a[0], a[1]]) : [a[0], a[1]]; }
+const flUrlFA = no => { const m = String(no).toUpperCase().match(/^([A-Z0-9]{2})(\d+)$/); return "https://www.flightaware.com/live/flight/" + (m && ICAO[m[1]] ? ICAO[m[1]] + m[2] : no); };
+const flUrlFR = no => "https://www.flightradar24.com/data/flights/" + String(no).toLowerCase();
+function tripISO(i) { const d = parseISO(activeTrip().start); d.setDate(d.getDate() + i); return isoOf(d); }
+function flDateLabel(iso) { if (!iso) return "ยังไม่ใส่วันที่"; const d = parseISO(iso); return TH_DOW[d.getDay()].slice(0, 2) + ". " + d.getDate() + " " + TH_MON[d.getMonth()]; }
+const flSort = (a, b) => ((a.date || "9") + (a.dep || "")).localeCompare((b.date || "9") + (b.dep || ""));
+
+/* ---------- อ่านข้อความตั๋ว ---------- */
+const MON_EN = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MON_TH = [["ม\\.?ค\\.?|มกราคม", 1], ["ก\\.?พ\\.?|กุมภาพันธ์", 2], ["มี\\.?ค\\.?|มีนาคม", 3], ["เม\\.?ย\\.?|เมษายน", 4], ["พ\\.?ค\\.?|พฤษภาคม", 5], ["มิ\\.?ย\\.?|มิถุนายน", 6],
+  ["ก\\.?ค\\.?|กรกฎาคม", 7], ["ส\\.?ค\\.?|สิงหาคม", 8], ["ก\\.?ย\\.?|กันยายน", 9], ["ต\\.?ค\\.?|ตุลาคม", 10], ["พ\\.?ย\\.?|พฤศจิกายน", 11], ["ธ\\.?ค\\.?|ธันวาคม", 12]];
+function fixYear(y) { if (!y) return 0; y = +y; if (y > 2400) return y - 543; if (y < 100) return y >= 50 ? 2500 + y - 543 : 2000 + y; return y; }
+function guessYear(m, d, startISO) {   // ไม่มีปี: เลือกปีที่ใกล้วันเริ่มทริปที่สุด
+  const s = parseISO(startISO || isoOf(new Date())), y0 = s.getFullYear();
+  let best = y0, bd = 1e12;
+  for (const y of [y0 - 1, y0, y0 + 1]) { const dd = Math.abs(new Date(y, m - 1, d) - s); if (dd < bd) { bd = dd; best = y; } }
+  return best;
+}
+function findDates(t, startISO) {
+  const out = [], taken = [];
+  const add = (idx, len, y, m, d) => {
+    if (taken.some(([a, b]) => idx < b && idx + len > a)) return;
+    m = +m; d = +d; if (m < 1 || m > 12 || d < 1 || d > 31) return;
+    y = fixYear(y) || guessYear(m, d, startISO);
+    taken.push([idx, idx + len]); out.push({ pos: idx, iso: y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0") });
+  };
+  const run = (re, fn) => { let m; re.lastIndex = 0; while ((m = re.exec(t))) fn(m); };
+  run(/(\d{4})\s*[-\/.年]\s*(\d{1,2})\s*[-\/.月]\s*(\d{1,2})\s*日?/g, m => add(m.index, m[0].length, m[1], m[2], m[3]));
+  run(/(\d{1,2})\s*月\s*(\d{1,2})\s*日/g, m => add(m.index, m[0].length, 0, m[1], m[2]));
+  run(/\b(\d{1,2})[\/.](\d{1,2})[\/.](\d{2,4})\b/g, m => add(m.index, m[0].length, m[3], m[2], m[1]));
+  const mon = "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.?";
+  const yr = "((?:19|20|25)\\d{2})?";   // ปี ค.ศ./พ.ศ. เท่านั้น (กัน "02JAN 1045" อ่านเวลาเป็นปี)
+  run(new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)?\\s*" + mon + ",?\\s*" + yr, "gi"), m => add(m.index, m[0].length, m[3], MON_EN.indexOf(m[2].slice(0, 3).toLowerCase()) + 1, m[1]));
+  run(new RegExp("\\b" + mon + "\\s*(\\d{1,2})(?:st|nd|rd|th)?\\b,?\\s*" + yr, "gi"), m => add(m.index, m[0].length, m[3], MON_EN.indexOf(m[1].slice(0, 3).toLowerCase()) + 1, m[2]));
+  MON_TH.forEach(([src, mo]) => run(new RegExp("(\\d{1,2})\\s*(?:" + src + ")\\s*(\\d{4}|\\d{2}(?!\\d|:))?", "g"), m => add(m.index, m[0].length, m[2], mo, m[1])));
+  return out.sort((a, b) => a.pos - b.pos);
+}
+function parseTicket(raw, startISO) {
+  const t = String(raw || "").replace(/[：]/g, ":").replace(/[ 　]/g, " ").replace(/[－—–]/g, "-");
+  const all = (re, fn) => { const r = []; let m; re.lastIndex = 0; while ((m = re.exec(t))) { const v = fn(m); if (v) r.push(v); } return r; };
+  // เลขเที่ยวบิน (ตัวพิมพ์ใหญ่เท่านั้น กันคำอังกฤษทั่วไป)
+  const seenNo = new Set();
+  const fls = all(/\b([A-Z][A-Z0-9]|[0-9][A-Z])\s?(\d{2,4})\b/g, m => {
+    const c = m[1], no = c + m[2];
+    if (/^T\d$/.test(c) || NOT_AIRLINE.has(c) || (/\d/.test(c) && !ICAO[c])) return null;
+    if (!ICAO[c] && /\s/.test(m[0])) return null;   // รหัสที่ไม่รู้จัก ต้องเขียนติดกัน เช่น ZZ123
+    if (seenNo.has(no)) return null; seenNo.add(no);
+    return { pos: m.index, no };
+  });
+  // สนามบิน: รหัส 3 ตัวที่รู้จัก + ชื่อสนามบิน แล้วรวมตัวซ้ำที่อยู่ติดกัน
+  let aps = all(/\b([A-Z]{3})\b/g, m => AIRPORTS[m[1]] ? { pos: m.index, c: m[1] } : null);
+  AP_ALIAS.forEach(([re, c]) => { re.lastIndex = 0; let m; while ((m = re.exec(t))) aps.push({ pos: m.index, c }); });
+  aps.sort((a, b) => a.pos - b.pos);
+  const apsRaw = aps.slice();
+  aps = aps.filter((a, i) => !(i > 0 && aps[i - 1].c === a.c && a.pos - aps[i - 1].pos < 60));
+  let times = all(/(^|[^\d:])([01]?\d|2[0-3]):([0-5]\d)(?![\d:])/g, m => ({ pos: m.index + m[1].length, v: m[2].padStart(2, "0") + ":" + m[3] }));
+  if (!times.length) times = all(/\b([01]\d|2[0-3])([0-5]\d)\b/g, m => ({ pos: m.index, v: m[1] + ":" + m[2] }));   // แบบระบบสายการบิน "1045 1430"
+  const dates = findDates(t, startISO);
+  const terms = all(/(?:Terminal|อาคาร(?:ผู้โดยสาร)?(?:ที่)?|航站楼|航站樓)\s*(?:T\s?)?([A-Z]?\d{1,2}[A-Z]?)|\bT\s?([1-9][A-Z]?)\b/gi, m => ({ pos: m.index, v: "T" + String(m[1] || m[2]).toUpperCase().replace(/^T/, "") }));
+  const gates = all(/(?:Gate|เกต|เกท|ประตูขึ้นเครื่อง|登机口|登機口)\s*(?:No\.?)?\s*:?\s*([A-Z]?\d{1,3}[A-Z]?)\b/gi, m => ({ pos: m.index, v: m[1].toUpperCase() }));
+  const seats = all(/(?:Seat|ที่นั่ง|座位号?)\s*(?:No\.?)?\s*:?\s*(\d{1,2}[A-K])\b/gi, m => ({ pos: m.index, v: m[1].toUpperCase() }));
+  const pnrs = all(/(?:PNR|Booking\s*(?:Ref(?:erence)?|Code|No\.?)|Reservation\s*(?:Code|No\.?)|Confirmation\s*(?:Code|No\.?|Number)?|Record\s*Locator|รหัส(?:การ)?จอง|หมายเลขการจอง|รหัสอ้างอิง|订座记录(?:编号)?|预订编号|PNR码)\s*(?:#|No\.?|number)?\s*:?\s*([A-Z0-9]{6})\b/gi, m => /[A-Z]/.test(m[1]) && m[1] === m[1].toUpperCase() ? m[1] : null);
+
+  // จับคู่สนามบินเป็นช่วงบิน
+  const n = fls.length || (aps.length >= 2 ? 1 : 0); if (!n) return [];
+  const legs = [];
+  for (let i = 0; i < n; i++) {
+    const ia = aps.length === n + 1 ? i : aps.length >= 2 * n ? 2 * i : i;
+    legs.push({ f: fls[i], a: aps[ia], b: aps[ia + 1], ia });
+  }
+  // อาคารเป็นของสนามบินที่ถูกพูดถึงก่อนหน้าใกล้สุด (เช่น "BKK Suvarnabhumi T1", "双流国际机场T2", "(SZX) อาคาร 3")
+  const termOf = idx => {
+    const m = aps[idx]; if (!m) return "";
+    const end = aps[idx + 1] ? aps[idx + 1].pos : Infinity;
+    const x = terms.find(t => {
+      if (t.pos < m.pos || t.pos >= end) return false;
+      const own = apsRaw.filter(p => p.pos <= t.pos).pop();
+      return own && own.c === m.c && t.pos - own.pos < 90;
+    });
+    return x ? x.v : "";
+  };
+  const near = (list, pos, max, used) => { let best = null, bd = max; list.forEach(x => { const d = Math.abs(x.pos - pos); if (d < bd && !(used && used.has(x))) { bd = d; best = x; } }); return best; };
+  const usedT = new Set();
+  return legs.map(({ f, a, b, ia }, i) => {
+    const r = { no: f ? f.no : "", from: a ? a.c : "", to: b ? b.c : "", dep: "", arr: "", date: "", termD: "", termA: "", gate: "", seat: "", pnr: pnrs[0] || "" };
+    if (times.length === 2 * n) { r.dep = times[2 * i].v; r.arr = times[2 * i + 1].v; }
+    else if (times.length === n) r.dep = times[i].v;
+    else {
+      const d = a && near(times, a.pos, 90, usedT); if (d) { r.dep = d.v; usedT.add(d); }
+      const e = b && near(times, b.pos, 90, usedT); if (e) { r.arr = e.v; usedT.add(e); }
+    }
+    const anchor = Math.min(...[f && f.pos, a && a.pos].filter(x => x != null));
+    const before = dates.filter(d => d.pos <= anchor + 20);
+    r.date = (before.length ? before[before.length - 1] : dates[0] || {}).iso || "";
+    r.termD = termOf(ia); r.termA = termOf(ia + 1);
+    const g = gates.length === 1 ? gates[0] : near(gates, f ? f.pos : anchor, 200); if (g) r.gate = g.v;
+    const s = seats.length === n ? seats[i] : n === 1 ? seats[0] : null; if (s) r.seat = s.v;   // ที่นั่งไม่ครบทุกเที่ยว = ไม่เดา
+    return r;
+  });
+}
+
+/* ---------- การ์ดไฟลต์ ---------- */
+function flightCardHTML(f, i) {
+  const meta = [["อาคาร", f.termD], ["เกต", f.gate], ["ที่นั่ง", f.seat], ["รหัสจอง", f.pnr]].map(([k, v]) => `<span><i>${k}</i>${v ? esc(v) : "–"}</span>`).join("");
+  return `<div class="fl">
+    <div class="fl-h"><span class="fl-no">✈ ${esc(f.no || "ไม่มีเลขไฟลต์")}</span><span class="fl-d">${esc(flDateLabel(f.date))}</span></div>
+    <div class="fl-r"><div class="fl-ap"><b>${esc(f.from || "?")}</b><span class="fl-t">${esc(f.dep || "--:--")}</span><span class="fl-n">${esc(apName(f.from))}</span></div>
+      <div class="fl-ar" aria-hidden="true"><span>✈</span></div>
+      <div class="fl-ap r"><b>${esc(f.to || "?")}</b><span class="fl-t">${esc(f.arr || "--:--")}</span><span class="fl-n">${esc(apName(f.to))}${f.termA ? " · " + esc(f.termA) : ""}</span></div></div>
+    <div class="fl-m">${meta}</div>
+    <div class="acts">${f.no ? (flDaysTo(f.date) > 1
+      ? `<button class="btn sm primary" style="--c:var(--sky)" data-flst="${i}">📡 สถานะไฟลต์ ${esc(flDateLabel(f.date))}</button>`
+      : `<a class="btn sm primary" style="--c:var(--sky)" href="${esc(flUrlFA(f.no))}" target="_blank" rel="noopener">📡 เกต/สถานะสด${f.date ? " " + esc(flDateLabel(f.date)) : ""}</a><a class="btn sm ghost" href="${esc(flUrlFR(f.no))}" target="_blank" rel="noopener">Flightradar24</a>`) : ""}<button class="btn sm ghost" data-fledit="${i}">แก้ไข</button></div>
+  </div>`;
+}
+const FL_NOTE = `<p class="mut" style="margin:6px 2px 0;font-size:13px">เกตมักประกาศไม่กี่ชั่วโมงก่อนบินและเปลี่ยนได้ ให้กดเช็กสถานะสดก่อนไปสนามบิน (ต้องมีเน็ต) แล้วแก้เกตในการ์ดเก็บไว้ดูตอนออฟไลน์</p>`;
+function flightsForDay(i) { const iso = tripISO(i); return S.flights.map((f, k) => ({ f, k })).filter(x => x.f.date === iso).sort((a, b) => flSort(a.f, b.f)); }
+/* แผนที่บินแบบย่อจากการ์ดไฟลต์ของวัน (ใช้กับวันที่แผนที่หลักเป็นแผนที่ถนน เช่น เที่ยวในเมืองแล้วบินออกตอนเย็น) */
+function dayFlightMapHTML(i) {
+  const fl = flightsForDay(i).map(x => x.f).filter(f => apLL(f.from) && apLL(f.to)); if (!fl.length) return "";
+  const seq = [];
+  fl.forEach(f => {
+    const last = seq[seq.length - 1];
+    if (!last || last.code !== f.from) seq.push({ kind: "air", code: f.from, name: apName(f.from), ll: apLL(f.from) });
+    seq.push({ kind: "air", code: f.to, name: apName(f.to), ll: apLL(f.to), leg: "flight", legText: f.no || "" });
+  });
+  return `<div class="mapwrap flat fl-map">${flightMapSVG(S.days[i], seq, false)}</div>`;
+}
+function dayFlightsHTML(i, withMap) {
+  const list = flightsForDay(i); if (!list.length) return "";
+  return `<div class="section-title">เที่ยวบินวันนี้</div>${withMap ? dayFlightMapHTML(i) : ""}${list.map(x => flightCardHTML(x.f, x.k)).join("")}${FL_NOTE}`;
+}
+function flightsSectionHTML() {
+  const list = S.flights.map((f, k) => ({ f, k })).sort((a, b) => flSort(a.f, b.f));
+  return `<div class="section-title">เที่ยวบิน</div>
+    ${list.length ? list.map(x => flightCardHTML(x.f, x.k)).join("") + FL_NOTE : `<div class="card"><div class="panel"><p class="mut" style="margin:0">ยังไม่มีเที่ยวบิน วางข้อความจากตั๋วหรือเพิ่มเองได้เลย</p></div></div>`}
+    <div class="acts" style="margin:10px 2px 0"><button class="btn primary" style="--c:var(--accent)" data-flimp="1">📋 อ่านจากตั๋ว</button><button class="btn" data-fladd="1">+ เพิ่มเที่ยวบินเอง</button></div>`;
+}
+
+/* ---------- ฟอร์ม ---------- */
+const FL_FIELDS = [["no", "เลขไฟลต์", "เช่น TG614", "text"], ["date", "วันที่", "", "date"], ["from", "ต้นทาง (รหัส 3 ตัว)", "BKK", "text"], ["to", "ปลายทาง", "CAN", "text"],
+  ["dep", "ออก", "", "time"], ["arr", "ถึง", "", "time"], ["termD", "อาคารขาออก", "เช่น T1", "text"], ["gate", "เกต", "", "text"], ["seat", "ที่นั่ง", "", "text"], ["pnr", "รหัสจอง", "", "text"]];
+function flFieldsHTML(f, p) {
+  return `<div class="fl-grid">${FL_FIELDS.map(([k, l, ph, ty]) => `<label><span>${l}</span><input class="fld" data-k="${k}" id="${p}-${k}" type="${ty}" value="${esc(f[k] || "")}" placeholder="${esc(ph)}" ${ty === "text" ? 'autocapitalize="characters" autocomplete="off"' : ""}></label>`).join("")}</div>`;
+}
+function flRead(box) {
+  const f = {}; box.querySelectorAll("input[data-k]").forEach(x => { f[x.dataset.k] = x.value.trim(); });
+  ["no", "from", "to", "termD", "gate", "seat", "pnr"].forEach(k => { f[k] = (f[k] || "").toUpperCase().replace(/\s+/g, ""); });
+  return f;
+}
+const ADDDAY_HTML = `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fl-day" checked><span>ใส่สนามบินลงแผนของวันบินด้วย (ขึ้นแผนที่วันบิน)</span></label>`;
+function flightForm(i) {
+  const editing = i != null, f = editing ? S.flights[i] : {};
+  dlg(`<h3 style="margin-top:0">${editing ? "แก้ไขเที่ยวบิน" : "เพิ่มเที่ยวบิน"}</h3><div id="fl-one">${flFieldsHTML(f, "fo")}</div>${editing ? "" : ADDDAY_HTML}
+    <div class="acts" style="margin-top:12px"><button class="btn primary" id="fl-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="fl-x">ยกเลิก</button>${editing ? `<button class="btn ghost" id="fl-del" style="color:#B8261D">ลบ</button>` : ""}</div>`);
+  $("#fl-x").onclick = () => $("#dlg").close();
+  if (editing) $("#fl-del").onclick = () => confirmDlg("ลบเที่ยวบิน " + (f.no || "") + "?", () => { S.flights.splice(i, 1); save(); renderAll(); });
+  $("#fl-ok").onclick = () => {
+    const n = flRead($("#fl-one")); if (!n.no && !n.from) return toast("ใส่เลขไฟลต์หรือต้นทาง");
+    if (editing) Object.assign(S.flights[i], n); else S.flights.push(n);
+    const added = !editing && $("#fl-day").checked ? addFlightsToDays([n]) : 0;
+    save(); $("#dlg").close(); renderAll(); toast(added ? "บันทึกแล้ว และใส่สนามบินลงวันบิน" : "บันทึกแล้ว");
+  };
+}
+function flightImport() {
+  dlg(`<h3 style="margin-top:0">อ่านจากตั๋ว</h3>
+    <ol class="fl-how">${TICKET_HOW}</ol>
+    <p class="mut" style="margin:0 0 8px;font-size:13px">วางข้อความจากอีเมลยืนยันหรือแอปจองได้เหมือนกัน แอปอ่านในเครื่องนี้เท่านั้น ไม่ส่งข้อมูลออกไปไหน</p>
+    <textarea class="note-box" id="fl-txt" placeholder="วางข้อความจากตั๋วที่นี่"></textarea>
+    <div class="acts" style="margin-top:10px"><button class="btn primary" id="fl-go" style="--c:var(--accent)">อ่านข้อมูล</button><button class="btn" id="fl-x">ปิด</button></div>
+    <div id="fl-res"></div>`);
+  $("#fl-x").onclick = () => $("#dlg").close();
+  $("#fl-go").onclick = () => {
+    const res = parseTicket($("#fl-txt").value, activeTrip().start), box = $("#fl-res");
+    if (!res.length) { box.innerHTML = `<div class="warn" style="margin-top:12px">ไม่พบเลขไฟลต์หรือรหัสสนามบินในข้อความ ลองคัดลอกให้ครบทั้งหน้า หรือกด "+ เพิ่มเที่ยวบินเอง"</div>`; return; }
+    box.innerHTML = `<p style="margin:14px 0 6px;font-weight:500">พบ ${res.length} เที่ยวบิน ตรวจและแก้ให้ถูกก่อนบันทึก</p>
+      ${res.map((f, k) => `<div class="fl-pick" data-r="${k}"><label class="chk" style="margin:0 0 6px"><input type="checkbox" class="fl-use" checked><span><b>${esc(f.no || "เที่ยวบิน " + (k + 1))}</b> ${esc(f.from)} → ${esc(f.to)}</span></label>${flFieldsHTML(f, "fr" + k)}</div>`).join("")}
+      ${ADDDAY_HTML}
+      <div class="acts" style="margin-top:12px"><button class="btn primary" id="fl-save" style="--c:var(--accent)">บันทึกที่เลือก</button></div>`;
+    $("#fl-save").onclick = () => {
+      const picked = [...box.querySelectorAll(".fl-pick")].filter(x => x.querySelector(".fl-use").checked).map(flRead).filter(f => f.no || f.from);
+      if (!picked.length) return toast("ยังไม่ได้เลือกเที่ยวบิน");
+      picked.forEach(n => {   // ไฟลต์+วันเดียวกันที่มีอยู่แล้ว = อัปเดตเฉพาะช่องที่มีค่า
+        const old = n.no && S.flights.find(f => f.no === n.no && f.date === n.date);
+        if (old) Object.keys(n).forEach(k => { if (n[k]) old[k] = n[k]; }); else S.flights.push(n);
+      });
+      const added = $("#fl-day").checked ? addFlightsToDays(picked) : 0;
+      save(); $("#dlg").close(); renderAll(); toast("บันทึก " + picked.length + " เที่ยวบิน" + (added ? " และใส่สนามบินลงวันบินแล้ว" : ""));
+    };
+  };
+}
+
+/* ใส่สนามบินลงวันที่ตรงกับวันบิน (ข้ามถ้าวันนั้นมีสนามบินนี้อยู่แล้ว) คืนจำนวนวันที่เปลี่ยน */
+function addFlightsToDays(list) {
+  let changed = 0;
+  list.filter(f => f.date && f.from && f.to).sort(flSort).forEach(f => {
+    const di = S.days.findIndex((_, i) => tripISO(i) === f.date); if (di < 0) return;
+    const day = S.days[di], air = day.points.filter(p => p.kind === "air");
+    const legText = (f.no ? f.no + " · " : "") + f.from + " → " + f.to;
+    if (air.some(p => p.leg === "flight" && p.legText && f.no && p.legText.startsWith(f.no))) return;   // เพิ่มไปแล้ว
+    const mk = (c, extra) => { const a = apInfo(c), ll = apLL(c); const p = Object.assign({ kind: "air", code: c, name: a ? a[2] : c, zh: a ? a[3] : c }, extra); if (ll) p.ll = ll; return p; };
+    const last = air[air.length - 1], chain = last && last.code === f.from && day.points[day.points.length - 1] === last;
+    const pts = [];
+    if (chain) { if (f.dep) last.desc = (last.desc ? last.desc + " · " : "") + "ต่อเครื่อง " + f.dep; }
+    else pts.push(mk(f.from, { desc: f.dep ? "ออก " + f.dep : "" }));
+    pts.push(mk(f.to, { desc: f.arr ? "ถึง " + f.arr : "", leg: "flight", legText }));
+    if (chain || !(f.dep && f.dep < "12:00") || !day.points.length) day.points.push(...pts); else day.points.unshift(...pts);   // บินเช้า = ต้นวัน บินบ่าย/เย็น = ท้ายวัน
+    if (/^วันที่ \d+$/.test(day.title || "")) day.title = "✈ " + apName(f.from).split(" ")[0] + " → " + apName(f.to).split(" ")[0];
+    changed++;
+  });
+  return changed;
+}
+
+/* สถานะไฟลต์ตามวันที่จอง: เว็บติดตามเที่ยวบินมีข้อมูลเกต/ดีเลย์ของรอบนั้นแค่ราว 1–2 วันก่อนบิน
+   ถ้ายังเหลือหลายวัน ไม่เปิดหน้าสถานะของ "วันนี้" ให้สับสน แต่บอกว่ารอได้เมื่อไหร่ และมีลิงก์ดูตารางบินล่วงหน้า */
+function flDaysTo(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return null;
+  const t = new Date(), today = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()), [y, m, d] = iso.split("-").map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - today) / 864e5);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-flst]"); if (!b) return;
+  const f = S.flights[+b.dataset.flst]; if (!f) return;
+  const n = flDaysTo(f.date), [y, m, d] = f.date.split("-").map(Number);
+  const en = d + " " + ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1] + " " + y;
+  const g = "https://www.google.com/search?q=" + encodeURIComponent(f.no + " flight status " + en);
+  dlg(`<h3 style="margin-top:0">📡 สถานะไฟลต์ ${esc(f.no)} · ${esc(flDateLabel(f.date))}</h3>
+    <p style="margin:0 0 8px;line-height:1.6">อีก <b>${n} วัน</b> ถึงวันบิน เว็บติดตามเที่ยวบินจะมีเกต เวลาจริง และดีเลย์ของเที่ยวบินวันที่คุณจองประมาณ <b>1–2 วันก่อนบิน</b> ตอนนี้ถ้ากดดูสถานะสด จะเห็นเที่ยวบินของวันนี้ซึ่งไม่ใช่รอบของคุณ</p>
+    <p class="mut" style="font-size:13px;margin:0 0 10px">ปุ่มนี้จะเปลี่ยนเป็น "เกต/สถานะสด" ให้อัตโนมัติเมื่อใกล้วันบิน แอปติดตั้งจะเตือนก่อนเครื่องออก 3 ชั่วโมงถ้าเปิดแจ้งเตือนไว้</p>
+    <div class="acts"><a class="btn" href="${esc(flUrlFA(f.no))}" target="_blank" rel="noopener">ดูตารางบินล่วงหน้า (FlightAware)</a><a class="btn" href="${esc(g)}" target="_blank" rel="noopener">ค้นพร้อมวันที่ใน Google</a></div>
+    <p class="mut" style="font-size:13px;margin:8px 0 0">Google ใช้ในจีนต้องมี eSIM/VPN · ใน FlightAware ให้เลือกแถวที่ตรงวันที่ ${esc(flDateLabel(f.date))}</p>`);
+});

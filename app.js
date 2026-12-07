@@ -1,0 +1,633 @@
+/* state และหลายทริปอยู่ใน trips.js (S = ข้อมูลของทริปที่เปิดอยู่) */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
+function copy(t) {
+  const done = () => toast("คัดลอกแล้ว");
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, () => fallbackCopy(t, done));
+  else fallbackCopy(t, done);
+}
+function fallbackCopy(t, done) { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); done(); } catch (e) { toast("คัดลอกไม่ได้"); } a.remove(); }
+
+/* ===== helpers ===== */
+const IC = {
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+  nav: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 21 3l-8 18-2-8z"/></svg>',
+  g: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>',
+  cp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>'
+};
+function km(a, b) {
+  const R = 6371, t = Math.PI / 180, dLat = (b[1] - a[1]) * t, dLng = (b[0] - a[0]) * t;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * t) * Math.cos(b[1] * t) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const fmtKm = d => d < 1 ? "~" + Math.max(10, Math.round(d * 100) * 10) + " ม." : "~" + (d < 10 ? d.toFixed(1) : Math.round(d)) + " กม.";
+const TAG = { eat: "กิน", shop: "ช้อป", see: "เที่ยว", cafe: "คาเฟ่" };
+const TAGI = { eat: "🍜", shop: "🛍️", see: "⛩️", cafe: "☕" };
+const amapOpen = p => p.link || (p.ll ? markerUrl(p.ll, p.zh) : "https://uri.amap.com/search?keyword=" + enc(p.zh) + "&callnative=1");
+const googleOpen = p => p.ll ? GEO.googleUrl(p.ll) : "https://www.google.com/maps/search/?api=1&query=" + enc(p.zh);
+const navMode = (a, b, mode) => `https://uri.amap.com/navigation?from=${a.ll[0]},${a.ll[1]},${enc(a.zh)}&to=${b.ll[0]},${b.ll[1]},${enc(b.zh)}&mode=${mode}&policy=1&coordinate=gaode&callnative=1`;
+
+function sequence(day) {
+  const s = [];
+  if (day.start) s.push(Object.assign({}, day.start, { leg: undefined, legText: undefined }));
+  day.points.forEach(p => s.push(Object.assign({ kind: "stop" }, p)));
+  if (day.end) s.push(Object.assign({}, day.end));
+  let n = 0; s.forEach(p => { if (p.kind === "stop") p.no = ++n; });
+  return s;
+}
+
+/* ===== map (SVG ออฟไลน์) ===== */
+/* ov = มีแถบสรุป (บน) และการ์ดลำดับจุด (ล่าง) ลอยทับ จึงเว้นที่บน-ล่างให้หมุดไม่ถูกบัง */
+function drawMap(day, seq, ov) {
+  const W = 640, H = ov ? 640 : 480, P = 56, PT = ov ? 84 : P, PB = ov ? 176 : P;
+  const extras = (day.extra || []).filter(p => p.ll).map(p => Object.assign({}, p));
+  const all = seq.filter(p => p.ll).concat(extras);
+  if (all.length < 1) return "";
+  const lats = all.map(p => p.ll[1]), lngs = all.map(p => p.ll[0]);
+  const latC = (Math.min(...lats) + Math.max(...lats)) / 2, kx = Math.cos(latC * Math.PI / 180);
+  const minX = Math.min(...lngs) * kx, maxX = Math.max(...lngs) * kx, minY = -Math.max(...lats), maxY = -Math.min(...lats);
+  const spanX = Math.max(maxX - minX, 1e-4), spanY = Math.max(maxY - minY, 1e-4);
+  const s = Math.min((W - 2 * P) / spanX, (H - PT - PB) / spanY);
+  const ox = (W - spanX * s) / 2, oy = PT + (H - PT - PB - spanY * s) / 2;
+  const proj = ll => [ox + (ll[0] * kx - minX) * s, oy + (-ll[1] - minY) * s];
+  const nodes = [];
+  all.forEach(p => {
+    const key = p.ll.join(",") + p.kind;
+    let n = nodes.find(n => n.key === key);
+    if (!n) { n = { key, p, xy: proj(p.ll) }; nodes.push(n); }
+    p._n = n;
+  });
+  nodes.forEach((n, i) => {
+    for (let it = 0; it < 40; it++) {
+      let moved = false;
+      for (let j = 0; j < i; j++) {
+        const o = nodes[j].xy, dx = n.xy[0] - o[0], dy = n.xy[1] - o[1], d = Math.hypot(dx, dy);
+        if (d < 27) { const a = d > .01 ? Math.atan2(dy, dx) : i * 1.7; n.xy = [o[0] + Math.cos(a) * 28, o[1] + Math.sin(a) * 28]; moved = true; }
+      }
+      if (!moved) break;
+    }
+    n.xy = [Math.min(W - 22, Math.max(22, n.xy[0])), Math.min(H - PB + 30, Math.max(PT - 30, n.xy[1]))];
+  });
+  const placed = seq.filter(p => p._n);
+  let halo = "", line = "";
+  for (let i = 1; i < placed.length; i++) {
+    const a = placed[i - 1]._n.xy, b = placed[i]._n.xy;
+    if (a[0] === b[0] && a[1] === b[1]) continue;
+    const fl = placed[i].leg === "flight", dr = placed[i].leg === "drive";
+    let d;
+    if (fl || dr) {
+      const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx = b[0] - a[0], dy = b[1] - a[1], k = fl ? .22 : .1;
+      d = `M${a[0].toFixed(1)},${a[1].toFixed(1)} Q${(mx - dy * k).toFixed(1)},${(my + dx * k).toFixed(1)} ${b[0].toFixed(1)},${b[1].toFixed(1)}`;
+    } else d = `M${a[0].toFixed(1)},${a[1].toFixed(1)} L${b[0].toFixed(1)},${b[1].toFixed(1)}`;
+    const col = fl ? "var(--sky)" : day.c;
+    halo += `<path d="${d}" fill="none" stroke="var(--halo)" stroke-width="7" stroke-linecap="round" opacity=".7"/>`;
+    line += `<path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" opacity=".35"/><path class="route-anim" d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+  }
+  let m = "";
+  nodes.forEach(n => {
+    const p = n.p, [x, y] = n.xy, X = x.toFixed(1), Y = y.toFixed(1);
+    if (p.kind === "hotel") m += `<g><rect x="${(x - 12).toFixed(1)}" y="${(y - 12).toFixed(1)}" width="24" height="24" rx="7" fill="var(--jade)" stroke="var(--halo)" stroke-width="2.5"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle">H</text></g>`;
+    else if (p.kind === "air") m += `<g><rect x="${(x - 21).toFixed(1)}" y="${(y - 12).toFixed(1)}" width="42" height="24" rx="7" fill="var(--sky)" stroke="var(--halo)" stroke-width="2.5"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${esc(p.code)}</text></g>`;
+    else if (p.kind === "extra") m += `<g><circle cx="${X}" cy="${Y}" r="11" fill="var(--map)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 2"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle" style="fill:var(--muted)">+</text></g>`;
+    else m += `<g class="mk" data-no="${p.no}"><circle cx="${X}" cy="${Y}" r="18" fill="transparent"/><circle cx="${X}" cy="${Y}" r="13" fill="${day.c}" stroke="var(--halo)" stroke-width="2.5"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${p.no}</text></g>`;
+  });
+  let labs = "";
+  if (nodes.length <= 6) nodes.forEach(n => {
+    const p = n.p, [x, y] = n.xy;
+    if (nodes.some(o => o !== n && Math.hypot(o.xy[0] - x, o.xy[1] - y) < 64)) return;
+    const name = p.kind === "air" ? p.name : String(p.name).split(" · ")[0];
+    const right = x < W * .6, dx = p.kind === "air" ? 27 : 19;
+    labs += `<text class="m-lab" x="${(right ? x + dx : x - dx).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${right ? "start" : "end"}">${esc(name)}</text>`;
+  });
+  const kmPerPx = km([minX / kx, -maxY], [(minX + 100 / s) / kx, -maxY]) / 100;
+  const nice = [.1, .2, .5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+  const bk = nice.filter(v => v / kmPerPx <= 130).pop() || .1, bp = bk / kmPerPx;
+  const scale = `<g transform="translate(${(W - bp - 20).toFixed(1)},${ov ? 86 : H - 30})"><rect x="-8" y="-16" width="${(bp + 16).toFixed(1)}" height="28" rx="8" fill="var(--surface)" opacity=".9"/><path d="M0,0 v6 h${bp.toFixed(1)} v-6" fill="none" stroke="var(--fg)" stroke-width="1.6"/><text class="m-grid" x="${(bp / 2).toFixed(1)}" y="-4" text-anchor="middle" style="fill:var(--fg);opacity:1">${bk < 1 ? bk * 1000 + " ม." : bk + " กม."}</text></g>`;
+  const north = `<g transform="translate(${ov ? W - 30 : 30},34)"><circle r="16" fill="var(--surface)" opacity=".9"/><path d="M0,-10 L5,5 L0,2 L-5,5 Z" fill="var(--fg)"/></g>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="แผนที่เส้นทาง ${esc(day.date)}"><defs><radialGradient id="bg-${day.id}" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="var(--map)"/><stop offset="1" stop-color="var(--map-2)"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#bg-${day.id})"/>${halo}${line}${m}${labs}${north}${scale}</svg>`;
+}
+
+/* ===== views ===== */
+let cur = 0, view = "days", editing = false;
+const pad = n => n;
+
+function renderHero() {
+  const t = activeTrip(), di = tripDayIndex(), n = S.days.length;
+  $("#hero-title").textContent = t.name; { const mb = document.getElementById("mb-title"); if (mb) mb.textContent = t.name; }
+  $("#hero-kicker").textContent = rangeText(t.start, n) + (t.sample ? " · ตัวอย่าง" : "");
+  $("#hero-sub").textContent = di < 0 ? `อีก ${-di} วันก่อนออกเดินทาง` : di < n ? `วันนี้คือ DAY ${di + 1} · ${S.days[di].title}` : "ทริปจบแล้ว ขอบคุณที่ใช้ด้วยกัน";
+  const stops = S.days.reduce((a, d) => a + d.points.length, 0), hotels = tripHotels().length;
+  $("#stats").innerHTML = `<span class="stat"><b>${n}</b>วัน</span><span class="stat"><b>${stops}</b>จุดเที่ยว</span>${hotels ? `<span class="stat"><b>${hotels}</b>ที่พัก</span>` : ""}`;
+}
+function renderChips() {
+  $("#chips").innerHTML = S.days.map((d, i) => `<button class="chip ${i === cur ? "on" : ""}" data-i="${i}" style="--c:${d.c}"><span class="d">${esc(d.short)}${(w => w ? ` <small class="cw">${w}</small>` : "")(typeof wxIcon === "function" ? wxIcon(i) : "")}</span><span class="t">${esc(d.title)}</span></button>`).join("") + `<button class="chip add" data-addday="1" aria-label="เพิ่มวัน"><span class="d">＋</span><span class="t">เพิ่มวัน</span></button>`;
+  const on = $("#chips .on"); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+const OPEN_CARDS = new Set();   // การ์ดที่กางรายละเอียดอยู่ (เฉพาะรอบนี้ ไม่บันทึก)
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-opencard]"); if (!b) return;
+  const k = b.dataset.opencard; if (OPEN_CARDS.has(k)) OPEN_CARDS.delete(k); else OPEN_CARDS.add(k);
+  const y = scrollY; renderDays(); scrollTo(0, y);
+});
+function stopHTML(p, prev, i, total, isExtra) {
+  const k = p.kind || "stop";
+  const badge = k === "hotel" ? "H" : k === "air" ? esc(p.code) : k === "extra" ? "+" : p.no;
+  const cls = k === "hotel" ? "hotel" : k === "air" ? "air" : k === "extra" ? "extra" : "";
+  const tag = p.tag ? `<span class="tag ${p.tag}">${TAGI[p.tag] || ""} ${TAG[p.tag]}</span>` : k === "hotel" ? `<span class="tag">ที่พัก</span>` : "";
+  /* การ์ดแบบย่อ: เห็นแค่ชื่อ เวลา และปุ่ม แตะชื่อเพื่อดูรายละเอียด (คำอธิบาย สถานีใกล้ ชื่ออังกฤษ) */
+  const openKey = S.days[cur].id + "|" + (p.zh || p.name) + "|" + k, open = OPEN_CARDS.has(openKey);
+  const metro = k !== "air" && open ? M().hintHTML(p) : "";
+  let acts = "", more = "";
+  if (k !== "air" || p.code === "CTU") {
+    // ปุ่มหลักปุ่มเดียว: นำทางจากตำแหน่งปัจจุบันด้วย Amap ตัวเลือกอื่นอยู่ในเมนู "⋯"
+    SHEETS.push({ p, prev, i, k, isExtra });
+    acts = `<a class="btn primary go" href="${esc(goUrl(p))}" target="_blank" rel="noopener"><span class="gi" aria-hidden="true">🧭</span><span>พาไปเลย</span></a><button class="btn more-btn" data-sheet="${SHEETS.length - 1}" aria-label="ตัวเลือกเพิ่มเติม">⋯</button>`;
+  }
+  const dk = S.days[cur].id + "|" + p.zh, isDone = k === "stop" && S.done && S.done[dk];
+  let ed = "";
+  if (editing && !isExtra && k === "stop") {
+    ed = `<div class="edit-row"><button class="btn sm" data-mv="-1" data-i="${i}" ${i === 0 ? "disabled" : ""}>↑</button><button class="btn sm" data-mv="1" data-i="${i}" ${i === total - 1 ? "disabled" : ""}>↓</button><button class="btn sm ghost" data-del="${i}">ลบ</button></div>`;
+  }
+  if (isExtra) ed = `<div class="edit-row"><button class="btn sm primary" data-addx="${i}">+ เพิ่มเข้าแผนวันนี้</button></div>`;
+  const bdg = k === "stop" ? `<button class="badge ${isDone ? "done" : ""}" data-done="${esc(dk)}" aria-label="ไปแล้ว" aria-pressed="${!!isDone}">${isDone ? "✓" : badge}</button>` : `<span class="badge ${cls}">${badge}</span>`;
+  const drag = k === "stop" && !isExtra && total > 1 ? `<span class="drag" aria-hidden="true" title="ลากเพื่อสลับลำดับ">⠿</span>` : "";
+  return `<li class="stop ${isDone ? "is-done" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="stop-head"><div class="head-l"><button class="top-row name-tog" type="button" data-opencard="${esc(openKey)}" aria-expanded="${open}"><span class="name">${esc(String(p.name).split(" · ")[0])}</span>${tag}<span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button><div class="cn">${esc(p.zh)}</div></div>${isExtra || typeof timeMiniHTML !== "function" ? "" : timeMiniHTML(p, p._t, i)}${acts ? `<div class="acts">${acts}</div>` : ""}</div>${open ? `<div class="stop-more">${isExtra ? "" : timeChipHTML(p, p._t, i)}${String(p.name).includes(" · ") ? `<div class="en">${esc(String(p.name).split(" · ").slice(1).join(" · "))}</div>` : ""}${(e => e && e !== String(p.name).split(" · ")[0] && e !== p.zh ? `<div class="en">${esc(e)}</div>` : "")(k === "air" ? "" : enOf(p))}${p.desc ? `<p class="desc">${esc(p.desc)}</p>` : ""}${typeof promoHTML === "function" ? promoHTML(p) : ""}${metro}${more ? `<div class="more">${more}</div>` : ""}</div>` : ""}${ed}</div></li>`;
+}
+/* ===== แผ่นเมนู "⋯" ของการ์ดสถานที่ ===== */
+let SHEETS = [];
+const goUrl = p => p.ll ? `https://uri.amap.com/navigation?to=${p.ll[0]},${p.ll[1]},${enc(p.zh)}&mode=bus&policy=1&coordinate=gaode&callnative=1` : amapOpen(p);
+function openSheet(idx) {
+  const s = SHEETS[idx]; if (!s) return; LAST_SHEET = idx;
+  const { p, prev, i, k, isExtra } = s;
+  /* เมนูแบบกลุ่ม: แต่ละกลุ่มเป็นปุ่มสี่เหลี่ยมเล็กเรียงกัน แทนรายการยาวทีละบรรทัด */
+  const G = { nav: [], info: [], lang: [] };
+  const A = (g, ic, txt, href) => G[g].push(`<a class="sh-tile" href="${esc(href)}" target="_blank" rel="noopener"><i>${ic}</i><span>${txt}</span></a>`);
+  const B = (g, ic, txt, attr) => G[g].push(`<button class="sh-tile" type="button" ${attr}><i>${ic}</i><span>${txt}</span></button>`);
+  let from = "";
+  A("nav", "📍", "หมุด Amap", amapOpen(p));
+  if (prev && prev.ll && p.ll && prev.kind !== "air" && k !== "air" && km(prev.ll, p.ll) > .03) {
+    from = prev.kind === "hotel" ? "ที่พัก" : "จุด " + (prev.no || "ก่อนหน้า");
+    if (km(prev.ll, p.ll) < 1.5) A("nav", "🚶", "เดิน", navMode(prev, p, "walk"));
+    A("nav", "🚇", "รถไฟฟ้า/บัส", navMode(prev, p, "bus"));
+    A("nav", "🚕", "แท็กซี่", navMode(prev, p, "car"));
+  }
+  if (p.ll && M().city) { PLAN.push({ p, prev }); B("nav", "🗺️", "สายรถไฟฟ้า<br>ในแอป", `data-mtplan="${PLAN.length - 1}"`); }
+  if (p.ll && prev && prev.ll && k !== "air") B("nav", "🧭", "นำทางในแอป ⭐", `data-navin="${idx}"`);
+  A("nav", "🌐", "Google Maps", googleOpen(p));
+  if (k !== "air") { A("info", "⭐", "รีวิว<br>Trip.com", tripcomUrl(p.zh)); A("info", "📕", "รีวิว<br>小红书", xhsUrl(p.zh)); }
+  if (p.ll && !isExtra && (k === "stop" || k === "hotel")) B("info", "📌", "ที่เที่ยว<br>ใกล้ๆ", `data-near="${idx}"`);
+  if (k === "stop" && !isExtra && (p.tag === "eat" || p.tag === "cafe")) B("info", "🍽️", "จองร้าน ⭐", `data-book="${idx}"`);
+  if (k !== "air") B("lang", "💬", "ถามทาง<br>ภาษาจีน", `data-ask="${esc(p.zh)}"`);
+  B("lang", "📋", "คัดลอก<br>ชื่อจีน", `data-copy="${esc(p.zh)}"`);
+  if (k !== "air" && enName(p)) B("lang", "🔤", "คัดลอก<br>ชื่ออังกฤษ", `data-copy="${esc(enName(p))}"`);
+  const grp = (t, items) => items.length ? `<div class="sh-g"><div class="sh-gh">${t}</div><div class="sh-grid">${items.join("")}</div></div>` : "";
+  const edit = k === "stop" && !isExtra ? `<button class="sh-item sh-edit" data-edit="${i}"><i>✏️</i>แก้ไขสถานที่นี้</button>` : "";
+  sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(p.zh)}</div>${grp("🧭 ไปที่นี่" + (from ? ` <small>จาก${esc(from)}</small>` : ""), G.nav)}${grp("ℹ️ ข้อมูล & รีวิว", G.info)}${grp("🗣️ ภาษาจีน", G.lang)}${edit}<p class="sh-note">⭐ = สำหรับสมาชิก · Google Maps ต้องมี eSIM/VPN</p>`);
+}
+/* ปุ่ม "← ย้อนกลับ" ในหน้าต่างของสถานที่: ปกติปิดกลับหน้าแผน ถ้าเปิดต่อจากเมนู ⋯ ให้กลับไปเมนูนั้น */
+let DLG_NEXT = null, DLG_BACK = null, LAST_SHEET = -1;
+const backBarHTML = () => `<button class="dlg-back" data-dback="1" type="button">← ย้อนกลับ</button>`;
+function sheet(html) { const d = $("#dlg"); DLG_BACK = null; d.className = "sheet"; d.innerHTML = backBarHTML() + html; if (!d.open) d.showModal(); }
+
+function legHTML(prev, p) {
+  if (typeof legRowHTML === "function") return legRowHTML(prev, p);
+  if (p.leg === "flight") return `<li class="leg flight">✈ ${esc(p.legText || "")}</li>`;
+  if (!prev || !prev.ll || !p.ll) return "";
+  const d = km(prev.ll, p.ll);
+  if (d < .03) return "";
+  return `<li class="leg">${esc(p.legText || fmtKm(d) + " เส้นตรง")}</li>`;
+}
+
+/* ===== สรุปวันนี้: ไปไหนบ้าง ระยะทางรวม เวลาเดินทางรวม (ค่าประมาณ) ===== */
+function legEstimate(a, b) {
+  if (!a.ll || !b.ll || b.leg === "flight") return null;
+  if (typeof legInfo === "function" && !(b.legText && !b.legMode)) { const x = legInfo(a, b); if (x) return { km: x.km, min: x.min, mode: x.mode }; }   // ใช้วิธีเดินทางที่เลือก/อัตโนมัติชุดเดียวกับแถวในแผน
+  const t = b.legText || "", mk = t.match(/([\d.]+)\s*กม/);
+  if (mk) {   // ช่วงที่มีตัวเลขจาก Amap อยู่แล้ว (เช่น ขับรถขึ้นเขา)
+    const h = t.match(/(\d+)\s*ชม/), mi = t.match(/(\d+)\s*นาที/);
+    const min = (h ? +h[1] * 60 : 0) + (mi ? +mi[1] : 0);
+    return { km: +mk[1], min: min || Math.round(+mk[1] / 40 * 60), mode: "car", src: "amap" };
+  }
+  const d = km(a.ll, b.ll); if (d < .03) return null;
+  const road = d * 1.3;
+  if (d < 1.2) return { km: road, min: Math.max(3, Math.round(road / 4.5 * 60)), mode: "walk" };
+  if (d >= 15) return { km: road, min: Math.round(road / 50 * 60 + 10), mode: "car" };   // ไกล/นอกเมือง: รถยนต์ ~50 กม./ชม.
+  return { km: road, min: Math.round(road / 20 * 60 + 5), mode: "ride" };
+}
+const fmtMin = m => m >= 60 ? Math.floor(m / 60) + " ชม." + (m % 60 ? " " + (m % 60) + " นาที" : "") : m + " นาที";
+const legIcon = e => e.flight ? "✈️" : e.mode === "walk" ? "🚶" : e.mode === "car" ? "🚗" : e.mode === "metro" ? "🚇" : e.mode === "taxi" ? "🚕" : "🚇🚕";
+function computeSummary(seq) {
+  const stops = seq.filter(p => p.kind === "stop");
+  let tk = 0, tm = 0, fk = 0, flights = 0, est = false; const legs = [];
+  for (let i = 1; i < seq.length; i++) {
+    if (seq[i].leg === "flight") { flights++; legs[i] = { flight: true }; if (seq[i - 1].ll && seq[i].ll) fk += km(seq[i - 1].ll, seq[i].ll); continue; }
+    const e = legEstimate(seq[i - 1], seq[i]); legs[i] = e;
+    if (e) { tk += e.km; tm += e.min; if (!e.src) est = true; }
+  }
+  const counts = {}; stops.forEach(p => { if (p.tag) counts[p.tag] = (counts[p.tag] || 0) + 1; });
+  const cnt = Object.keys(TAG).filter(k => counts[k]).map(k => `${TAGI[k]} ${TAG[k]} ${counts[k]}`).join(" · ");
+  return { stops, tk, tm, fk, flights, est, legs, cnt };
+}
+const EST_NOTE = `<p class="mut" style="margin:6px 2px 0;font-size:13px">ระยะทาง/เวลาเป็นค่าประมาณจากระยะเส้นตรง ×1.3 (เดิน 4.5 กม./ชม. รถไฟฟ้าหรือแท็กซี่ในเมือง ~20 กม./ชม. + รอ 5 นาที ไกลเกิน 15 กม. คิดแบบรถยนต์ ~50 กม./ชม.) ไม่รวมเวลาเที่ยวในแต่ละจุด เช็กเวลาจริงใน Amap</p>`;
+/* โหมดแผนที่ถนน: สรุปลอยบนแผนที่ + การ์ดลำดับจุดเลื่อนซ้าย-ขวาที่ขอบล่างแผนที่ */
+function mapOverlayHTML(seq) {
+  const s = computeSummary(seq), pts = seq.filter(p => p.ll);
+  if (!s.stops.length && !s.flights) return "";
+  const steps = pts.map((p, i) => {
+    const nx = pts[i + 1], e = nx ? legEstimate(p, nx) : null;
+    const lab = p.kind === "hotel" ? `<span class="tl-n h">H</span>` : p.kind === "air" ? `<span class="tl-n a">${esc(p.code)}</span>` : `<span class="tl-n">${p.no}</span>`;
+    const tm = p._t ? (p.kind === "hotel" && p._t.dep != null ? "ออก " + hhmm(p._t.dep) : p._t.arr != null ? hhmm(p._t.arr) : p._t.dep != null ? hhmm(p._t.dep) : "") : "";
+    return `<button class="step" data-step="${i}">${lab}<span class="st-b">${tm ? `<span class="st-tm">🕘 ${tm}</span>` : ""}<span class="st-t">${p.tag ? TAGI[p.tag] + " " : ""}${esc(String(p.name).split(" · ")[0])}</span>${e ? `<span class="st-l">ต่อไป ${legIcon(e)} ${fmtMin(e.min)}</span>` : nx ? `<span class="st-l">ต่อไป ${nx.leg === "flight" ? "✈️ " + esc(String(nx.legText || "บิน").split(" · ")[0]) : "→"}</span>` : `<span class="st-l">จุดสุดท้าย</span>`}</span></button>`;
+  }).join("");
+  const stat = s.flights
+    ? `<b>✈ ${s.flights} เที่ยวบิน</b><i>·</i><b>~${(Math.round(s.fk / 10) * 10).toLocaleString("en-US")} กม.</b>${s.stops.length ? `<i>·</i>${s.stops.length} จุด` : ""}`
+    : `<b>${Math.round(s.tk)} กม.</b><i>·</i><b>${fmtMin(s.tm)}</b><i>·</i>${s.stops.length} จุด`;
+  return `<div class="map-stats">${stat}</div><div class="steps">${steps}</div>`;
+}
+function flyToStep(i) {
+  const pts = sequence(S.days[cur]).filter(p => p.ll), p = pts[i]; if (!p) return;
+  const flat = !document.querySelector("#v-days .bmap"), o = flat ? null : BM.get("day");
+  if (!flat && (!o || !o.loaded)) return;
+  const btn = document.querySelector(`.step[data-step="${i}"]`);
+  if (btn && btn.classList.contains("on") && p.kind === "stop") {   // แตะซ้ำ = ไปที่การ์ดรายละเอียด
+    const el = document.getElementById("stop-" + p.no); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); }
+    return;
+  }
+  document.querySelectorAll(".step.on").forEach(x => x.classList.remove("on")); if (btn) { btn.classList.add("on"); btn.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); }
+  document.querySelectorAll(".nmk.on, .mapwrap svg .on").forEach(x => x.classList.remove("on"));
+  if (flat) {   // ผังเส้นตรง: เน้นหมุดที่เลือก (แตะซ้ำ = ไปที่การ์ด)
+    const g = p.kind === "stop" ? document.querySelector(`.mapwrap svg .mk[data-no="${p.no}"]`) : p.kind === "air" ? document.querySelector(`.mapwrap svg .fm-ap[data-code="${CSS.escape(p.code || "")}"]`) : null;
+    if (g) g.classList.add("on");
+    return;
+  }
+  const mk = o.el.querySelector(`.nmk[data-pi="${i}"]`); if (mk) mk.classList.add("on");
+  o.map.easeTo({ center: GEO.gcj2wgs(p.ll), zoom: Math.max(o.map.getZoom(), 15), padding: { bottom: 90 }, duration: 500 });
+}
+
+let PLAN = [];
+function renderDays() {
+  PLAN = []; SHEETS = []; if (typeof LEGROWS !== "undefined") LEGROWS = [];
+  const day = S.days[cur], seq = sequence(day);
+  const TL = dayTimeline(day, cur); seq.forEach((p, i) => { p._t = TL[i]; });   // เวลาถึง/ออกของแต่ละจุด
+  const withLl = seq.filter(p => p.ll);
+  const allLink = withLl.length ? "https://uri.amap.com/marker?markers=" + withLl.map(p => `${p.ll[0]},${p.ll[1]},${enc(p.zh)}`).join("|") + "&coordinate=gaode&callnative=1" : "";
+  let items = "";
+  seq.forEach((p, i) => {
+    const prev = i > 0 ? seq[i - 1] : null;
+    if (prev) items += legHTML(prev, p);
+    const stopIdx = p.kind === "stop" ? p.no - 1 : -1;
+    items += stopHTML(p, prev, stopIdx, day.points.length, false);
+  });
+  let extras = "";
+  if (day.extra && day.extra.length) extras = `<div class="section-title">ตัวเลือกเพิ่มเติม (คาเฟ่ใกล้เคียง)</div><ul class="list">${day.extra.map((p, i) => stopHTML(Object.assign({ kind: "extra" }, p), null, i, 0, true)).join("")}</ul>`;
+  const city = tripCity(), ci = CITIES[city];
+  const inCity = !!ci && seq.every(p => !p.ll || inBBox(p.ll, ci.bbox));
+  const fly = hasFlight(seq), canGL = BM.ok() && !day.flightMap && !fly;
+  const cityMap = canGL && inCity;
+  // นอกเขตแผนที่ออฟไลน์ (เช่น เที่ยวนอกเมือง หรือเมืองอื่น) ใช้แผนที่ออนไลน์ ถ้าไม่มีเน็ต/โหลดไม่ได้ ค่อยเป็นผังเส้นตรง
+  const webMap = canGL && !inCity && seq.some(p => p.ll) && navigator.onLine !== false && !WEBMAP_DEAD;
+  const useGL = cityMap || webMap;
+  if (!seq.length) items = `<li class="empty-li">ยังไม่มีสถานที่ในวันนี้<br><button class="btn primary" data-addplace="1" style="margin:12px auto 6px">⭐ เลือกจากที่เที่ยวฮิต</button><br>หรือเพิ่มเอง ${ci ? "แล้วปักหมุดบนแผนที่" : "ด้วยลิงก์ Amap/Google Maps หรือพิกัด"}</li>`;
+  const mapNote = cityMap || !seq.length ? "" : webMap ? `แผนที่ออนไลน์ (วันนี้มีจุดนอกเขตแผนที่ออฟไลน์${ci ? "ของ" + ci.th : ""}) ต้องใช้เน็ต ถ้าไม่มีเน็ตจะแสดงเป็นผังเส้นตรงแทน` : fly ? "แผนที่ภาพรวม เส้นโค้งไม่ใช่เส้นทางบินจริง" : !ci ? `ผังเส้นตรงแบบย่อ (แผนที่ถนนและรถไฟฟ้ามีเฉพาะ ${cityNames()}) ไม่ใช่ถนนจริง` : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง";
+  const note = S.notes[day.id] || "", sumInfo = computeSummary(seq);
+  // สรุปเวลาทั้งวัน: เริ่ม -> จบ + คำเตือน
+  const tFirst = TL.find(r => r.dep != null || r.arr != null), tLast = [...TL].reverse().find(r => r.arr != null || r.dep != null);
+  const tWarn = TL.filter(r => r.warn || r.late).length, tEnd = tLast ? tLast.arr ?? tLast.dep : null;
+  const lateEnd = tEnd != null && tEnd > 23 * 60 && !fly;
+  const dcNote = tWarn ? `<span class="dc-w">⚠️ ${tWarn} จุดต้องดูเวลา</span>` : lateEnd ? `<span class="dc-w">แผนแน่น จบดึก ลดเวลาบางจุดหรือย้ายไปวันอื่น</span>` : `<span class="mut">แตะเพื่อปรับเวลาเริ่ม · แตะเวลาที่การ์ดเพื่อปรับเวลาอยู่</span>`;
+  const dayClock = seq.length && tFirst ? `<button class="dayclock" data-tstart="1"><span>🕘 เริ่ม <b>${hhmm(tFirst.dep ?? tFirst.arr)}</b> → จบ ~<b>${hhmm(tEnd)}</b></span>${dcNote}</button>` : "";
+  const tickable = day.points.filter(p => !p.kind || p.kind === "stop");   // สนามบิน/ที่พักติ๊กไม่ได้ ไม่นับ
+  const stopsAll = tickable.length, doneN = tickable.filter(p => S.done && S.done[day.id + "|" + p.zh]).length;
+  const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด · แตะเลขที่การ์ดเพื่อติ๊ก</span></div>` : "";
+  const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn primary" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
+  $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
+    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)} <span id="wx-box">${typeof wxPill === "function" ? wxPill(cur) : ""}</span></h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}${holidayDayHTML(cur)}${typeof aiTipsHTML === "function" ? aiTipsHTML(day) : ""}${dayClock}${prog}</div>
+    <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? EST_NOTE : ""}</div>
+    ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:13px">${mapNote}</p>` : ""}
+    <div class="toolbar" style="--c:${day.c}">
+      ${allLink ? `<a class="btn primary" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}เปิดทั้งวันใน Amap</a>` : ""}
+      <button class="btn" id="b-edit">${editing ? "เสร็จการแก้ไข" : "แก้ไขลำดับ"}</button>
+      <button class="btn" id="b-editday">✏️ แก้ไขวัน</button>
+      ${seq.length ? `<button class="btn" data-share="1">📤 แชร์วันนี้</button>` : ""}
+    </div></div>
+    ${day.note ? `<div class="warn" style="margin-top:12px">${esc(day.note)}</div>` : ""}
+    ${(h => h ? h + `<div class="section-title">ลำดับวันนี้</div>` : "")(dayFlightsHTML(cur, !fly && !day.flightMap))}
+    <ul class="list">${items}</ul>${extras}
+    <div class="section-title">โน้ตของวันนี้</div>
+    <textarea class="note-box" id="daynote" placeholder="จดอะไรไว้ก็ได้ เช่น ร้านที่อยากแวะ เวลานัด">${esc(note)}</textarea>${pager}`;
+  const ta = $("#daynote"); ta.oninput = () => { S.notes[day.id] = ta.value; save(); };
+  if (useGL) {
+    const first = seq.find(p => p.ll);
+    BM.attach("day", document.getElementById("daymap-ph"), { height: 440, city: webMap ? "_web" : city, center: first && GEO.gcj2wgs(first.ll), onFail: () => { WEBMAP_DEAD = true; if (view === "days") renderDays(); } }, dayMapInit);
+    dayMapUpdate(); if (cityMap) refreshOfflineBars();
+  }
+  const di = cur;
+  loadWeather(() => { const b = document.getElementById("wx-box"); if (b && cur === di) b.innerHTML = wxPill(di); if (!wxChipsDone) { wxChipsDone = true; renderChips(); } });
+}
+let WEBMAP_DEAD = false, wxChipsDone = false;   // แผนที่ออนไลน์โหลดไม่ได้ในรอบนี้ (ไม่มีเน็ต/ถูกบล็อก) ลองใหม่เมื่อกลับมาออนไลน์
+window.addEventListener("online", () => { if (WEBMAP_DEAD) { WEBMAP_DEAD = false; if (view === "days") renderDays(); } });
+
+function dayMapInit(o) {
+  const m = o.map;
+  m.on("click", e => { if (pickCb) pickCb(GEO.wgs2gcj([e.lngLat.lng, e.lngLat.lat])); });
+  addLocateButton(o);
+  const legVis = () => o.el.classList.toggle("show-legs", m.getZoom() >= 14.3);   // ป้ายเวลาบนเส้นทาง แสดงเมื่อซูมเข้าเท่านั้น
+  m.on("zoom", legVis); legVis();
+  m.addSource("dl", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  m.addLayer({ id: "dl-case", type: "line", source: "dl", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 9, "line-opacity": .85 } });
+  m.addLayer({ id: "dl-line", type: "line", source: "dl", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "c"], "line-width": 4.5 } });
+}
+function dayMapUpdate() {
+  BM.whenReady("day", o => { try {
+    const m = o.map, day = S.days[cur], seq = sequence(day).filter(p => p.ll);
+    o.markers.forEach(x => x.remove()); o.markers = [];
+    const add = (p, cls, txt, extra, pi) => {
+      const el = document.createElement("div"); el.className = "mk nmk " + cls; el.textContent = txt; el.style.setProperty("--c", day.c);
+      if (extra) el.dataset.no = extra;
+      if (pi !== undefined) el.dataset.pi = pi;
+      o.markers.push(new maplibregl.Marker({ element: el }).setLngLat(GEO.gcj2wgs(p.ll)).addTo(m));
+    };
+    (day.extra || []).forEach((p, xi) => { if (!p.ll) return; add(p, "xtra", "+"); const el = o.markers[o.markers.length - 1].getElement(); el.title = String(p.name).split(" · ")[0]; el.style.cursor = "pointer"; el.addEventListener("click", ev => { ev.stopPropagation(); if (typeof extraSheet === "function") extraSheet(xi); }); });
+    seq.forEach((p, i) => add(p, p.kind === "hotel" ? "hotel" : p.kind === "air" ? "air" : "", p.kind === "hotel" ? "H" : p.kind === "air" ? p.code : p.no, p.kind === "stop" ? String(p.no) : "", i));
+    /* เส้นแต่ละช่วงตามวิธีเดินทาง: เดิน = เส้นประรอยเท้า, รถไฟฟ้า = สีของสาย, Didi = ตามถนน (เมื่อโหลดเส้นทางแล้ว) */
+    if (!m.getSource("dw")) {
+      m.addSource("dw", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      m.addLayer({ id: "dw-line", type: "line", source: "dw", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "c"], "line-width": 4.5, "line-dasharray": [0.2, 1.8] } });
+    }
+    const lineF = [], walkF = [], coords = seq.map(p => GEO.gcj2wgs(p.ll));
+    for (let i = 1; i < seq.length; i++) {
+      const a = seq[i - 1], b = seq[i], x = typeof legInfo === "function" && !(b.legText && !b.legMode) ? legInfo(a, b) : null, e = legEstimate(a, b);
+      let mid = null;
+      if (x && x.geo) {
+        x.geo.forEach(g => { const f = { type: "Feature", properties: { c: g.k === "line" ? g.c : g.k === "car" ? "#2d2a26" : day.c }, geometry: { type: "LineString", coordinates: g.coords } }; (g.k === "walk" ? walkF : lineF).push(f); });
+        const main = x.geo.find(g => g.k !== "walk") || x.geo[0]; mid = main.coords[Math.floor(main.coords.length / 2)];
+        if (main.coords.length === 2) mid = [(main.coords[0][0] + main.coords[1][0]) / 2, (main.coords[0][1] + main.coords[1][1]) / 2];
+      } else if (a.ll && b.ll && b.leg !== "flight") {
+        lineF.push({ type: "Feature", properties: { c: day.c }, geometry: { type: "LineString", coordinates: [GEO.gcj2wgs(a.ll), GEO.gcj2wgs(b.ll)] } });
+        const p1 = GEO.gcj2wgs(a.ll), p2 = GEO.gcj2wgs(b.ll); mid = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+      }
+      if (!e || !mid) continue;
+      const el = document.createElement("div"); el.className = "leglab"; el.textContent = (e.mode === "walk" ? "👣" : legIcon(e)) + " " + fmtMin(e.min);
+      o.markers.push(new maplibregl.Marker({ element: el }).setLngLat(mid).addTo(m));
+    }
+    m.getSource("dl").setData({ type: "FeatureCollection", features: lineF });
+    m.getSource("dw").setData({ type: "FeatureCollection", features: walkF });
+    if (!coords.length) { const ci = CITIES[o.city] || CITIES.chengdu; m.jumpTo({ center: ci.center, zoom: ci.zoom }); return; }   // วันว่าง: แสดงใจกลางเมือง
+    const xs = coords.map(c => c[0]), ys = coords.map(c => c[1]);
+    m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 56, bottom: 112, left: 36, right: 36 }, maxZoom: 15.5, duration: 0 });
+  } catch (err) { console.warn("day map", err); } });
+}
+
+
+/* การ์ดโชว์ = ที่พักของทริป + การ์ดที่เพิ่มเอง */
+const showCards = () => tripHotels().map(h => ({ n: String(h.name).split(" · ").pop() || "ที่พัก", zh: h.zh })).concat((S.shows || []).map((x, i) => ({ n: x.n, zh: x.zh, own: i })));
+function renderNotes() {
+  const total = S.expenses.reduce((a, e) => a + (+e.amt || 0), 0);
+  S.checks = S.checks || {};
+  const shows = showCards();
+  const done = CHECKLIST.filter((_, i) => S.checks[i]).length;
+  $("#v-notes").innerHTML = `
+  <div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CHECKLIST.length}</span></h3>
+    ${CHECKLIST.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S.checks[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
+  <div class="section-title">การ์ดโชว์ (ยื่นให้แท็กซี่หรือโชว์ตอนเช็กอิน)</div>
+  <div class="card"><div class="panel">${shows.map((h, i) => `<div style="margin-bottom:12px"><div style="font-size:13px;color:var(--muted)">${esc(h.n)}</div><div class="cn" style="font-size:18px;color:var(--fg)">${esc(h.zh)}</div><div class="acts"><button class="btn sm" data-show="${i}">โชว์ตัวใหญ่</button><button class="btn sm ghost" data-copy="${esc(h.zh)}">${IC.cp}คัดลอก</button>${h.own !== undefined ? `<button class="btn sm ghost" data-shdel="${h.own}" aria-label="ลบ">✕</button>` : ""}</div></div>`).join("") || `<p class="mut" style="margin:0 0 10px">ยังไม่มีการ์ด เพิ่มชื่อที่พักหรือที่อยู่ภาษาจีนไว้โชว์ได้ด้านล่าง</p>`}
+    <div class="row2"><input class="fld" id="sh-n" placeholder="ชื่อ เช่น โรงแรม"><input class="fld" id="sh-z" placeholder="ชื่อ/ที่อยู่ภาษาจีน"></div>
+    <button class="btn" id="sh-add">+ เพิ่มการ์ดโชว์</button></div></div>
+  <div class="section-title">เบอร์ฉุกเฉิน (จีน)</div>
+  <div class="card"><div class="panel"><table class="tbl"><tr><td>ตำรวจ</td><td><a href="tel:110" style="text-decoration:underline">110</a></td></tr><tr><td>รถพยาบาล</td><td><a href="tel:120" style="text-decoration:underline">120</a></td></tr><tr><td>ดับเพลิง</td><td><a href="tel:119" style="text-decoration:underline">119</a></td></tr></table>
+    <label style="font-size:13px;color:var(--muted);display:block;margin-top:10px">เบอร์สถานกงสุลไทย/ประกันเดินทาง (กรอกเองหลังตรวจจากแหล่งทางการ)</label>
+    <input class="fld" id="emg" placeholder="เช่น ชื่อ + เบอร์โทร" value="${esc(S.emg || "")}"></div></div>
+  ${flightsSectionHTML()}
+  <div class="section-title">การจองอื่นๆ</div>
+  <div class="card"><div class="panel">${S.bookings.length ? `<table class="tbl">${S.bookings.map((b, i) => `<tr><td>${esc(b.d)}</td><td style="text-align:left;font-weight:400">${esc(b.t)}</td><td><button class="btn sm ghost" data-bkdel="${i}" aria-label="ลบ">✕</button></td></tr>`).join("")}</table>` : `<p class="mut" style="margin:0 0 10px">ยังไม่มีรายการจอง</p>`}
+    <div class="row2" style="margin-top:10px"><input class="fld" id="bk-d" placeholder="วันที่ เช่น 3 ม.ค."><input class="fld" id="bk-t" placeholder="รายละเอียด เช่น เที่ยวบิน/โรงแรม"></div>
+    <button class="btn" id="bk-add">+ เพิ่มรายการจอง</button></div></div>
+  <div class="section-title">ค่าใช้จ่าย</div>
+  <div class="card"><div class="panel">
+    <div class="row2"><input class="fld" id="e-n" placeholder="รายการ"><input class="fld" id="e-a" type="number" inputmode="decimal" placeholder="จำนวน (¥)"></div>
+    <button class="btn primary" id="e-add" style="--c:var(--accent)">เพิ่มรายการ</button>
+    <table class="tbl" style="margin-top:10px">${S.expenses.map((e, i) => `<tr><td>${esc(e.n)}</td><td>¥${(+e.amt).toLocaleString()} <button class="btn sm ghost" data-ex="${i}" aria-label="ลบ">✕</button></td></tr>`).join("")}<tr><td><b>รวม</b></td><td>¥${total.toLocaleString()}</td></tr></table>
+  </div></div>
+  <div class="section-title">เรื่องควรรู้</div>
+  <div class="card"><div class="panel"><div class="warn">Google Maps ใช้ในจีนแผ่นดินใหญ่ได้เฉพาะเมื่อมี eSIM/ซิมต่างประเทศหรือ VPN ปุ่ม Amap เป็นปุ่มหลัก ปุ่ม Google Maps เป็นตัวรอง แอปนี้ทำงานออฟไลน์ได้เอง แต่ลิงก์แผนที่ต้องมีเน็ต</div></div></div>
+  <div class="section-title">สำรองข้อมูล (ทุกทริป)</div>
+  <div class="card"><div class="panel"><p style="margin:0 0 10px;font-size:14px;color:var(--muted)">${ACCT && cloudOn() ? "ทริปของบัญชีนี้ซิงก์กับคลาวด์เมื่อมีเน็ต แต่ควรสำรองไว้เองอีกชั้นก่อนเดินทาง" : "ข้อมูลที่แก้ไขเก็บไว้ในเครื่องนี้เท่านั้น (ไม่ได้อยู่บนคลาวด์)"} ถ้าเปลี่ยนเครื่อง เปลี่ยนเบราว์เซอร์ หรือย้ายจากเบราว์เซอร์ไปแอปที่ติดตั้งลงหน้าจอโฮม (ทั้ง iPhone และ Android) ข้อมูลจะไม่ตามไป ให้กด "คัดลอกข้อมูลสำรอง" แล้วนำเข้าที่เครื่อง/แอปใหม่</p>
+    <div class="acts"><button class="btn" id="bk-exp">คัดลอกข้อมูลสำรอง</button><button class="btn" id="bk-imp">นำเข้าข้อมูลสำรอง</button><button class="btn ghost" id="bk-rst">รีเซ็ตทริปนี้</button></div></div></div>
+  <div class="section-title">เกี่ยวกับแอป</div>
+  <div class="card"><div class="panel about"><a href="privacy.html">🔒 นโยบายความเป็นส่วนตัว</a><a href="credits.html">📚 แหล่งข้อมูลและเครดิต</a><span class="about-brand"><img class="logo-l" src="brand/Wanla-logo.png" alt="Wanla"><img class="logo-d" src="brand/Wanla-logo-dark.png" alt="Wanla"><span class="mut">玩啦 · เวอร์ชัน ${APP_VERSION}</span></span></div></div>`;
+  $("#emg").oninput = e => { S.emg = e.target.value; save(); };
+  $("#sh-add").onclick = () => { const n = $("#sh-n").value.trim(), z = $("#sh-z").value.trim(); if (!z) return toast("ใส่ชื่อ/ที่อยู่ภาษาจีน"); S.shows.push({ n: n || "การ์ดโชว์", zh: z }); save(); renderNotes(); };
+  $("#bk-add").onclick = () => { const d = $("#bk-d").value.trim(), t = $("#bk-t").value.trim(); if (!t) return toast("ใส่รายละเอียดการจอง"); S.bookings.push({ d, t }); save(); renderNotes(); };
+  $("#e-add").onclick = () => { const n = $("#e-n").value.trim(), a = parseFloat($("#e-a").value); if (!n || isNaN(a)) return toast("กรอกรายการและจำนวน"); S.expenses.push({ n, amt: a }); save(); renderNotes(); };
+  $("#bk-exp").onclick = () => { copy(JSON.stringify(ALL)); };
+  $("#bk-imp").onclick = () => {
+    dlg(`<h3 style="margin-top:0">นำเข้าข้อมูลสำรอง</h3><p class="mut" style="margin:0 0 8px;font-size:13px">ถ้าเป็นข้อมูลสำรองทุกทริป จะแทนที่ทริปทั้งหมดในเครื่องนี้ ถ้าเป็นข้อมูลรุ่นเก่า (ทริปเดียว) จะแทนที่ทริปที่เปิดอยู่</p><textarea class="note-box" id="imp-t" placeholder="วางข้อมูลที่คัดลอกไว้"></textarea><div class="acts" style="margin-top:12px"><button class="btn primary" id="imp-ok" style="--c:var(--accent)">นำเข้า</button><button class="btn" id="imp-x">ยกเลิก</button></div>`);
+    $("#imp-x").onclick = () => $("#dlg").close();
+    $("#imp-ok").onclick = () => {
+      try {
+        const o = JSON.parse($("#imp-t").value);
+        if (Array.isArray(o.trips) && o.trips.length && o.trips.every(t => t && t.id && t.data && Array.isArray(t.data.days))) { ALL = o; o.trips.forEach(t => normalize(t.data)); if (!o.trips.some(t => t.id === o.active)) o.active = o.trips[0].id; setActiveData(activeTrip().data); }
+        else if (Array.isArray(o.days) && o.days.length) { setActiveData(o); }
+        else throw 0;
+        cur = 0; save(); $("#dlg").close(); renderAll(); toast("นำเข้าแล้ว");
+      } catch (e) { toast("ข้อมูลไม่ถูกต้อง"); }
+    };
+  };
+  $("#bk-rst").onclick = async () => {
+    const t = activeTrip();
+    if (await askYes("รีเซ็ตทริป \"" + t.name + "\" (แผน โน้ต ค่าใช้จ่าย ฯลฯ) กลับเป็นค่าเริ่มต้น? ย้อนกลับไม่ได้", "รีเซ็ต", "ยกเลิก", true)) { setActiveData(t.sample ? sampleData(t.start) : blankData(t.start, S.days.length)); cur = 0; save(); renderAll(); toast("รีเซ็ตแล้ว"); }
+  };
+}
+
+/* ===== ภาษา ===== */
+let langPlace = "";
+function placeList() {
+  const seen = new Set(), out = [];
+  tripHotels().forEach(h => { if (!seen.has(h.zh)) { seen.add(h.zh); out.push({ zh: h.zh, name: "ที่พัก: " + String(h.name).split(" · ").pop() }); } });
+  S.days.forEach(d => d.points.forEach(p => { if (p.zh && !seen.has(p.zh)) { seen.add(p.zh); out.push({ zh: p.zh, name: String(p.name).split(" · ")[0] }); } }));
+  return out.length ? out : [{ zh: "这里", name: "ที่นี่ (ยังไม่มีสถานที่ในทริป)" }];
+}
+function renderLang() {
+  const pl = placeList();
+  if (!langPlace || !pl.some(p => p.zh === langPlace)) langPlace = pl[0].zh;
+  $("#v-lang").innerHTML = `<div class="card"><div class="panel"><h3>ภาษาจีนที่ใช้บ่อย</h3>
+    <p style="margin:0 0 10px;font-size:14px;color:var(--muted)">แตะประโยคเพื่อเปิดตัวใหญ่ให้คนจีนดู หรือกดฟังเสียง ประโยคที่มี [สถานที่นี้] จะใส่ชื่อจีนของสถานที่ที่เลือกให้</p>
+    <label style="font-size:13px;color:var(--muted)">สถานที่ที่จะถามถึง</label>
+    <select class="fld" id="lang-place">${pl.map(p => `<option value="${esc(p.zh)}" ${p.zh === langPlace ? "selected" : ""}>${esc(p.name)} · ${esc(p.zh)}</option>`).join("")}</select></div></div>
+    ${PHRASES.map((g, gi) => `<div class="section-title">${esc(g.title)}</div><ul class="list">${g.items.map((ph, ii) => { const f = fillPhrase(ph, langPlace); return `<li><button class="phrase" data-pg="${gi}" data-pi="${ii}"><span class="p-th">${esc(ph.th)}</span><span class="p-zh">${esc(f.zh)}</span><span class="p-py">${esc(f.py)}</span></button></li>`; }).join("")}</ul>`).join("")}`;
+  $("#lang-place").onchange = e => { langPlace = e.target.value; renderLang(); };
+}
+/* เสียงอ่านภาษาจีน: ใช้ไฟล์เสียงที่ติดมากับแอป (ออฟไลน์ได้) ถ้ามี ไม่มีค่อยใช้เสียงของเครื่อง */
+let PH_AUDIO = null;
+const phraseFile = zh => typeof PHRASE_AUDIO !== "undefined" && PHRASE_AUDIO[zh] ? "audio/zh/" + PHRASE_AUDIO[zh] : null;
+function showPhrase(f) {
+  const file = phraseFile(f.zh), canSpeak = !!file || "speechSynthesis" in window;
+  dlg(`<div class="big-zh">${esc(f.zh)}</div><div class="big-py">${esc(f.py)}</div><div class="big-th">${esc(f.th)}</div>
+    <div class="acts" style="margin-top:14px">${canSpeak ? `<button class="btn primary" id="ph-say" style="--c:var(--accent)">ฟังเสียง</button>` : ""}<button class="btn" id="ph-cp">คัดลอก</button><button class="btn ghost" id="ph-x">ปิด</button></div>`);
+  $("#ph-x").onclick = () => $("#dlg").close();
+  $("#ph-cp").onclick = () => copy(f.zh);
+  const say = $("#ph-say");
+  if (say && file) say.onclick = () => { try { if (PH_AUDIO) PH_AUDIO.pause(); PH_AUDIO = new Audio(file); PH_AUDIO.play().catch(() => toast("เล่นเสียงไม่ได้")); } catch (e) { toast("เล่นเสียงไม่ได้"); } };
+  else if (say) say.onclick = () => { if (!hasChineseVoice()) toast(VOICE_HELP); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(f.zh); u.lang = "zh-CN"; u.rate = .85; speechSynthesis.speak(u); } catch (e) { toast("เล่นเสียงไม่ได้"); } };
+}
+
+/* กล่องยืนยันในแอป (แทน confirm() ของเบราว์เซอร์ ซึ่งบางหน้าต่าง/เว็บวิวบล็อกไว้เงียบๆ ทำให้ปุ่มลบดูเหมือนกดไม่ติด) */
+function askYes(msg, yes, no, danger) {
+  return new Promise(res => {
+    const d = document.getElementById("dlg"); let done = false;
+    const fin = v => { if (done) return; done = true; d.removeEventListener("close", onClose); if (d.open) d.close(); res(v); };
+    const onClose = () => fin(false);
+    DLG_BACK = null; DLG_NEXT = null; d.className = "";
+    d.innerHTML = `<p style="margin:0 0 14px;line-height:1.6;white-space:pre-line">${esc(msg)}</p><div class="acts"><button class="btn primary" id="ay-y" type="button" style="--c:${danger ? "#B8261D" : "var(--accent)"}">${esc(yes || "ตกลง")}</button><button class="btn" id="ay-n" type="button">${esc(no || "ยกเลิก")}</button></div>`;
+    if (!d.open) d.showModal(); d.addEventListener("close", onClose);
+    document.getElementById("ay-y").onclick = () => fin(true); document.getElementById("ay-n").onclick = () => fin(false);
+  });
+}
+const confirmAsync = msg => askYes(msg, "ลบ / ตกลง", "ยกเลิก", true);
+function confirmDlg(msg, onYes, yes) { askYes(msg, yes || "ลบ", "ยกเลิก", true).then(ok => { if (ok) onYes(); }); }
+function dlg(html, noBack) { const d = $("#dlg"), nx = DLG_NEXT; DLG_NEXT = null; DLG_BACK = nx; d.className = ""; d.innerHTML = (nx || !(noBack || html.startsWith('<div class="big-zh">')) ? backBarHTML() : "") + html; if (!d.open) d.showModal(); }
+
+
+/* วาดเฉพาะหน้าที่เปิดอยู่ (หน้าอื่นวาดตอนเปิด) — เดิมวาดหน้ารถไฟฟ้าทุกครั้ง ทำให้มีแผนที่ซ่อนอยู่อีกอันและแอปหน่วงบนมือถือ */
+function renderAll() { renderHero(); renderChips(); renderDays(); if (view === "metro") renderMetro(); if (view === "lang") renderLang(); if (view === "notes") renderNotes(); if (typeof renderAcct === "function") { if (view === "acct") renderAcct(); if (view === "cal") renderCal(); } }
+/* แถบหมวดในแท็บทริป */
+const SUBNAV = [["days", "📅 แผนรายวัน"], ["notes", "🧳 กระเป๋า"], ["metro", "🚇 รถไฟฟ้า"], ["lang", "🗣️ พูดจีน"], ["ai", "✨ AI & สมาชิก"]];
+function renderSubnav(v) {
+  const el = $("#subnav"); if (!el) return;
+  const inTrip = SUBNAV.some(x => x[0] === v); el.classList.toggle("hide", !inTrip); if (!inTrip) return;
+  el.innerHTML = SUBNAV.map(([k, l]) => `<button class="${k === v ? "on" : ""}" data-sn="${k}">${l}${typeof gated === "function" && gated(k) ? " 🔒" : ""}</button>`).join("");
+}
+function show(v) {
+  const want = v;
+  if (!hasTrips() && (v === "days" || SUBNAV.some(x => x[0] === v))) { v = "trips"; if (want !== "days") toast("ยังไม่มีทริป สร้างทริปหรือเปิดทริปตัวอย่างก่อน"); }   // ยังไม่มีทริป: หน้าในแท็บทริปพาไปหน้ารายการทริป (ว่าง)
+  document.body.classList.toggle("no-trips", !hasTrips());
+  if (typeof pushViewState === "function") pushViewState(want === "days" ? "days" : v);   // ปุ่มย้อนกลับของ Android กลับมาแท็บทริปได้ (หน้ารายการทริปที่ว่างทำหน้าที่เป็นหน้าแรก: ไม่ push ไม่งั้นปุ่มย้อนวนอยู่ที่เดิม)
+  view = v;
+  document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));
+  const tabOf = v === "cal" || v === "acct" ? v : "days";   // แถบล่างมี 3 ปุ่ม: ปฏิทิน · ทริป · บัญชี (รถไฟฟ้า/กระเป๋า/พูดจีนอยู่ในแท็บทริป)
+  document.querySelectorAll(".tab").forEach(e => e.classList.toggle("on", e.dataset.v === tabOf));
+  $("#chips").classList.toggle("hide", v !== "days");
+  document.body.classList.toggle("v-cal", v === "cal"); document.body.classList.toggle("v-acct", v === "acct");
+  renderSubnav(v);
+  if (v === "trips") renderTrips();
+  if (v === "cal") renderCal();
+  if (v === "acct") renderAcct();
+  if (v === "ai" && typeof renderAI === "function") renderAI();
+  if (v === "lang") renderLang();
+  if (v === "notes") renderNotes();
+  if (v === "metro") renderMetro();   // ให้วันในหน้ารถไฟฟ้าตามวันที่เปิดอยู่ในแท็บทริป
+  if (typeof BM !== "undefined") BM.resizeAll();
+  $("#fab-add").classList.toggle("hide", v !== "days");
+  if (v !== "days" && typeof cancelPick === "function") cancelPick();
+  window.scrollTo(0, 0);
+}
+
+/* ===== ลากที่จับ ⠿ เพื่อสลับลำดับสถานที่ในวัน (ลากใกล้ขอบจอแล้วเลื่อนจอตามให้) ===== */
+let DRAG = null;
+function dragMove() {
+  const d = DRAG; if (!d) return;
+  d.li.style.transform = `translateY(${d.lastY - d.y0 + scrollY - d.sy0}px)`;
+  const others = d.stops.filter(s => s !== d.li);
+  let to = 0; others.forEach(s => { const r = s.getBoundingClientRect(); if (d.lastY > r.top + r.height / 2) to++; });
+  d.to = to;
+  others.forEach(s => s.classList.remove("drop-before", "drop-after"));
+  if (to < others.length) others[to].classList.add("drop-before"); else others[others.length - 1].classList.add("drop-after");
+}
+document.addEventListener("pointerdown", e => {
+  const h = e.target.closest && e.target.closest(".drag"); if (!h || DRAG) return;
+  const li = h.closest("li.stop"), stops = [...document.querySelectorAll("#v-days .list li.stop[data-pi]")];
+  if (!li || stops.length < 2) return;
+  e.preventDefault();
+  try { h.setPointerCapture(e.pointerId); } catch (err) { }
+  DRAG = { li, from: +li.dataset.pi, to: +li.dataset.pi, stops, y0: e.clientY, sy0: scrollY, lastY: e.clientY };
+  li.classList.add("dragging"); document.body.classList.add("is-dragging");
+  const loop = () => {
+    if (!DRAG) return;
+    const y = DRAG.lastY; if (y < 110) scrollBy(0, -9); else if (y > innerHeight - 150) scrollBy(0, 9);
+    dragMove(); requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+});
+document.addEventListener("pointermove", e => { if (DRAG) { DRAG.lastY = e.clientY; dragMove(); } });
+function endDrag() {
+  if (!DRAG) return;
+  const { from, to } = DRAG; DRAG = null; document.body.classList.remove("is-dragging");
+  if (to !== from) { const pts = S.days[cur].points, [p] = pts.splice(from, 1); pts.splice(to, 0, p); save(); haptic(); toast("สลับลำดับแล้ว"); }
+  const y = scrollY; renderDays(); scrollTo(0, y);
+}
+document.addEventListener("pointerup", endDrag);
+document.addEventListener("pointercancel", endDrag);
+
+document.addEventListener("change", e => {
+  const c = e.target; if (c.dataset && c.dataset.chk !== undefined) { S.checks = S.checks || {}; S.checks[c.dataset.chk] = c.checked; save(); renderNotes(); }
+});
+document.addEventListener("click", e => {
+  const mk = e.target.closest(".mk");
+  if (mk && mk.dataset.no && !pickCb) {
+    if (view !== "days") show("days");
+    const el = document.getElementById("stop-" + mk.dataset.no);
+    if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); }
+    return;
+  }
+  const t = e.target.closest("button,a"); if (!t) return;
+  if (t.dataset.sheet !== undefined) return openSheet(+t.dataset.sheet);
+  if (t.closest("dialog.sheet")) { if (LAST_SHEET >= 0 && (t.dataset.edit !== undefined || t.dataset.near !== undefined || t.dataset.ask)) { const li = LAST_SHEET; DLG_NEXT = () => openSheet(li); } $("#dlg").close(); }   // เลือกเมนูแล้วปิดแผ่นก่อน (การกระทำถัดไปอาจเปิดหน้าต่างใหม่)
+  if (t.dataset.step !== undefined) return flyToStep(+t.dataset.step);
+  if (t.dataset.addday !== undefined) return;   // จัดการใน trips.js
+  if (t.dataset.jump) { const el = document.getElementById("stop-" + t.dataset.jump); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); } return; }
+  if (t.id === "fab-add" || t.dataset.addplace !== undefined) return placeForm(null);
+  if (t.id === "pick-x") return cancelPick();
+  if (t.dataset.edit !== undefined) return placeForm(+t.dataset.edit);
+  if (t.dataset.mtplan) { const x = PLAN[+t.dataset.mtplan]; if (x) M().planTo(x.p, x.prev && x.prev.kind !== "air" ? x.prev : null); return; }
+  if (t.dataset.done) { S.done = S.done || {}; S.done[t.dataset.done] = !S.done[t.dataset.done]; if (!S.done[t.dataset.done]) delete S.done[t.dataset.done]; save(); haptic(); const y = window.scrollY; renderDays(); window.scrollTo(0, y); return; }
+  if (t.classList.contains("chip")) { cur = +t.dataset.i; editing = false; renderChips(); renderDays(); return; }
+  if (t.classList.contains("tab")) return show(t.dataset.v);
+  if (t.dataset.copy) return copy(t.dataset.copy);
+  if (t.dataset.show) { const h = showCards()[+t.dataset.show]; if (h) showPhrase({ zh: h.zh, py: "", th: h.n + " · กรุณาพาไปที่นี่" }); return; }
+  if (t.dataset.shdel) { S.shows.splice(+t.dataset.shdel, 1); save(); renderNotes(); return; }
+  if (t.dataset.share !== undefined) return shareDay(cur);
+  if (t.dataset.stay !== undefined) return stayDialog(+t.dataset.stay);
+  if (t.dataset.tstart !== undefined) return startTimeDialog();
+  if (t.dataset.near !== undefined) {   // ที่เที่ยวใกล้ๆ: แทรกหลังจุดนี้ (ที่พักต้นวัน = แทรกต้นวัน, ท้ายวัน = ต่อท้าย)
+    const s = SHEETS[+t.dataset.near]; if (!s) return;
+    const at = s.k === "stop" ? s.i + 1 : s.prev ? S.days[cur].points.length : 0;
+    return nearbyDialog(s.p.ll, String(s.p.name).split(" · ")[0], at);
+  }
+  if (t.dataset.fledit !== undefined) return flightForm(+t.dataset.fledit);
+  if (t.dataset.flimp !== undefined) return flightImport();
+  if (t.dataset.fladd !== undefined) return flightForm(null);
+  if (t.dataset.bkdel) { S.bookings.splice(+t.dataset.bkdel, 1); save(); renderNotes(); return; }
+  if (t.dataset.ask) return showPhrase(fillPhrase(PHRASES[0].items[0], t.dataset.ask));
+  if (t.dataset.pg) return showPhrase(fillPhrase(PHRASES[+t.dataset.pg].items[+t.dataset.pi], langPlace));
+  if (t.dataset.go) { cur = +t.dataset.go; renderChips(); renderDays(); show("days"); return; }
+  if (t.dataset.mv) { const i = +t.dataset.i, j = i + +t.dataset.mv, a = S.days[cur].points; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; save(); renderDays(); return; }
+  if (t.dataset.del) { const a = S.days[cur].points, i = +t.dataset.del; confirmDlg("ลบ \"" + a[i].name + "\" ออกจากแผนวันนี้?", () => { a.splice(i, 1); save(); renderDays(); }); return; }
+  if (t.dataset.addx) {   // แทรกต่อจากจุดที่ใกล้ที่สุดในวัน (ไม่ต่อท้ายเสมอ กันเส้นทางวิ่งกลับไปกลับมา)
+    const day = S.days[cur], x = day.extra.splice(+t.dataset.addx, 1)[0]; delete x.kind;
+    let at = day.points.length;
+    if (x.ll) { let bd = 1e9; day.points.forEach((p, i) => { if (p.ll) { const d = km(p.ll, x.ll); if (d < bd) { bd = d; at = i + 1; } } }); }
+    day.points.splice(at, 0, x); save(); renderDays(); toast("เพิ่มเข้าแผนแล้ว (ต่อจากจุดที่ใกล้ที่สุด ลาก ⠿ ย้ายได้)"); return;
+  }
+  if (t.dataset.ex) { S.expenses.splice(+t.dataset.ex, 1); save(); renderNotes(); return; }
+  if (t.id === "b-edit") { editing = !editing; renderDays(); return; }
+  if (t.id === "b-add") return addPlaceDialog();
+});
+
+{ const di = tripDayIndex(); if (di >= 0 && di < S.days.length) cur = di; }
+renderAll(); show("days");
+{ const hero = document.querySelector(".hero"); if (hero && "IntersectionObserver" in window) new IntersectionObserver(es => document.body.classList.toggle("scrolled", !es[0].isIntersecting), { threshold: 0 }).observe(hero); }   // หัวใหญ่พ้นจอ = แสดงแถบหัวย่อ
+if ("serviceWorker" in navigator && location.protocol !== "file:" && !isNative) {   // แอปจริงมีไฟล์ทั้งหมดในตัวแอปแล้ว ไม่ต้องใช้ service worker
+  const hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  // มีเวอร์ชันใหม่ติดตั้งเสร็จ: บอกผู้ใช้ให้แตะโหลดใหม่ (แทนการต้องเปิดแอป 2 ครั้ง)
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadSW || document.getElementById("updbar")) return;
+    const b = document.createElement("div"); b.id = "updbar"; b.className = "pickbar";
+    b.innerHTML = `<span>มีเวอร์ชันใหม่ของแอปแล้ว</span><button onclick="location.reload()">โหลดใหม่</button>`;
+    document.body.appendChild(b);
+  });
+}
+// ขอให้เบราว์เซอร์เก็บข้อมูลถาวร (ลดโอกาสถูกล้างเมื่อพื้นที่เครื่องเหลือน้อย)
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
