@@ -19,19 +19,46 @@ const iso2n = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC
 const n2iso = n => new Date(n * 864e5).toISOString().slice(0, 10);
 const thaiDate = iso => { const [y, m, d] = iso.split("-").map(Number); return d + " " + TH_MON[m - 1] + (y !== new Date().getFullYear() ? " " + y : ""); };
 
-/* ทะเบียนวันหยุด/คนแน่นต่อประเทศ: เพิ่มประเทศใหม่ = เพิ่มรายการใน HOLIDAYS (hols = [{n, a, b, lv 1-3}], work = วันทำงานชดเชย ถ้ามี) + สี .cd.<รหัส> ใน style.css
-   ญี่ปุ่น (jp): ยังไม่ใส่วันที่ รอข้อมูลที่ตรวจกับแหล่งทางการ (ห้ามใส่จากความจำ) */
+/* ญี่ปุ่น 2026-2027: วันหยุดราชการ (国民の祝日) ตาม 内閣府 syukujitsu.csv https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv (Last-Modified 2026-02-02, เข้าถึง 2026-12-08)
+   รวบรวมโดย Nova แล้ว Gemini เทียบ CSV ทีละวัน: 2026 = 18 วัน, 2027 = 17 วัน (นับวันชดเชย 振替休日 และวันหยุดพิเศษ 国民の休日)
+   ส่วน "ช่วงคนแน่น" (peaks) ไม่ใช่วันหยุดราชการ: Golden Week ช่วงพัก (5/2-5/6 ปี 2026, 5/1-5/5 ปี 2027), Obon 8/13-16, ปีใหม่ 12/29-1/3 (行政機関の休日に関する法律), Silver Week 9/19-9/23 เฉพาะปี 2026
+   ปี/วันนอก 2026-2027 = ไม่มีข้อมูล (ไม่เดา) · ที่มาเต็มอยู่ใน docs/japan-app.md */
+const JP_HOL = [
+  ["2026-01-01", "元日", "วันขึ้นปีใหม่"], ["2026-01-12", "成人の日", "วันบรรลุนิติภาวะ"], ["2026-02-11", "建国記念の日", "วันสถาปนาประเทศ"], ["2026-02-23", "天皇誕生日", "วันพระราชสมภพจักรพรรดิ"],
+  ["2026-03-20", "春分の日", "วันวสันตวิษุวัต"], ["2026-04-29", "昭和の日", "วันโชวะ"], ["2026-05-03", "憲法記念日", "วันรัฐธรรมนูญ"], ["2026-05-04", "みどりの日", "วันธรรมชาติ"], ["2026-05-05", "こどもの日", "วันเด็ก"],
+  ["2026-05-06", "振替休日", "วันหยุดชดเชย", "sub"], ["2026-07-20", "海の日", "วันทะเล"], ["2026-08-11", "山の日", "วันภูเขา"], ["2026-09-21", "敬老の日", "วันเคารพผู้สูงอายุ"],
+  ["2026-09-22", "国民の休日", "วันหยุดพิเศษ คั่นกลางสองวันหยุด", "natl"], ["2026-09-23", "秋分の日", "วันศารทวิษุวัต"], ["2026-10-12", "スポーツの日", "วันกีฬา"], ["2026-11-03", "文化の日", "วันวัฒนธรรม"], ["2026-11-23", "勤労感謝の日", "วันขอบคุณแรงงาน"],
+  ["2027-01-01", "元日", "วันขึ้นปีใหม่"], ["2027-01-11", "成人の日", "วันบรรลุนิติภาวะ"], ["2027-02-11", "建国記念の日", "วันสถาปนาประเทศ"], ["2027-02-23", "天皇誕生日", "วันพระราชสมภพจักรพรรดิ"],
+  ["2027-03-21", "春分の日", "วันวสันตวิษุวัต"], ["2027-03-22", "振替休日", "วันหยุดชดเชย", "sub"], ["2027-04-29", "昭和の日", "วันโชวะ"], ["2027-05-03", "憲法記念日", "วันรัฐธรรมนูญ"], ["2027-05-04", "みどりの日", "วันธรรมชาติ"], ["2027-05-05", "こどもの日", "วันเด็ก"],
+  ["2027-07-19", "海の日", "วันทะเล"], ["2027-08-11", "山の日", "วันภูเขา"], ["2027-09-20", "敬老の日", "วันเคารพผู้สูงอายุ"], ["2027-09-23", "秋分の日", "วันศารทวิษุวัต"], ["2027-10-11", "スポーツの日", "วันกีฬา"], ["2027-11-03", "文化の日", "วันวัฒนธรรม"], ["2027-11-23", "勤労感謝の日", "วันขอบคุณแรงงาน"]
+].map(([a, ja, th, t]) => ({ n: ja + " (" + th + ")", a, b: a, lv: 1, t: t || "std" }));
+const JP_GW = "Golden Week", JP_OBON = "โอบ้ง (お盆)", JP_NY = "ปีใหม่ (年末年始)", JP_SW = "Silver Week";
+const JP_PEAK = [
+  ["2026-01-01", "2026-01-03", JP_NY, 3], ["2026-04-29", "2026-04-29", JP_GW, 3], ["2026-05-02", "2026-05-06", JP_GW, 3], ["2026-08-13", "2026-08-16", JP_OBON, 3], ["2026-09-19", "2026-09-23", JP_SW, 2], ["2026-12-29", "2026-12-31", JP_NY, 3],
+  ["2027-01-01", "2027-01-03", JP_NY, 3], ["2027-04-29", "2027-04-29", JP_GW, 3], ["2027-05-01", "2027-05-05", JP_GW, 3], ["2027-08-13", "2027-08-16", JP_OBON, 3], ["2027-12-29", "2027-12-31", JP_NY, 3]
+].map(([a, b, n, lv]) => ({ n, a, b, lv }));
+const JP_LV = { 3: "คนแน่นมาก ตั๋วและที่พักควรจองล่วงหน้า", 2: "คนค่อนข้างแน่น ควรจองล่วงหน้า", 1: "วันหยุดราชการ ที่เที่ยวและรถไฟอาจคนเยอะกว่าปกติ" };
+
+/* ทะเบียนวันหยุด/คนแน่นต่อประเทศ: เพิ่มประเทศใหม่ = เพิ่มรายการใน HOLIDAYS (hols = วันหยุดราชการ [{n, a, b, lv 1-3}], work = วันทำงานชดเชย ถ้ามี) + สี .cd.<รหัส> ใน style.css
+   ตัวเลือก: peaks = ช่วงคนแน่นที่ไม่ใช่วันหยุดราชการ · offTag = ข้อความต่อท้ายชื่อวันหยุดราชการ · adj:false = ไม่ทำป้ายวันก่อน/หลังหยุด · cover = [วันแรก, วันสุดท้าย] ที่มีข้อมูล (นอกช่วง = ไม่มีข้อมูล) */
 const HOLIDAYS = {
-  cn: { th: "จีน", flag: "🇨🇳", people: "คนจีน", hols: CN_HOL, work: CN_WORK, lv: CN_LV, workTxt: "วันทำงานชดเชย (คนจีนต้องไปทำงาน) ที่เที่ยวโล่งกว่าปกติ", srcNote: "ปี 2027 ตามประกาศทางการ", nextYear: "ปี 2028 จีนยังไม่ประกาศ" },
-  jp: { th: "ญี่ปุ่น", flag: "🇯🇵", people: "คนญี่ปุ่น", hols: [], work: [], lv: CN_LV, workTxt: "", srcNote: "", nextYear: "" }
+  cn: { th: "จีน", flag: "🇨🇳", people: "คนจีน", hols: CN_HOL, work: CN_WORK, lv: CN_LV, workTxt: "วันทำงานชดเชย (คนจีนต้องไปทำงาน) ที่เที่ยวโล่งกว่าปกติ", srcNote: "ปี 2027 ตามประกาศทางการ", nextYear: "ปี 2028 จีนยังไม่ประกาศ", offTag: "", peaks: [], adj: true, cover: null, legHol: "หยุดยาว (คนเยอะ)" },
+  jp: { th: "ญี่ปุ่น", flag: "🇯🇵", people: "คนญี่ปุ่น", hols: JP_HOL, work: [], lv: JP_LV, workTxt: "", srcNote: "ที่มา 内閣府 (สำนักคณะรัฐมนตรี) ปี 2026-2027", nextYear: "", offTag: " (วันหยุดราชการ)", peaks: JP_PEAK, adj: false, cover: ["2026-01-01", "2027-12-31"], legHol: "วันหยุดราชการ", legPeak: "ช่วงคนแน่น (ไม่ใช่วันหยุดราชการ)", noData: "มีข้อมูลเฉพาะปี 2026-2027" }
 };
 const holHolOn = (c, iso) => ((HOLIDAYS[c] || {}).hols || []).find(h => iso >= h.a && iso <= h.b) || null;
-const holHasYear = (c, y) => ((HOLIDAYS[c] || {}).hols || []).some(h => h.a.slice(0, 4) === String(y));
+const holPeakOn = (c, iso) => ((HOLIDAYS[c] || {}).peaks || []).find(h => iso >= h.a && iso <= h.b) || null;
+/* มีข้อมูลของวัน iso ไหม (ไม่ระบุ cover = ถือว่ามี เหมือนเดิม) */
+const holCovered = (c, iso) => { const H = HOLIDAYS[c]; return !!H && (!H.cover || (iso >= H.cover[0] && iso <= H.cover[1])); };
+const holHasYear = (c, y) => { const H = HOLIDAYS[c]; if (!H) return false; if (H.cover) return String(y) >= H.cover[0].slice(0, 4) && String(y) <= H.cover[1].slice(0, 4); return H.hols.some(h => h.a.slice(0, 4) === String(y)); };
 function cnHolOn(iso) { return holHolOn("cn", iso); }
 /* ระดับความหนาแน่นของวันนั้นในประเทศ c: {lv, kind, txt, c} หรือ null (ข้อความของจีนเหมือนเดิมทุกตัวอักษร) */
 function crowdOf(c, iso) {
   const H = HOLIDAYS[c]; if (!H) return null; const F = H.flag + " ";
-  const h = holHolOn(c, iso); if (h) return { c, lv: h.lv, kind: "hol", txt: F + h.n + " · " + H.lv[h.lv] };
+  if (!holCovered(c, iso)) return null;
+  const h = holHolOn(c, iso), pk = holPeakOn(c, iso);
+  if (h && !pk) return { c, lv: h.lv, kind: "hol", txt: F + h.n + H.offTag + " · " + H.lv[h.lv] };
+  if (pk) { const lv = Math.max(h ? h.lv : 0, pk.lv); return { c, lv, kind: h ? "hol" : "peak", txt: F + (h ? h.n + H.offTag + " · " : "") + "ช่วงคนแน่น: " + pk.n + (h ? "" : " (ไม่ใช่วันหยุดราชการ)") + " · " + H.lv[lv] }; }
+  if (H.adj === false) return null;
   const n = iso2n(iso);
   const nxt = H.hols.find(x => iso2n(x.a) - n === 1), prv = H.hols.find(x => n - iso2n(x.b) === 1);
   if (nxt) return { c, lv: Math.max(1, nxt.lv - 1), kind: "pre", txt: F + "วันก่อน" + nxt.n + " คนเริ่มเดินทางกลับบ้าน สถานีรถไฟและสนามบินแน่น" };
@@ -53,7 +80,9 @@ const holNames = (list) => list.map(c => HOLIDAYS[c].th).join(" เทียบ 
 /* ป้ายคนแน่นของวันที่ iso ตามประเทศในรายการ (ไม่ใส่ = ตามที่เลือกดู) */
 const crowdsOn = (iso, list) => (list || holView()).map(c => crowdOf(c, iso)).filter(Boolean);
 /* คลาสสีในช่องปฏิทิน: จีน "cn"/"cnw", ประเทศอื่นใช้รหัสประเทศ/รหัส+w */
-const holCellCls = iso => holView().flatMap(c => [holHolOn(c, iso) ? c : "", HOLIDAYS[c].work.includes(iso) ? c + "w" : ""]).filter(Boolean);
+const holCellCls = iso => holView().flatMap(c => [holHolOn(c, iso) ? c : "", !holHolOn(c, iso) && holPeakOn(c, iso) ? c + "p" : "", HOLIDAYS[c].work.includes(iso) ? c + "w" : ""]).filter(Boolean);
+/* ประเทศในมุมมองที่ไม่มีข้อมูลของปี y (ไว้แจ้งผู้ใช้ ไม่เดา) */
+const holNoDataFor = y => holView().filter(c => !holHasYear(c, y) && HOLIDAYS[c].cover);
 const dow = iso => new Date(iso2n(iso) * 864e5).getUTCDay();   // 0 = อาทิตย์
 const _thCache = {};
 /* วันหยุดราชการไทยของปีนั้น (รวมวันชดเชย: ตกเสาร์/อาทิตย์ → ชดเชยวันทำการถัดไป) */
@@ -199,17 +228,19 @@ function holidayCardHTML() {
     <button class="btn" id="mh-add">+ เพิ่มวันหยุดของฉัน</button>
     <h3>ในทริปนี้${a ? ` <span style="font-weight:400;font-size:14px;color:var(--muted)">${esc(thaiDate(a))} – ${esc(thaiDate(b))}</span>` : ""}</h3>
     ${hits.length ? hits.map(h => `<div class="hol-row"><b>${esc(thaiDate(h.iso))}</b><div>${h.th ? `<div class="hol-chip th">🇹🇭 ${esc(h.th)}</div>` : ""}${h.my ? `<div class="hol-chip my">⭐ ${esc(h.my)}</div>` : ""}${h.cs.map(c => `<div class="hol-chip c${c.lv}">👥 ${esc(c.txt)}</div>`).join("")}</div></div>`).join("") : `<p class="mut" style="margin:0 0 6px">ไม่มีวันหยุดไทย วันสำคัญของคุณ หรือวันที่${esc(holView().map(c => HOLIDAYS[c].th).join("/"))}คนเยอะในช่วงทริปนี้</p>`}
+    ${holView().filter(c => a && HOLIDAYS[c].cover && !(holCovered(c, a) && holCovered(c, b))).map(c => `<p class="mut" style="font-size:13px;margin:0 0 6px">ช่วงทริปมีวันที่ไม่มีข้อมูลวันหยุด${esc(HOLIDAYS[c].th)} (${esc(HOLIDAYS[c].noData)})</p>`).join("")}
     <div class="acts" style="margin-top:10px"><button class="btn" id="hol-rec">🧭 ไปช่วงไหน ควรไปเมืองไหน</button></div>
     ${holView().map(c => holCountrySectionHTML(c, from)).join("")}
     </div></div>`;
 }
 /* หัวข้อ "เทียบความหนาแน่น" ของประเทศ c (จีน: ข้อความเดิม) */
 function holCountrySectionHTML(c, from) {
-  const H = HOLIDAYS[c], list = H.hols.filter(h => h.b >= from);
+  const H = HOLIDAYS[c], list = H.hols.map(h => Object.assign({ off: !!H.peaks.length }, h)).concat(H.peaks.map(h => Object.assign({ pk: true }, h))).filter(h => h.b >= from).sort((x, y) => x.a < y.a ? -1 : x.a > y.a ? 1 : 0);
   const head = `<h3>👥 เทียบความหนาแน่น: วันหยุด${esc(H.th)}${H.srcNote ? ` <span style="font-weight:400;font-size:13px;color:var(--muted)">${esc(H.srcNote)}</span>` : ""}</h3>
     <p class="mut" style="font-size:13px;margin:0 0 6px">ไว้เทียบว่าวันที่ไปจะเจอ${esc(H.people)}เที่ยวเยอะไหม ไม่ใช่วันหยุดของเรา</p>`;
   if (!H.hols.length) return head + `<p class="mut" style="margin:0 0 8px">ยังไม่มีข้อมูลวันหยุด${esc(H.th)}ในแอป (กำลังรวบรวมจากแหล่งทางการ)</p>`;
-  return head + (list.length ? list.map(h => `<div class="hol-row"><b>${esc(thaiDate(h.a))}${h.a !== h.b ? " – " + esc(thaiDate(h.b)) : ""}</b><div>${esc(h.n)}<div class="hol-chip c${h.lv}">${esc(H.lv[h.lv])}</div></div></div>`).join("") + (H.work.length ? `<p class="mut" style="font-size:13px;margin:6px 0 0">วันเสาร์-อาทิตย์ที่${esc(H.people)}ต้องไปทำงานชดเชย (ที่เที่ยวโล่งกว่า): ${H.work.filter(d => d >= from).map(thaiDate).join(", ") || "-"}${H.nextYear ? "<br>" + esc(H.nextYear) : ""}</p>` : "") : `<p class="mut" style="margin:0">ไม่มีวันหยุด${esc(H.th)}ที่ประกาศไว้หลังจากนี้</p>`);
+  const tag = h => h.pk ? ` <span class="mut" style="font-weight:400">(ช่วงคนแน่น ไม่ใช่วันหยุดราชการ)</span>` : h.off ? ` <span class="mut" style="font-weight:400">(วันหยุดราชการ)</span>` : "";
+  return head + (H.noData ? `<p class="mut" style="font-size:13px;margin:0 0 6px">${esc(H.noData)} ปีอื่นยังไม่มีข้อมูล</p>` : "") + (list.length ? list.map(h => `<div class="hol-row"><b>${esc(thaiDate(h.a))}${h.a !== h.b ? " – " + esc(thaiDate(h.b)) : ""}</b><div>${esc(h.n)}${tag(h)}<div class="hol-chip c${h.lv}">${esc(H.lv[h.lv])}</div></div></div>`).join("") + (H.work.length ? `<p class="mut" style="font-size:13px;margin:6px 0 0">วันเสาร์-อาทิตย์ที่${esc(H.people)}ต้องไปทำงานชดเชย (ที่เที่ยวโล่งกว่า): ${H.work.filter(d => d >= from).map(thaiDate).join(", ") || "-"}${H.nextYear ? "<br>" + esc(H.nextYear) : ""}</p>` : "") : `<p class="mut" style="margin:0">ไม่มีวันหยุด${esc(H.th)}ที่ประกาศไว้หลังจากนี้</p>`);
 }
 function bindHolidayCard() {
   const g = id => document.getElementById(id);

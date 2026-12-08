@@ -15,8 +15,9 @@ function leaveMarks() {
 }
 const CAL_TABS = [["year", "📅 ทั้งปี"], ["leave", "💡 แนะนำวันลา"], ["list", "📋 รายการ"]];
 function calLegendHTML() {
-  const v = holView(), cl = v.map(c => { const H = HOLIDAYS[c]; return `<i class="${c}"></i>${H.th}หยุดยาว (คนเยอะ)` + (H.work.length ? ` <i class="${c}w"></i>${H.th}ทำงานชดเชย (คนน้อย)` : ""); }).join(" ");
-  return `<div class="cal-leg"><i class="th"></i>วันหยุดไทย <i class="my"></i>ของฉัน <i class="lv"></i>วันที่ควรลา <i class="win"></i>ช่วงหยุดยาว <i class="trip"></i>ทริปนี้ ${cl}</div>`;
+  const v = holView(), cl = v.map(c => { const H = HOLIDAYS[c]; return `<i class="${c}"></i>${H.th}${H.legHol}` + (H.peaks.length ? ` <i class="${c}p"></i>${H.th}${H.legPeak}` : "") + (H.work.length ? ` <i class="${c}w"></i>${H.th}ทำงานชดเชย (คนน้อย)` : ""); }).join(" ");
+  const nd = holNoDataFor(CAL.y).map(c => `<p class="mut" style="font-size:13px;margin:6px 0 0">ยังไม่มีข้อมูลวันหยุด${HOLIDAYS[c].th}ปี ${CAL.y + 543} (${HOLIDAYS[c].noData})</p>`).join("");
+  return `<div class="cal-leg"><i class="th"></i>วันหยุดไทย <i class="my"></i>ของฉัน <i class="lv"></i>วันที่ควรลา <i class="win"></i>ช่วงหยุดยาว <i class="trip"></i>ทริปนี้ ${cl}</div>${nd}`;
 }
 
 function calCells(y, m, today, ta, tb, sel, leaveSet) {
@@ -38,7 +39,7 @@ function calInfoHTML() {
   if (!CAL.day) return "";
   const i = CAL.day, parts = [], t = thHolOn(i), cs = crowdsOn(i), my = myHolOn(i), x = calCtx();
   if (CALP.tab === "leave" && _MK && _MK.win.has(i)) { const w = _MK.win.get(i); parts.push("💡 " + w.name + ": ลาวันที่ " + w.o.leave.map(x => +x.slice(8)).join(", ") + " → หยุด " + w.o.total + " วัน (" + thaiDate(w.o.a) + " – " + thaiDate(w.o.b) + ")"); }
-  if (t) parts.push("🇹🇭 " + t); cs.forEach(c => parts.push(c.txt)); if (my) parts.push("⭐ " + my); if (x.leaveSet.has(i)) parts.push("🟡 ควรลาวันนี้");
+  if (t) parts.push("🇹🇭 " + t); cs.forEach(c => parts.push(c.txt)); holView().filter(c => !holCovered(c, i)).forEach(c => parts.push(HOLIDAYS[c].flag + " ไม่มีข้อมูลวันหยุด" + HOLIDAYS[c].th + "ของวันนี้")); if (my) parts.push("⭐ " + my); if (x.leaveSet.has(i)) parts.push("🟡 ควรลาวันนี้");
   return `<div class="cal-info"><b>${esc(thaiDate(i))}</b> ${parts.length ? esc(parts.join(" · ")) : "ไม่มีวันหยุด"}</div>`;
 }
 const yearNav = () => `<div class="cal-head"><button class="btn sm" data-cy="-1" aria-label="ปีก่อน">‹</button><b>ปี ${CAL.y + 543}</b><button class="btn sm" data-cy="1" aria-label="ปีถัดไป">›</button></div>`;
