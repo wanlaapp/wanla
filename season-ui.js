@@ -14,22 +14,24 @@ function seasonSrcOK(u) {
 }
 function seasonHTML(p, di, dayId) {
   const s = seasonOf(p); if (!s) return "";
-  let mon = 0, yr = 0;
-  try { const iso = tripISO(di); if (iso) { yr = +iso.slice(0, 4); mon = +iso.slice(5, 7); } } catch (e) { }
+  let mon = 0, yr = 0, iso = "";
+  try { iso = tripISO(di) || ""; if (iso) { yr = +iso.slice(0, 4); mon = +iso.slice(5, 7); } } catch (e) { }
   const key = dayId + "|" + (p.zh || p.name), open = SEASON_OPEN.has(key);
   const good = !!(mon && s.k && s.c !== "l" && s.m.length <= 5 && s.m.includes(mon));   // เหตุธรรมชาติ + ไม่ใช่ค่าประมาณต่ำ + ช่วงไม่กว้างเกินไป
   const warn = !!(mon && !s.m.includes(mon) && s.am.includes(mon));
   const lead = s.c === "l" ? "ช่วงที่น่าไป (ประมาณ):" : s.k ? "สวยสุด:" : "ช่วงที่น่าไป:";
   const chips = (good ? `<span class="ss-chip good">ช่วงสวยพอดี</span>` : "") + (warn ? `<span class="ss-chip warn">ช่วงนี้ไม่ค่อยเหมาะ</span>` : "");
   let det = "";
-  const evYears = s.ev ? [].concat(s.ev.y) : [];
+  /* ข้อมูลเฉพาะปี/ช่วงวัน: ช่วง (from-to) เทียบวันเต็มของทริป ส่วน y เทียบปี */
+  const evYears = s.ev ? (s.ev.from ? [+s.ev.from.slice(0, 4), +s.ev.to.slice(0, 4)] : [].concat(s.ev.y)) : [];
+  const evOn = !!(s.ev && iso && (s.ev.from ? iso >= s.ev.from && iso <= s.ev.to : evYears.includes(yr)));
   if (open) {
     const bloom = s.k === "🌸" || s.k === "🍁";
     const links = [s.src].concat(s.src2 || []).filter((u, i, a) => seasonSrcOK(u) && a.indexOf(u) === i);
-    const conf = s.c === "h" ? `ตามประกาศ/แหล่งทางการ (ข้อมูลปี ${esc(s.at.slice(0, 4))})` : s.c === "m" && s.n >= 2 ? `อ้างอิง ${s.n} แหล่ง (ข่าว/เว็บท่องเที่ยว) ยังไม่ใช่ประกาศทางการของสถานที่` : "ประมาณจากฤดูกาล/ภูมิอากาศของเมือง ไม่ใช่ข้อมูลทางการ";
+    const conf = s.c === "h" ? `ตามประกาศ/แหล่งทางการ (ข้อมูลปี ${esc(s.at.slice(0, 4))})` : s.c === "m" && links.length >= 2 ? `อ้างอิง ${links.length} แหล่ง (ข่าว/เว็บท่องเที่ยว) ยังไม่ใช่ประกาศทางการของสถานที่` : "ประมาณจากฤดูกาล/ภูมิอากาศของเมือง ไม่ใช่ข้อมูลทางการ";
     det = `<div class="ss-det"><p class="ss-why">${esc(s.why)}</p>` +
       (bloom ? `<p class="ss-note">ซากุระ/ใบไม้เปลี่ยนสีอาจคลาดเคลื่อนปีละ 1–2 สัปดาห์ ควรเช็กพยากรณ์ใกล้วันเดินทาง</p>` : "") +
-      (evYears.includes(yr) ? `<p class="ss-ev"><b>ข้อมูลเฉพาะปี ${evYears.length > 1 ? evYears[0] + "–" + evYears[evYears.length - 1] : evYears[0]}</b> ${esc(s.ev.t)}</p>` : "") +
+      (evOn ? `<p class="ss-ev"><b>ข้อมูลเฉพาะปี ${evYears[0] !== evYears[evYears.length - 1] ? evYears[0] + "–" + evYears[evYears.length - 1] : evYears[0]}</b> ${esc(s.ev.t)}</p>` : "") +
       `<dl><dt>ช่วงที่ควรเลี่ยง</dt><dd>${esc(s.av)}</dd><dt>ถ้าฝนตก ไปในร่มได้ไหม</dt><dd>${esc(s.ind)}</dd></dl>` +
       (s.v ? `<p class="ss-v"><b>แหล่งที่สองยืนยัน:</b> ${esc(s.v)}</p>` : "") + `<p class="ss-src">${conf} · ตรวจเมื่อ <time>${esc(s.at)}</time> · <span>ยังไม่ได้ตรวจหน้างาน</span>${links.map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">${i ? "แหล่งอ้างอิง " + (i + 1) : "แหล่งอ้างอิง"}</a>`).join("")}</p></div>`;
   }

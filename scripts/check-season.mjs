@@ -28,7 +28,7 @@ for (const k of keys) {
   if (!["h", "m", "l"].includes(v.c)) fail(k + " c ไม่ถูก");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v.at)) fail(k + " at ไม่ใช่วันที่");
   for (const f of ["w", "why", "av", "ind", "s"]) if (/20\d\d/.test(v[f])) fail(k + " " + f + " มีปี (ต้องอยู่ใน ev เท่านั้น)");
-  if (v.ev && ![].concat(v.ev.y).every(y => y >= 2024 && y <= 2030)) fail(k + " ev.y ไม่ถูก");
+  if (v.ev) { const ys = v.ev.from ? [v.ev.from, v.ev.to].map(d => +d.slice(0, 4)) : [].concat(v.ev.y); if (!ys.every(y => y >= 2024 && y <= 2030)) fail(k + " ev ปีไม่ถูก"); if (v.ev.from && !(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v.ev.from) && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v.ev.to) && v.ev.from <= v.ev.to)) fail(k + " ev from/to ไม่ถูก"); }
   if (v.v && !(v.n >= 2)) fail(k + " มี v แต่ n < 2");
   for (const u of v.src2 || []) if (!/^https?:\/\//.test(u)) fail(k + " src2 ไม่ใช่ลิงก์");
   if (/[ก-๙]\s*ส\.อ\./.test(v.av)) fail(k + " av มีคำพิมพ์ผิด ส.อ.");
@@ -45,6 +45,18 @@ chk(t("Senso-ji", "2027-04-02").includes("(ประมาณ)"), "ความ�
 chk(!t("Guangdong Museum", "2027-06-02").includes("ช่วงสวยพอดี"), "พิพิธภัณฑ์ในร่ม ห้ามขึ้น ช่วงสวยพอดี");
 globalThis.__iso = {}; chk(!seasonHTML({ zh: byEn.get("Senso-ji")[0].zh, kind: "stop" }, 0, "d1").includes("ช่วงสวยพอดี"), "ไม่มีวันที่ ห้ามขึ้นป้าย");
 chk(seasonHTML({ zh: "x", kind: "hotel" }, 0, "d1") === "", "ที่พักต้องไม่มีบรรทัดนี้");
+/* v110: Xingqing ยืนยันแค่โบตั๋น เม.ย. · ข้อความ "อ้างอิง n แหล่ง" นับเฉพาะลิงก์เฉพาะจุดที่แสดงจริง · ev ช่วงวันเทียบวันเต็ม */
+const xq = SEASON["Xingqing Palace Park"]; chk(xq.m.length === 1 && xq.m[0] === 4, "Xingqing ต้องมีแค่เดือน 4");
+chk(t("Xingqing Palace Park", "2027-04-10").includes("ช่วงสวยพอดี"), "Xingqing เม.ย. ต้องขึ้น ช่วงสวยพอดี");
+chk(!t("Xingqing Palace Park", "2027-03-20").includes("ช่วงสวยพอดี") && !t("Xingqing Palace Park", "2027-05-05").includes("ช่วงสวยพอดี"), "Xingqing มี.ค./พ.ค. ห้ามขึ้น ช่วงสวยพอดี");
+const open = (en, iso) => { globalThis.__iso = { 0: iso }; const s = byEn.get(en)[0]; ctx.SEASON_OPEN.add("d1|" + s.zh); const h = seasonHTML({ zh: s.zh, kind: "stop" }, 0, "d1"); ctx.SEASON_OPEN.clear(); return h; };
+for (const en of Object.keys(SEASON)) { const v = SEASON[en]; if (v.c !== "m" || !(v.n >= 2)) continue; const links = [v.src].concat(v.src2 || []).filter((u, i, a) => ctx.seasonSrcOK(u) && a.indexOf(u) === i); const h = open(en, "2027-04-02"); chk(h.includes("อ้างอิง " + links.length + " แหล่ง") === (links.length >= 2), en + ": ข้อความอ้างอิงต้องตรงกับจำนวนลิงก์เฉพาะจุดที่แสดง (" + links.length + ")"); }
+chk(!open("Wulong Three Natural Bridges", "2027-07-15").includes("อ้างอิง 2 แหล่ง"), "อู่หลงมีลิงก์เฉพาะจุด 1 แหล่ง ห้ามเขียนอ้างอิง 2 แหล่ง");
+chk(open("Mount Hua", "2027-04-02").includes("อ้างอิง 2 แหล่ง"), "หัวซานมี 2 ลิงก์เฉพาะจุด ต้องเขียนอ้างอิง 2 แหล่ง");
+chk(open("Yabuli Ski Resort", "2026-11-06").includes("ข้อมูลเฉพาะปี"), "ยาปู้ลี่ 6 พ.ย. 2026 ต้องเห็น ev");
+chk(open("Yabuli Ski Resort", "2027-03-31").includes("ข้อมูลเฉพาะปี"), "ยาปู้ลี่ 31 มี.ค. 2027 ต้องเห็น ev");
+chk(!open("Yabuli Ski Resort", "2026-10-30").includes("ข้อมูลเฉพาะปี"), "ยาปู้ลี่ ก่อน 6 พ.ย. 2026 ห้ามเห็น ev");
+chk(!open("Yabuli Ski Resort", "2027-12-10").includes("ข้อมูลเฉพาะปี"), "ยาปู้ลี่ ธ.ค. 2027 (ฤดูถัดไป) ห้ามเห็น ev ของ 2026–27");
 /* v109: อู่หลงฤดูร้อนเป็นช่วงยอดนิยม ไม่ใช่ช่วงเลี่ยง */
 const wl = SEASON["Wulong Three Natural Bridges"]; chk(wl.m.includes(7) && wl.m.includes(8) && !wl.am.includes(7) && !wl.am.includes(8), "อู่หลง ก.ค.–ส.ค. ต้องไม่ใช่ช่วงเลี่ยง");
 chk(!t("Wulong Three Natural Bridges", "2027-07-15").includes("ช่วงนี้ไม่ค่อยเหมาะ"), "อู่หลง ก.ค. ห้ามขึ้นป้ายเตือน");

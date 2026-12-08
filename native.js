@@ -1,7 +1,7 @@
 /* ===== ความสามารถของเครื่อง: ใช้ได้ทั้งเว็บ (PWA) และแอปจริงที่ห่อด้วย Capacitor =====
    ในแอปจริงใช้ปลั๊กอินของเครื่อง (Geolocation, LocalNotifications, Share, Haptics, Preferences, AppLauncher)
    บนเว็บใช้ความสามารถของเบราว์เซอร์แทนเท่าที่มี */
-const APP_VERSION = "1.0.0-beta (v109)";
+const APP_VERSION = "1.0.0-beta (v110)";
 const CAP = window.Capacitor;
 const isNative = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 const plug = n => (isNative && CAP.Plugins && CAP.Plugins[n]) || null;
