@@ -14,6 +14,8 @@ function countryOfLL(ll) {
   return ll[0] >= 131.9 && ll[1] < 45 && ll[1] > 24 && ll[0] < 146 ? "jp" : "cn";
 }
 const tripCountry = () => countryOfCity(tripCity());
+/* สถานะติ๊กเช็กลิสต์แยกตามชุดของประเทศ (คนละรายการ): จีน = S.checks (ค่าเดิม ข้อมูลเก่าไม่หาย) · ประเทศอื่น = S.checksJp */
+const checklistKey = c => c === "cn" ? "checks" : "checksJp";
 const placeCountry = p => (p && p.ll && countryOfLL(p.ll)) || tripCountry();
 const countryCities = c => Object.keys(CITIES).filter(k => countryOfCity(k) === c);
 const navName = c => (COUNTRIES[c] || COUNTRIES.cn).navName;

@@ -39,7 +39,7 @@ function newDay(startISO, i) { return Object.assign({ id: uid("d"), c: PALETTE[i
 const blankData = (startISO, n) => ({ days: Array.from({ length: n }, (_, i) => newDay(startISO, i)), notes: {}, expenses: [], checks: {}, emg: "", bookings: [], shows: [] });
 /* ทริปตัวอย่าง (SAMPLE_DAYS ใน data.js): วันที่ขยับตามวันเริ่ม ไม่มีเที่ยวบิน/การจอง */
 function sampleData(startISO) { const days = clone(SAMPLE_DAYS); days.forEach((d, i) => { d.id = uid("d"); d.no = String(i + 1); Object.assign(d, dayLabels(startISO, i)); }); return { days, notes: {}, expenses: [], checks: {}, emg: "", bookings: [], shows: [], flights: [] }; }
-function normalize(d) { d.notes = d.notes || {}; d.expenses = d.expenses || []; d.checks = d.checks || {}; d.bookings = d.bookings || []; d.shows = d.shows || []; d.flights = d.flights || []; return d; }
+function normalize(d) { d.notes = d.notes || {}; d.expenses = d.expenses || []; d.checks = d.checks || {}; d.checksJp = d.checksJp || {}; d.bookings = d.bookings || []; d.shows = d.shows || []; d.flights = d.flights || []; return d; }
 
 /* เครื่องใหม่เริ่มแบบไม่มีทริป (ไม่ใส่ทริปของใครให้) · ทริปที่เคยสร้างไว้ในเครื่องอยู่ครบ */
 let ALL = null;

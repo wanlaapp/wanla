@@ -23,7 +23,7 @@ const CN = [
 const ctx = vm.createContext({ window: {}, localStorage: { getItem: () => null }, console });
 vm.runInContext("var __c = 'chengdu'; const tripCity = () => __c;", ctx);   // tripCity จริงอยู่ใน trips.js (ต้องใช้บัญชี/หน้าเว็บ) จำลองแทน
 for (const f of ["geo.js", "data.js", "cities.js", "countries.js"]) load(ctx, f);
-vm.runInContext("this.T = { GEO, CITIES, COUNTRIES, NAV, countryOfLL, placeCountry, tripCountry, countryOfCity, countryCities, markerUrl, navUrl, allUrl, setCity: c => { __c = c; } }", ctx);
+vm.runInContext("this.T = { checklistKey, GEO, CITIES, COUNTRIES, NAV, countryOfLL, placeCountry, tripCountry, countryOfCity, countryCities, markerUrl, navUrl, allUrl, setCity: c => { __c = c; } }", ctx);
 const T = ctx.T;
 
 // 1) จีนเหมือนเดิมทุกจุด
@@ -53,5 +53,9 @@ if (T.NAV.all([S, K], "jp").includes("amap")) { console.error("ผิด: ญี
 // 5) placeCountry/tripCountry ตามเมืองของวัน
 T.setCity("tokyo"); eq(T.tripCountry(), "jp", "tripCountry โตเกียว"); eq(T.placeCountry({ zh: "x" }), "jp", "จุดไม่มีพิกัด ใช้ประเทศของวัน");
 T.setCity("chengdu"); eq(T.tripCountry(), "cn", "tripCountry เฉิงตู"); eq(T.placeCountry(A), "cn", "placeCountry จีน");
+// 6) สถานะเช็กลิสต์แยกตามประเทศ (จีน = S.checks เดิม)
+eq(T.checklistKey("cn"), "checks", "เช็กลิสต์จีนใช้ S.checks เดิม"); eq(T.checklistKey("jp"), "checksJp", "เช็กลิสต์ญี่ปุ่นแยก");
+{ const S = { checks: { 0: true } }; for (const c of ["cn", "jp"]) { const k = T.checklistKey(c); S[k] = S[k] || {}; } S[T.checklistKey("jp")][0] = false; S[T.checklistKey("jp")][3] = true;
+  eq([S.checks[0], S.checks[3], S.checksJp[0], S.checksJp[3]], [true, undefined, false, true], "ติ๊กจีน/ญี่ปุ่นไม่ปนกัน ค่าเดิมของจีนไม่หาย"); }
 if (bad) { console.error(bad + " ข้อผิด"); process.exit(1); }
 console.log("พิกัดและนำทางหลายประเทศผ่านทั้งหมด (จีน " + CN.length + " จุดเหมือนเดิม)");

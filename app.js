@@ -387,13 +387,13 @@ function dayMapUpdate() {
 const showCards = () => tripHotels().map(h => ({ n: String(h.name).split(" · ").pop() || "ที่พัก", zh: h.zh })).concat((S.shows || []).map((x, i) => ({ n: x.n, zh: x.zh, own: i })));
 function renderNotes() {
   const total = S.expenses.reduce((a, e) => a + (+e.amt || 0), 0);
-  S.checks = S.checks || {};
+  const CK = checklistKey(tripCountry()); S[CK] = S[CK] || {};   // ติ๊กแยกตามประเทศ (จีน = S.checks เดิม)
   const FC = tripCountry() === "cn" ? "จีน" : "ญี่ปุ่น", CL = tripCountry() === "cn" ? CHECKLIST : CHECKLIST_JP;   // ญี่ปุ่น: เช็กลิสต์/เบอร์ฉุกเฉิน/ภาษาของการ์ดโชว์ตามประเทศ (จีนเหมือนเดิมทุกตัวอักษร)
   const shows = showCards();
-  const done = CL.filter((_, i) => S.checks[i]).length;
+  const done = CL.filter((_, i) => S[CK][i]).length;
   $("#v-notes").innerHTML = `
   <div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CL.length}</span></h3>
-    ${CL.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S.checks[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
+    ${CL.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S[CK][i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
   <div class="section-title">การ์ดโชว์ (โชว์ตอนเช็กอินหรือยื่นให้คนในพื้นที่ดู)</div>
   <div class="card"><div class="panel">${shows.map((h, i) => `<div style="margin-bottom:12px"><div style="font-size:13px;color:var(--muted)">${esc(h.n)}</div><div class="cn" style="font-size:18px;color:var(--fg)">${esc(h.zh)}</div><div class="acts"><button class="btn sm" data-show="${i}">โชว์ตัวใหญ่</button><button class="btn sm ghost" data-copy="${esc(h.zh)}">${IC.cp}คัดลอก</button>${h.own !== undefined ? `<button class="btn sm ghost" data-shdel="${h.own}" aria-label="ลบ">✕</button>` : ""}</div></div>`).join("") || `<p class="mut" style="margin:0 0 10px">ยังไม่มีการ์ด เพิ่มชื่อที่พักหรือที่อยู่ภาษา${FC}ไว้โชว์ได้ด้านล่าง</p>`}
     <div class="row2"><input class="fld" id="sh-n" placeholder="ชื่อ เช่น โรงแรม"><input class="fld" id="sh-z" placeholder="ชื่อ/ที่อยู่ภาษา${FC}"></div>
@@ -566,7 +566,7 @@ document.addEventListener("pointerup", endDrag);
 document.addEventListener("pointercancel", endDrag);
 
 document.addEventListener("change", e => {
-  const c = e.target; if (c.dataset && c.dataset.chk !== undefined) { S.checks = S.checks || {}; S.checks[c.dataset.chk] = c.checked; save(); renderNotes(); }
+  const c = e.target; if (c.dataset && c.dataset.chk !== undefined) { const ck = checklistKey(tripCountry()); S[ck] = S[ck] || {}; S[ck][c.dataset.chk] = c.checked; save(); renderNotes(); }
 });
 document.addEventListener("click", e => {
   const mk = e.target.closest(".mk");
