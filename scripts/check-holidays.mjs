@@ -4,9 +4,9 @@ import fs from "fs"; import vm from "vm"; import path from "path"; import { file
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 let tc = "cn", view = {};
 const sb = { esc: x => x, tripISO: () => "", parseISO: s => new Date(s), S: { days: [{ city: "chengdu" }, { city: "tokyo" }] }, ALL: {}, cityOf: () => "chengdu", activeTrip: () => ({}),
-  CITIES: { chengdu: { country: "cn" }, tokyo: { country: "jp" } }, countryOfCity: k => ({ chengdu: "cn", tokyo: "jp" }[k] || "cn"), tripCountry: () => tc, TH_MON: [], save() {} };
+  CITIES: { chengdu: { country: "cn" }, tokyo: { country: "jp" } }, countryOfCity: k => ({ chengdu: "cn", tokyo: "jp", sendai: "jp" }[k] || "cn"), tripCountry: () => tc, TH_MON: [], save() {} };
 vm.createContext(sb);
-vm.runInContext(fs.readFileSync(path.join(root, "holidays.js"), "utf8") + "\n;globalThis.__x={HOLIDAYS,crowdOf,cnCrowd,holView,crowdsOn,holViewForDay,holCellCls,holHasYear,holCovered};", sb);
+vm.runInContext(fs.readFileSync(path.join(root, "holidays.js"), "utf8") + "\n;globalThis.__x={HOLIDAYS,crowdOf,cnCrowd,holView,crowdsOn,holViewForDay,holCellCls,holHasYear,holCovered,recommendCities,CITY_SEASON,iso2n,n2iso};", sb);
 const X = sb.__x; let fail = 0;
 const ok = (n, c) => { if (!c) { fail++; console.log("FAIL " + n); } };
 const EXP = {"2027-02-04":{"lv":2,"kind":"pre","txt":"🇨🇳 วันก่อนตรุษจีน (春节) คนเริ่มเดินทางกลับบ้าน สถานีรถไฟและสนามบินแน่น"},"2027-02-05":{"lv":3,"kind":"hol","txt":"🇨🇳 ตรุษจีน (春节) · คนล้นสุดๆ ตั๋วและห้องพักแพงมาก คิวที่เที่ยวยาว"},"2027-02-14":{"lv":2,"kind":"post","txt":"🇨🇳 วันหลังตรุษจีน (春节) คนเดินทางกลับ สถานีรถไฟและสนามบินแน่น"},"2027-02-15":null,"2027-05-01":{"lv":3,"kind":"hol","txt":"🇨🇳 วันแรงงาน (劳动节) · คนล้นสุดๆ ตั๋วและห้องพักแพงมาก คิวที่เที่ยวยาว"},"2027-05-08":{"lv":0,"kind":"work","txt":"🇨🇳 วันทำงานชดเชย (คนจีนต้องไปทำงาน) ที่เที่ยวโล่งกว่าปกติ"},"2027-09-26":{"lv":0,"kind":"work","txt":"🇨🇳 วันทำงานชดเชย (คนจีนต้องไปทำงาน) ที่เที่ยวโล่งกว่าปกติ"},"2027-10-01":{"lv":3,"kind":"hol","txt":"🇨🇳 วันชาติจีน (国庆节) · คนล้นสุดๆ ตั๋วและห้องพักแพงมาก คิวที่เที่ยวยาว"},"2027-10-08":{"lv":2,"kind":"post","txt":"🇨🇳 วันหลังวันชาติจีน (国庆节) คนเดินทางกลับ สถานีรถไฟและสนามบินแน่น"},"2027-10-09":{"lv":0,"kind":"work","txt":"🇨🇳 วันทำงานชดเชย (คนจีนต้องไปทำงาน) ที่เที่ยวโล่งกว่าปกติ"},"2027-06-09":{"lv":1,"kind":"hol","txt":"🇨🇳 วันไหว้บะจ่าง (端午节) · วันหยุดสั้น คนเยอะเฉพาะที่เที่ยวในเมือง"},"2027-03-01":null};
@@ -43,4 +43,18 @@ sb.ALL.holView = { mode: "one", one: "cn" }; ok("day card: Japan day also shows 
 sb.ALL.holView = { mode: "cmp", a: "cn", b: "jp" }; ok("day card compare keeps both, no duplicates", JSON.stringify(X.holViewForDay(0)) === '["cn","jp"]' && JSON.stringify(X.holViewForDay(1)) === '["cn","jp"]');
 sb.ALL.holView = { mode: "one", one: "jp" }; ok("calendar view unaffected (only jp)", JSON.stringify(X.holView()) === '["jp"]');
 sb.ALL.holView = { mode: "cmp", a: "cn", b: "jp" }; ok("cell classes in compare mode", X.holCellCls("2027-10-02").join() === "cn");
+/* v100: recommendCities — จีนต้องได้ผลเดิม (คำนวณซ้ำตามสูตรเดิมด้วย cnCrowd) · ญี่ปุ่นได้เฉพาะโตเกียว/เซนได */
+{
+  const old = (a, b) => { const n0 = X.iso2n(a), n1 = X.iso2n(b), days = n1 - n0 + 1; return Object.keys(X.CITY_SEASON).filter(k => k !== "tokyo" && k !== "sendai").map(k => { let sum = 0, crowd = 0, hol = 0; for (let n = n0; n <= n1; n++) { const iso = X.n2iso(n), c = X.cnCrowd(iso); sum += X.CITY_SEASON[k].s[+iso.slice(5, 7) - 1]; if (c && c.lv >= 2) crowd++; if (c && c.kind === "hol") hol++; } return { k, score: sum / days - crowd / days * 1.2, crowd, hol }; }).sort((x, y) => y.score - x.score); };
+  for (const [a, b] of [["2027-02-03", "2027-02-12"], ["2026-10-01", "2026-10-08"], ["2027-05-01", "2027-05-05"], ["2026-12-05", "2026-12-12"]]) {
+    const n = X.recommendCities(a, b).map(c => ({ k: c.k, score: c.score, crowd: c.crowd, hol: c.hol })), n2 = X.recommendCities(a, b, "cn").map(c => ({ k: c.k, score: c.score, crowd: c.crowd, hol: c.hol }));
+    ok("recommend cn same as before " + a, JSON.stringify(n) === JSON.stringify(old(a, b)) && JSON.stringify(n2) === JSON.stringify(n) && n.length === 9);
+  }
+  const J = X.recommendCities("2026-04-29", "2026-05-06", "jp");
+  ok("recommend jp lists only Japan cities", J.map(c => c.k).sort().join() === "sendai,tokyo");
+  ok("recommend jp Golden Week has crowd and holidays", J.every(c => c.crowd > 0 && c.hol > 0 && c.nodata === 0));
+  const J2 = X.recommendCities("2028-01-05", "2028-01-09", "jp");
+  ok("recommend jp outside coverage: no guess, nodata counted", J2.every(c => c.nodata === 5 && c.crowd === 0 && c.hol === 0));
+  ok("recommend jp season April > August", X.recommendCities("2027-04-10", "2027-04-12", "jp")[0].score > X.recommendCities("2027-08-10", "2027-08-12", "jp")[0].score);
+}
 console.log(fail ? fail + " ข้อไม่ผ่าน" : "วันหยุดหลายประเทศผ่านทั้งหมด (ป้ายจีนเหมือนเดิม)"); process.exit(fail ? 1 : 0);

@@ -10,7 +10,9 @@ const paywallOn = () => (window.WANLA_CFG || {}).paywall !== false;
 const subKey = () => acctKey("cd-sub-v1");
 const subInfo = () => { try { return JSON.parse(localStorage.getItem(subKey())); } catch (e) { return null; } };
 const subActive = () => { const s = subInfo(); return !!(s && s.until > Date.now()); };
-const gated = v => (v === "metro" || v === "lang" || v === "ai") && paywallOn() && !subActive();
+/* ญี่ปุ่น: แท็บรถไฟไม่มีผังของเราเอง เหลือแค่ปุ่ม Google Maps เส้นทางรถไฟ จึงเปิดใช้ฟรี (ไม่ผ่าน paywall) · จีนเหมือนเดิม · ประโยคญี่ปุ่น (lang) และ AI ยังตามค่า paywall */
+const metroFree = () => typeof tripCountry === "function" && tripCountry() !== "cn";
+const gated = v => (v === "metro" || v === "lang" || v === "ai") && paywallOn() && !subActive() && !(v === "metro" && metroFree());
 function subDemoStart() { try { localStorage.setItem(subKey(), JSON.stringify({ plan: "monthly", demo: true, until: Date.now() + 7 * 864e5 })); } catch (e) { } }
 function subCancel() { try { localStorage.removeItem(subKey()); } catch (e) { } }
 const subLeft = () => { const s = subInfo(); return s ? Math.max(0, Math.ceil((s.until - Date.now()) / 864e5)) : 0; };

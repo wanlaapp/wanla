@@ -10,7 +10,8 @@ function openApp(scheme, web) {
 const bookGateOk = () => !paywallOn() || subActive();
 
 function bookDialog(idx) {
-  const s = SHEETS[idx]; if (!s) return; const p = s.p, zh = p.zh, nm = String(p.name).split(" · ")[0];
+  const s = SHEETS[idx]; if (!s) return; if (typeof placeCountry === "function" && placeCountry(s.p) !== "cn") return;   // หน้านี้เป็นของจีน (แอป 大众点评/美团 + ข้อความจอง/วันหยุดจีน) ญี่ปุ่นยังไม่มี
+  const p = s.p, zh = p.zh, nm = String(p.name).split(" · ")[0];
   DLG_NEXT = () => openSheet(idx);
   if (!bookGateOk()) {
     dlg(`<h3 style="margin-top:0">🍽 จองร้าน / หาราคาดี</h3><div class="pw-lock" style="margin-bottom:8px">🔒 ฟีเจอร์สำหรับสมาชิก</div>

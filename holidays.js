@@ -182,29 +182,40 @@ const CITY_SEASON = {
   guangzhou: { s: [2, 2, 2, 1, 1, 1, 0, 0, 2, 3, 3, 3], n: "ต.ค.–ธ.ค. อากาศดี แห้ง ไม่หนาว ฝนและร้อนชื้นช่วง เม.ย.–ก.ย." },
   shenzhen: { s: [2, 2, 2, 1, 1, 1, 0, 0, 2, 3, 3, 3], n: "ต.ค.–ธ.ค. อากาศดี ฤดูพายุไต้ฝุ่นช่วง ก.ค.–ก.ย." },
   xian: { s: [1, 1, 2, 3, 2, 1, 1, 1, 3, 3, 2, 1], n: "เม.ย. และ ก.ย.–ต.ค. อากาศดี หนาวแห้งช่วง ธ.ค.–ก.พ." },
-  hangzhou: { s: [1, 1, 3, 3, 2, 1, 0, 0, 2, 3, 3, 1], n: "มี.ค.–เม.ย. (ซากุระ/ชา) และ ต.ค.–พ.ย. (ดอกหอมหมื่นลี้) ฝนพรำ มิ.ย. ร้อนชื้น ก.ค.–ส.ค." }
+  hangzhou: { s: [1, 1, 3, 3, 2, 1, 0, 0, 2, 3, 3, 1], n: "มี.ค.–เม.ย. (ซากุระ/ชา) และ ต.ค.–พ.ย. (ดอกหอมหมื่นลี้) ฝนพรำ มิ.ย. ร้อนชื้น ก.ค.–ส.ค." },
+  /* ญี่ปุ่น (v100): คะแนนจากภูมิอากาศทั่วไป เป็นการประเมินของทีม ไม่ใช่สถิติ */
+  tokyo: { s: [1, 1, 3, 3, 2, 1, 0, 0, 1, 3, 3, 2], n: "มี.ค.–เม.ย. (ซากุระ) และ ต.ค.–พ.ย. (ใบไม้เปลี่ยนสี) สบายสุด ฤดูฝน มิ.ย. ร้อนชื้นมากช่วง ก.ค.–ส.ค. มีพายุไต้ฝุ่นช่วง ส.ค.–ก.ย." },
+  sendai: { s: [1, 1, 2, 3, 3, 2, 1, 1, 2, 3, 3, 1], n: "เม.ย.–พ.ค. และ ก.ย.–พ.ย. อากาศดี ใบไม้เปลี่ยนสีช่วง ต.ค.–พ.ย. หนาวและมีหิมะช่วง ธ.ค.–ก.พ. หน้าร้อนเย็นกว่าโตเกียว" }
 };
-function recommendCities(a, b) {
+const seasonCountry = k => typeof countryOfCity === "function" ? countryOfCity(k) : "cn";
+/* c = ประเทศ (ไม่ใส่ = จีน ผลเหมือนเดิมทุกอย่าง) · nodata = จำนวนวันที่ไม่มีข้อมูลวันหยุดของประเทศนั้น */
+function recommendCities(a, b, cc) {
+  cc = cc || "cn";
   const n0 = iso2n(a), n1 = Math.max(n0, iso2n(b)), days = n1 - n0 + 1;
-  return Object.keys(CITY_SEASON).map(k => {
+  let nodata = 0; if (cc !== "cn") for (let n = n0; n <= n1; n++) if (!holCovered(cc, n2iso(n))) nodata++;
+  return Object.keys(CITY_SEASON).filter(k => seasonCountry(k) === cc).map(k => {
     let sum = 0, crowd = 0, hol = 0;
-    for (let n = n0; n <= n1; n++) { const iso = n2iso(n), c = cnCrowd(iso); sum += CITY_SEASON[k].s[+iso.slice(5, 7) - 1]; if (c && c.lv >= 2) crowd++; if (c && c.kind === "hol") hol++; }
+    for (let n = n0; n <= n1; n++) { const iso = n2iso(n), c = crowdOf(cc, iso); sum += CITY_SEASON[k].s[+iso.slice(5, 7) - 1]; if (c && c.lv >= 2) crowd++; if (c && c.kind === "hol") hol++; }
     const score = sum / days - crowd / days * 1.2;
-    return { k, score, crowd, hol, avg: sum / days, name: (CITIES[k] || {}).th || k, note: CITY_SEASON[k].n };
+    return { k, score, crowd, hol, nodata, avg: sum / days, name: (CITIES[k] || {}).th || k, note: CITY_SEASON[k].n };
   }).sort((x, y) => y.score - x.score);
 }
+const recCountries = () => Object.keys(HOLIDAYS).filter(c => Object.keys(CITY_SEASON).some(k => seasonCountry(k) === c));
 function recommendDialog() {
   const a0 = typeof tripISO === "function" ? tripISO(0) : "2027-01-01", b0 = typeof tripISO === "function" ? tripISO(S.days.length - 1) : a0;
+  const rcs = recCountries(), tc = typeof tripCountry === "function" ? tripCountry() : "cn"; let rcc = rcs.includes(tc) ? tc : "cn";
   dlg(`<h3 style="margin-top:0">🧭 ไปช่วงไหน ควรไปเมืองไหน</h3>
+    ${rcs.length > 1 ? `<label class="lbl" for="rc-c">ประเทศ</label><select class="fld" id="rc-c" style="margin-bottom:8px">${rcs.map(c => `<option value="${c}" ${c === rcc ? "selected" : ""}>${HOLIDAYS[c].flag} ${esc(HOLIDAYS[c].th)}</option>`).join("")}</select>` : ""}
     <div class="row2"><div><label class="lbl" for="rc-a">วันไป</label>${dateInputHTML("rc-a", a0, "วันไป")}</div><div><label class="lbl" for="rc-b">วันกลับ</label>${dateInputHTML("rc-b", b0, "วันกลับ")}</div></div>
     <div id="rc-out"></div>
-    <p class="mut" style="font-size:13px;margin:10px 0">คะแนนจากภูมิอากาศทั่วไปและวันหยุดจีนที่ประกาศแล้ว เป็นแนวทางเท่านั้น ตรวจพยากรณ์อากาศจริงก่อนไปอีกครั้ง</p>
+    <p class="mut" id="rc-note" style="font-size:13px;margin:10px 0">คะแนนจากภูมิอากาศทั่วไปและวันหยุด${esc(HOLIDAYS[rcc].th)}ที่ประกาศแล้ว เป็นแนวทางเท่านั้น ตรวจพยากรณ์อากาศจริงก่อนไปอีกครั้ง</p>
     <div class="acts"><button class="btn" id="rc-x">ปิด</button></div>`);
   const draw = () => {
     const a = dmyToISO($("#rc-a").value), b = dmyToISO($("#rc-b").value); if (!a || !b) return;
-    const L = recommendCities(a, b), top = L[0].score;
-    $("#rc-out").innerHTML = L.map((c, i) => `<div class="rc-row${i === 0 ? " best" : ""}"><div><b>${i === 0 ? "👍 " : ""}${esc(c.name)}</b>${c.hol ? `<span class="hol-chip c3" style="display:inline-block;margin-left:6px">มีวันหยุดจีน ${c.hol} วัน</span>` : c.crowd ? `<span class="hol-chip c2" style="display:inline-block;margin-left:6px">คนเยอะ ${c.crowd} วัน</span>` : ""}</div><div class="mut" style="font-size:13px">${esc(c.note)}</div><div class="rc-bar"><i style="width:${Math.max(6, Math.round(Math.max(0, c.score) / 3 * 100))}%"></i></div></div>`).join("");
+    const L = recommendCities(a, b, rcc), top = L[0].score, H = HOLIDAYS[rcc]; $("#rc-note").textContent = "คะแนนจากภูมิอากาศทั่วไปและวันหยุด" + H.th + "ที่ประกาศแล้ว เป็นแนวทางเท่านั้น ตรวจพยากรณ์อากาศจริงก่อนไปอีกครั้ง";
+    $("#rc-out").innerHTML = L.map((c, i) => `<div class="rc-row${i === 0 ? " best" : ""}"><div><b>${i === 0 ? "👍 " : ""}${esc(c.name)}</b>${c.hol ? `<span class="hol-chip c3" style="display:inline-block;margin-left:6px">มีวันหยุด${esc(H.th)} ${c.hol} วัน</span>` : c.crowd ? `<span class="hol-chip c2" style="display:inline-block;margin-left:6px">คนเยอะ ${c.crowd} วัน</span>` : ""}</div><div class="mut" style="font-size:13px">${esc(c.note)}</div><div class="rc-bar"><i style="width:${Math.max(6, Math.round(Math.max(0, c.score) / 3 * 100))}%"></i></div></div>`).join("") + (L[0].nodata ? `<p class="mut" style="font-size:13px;margin:8px 0 0">ช่วงนี้ ${L[0].nodata} วันไม่มีข้อมูลวันหยุด${esc(H.th)} (${esc(H.noData)}) คะแนนส่วนนั้นใช้ภูมิอากาศอย่างเดียว</p>` : "");
   };
+  if ($("#rc-c")) $("#rc-c").onchange = e => { rcc = e.target.value; draw(); };
   $("#rc-a").oninput = $("#rc-b").oninput = draw; draw();
   $("#rc-x").onclick = () => $("#dlg").close();
 }

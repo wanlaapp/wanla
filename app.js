@@ -179,7 +179,7 @@ function openSheet(idx) {
   if (!jp) A("nav", "🌐", "Google Maps", googleOpen(p));   // ญี่ปุ่น: หมุดด้านบนก็คือ Google Maps อยู่แล้ว
   if (k !== "air") { if (jp) A("info", "⭐", "รีวิว<br>Google Maps", amapOpen(p)); else { A("info", "⭐", "รีวิว<br>Trip.com", tripcomUrl(p.zh)); A("info", "📕", "รีวิว<br>小红书", xhsUrl(p.zh)); } }
   if (p.ll && !isExtra && (k === "stop" || k === "hotel")) B("info", "📌", "ที่เที่ยว<br>ใกล้ๆ", `data-near="${idx}"`);
-  if (k === "stop" && !isExtra && (p.tag === "eat" || p.tag === "cafe")) B("info", "🍽️", "จองร้าน ⭐", `data-book="${idx}"`);
+  if (!jp && k === "stop" && !isExtra && (p.tag === "eat" || p.tag === "cafe")) B("info", "🍽️", "จองร้าน ⭐", `data-book="${idx}"`);
   if (k !== "air") B("lang", "💬", jp ? "ถามทาง<br>ภาษาญี่ปุ่น" : "ถามทาง<br>ภาษาจีน", `data-ask="${esc(p.zh)}"`);
   B("lang", "📋", jp ? "คัดลอก<br>ชื่อญี่ปุ่น" : "คัดลอก<br>ชื่อจีน", `data-copy="${esc(p.zh)}"`);
   if (k !== "air" && enName(p)) B("lang", "🔤", "คัดลอก<br>ชื่ออังกฤษ", `data-copy="${esc(enName(p))}"`);
@@ -388,17 +388,18 @@ const showCards = () => tripHotels().map(h => ({ n: String(h.name).split(" · ")
 function renderNotes() {
   const total = S.expenses.reduce((a, e) => a + (+e.amt || 0), 0);
   S.checks = S.checks || {};
+  const FC = tripCountry() === "cn" ? "จีน" : "ญี่ปุ่น", CL = tripCountry() === "cn" ? CHECKLIST : CHECKLIST_JP;   // ญี่ปุ่น: เช็กลิสต์/เบอร์ฉุกเฉิน/ภาษาของการ์ดโชว์ตามประเทศ (จีนเหมือนเดิมทุกตัวอักษร)
   const shows = showCards();
-  const done = CHECKLIST.filter((_, i) => S.checks[i]).length;
+  const done = CL.filter((_, i) => S.checks[i]).length;
   $("#v-notes").innerHTML = `
-  <div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CHECKLIST.length}</span></h3>
-    ${CHECKLIST.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S.checks[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
+  <div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CL.length}</span></h3>
+    ${CL.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S.checks[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
   <div class="section-title">การ์ดโชว์ (โชว์ตอนเช็กอินหรือยื่นให้คนในพื้นที่ดู)</div>
-  <div class="card"><div class="panel">${shows.map((h, i) => `<div style="margin-bottom:12px"><div style="font-size:13px;color:var(--muted)">${esc(h.n)}</div><div class="cn" style="font-size:18px;color:var(--fg)">${esc(h.zh)}</div><div class="acts"><button class="btn sm" data-show="${i}">โชว์ตัวใหญ่</button><button class="btn sm ghost" data-copy="${esc(h.zh)}">${IC.cp}คัดลอก</button>${h.own !== undefined ? `<button class="btn sm ghost" data-shdel="${h.own}" aria-label="ลบ">✕</button>` : ""}</div></div>`).join("") || `<p class="mut" style="margin:0 0 10px">ยังไม่มีการ์ด เพิ่มชื่อที่พักหรือที่อยู่ภาษาจีนไว้โชว์ได้ด้านล่าง</p>`}
-    <div class="row2"><input class="fld" id="sh-n" placeholder="ชื่อ เช่น โรงแรม"><input class="fld" id="sh-z" placeholder="ชื่อ/ที่อยู่ภาษาจีน"></div>
+  <div class="card"><div class="panel">${shows.map((h, i) => `<div style="margin-bottom:12px"><div style="font-size:13px;color:var(--muted)">${esc(h.n)}</div><div class="cn" style="font-size:18px;color:var(--fg)">${esc(h.zh)}</div><div class="acts"><button class="btn sm" data-show="${i}">โชว์ตัวใหญ่</button><button class="btn sm ghost" data-copy="${esc(h.zh)}">${IC.cp}คัดลอก</button>${h.own !== undefined ? `<button class="btn sm ghost" data-shdel="${h.own}" aria-label="ลบ">✕</button>` : ""}</div></div>`).join("") || `<p class="mut" style="margin:0 0 10px">ยังไม่มีการ์ด เพิ่มชื่อที่พักหรือที่อยู่ภาษา${FC}ไว้โชว์ได้ด้านล่าง</p>`}
+    <div class="row2"><input class="fld" id="sh-n" placeholder="ชื่อ เช่น โรงแรม"><input class="fld" id="sh-z" placeholder="ชื่อ/ที่อยู่ภาษา${FC}"></div>
     <button class="btn" id="sh-add">+ เพิ่มการ์ดโชว์</button></div></div>
-  <div class="section-title">เบอร์ฉุกเฉิน (จีน)</div>
-  <div class="card"><div class="panel"><table class="tbl"><tr><td>ตำรวจ</td><td><a href="tel:110" style="text-decoration:underline">110</a></td></tr><tr><td>รถพยาบาล</td><td><a href="tel:120" style="text-decoration:underline">120</a></td></tr><tr><td>ดับเพลิง</td><td><a href="tel:119" style="text-decoration:underline">119</a></td></tr></table>
+  <div class="section-title">เบอร์ฉุกเฉิน (${FC})</div>
+  <div class="card"><div class="panel"><table class="tbl"><tr><td>ตำรวจ</td><td><a href="tel:110" style="text-decoration:underline">110</a></td></tr><tr><td>รถพยาบาล</td><td><a href="tel:${FC === "จีน" ? 120 : 119}" style="text-decoration:underline">${FC === "จีน" ? 120 : 119}</a></td></tr><tr><td>ดับเพลิง</td><td><a href="tel:119" style="text-decoration:underline">119</a></td></tr></table>
     <label style="font-size:13px;color:var(--muted);display:block;margin-top:10px">เบอร์สถานกงสุลไทย/ประกันเดินทาง (กรอกเองหลังตรวจจากแหล่งทางการ)</label>
     <input class="fld" id="emg" placeholder="เช่น ชื่อ + เบอร์โทร" value="${esc(S.emg || "")}"></div></div>
   ${flightsSectionHTML()}
@@ -413,14 +414,14 @@ function renderNotes() {
     <table class="tbl" style="margin-top:10px">${S.expenses.map((e, i) => `<tr><td>${esc(e.n)}</td><td>¥${(+e.amt).toLocaleString()} <button class="btn sm ghost" data-ex="${i}" aria-label="ลบ">✕</button></td></tr>`).join("")}<tr><td><b>รวม</b></td><td>¥${total.toLocaleString()}</td></tr></table>
   </div></div>
   <div class="section-title">เรื่องควรรู้</div>
-  <div class="card"><div class="panel"><div class="warn">Google Maps ใช้ในจีนแผ่นดินใหญ่ได้เฉพาะเมื่อมี eSIM/ซิมต่างประเทศหรือ VPN ปุ่ม Amap เป็นปุ่มหลัก ปุ่ม Google Maps เป็นตัวรอง แอปนี้ทำงานออฟไลน์ได้เอง แต่ลิงก์แผนที่ต้องมีเน็ต</div></div></div>
+  <div class="card"><div class="panel"><div class="warn">${FC === "จีน" ? "Google Maps ใช้ในจีนแผ่นดินใหญ่ได้เฉพาะเมื่อมี eSIM/ซิมต่างประเทศหรือ VPN ปุ่ม Amap เป็นปุ่มหลัก ปุ่ม Google Maps เป็นตัวรอง แอปนี้ทำงานออฟไลน์ได้เอง แต่ลิงก์แผนที่ต้องมีเน็ต" : "ทริปญี่ปุ่นใช้ Google Maps เป็นปุ่มนำทางหลัก แอปนี้ทำงานออฟไลน์ได้เอง (แผนที่ต้องดาวน์โหลดเก็บไว้ก่อน) แต่ลิงก์ Google Maps ต้องมีเน็ต"}</div></div></div>
   <div class="section-title">สำรองข้อมูล (ทุกทริป)</div>
   <div class="card"><div class="panel"><p style="margin:0 0 10px;font-size:14px;color:var(--muted)">${ACCT && cloudOn() ? "ทริปของบัญชีนี้ซิงก์กับคลาวด์เมื่อมีเน็ต แต่ควรสำรองไว้เองอีกชั้นก่อนเดินทาง" : "ข้อมูลที่แก้ไขเก็บไว้ในเครื่องนี้เท่านั้น (ไม่ได้อยู่บนคลาวด์)"} ถ้าเปลี่ยนเครื่อง เปลี่ยนเบราว์เซอร์ หรือย้ายจากเบราว์เซอร์ไปแอปที่ติดตั้งลงหน้าจอโฮม (ทั้ง iPhone และ Android) ข้อมูลจะไม่ตามไป ให้กด "คัดลอกข้อมูลสำรอง" แล้วนำเข้าที่เครื่อง/แอปใหม่</p>
     <div class="acts"><button class="btn" id="bk-exp">คัดลอกข้อมูลสำรอง</button><button class="btn" id="bk-imp">นำเข้าข้อมูลสำรอง</button><button class="btn ghost" id="bk-rst">รีเซ็ตทริปนี้</button></div></div></div>
   <div class="section-title">เกี่ยวกับแอป</div>
   <div class="card"><div class="panel about"><a href="privacy.html">🔒 นโยบายความเป็นส่วนตัว</a><a href="credits.html">📚 แหล่งข้อมูลและเครดิต</a><span class="about-brand"><img class="logo-l" src="brand/Wanla-logo.png" alt="Wanla"><img class="logo-d" src="brand/Wanla-logo-dark.png" alt="Wanla"><span class="mut">玩啦 · เวอร์ชัน ${APP_VERSION}</span></span></div></div>`;
   $("#emg").oninput = e => { S.emg = e.target.value; save(); };
-  $("#sh-add").onclick = () => { const n = $("#sh-n").value.trim(), z = $("#sh-z").value.trim(); if (!z) return toast("ใส่ชื่อ/ที่อยู่ภาษาจีน"); S.shows.push({ n: n || "การ์ดโชว์", zh: z }); save(); renderNotes(); };
+  $("#sh-add").onclick = () => { const n = $("#sh-n").value.trim(), z = $("#sh-z").value.trim(); if (!z) return toast("ใส่ชื่อ/ที่อยู่ภาษา" + (tripCountry() === "cn" ? "จีน" : "ญี่ปุ่น")); S.shows.push({ n: n || "การ์ดโชว์", zh: z }); save(); renderNotes(); };
   $("#bk-add").onclick = () => { const d = $("#bk-d").value.trim(), t = $("#bk-t").value.trim(); if (!t) return toast("ใส่รายละเอียดการจอง"); S.bookings.push({ d, t }); save(); renderNotes(); };
   $("#e-add").onclick = () => { const n = $("#e-n").value.trim(), a = parseFloat($("#e-a").value); if (!n || isNaN(a)) return toast("กรอกรายการและจำนวน"); S.expenses.push({ n, amt: a }); save(); renderNotes(); };
   $("#bk-exp").onclick = () => { copy(JSON.stringify(ALL)); };
