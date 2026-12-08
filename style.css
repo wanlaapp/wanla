@@ -892,11 +892,11 @@ body{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 120px)}
 .apc summary{display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:pointer;list-style:none}
 .apc summary::-webkit-details-marker{display:none}
 .apc-a{margin-top:8px;padding-top:8px;border-top:1px solid var(--line,rgba(128,128,128,.25))}
-.apc-r{margin-top:4px;line-height:1.45}.apc-r>span{display:inline-block;min-width:64px;color:var(--mut,#777);font-size:12px;margin-right:6px}
+.apc-r{margin-top:4px;line-height:1.45}.apc-r>span{display:inline-block;min-width:64px;color:var(--muted);font-size:12px;margin-right:6px}
 .apc .lnk{display:inline-block;margin-top:6px}.apc-s{font-size:12px;margin-top:8px}
 
 /* ===== อ่านใบจอง ===== */
-.br-card{border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:12px;margin:8px 0;background:var(--card,#fff)}
+.br-card{border:2px solid var(--line);border-radius:var(--r);padding:12px;margin:8px 0;background:var(--surface)}
 .br-f{margin:0 0 8px}.br-q{color:#b45309;font-size:12px;font-weight:500}
 .br-miss .fld{border-color:#f59e0b}
 .br-big{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:14px;margin:0 0 10px}
