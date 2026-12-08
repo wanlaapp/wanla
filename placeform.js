@@ -27,14 +27,14 @@ function placeForm(idx, draft) {
     ${fresh ? `<div id="fd-def"><div id="sg"></div>${nearbyAnchor() ? `<button class="btn nb-open" id="nb-open">🧭 ที่เที่ยวใกล้ ${esc(nearbyAnchor().label)}</button>` : ""}</div><div class="sg-or">หรือค้นหา / พิมพ์ชื่อสถานที่เอง</div>${findBoxHTML()}<div id="nm-quick" class="nm-quick hide"></div>` : ""}
     ${fresh ? `<details class="pf-more"><summary>เพิ่มเองแบบละเอียด (ลิงก์ / พิกัด / ปักหมุด)</summary>` : ""}
     <label class="flab">ชื่อที่แสดง</label><input class="fld" id="f-n" value="${esc(v.name)}" placeholder="เช่น ร้านหม้อไฟ ชื่ออะไรก็ได้">
-    <label class="flab">ชื่อภาษาจีน (ใช้ค้นใน Amap และโชว์คนขับ)</label><input class="fld" id="f-z" value="${esc(v.zh)}" placeholder="เช่น 宽窄巷子">
-    <label class="flab">ชื่ออังกฤษ (ใช้พิมพ์ค้นใน Google/Trip.com)</label><input class="fld" id="f-e" value="${esc(v.en || "")}" placeholder="เช่น Kuanzhai Alley" autocapitalize="words" autocomplete="off">
+    <label class="flab">${tripCountry() === "jp" ? "ชื่อภาษาญี่ปุ่น (ใช้ค้นใน Google Maps และโชว์คนขับ)" : "ชื่อภาษาจีน (ใช้ค้นใน Amap และโชว์คนขับ)"}</label><input class="fld" id="f-z" value="${esc(v.zh)}" placeholder="${tripCountry() === "jp" ? "เช่น 浅草寺" : "เช่น 宽窄巷子"}">
+    <label class="flab">ชื่ออังกฤษ (ใช้พิมพ์ค้นใน Google/Trip.com)</label><input class="fld" id="f-e" value="${esc(v.en || "")}" placeholder="${tripCountry() === "jp" ? "เช่น Senso-ji" : "เช่น Kuanzhai Alley"}" autocapitalize="words" autocomplete="off">
     <label class="flab">ประเภท</label><select class="fld" id="f-t">${[["see", "เที่ยว"], ["eat", "กิน"], ["shop", "ช้อป"], ["cafe", "คาเฟ่"]].map(([k, l]) => `<option value="${k}" ${v.tag === k ? "selected" : ""}>${l}</option>`).join("")}</select>
     <label class="flab">โน้ต</label><input class="fld" id="f-d" value="${esc(v.desc)}" placeholder="เช่น เปิดถึง 22:00">
     <label class="flab">ตำแหน่ง (วางลิงก์ Amap/Google Maps หรือพิกัด หรือปักหมุดบนแผนที่)</label>
     <input class="fld" id="f-ll" value="${esc(fmtLL(v.ll))}" placeholder="วางลิงก์หรือพิกัดที่นี่ (ไม่ใส่ก็ได้)" autocomplete="off">
     <div class="acts" style="margin-bottom:6px">${canPick ? `<button class="btn sm" id="f-pick">📍 ปักหมุดบนแผนที่</button>` : `<span class="mut">วันนี้ไม่มีแผนที่ถนนให้ปักหมุด ใช้การวางลิงก์/พิกัดแทน</span>`}</div>
-    <p class="mut" style="margin:0 0 10px;font-size:13px">ลิงก์สั้นของ Google (maps.app.goo.gl) แปลงพิกัดไม่ได้ ให้เปิดลิงก์แล้วคัดลอกที่อยู่เต็มจากเบราว์เซอร์ หรือใช้ปักหมุดแทน ถ้าไม่ใส่ตำแหน่ง ปุ่มนำทางจะค้นจากชื่อจีน</p>
+    <p class="mut" style="margin:0 0 10px;font-size:13px">ลิงก์สั้นของ Google (maps.app.goo.gl) แปลงพิกัดไม่ได้ ให้เปิดลิงก์แล้วคัดลอกที่อยู่เต็มจากเบราว์เซอร์ หรือใช้ปักหมุดแทน ถ้าไม่ใส่ตำแหน่ง ปุ่มนำทางจะค้นจากชื่อ${tripCountry() === "jp" ? "ญี่ปุ่น" : "จีน"}</p>
     <div class="acts"><button class="btn primary" id="f-ok" style="--c:var(--accent)">${editing ? "บันทึก" : "เพิ่มเข้าแผน"}</button><button class="btn" id="f-x">ยกเลิก</button>${editing ? `<button class="btn ghost" id="f-del" style="color:#B8261D">ลบสถานที่นี้</button>` : ""}</div>${fresh ? "</details>" : ""}`);
   /* พิมพ์ชื่อแล้วเพิ่มได้เลยโดยไม่ต้องมีพิกัด: ปุ่มพาไปเลยให้ Amap ค้นชื่อและหาตำแหน่งเอง */
   { const fq = $("#fd-q"), nq = $("#nm-quick");

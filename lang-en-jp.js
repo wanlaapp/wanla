@@ -1,6 +1,12 @@
 /* พจนานุกรมภาษาอังกฤษ: ส่วนญี่ปุ่น / วันหยุดหลายประเทศ / นำทางตามประเทศ (v100) · ใช้กับ lang.js · ไม่มีชื่อ const/let/function ระดับบนสุด (กันชนกับไฟล์อื่น) */
 (function () {
   const D = {
+    "ลิงก์สั้นของ Google (maps.app.goo.gl) แปลงพิกัดไม่ได้ ให้เปิดลิงก์แล้วคัดลอกที่อยู่เต็มจากเบราว์เซอร์ หรือใช้ปักหมุดแทน ถ้าไม่ใส่ตำแหน่ง ปุ่มนำทางจะค้นจากชื่อญี่ปุ่น": "Short Google links (maps.app.goo.gl) can't be converted to coordinates. Open the link and copy the full address from the browser, or use a pin instead. If you leave the location empty, the Go button searches by the Japanese name.",
+    "ชื่อภาษาญี่ปุ่น (ใช้ค้นใน Google Maps และโชว์คนขับ)": "Japanese name (for Google Maps search and showing the driver)",
+    "เช่น 浅草寺": "e.g. 浅草寺",
+    "เช่น Senso-ji": "e.g. Senso-ji",
+    "ใช้ AI ช่วยวางแผนได้": "AI trip planning unlocked",
+    "ฟีเจอร์ AI ช่วยวางแผน สำหรับสมาชิกรายเดือน": "The AI planner is for monthly members",
     /* ----- ประเทศ เมือง ----- */
     "เบอร์ฉุกเฉิน (ญี่ปุ่น)": "Emergency numbers (Japan)", "ชื่อ/ที่อยู่ภาษาญี่ปุ่น": "Japanese name / address", "ใส่ชื่อ/ที่อยู่ภาษาญี่ปุ่น": "Enter the Japanese name / address",
     "ทริปญี่ปุ่นใช้ Google Maps เป็นปุ่มนำทางหลัก แอปนี้ทำงานออฟไลน์ได้เอง (แผนที่ต้องดาวน์โหลดเก็บไว้ก่อน) แต่ลิงก์ Google Maps ต้องมีเน็ต": "Japan trips use Google Maps as the main navigation button. The app itself works offline (download the map first), but Google Maps links need internet.",

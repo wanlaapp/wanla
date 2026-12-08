@@ -497,11 +497,11 @@ function dlg(html, noBack) { const d = $("#dlg"), nx = DLG_NEXT; DLG_NEXT = null
 /* วาดเฉพาะหน้าที่เปิดอยู่ (หน้าอื่นวาดตอนเปิด) — เดิมวาดหน้ารถไฟฟ้าทุกครั้ง ทำให้มีแผนที่ซ่อนอยู่อีกอันและแอปหน่วงบนมือถือ */
 function renderAll() { renderSubnav(view); renderHero(); renderChips(); renderDays(); if (view === "metro") renderMetro(); if (view === "lang") renderLang(); if (view === "notes") renderNotes(); if (typeof renderAcct === "function") { if (view === "acct") renderAcct(); if (view === "cal") renderCal(); } }
 /* แถบหมวดในแท็บทริป */
-const SUBNAV = [["days", "📅 แผนรายวัน"], ["notes", "🧳 กระเป๋า"], ["metro", "🚇 รถไฟฟ้า"], ["lang", "🗣️ พูดจีน"], ["ai", "✨ AI & สมาชิก"]];
+const SUBNAV = [["days", "📅 แผนรายวัน"], ["notes", "🧳 กระเป๋า"], ["lang", "🗣️ พูดจีน"], ["ai", "✨ AI & สมาชิก"]];
 const subnavLabel = (k, l) => tripCountry() === "jp" ? (k === "metro" ? "🚆 รถไฟ" : k === "lang" ? "🗣️ พูดญี่ปุ่น" : l) : l;   // ญี่ปุ่น: ปุ่มรถไฟ/ภาษาเปลี่ยนชื่อ (จีนเหมือนเดิม)
 function renderSubnav(v) {
   const el = $("#subnav"); if (!el) return;
-  const inTrip = SUBNAV.some(x => x[0] === v); el.classList.toggle("hide", !inTrip); if (!inTrip) return;
+  const inTrip = v === "metro" || SUBNAV.some(x => x[0] === v); el.classList.toggle("hide", !inTrip); if (!inTrip) return;
   el.innerHTML = SUBNAV.map(([k, l]) => `<button class="${k === v ? "on" : ""}" data-sn="${k}">${subnavLabel(k, l)}${typeof gated === "function" && gated(k) ? " 🔒" : ""}</button>`).join("");
 }
 function show(v) {

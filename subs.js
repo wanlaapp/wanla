@@ -47,8 +47,8 @@ function subCardHTML() {
   if (!paywallOn()) return "";
   const s = subInfo(), on = subActive();
   return `<div class="section-title">สมาชิก Wanla</div><div class="card"><div class="panel">
-    ${on ? `<p style="margin:0 0 6px"><b>✅ เปิดสิทธิ์สมาชิกอยู่</b> · เหลือ ${subLeft()} วัน${s && s.demo ? " (เดโม่)" : ""}</p><p class="mut" style="font-size:13px;margin:0 0 8px">ใช้ รถไฟฟ้า และ พูดจีน ได้</p><div class="acts"><button class="btn ghost" id="sub-off">ยกเลิกสิทธิ์${s && s.demo ? "เดโม่" : ""}</button></div>`
-      : `<p style="margin:0 0 6px">ฟีเจอร์ <b>รถไฟฟ้า</b> และ <b>พูดจีน</b> สำหรับสมาชิกรายเดือน</p><p class="mut" style="font-size:13px;margin:0 0 8px">ทริป แผนที่ ปฏิทินวันหยุด และกระเป๋าใช้ฟรี</p><div class="acts"><button class="btn primary" id="sub-demo" style="--c:var(--accent)">🧪 ทดลองใช้ 7 วัน (เดโม่)</button></div>`}
+    ${on ? `<p style="margin:0 0 6px"><b>✅ เปิดสิทธิ์สมาชิกอยู่</b> · เหลือ ${subLeft()} วัน${s && s.demo ? " (เดโม่)" : ""}</p><p class="mut" style="font-size:13px;margin:0 0 8px">${tripCountry() === "jp" ? "ใช้ AI ช่วยวางแผนได้" : "ใช้ รถไฟฟ้า และ พูดจีน ได้"}</p><div class="acts"><button class="btn ghost" id="sub-off">ยกเลิกสิทธิ์${s && s.demo ? "เดโม่" : ""}</button></div>`
+      : `<p style="margin:0 0 6px">${tripCountry() === "jp" ? "ฟีเจอร์ AI ช่วยวางแผน สำหรับสมาชิกรายเดือน" : "ฟีเจอร์ <b>รถไฟฟ้า</b> และ <b>พูดจีน</b> สำหรับสมาชิกรายเดือน"}</p><p class="mut" style="font-size:13px;margin:0 0 8px">ทริป แผนที่ ปฏิทินวันหยุด และกระเป๋าใช้ฟรี</p><div class="acts"><button class="btn primary" id="sub-demo" style="--c:var(--accent)">🧪 ทดลองใช้ 7 วัน (เดโม่)</button></div>`}
     </div></div>`;
 }
 function bindSubCard() {
