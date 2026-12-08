@@ -32,3 +32,26 @@ SUGGEST.sendai = [
 ];
 /* ที่มาของข้อมูลหน้าเครดิต: พิกัดจาก Wikidata (CC0) และ OpenStreetMap contributors (ODbL) · ข้อความไทยเขียนเอง */
 const JP_DATA_NOTE = "ข้อมูลที่เที่ยวญี่ปุ่น: พิกัดจาก Wikidata/OpenStreetMap ยังไม่ได้ตรวจในแผนที่ทุกจุด · ค่าเข้า เวลาเปิด และวันปิด ตรวจกับเว็บทางการก่อนไปทุกครั้ง";
+
+/* ===== เบอร์ฉุกเฉินญี่ปุ่น (แท็บกระเป๋า) — ตรวจเมื่อ 2026-12-08 =====
+   ตรวจโดย Nova (20 แหล่งทางการ) แล้ว Gemini ยืนยันอีกชั้น ใส่เฉพาะที่ Gemini ยืนยันว่าใส่ได้
+   ที่มา: JNTO https://www.japan.travel/en/plan/hotline/ · ตำรวจโตเกียว https://www.keishicho.metro.tokyo.lg.jp/multilingual/english/finding_services/living_guide/living_guide_e_1.html
+          สถานทูตไทยโตเกียว https://site.thaiembassy.jp/th/contact/ · กงสุลใหญ่โอซากา https://osaka.thaiembassy.org/th/publicservice/emergency · กงสุลใหญ่ฟูกูโอกะ https://fukuoka.thaiembassy.org/th/page/contact
+          JCB https://www.jcb.co.jp/support/lost-and-stolen.html · Visa https://www.visa.co.jp/support/consumer/lost-stolen-card.html · Mastercard Global Service (ผ่านผลค้นหาโดเมน mastercard.com)
+   ไม่ใส่: 03-5789-2428/2439 (เป็นแฟกซ์), 092-739-9088 (ไม่พบในหน้าเว็บ), Amex, สถานกงสุลกิตติมศักดิ์นาโกยา/ซัปโปโร, #9110 และ 0570-550-142 (ยังไม่ได้ตรวจ)
+   ไม่ใส่เวลาทำการของฝ่ายกงสุลโตเกียว: หน้าไทยบอก 09.00-12.00 แต่หน้าอังกฤษบอก 09.00-12.00 และ 13.30-15.30 ไม่ตรงกัน ให้ตรวจที่เว็บสถานทูตก่อนไป
+   ล้าสมัยง่าย: เบอร์เปลี่ยนได้ ตรวจซ้ำก่อนขึ้นแอปจริงทุกครั้งที่แก้ไฟล์นี้ */
+const JP_EMG_CHECKED = "2026-12-08";
+const JP_EMG = [
+  ["เหตุฉุกเฉิน", [["ตำรวจ", "110"], ["รถพยาบาล", "119"], ["ดับเพลิง", "119"], ["ยามฝั่ง (เหตุทางทะเล)", "118"]]],
+  ["นักท่องเที่ยวต่างชาติ", [["JNTO Japan Visitor Hotline", "050-3816-2787", "อังกฤษ / จีน / เกาหลี (ไม่มีภาษาไทย) · 24 ชม."]]],
+  ["สถานทูต/สถานกงสุลไทย", [
+    ["สถานทูตไทยโตเกียว สายด่วน", "090-4435-7812", "ผู้ป่วย เหตุเร่งด่วน หรือพาสปอร์ตหาย"],
+    ["สถานทูตไทยโตเกียว ฝ่ายกงสุล", "03-5789-2449", "เวลาทำการตรวจที่เว็บสถานทูตก่อนไป"],
+    ["สถานกงสุลใหญ่โอซากา ฉุกเฉิน", "090-1895-0987"],
+    ["สถานกงสุลใหญ่ฟูกูโอกะ ฉุกเฉิน", "090-2585-3027"]]],
+  ["แจ้งบัตรหาย/ถูกขโมย (โทรในญี่ปุ่น)", [
+    ["JCB", "0120-794-082", "24 ชม."], ["Visa", "006633-800-553"], ["Visa (สำรอง โทรเก็บเงินปลายทาง)", "+1-303-967-1096"], ["Mastercard", "00531-11-3886", "24 ชม."]]]
+];
+const jpEmergencyHTML = () => `<table class="tbl">${JP_EMG.map(([g, rows]) => `<tr><td colspan="2" style="font-size:13px;color:var(--muted);text-align:left;padding-top:10px">${esc(g)}</td></tr>` + rows.map(([l, n, note]) => `<tr><td style="text-align:left">${esc(l)}${note ? `<div class="mut" style="font-size:12px;font-weight:400">${esc(note)}</div>` : ""}</td><td><a href="tel:${n.replace(/[^0-9+]/g, "")}" style="text-decoration:underline">${esc(n)}</a></td></tr>`).join("")).join("")}</table>
+  <p class="mut" style="font-size:12px;margin:8px 0 0">ตรวจกับแหล่งทางการเมื่อ ${JP_EMG_CHECKED} (JNTO, สถานทูต/สถานกงสุลไทย, JCB, Visa, Mastercard) เบอร์อาจเปลี่ยน ตรวจอีกครั้งก่อนเดินทาง</p>`;

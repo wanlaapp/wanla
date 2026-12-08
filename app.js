@@ -399,7 +399,7 @@ function renderNotes() {
     <div class="row2"><input class="fld" id="sh-n" placeholder="ชื่อ เช่น โรงแรม"><input class="fld" id="sh-z" placeholder="ชื่อ/ที่อยู่ภาษา${FC}"></div>
     <button class="btn" id="sh-add">+ เพิ่มการ์ดโชว์</button></div></div>
   <div class="section-title">เบอร์ฉุกเฉิน (${FC})</div>
-  <div class="card"><div class="panel"><table class="tbl"><tr><td>ตำรวจ</td><td><a href="tel:110" style="text-decoration:underline">110</a></td></tr><tr><td>รถพยาบาล</td><td><a href="tel:${FC === "จีน" ? 120 : 119}" style="text-decoration:underline">${FC === "จีน" ? 120 : 119}</a></td></tr><tr><td>ดับเพลิง</td><td><a href="tel:119" style="text-decoration:underline">119</a></td></tr></table>
+  <div class="card"><div class="panel">${FC !== "จีน" ? jpEmergencyHTML() : `<table class="tbl"><tr><td>ตำรวจ</td><td><a href="tel:110" style="text-decoration:underline">110</a></td></tr><tr><td>รถพยาบาล</td><td><a href="tel:120" style="text-decoration:underline">120</a></td></tr><tr><td>ดับเพลิง</td><td><a href="tel:119" style="text-decoration:underline">119</a></td></tr></table>`}
     <label style="font-size:13px;color:var(--muted);display:block;margin-top:10px">เบอร์สถานกงสุลไทย/ประกันเดินทาง (กรอกเองหลังตรวจจากแหล่งทางการ)</label>
     <input class="fld" id="emg" placeholder="เช่น ชื่อ + เบอร์โทร" value="${esc(S.emg || "")}"></div></div>
   ${flightsSectionHTML()}

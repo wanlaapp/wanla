@@ -57,5 +57,10 @@ T.setCity("chengdu"); eq(T.tripCountry(), "cn", "tripCountry เฉิงตู"
 eq(T.checklistKey("cn"), "checks", "เช็กลิสต์จีนใช้ S.checks เดิม"); eq(T.checklistKey("jp"), "checksJp", "เช็กลิสต์ญี่ปุ่นแยก");
 { const S = { checks: { 0: true } }; for (const c of ["cn", "jp"]) { const k = T.checklistKey(c); S[k] = S[k] || {}; } S[T.checklistKey("jp")][0] = false; S[T.checklistKey("jp")][3] = true;
   eq([S.checks[0], S.checks[3], S.checksJp[0], S.checksJp[3]], [true, undefined, false, true], "ติ๊กจีน/ญี่ปุ่นไม่ปนกัน ค่าเดิมของจีนไม่หาย"); }
+// 7) เบอร์ฉุกเฉินญี่ปุ่น (Gemini ยืนยัน 2026-12-08): ต้องมีครบ ห้ามมีเบอร์แฟกซ์/ที่ไม่ได้ยืนยัน
+{ const c2 = vm.createContext({ SUGGEST: {}, esc: x => String(x) }); vm.runInContext(fs.readFileSync(path.join(root, "japan.js"), "utf8") + "\n;this.H = jpEmergencyHTML();", c2); const H = c2.H;
+  for (const n of ["110", "119", "118", "050-3816-2787", "090-4435-7812", "03-5789-2449", "090-1895-0987", "090-2585-3027", "0120-794-082", "006633-800-553", "+1-303-967-1096", "00531-11-3886"]) eq(H.includes(">" + n + "<"), true, "เบอร์ " + n);
+  for (const n of ["03-5789-2428", "03-5789-2439", "092-739-9088", "#9110", "0570-550-142", "Amex", "American Express", "นาโกยา", "ซัปโปโร"]) eq(H.includes(n), false, "ต้องไม่มี " + n);
+  eq(H.includes('href="tel:+13039671096"') && H.includes('href="tel:006633800553"') && H.includes('href="tel:0503816 2787"'.replace(" ", "")), true, "ลิงก์ tel: เป็นตัวเลขล้วน (คง + ของ Visa)"); eq(H.includes("2026-12-08"), true, "ติดวันที่ตรวจ"); }
 if (bad) { console.error(bad + " ข้อผิด"); process.exit(1); }
 console.log("พิกัดและนำทางหลายประเทศผ่านทั้งหมด (จีน " + CN.length + " จุดเหมือนเดิม)");
