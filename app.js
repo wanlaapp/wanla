@@ -115,16 +115,32 @@ const pad = n => n;
 function renderHero() {
   const t = activeTrip(), di = tripDayIndex(), n = S.days.length;
   $("#hero-title").textContent = t.name; { const mb = document.getElementById("mb-title"); if (mb) mb.textContent = t.name; }
-  $("#hero-kicker").textContent = rangeText(t.start, n) + (t.sample ? " · ตัวอย่าง" : "");
+
   $("#hero-sub").textContent = di < 0 ? `อีก ${-di} วันก่อนออกเดินทาง` : di < n ? `วันนี้คือ DAY ${di + 1} · ${S.days[di].title}` : "ทริปจบแล้ว ขอบคุณที่ใช้ด้วยกัน";
   const stops = S.days.reduce((a, d) => a + d.points.length, 0), hotels = tripHotels().length;
-  $("#stats").innerHTML = `<span class="stat"><b>${n}</b>วัน</span><span class="stat"><b>${stops}</b>จุดเที่ยว</span>${hotels ? `<span class="stat"><b>${hotels}</b>ที่พัก</span>` : ""}`;
+  /* ส่วนหัวบรรทัดเดียว: วันที่ · n วัน · n จุดเที่ยว (ตัดชิปสถิติเดิมออก ประหยัดความสูง) */
+  $("#hero-kicker").innerHTML = `<span>${esc(rangeText(t.start, n))}</span><i>·</i><b>${n}</b> <span>วัน</span><i>·</i><b>${stops}</b> <span>จุดเที่ยว</span>${hotels ? `<i>·</i><b>${hotels}</b> <span>ที่พัก</span>` : ""}${t.sample ? `<i>·</i><span>ตัวอย่าง</span>` : ""}`;
+  $("#stats").innerHTML = "";
 }
+/* แถบเลื่อนแนวนอน (แท็บหมวด/ชิปวัน): เลื่อนอันที่เลือกมากลาง และขอบขวาจางเมื่อยังมีให้เลื่อนต่อ (ไม่เปลี่ยนชุดปุ่ม) */
+const railHint = el => el.classList.toggle("more", el.scrollWidth > el.clientWidth + 2 && el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+const railCenter = (el, on) => { if (!el || !on) return; const a = on.getBoundingClientRect(), b = el.getBoundingClientRect(); if (b.width) el.scrollLeft += (a.left + a.width / 2) - (b.left + b.width / 2); railHint(el); };
+document.addEventListener("scroll", e => { const t = e.target; if (t && t.id && (t.id === "chips" || t.id === "subnav")) railHint(t); }, true);
 function renderChips() {
   $("#chips").innerHTML = S.days.map((d, i) => `<button class="chip ${i === cur ? "on" : ""}" data-i="${i}" style="--c:${d.c}"><span class="d">${esc(d.short)}${(w => w ? ` <small class="cw">${w}</small>` : "")(typeof wxIcon === "function" ? wxIcon(i) : "")}</span><span class="t">${esc(d.title)}</span></button>`).join("") + `<button class="chip add" data-addday="1" aria-label="เพิ่มวัน"><span class="d">＋</span><span class="t">เพิ่มวัน</span></button>`;
-  const on = $("#chips .on"); if (on && on.scrollIntoView) on.scrollIntoView({ inline: "center", block: "nearest" });
+  railCenter($("#chips"), $("#chips .on"));
 }
 
+const DAYTXT_OPEN = new Set();   // ข้อความวันที่กางอยู่ (เฉพาะรอบนี้ ไม่บันทึก)
+function dayTextHTML(day) {
+  const t = [day.date, day.sum].filter(Boolean).join(" · "), long = t.length > 64, open = DAYTXT_OPEN.has(day.id);
+  return `<p class="dh-p${long && !open ? " clamp" : ""}">${esc(t)}</p>${long ? `<button class="dh-more" type="button" data-dhmore="${esc(day.id)}" aria-expanded="${open}">${open ? "ย่อ" : "ดูเพิ่ม"}</button>` : ""}`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-dhmore]"); if (!b) return;
+  const k = b.dataset.dhmore; if (DAYTXT_OPEN.has(k)) DAYTXT_OPEN.delete(k); else DAYTXT_OPEN.add(k);
+  const y = scrollY; renderDays(); scrollTo(0, y);
+});
 const OPEN_CARDS = new Set();   // การ์ดที่กางรายละเอียดอยู่ (เฉพาะรอบนี้ ไม่บันทึก)
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-opencard]"); if (!b) return;
@@ -306,7 +322,7 @@ function renderDays() {
   const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด · แตะเลขที่การ์ดเพื่อติ๊ก</span></div>` : "";
   const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn primary" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
-    <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)} <span id="wx-box">${typeof wxPill === "function" ? wxPill(cur) : ""}</span></h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}${holidayDayHTML(cur)}${typeof aiTipsHTML === "function" ? aiTipsHTML(day) : ""}${dayClock}${prog}</div>
+    <div class="day-head">${/^วันที่\s*\d+$/.test(day.title) ? "" : `<span class="no">DAY ${esc(day.no)}</span>`}<h2>${esc(day.title)} <span id="wx-box">${typeof wxPill === "function" ? wxPill(cur) : ""}</span></h2>${dayTextHTML(day)}${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}${holidayDayHTML(cur)}${typeof aiTipsHTML === "function" ? aiTipsHTML(day) : ""}${dayClock}${prog}</div>
     <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? estNote() : ""}</div>
     ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:13px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
@@ -504,7 +520,7 @@ const subnavHint = el => el.classList.toggle("more", el.scrollWidth > el.clientW
 function renderSubnav(v) {
   const el = $("#subnav"); if (!el) return;
   const inTrip = v === "metro" || SUBNAV.some(x => x[0] === v); el.classList.toggle("hide", !inTrip); if (!inTrip) return;
-  el.innerHTML = SUBNAV.map(([k, l]) => `<button class="${k === v ? "on" : ""}" data-sn="${k}">${subnavLabel(k, l)}${typeof gated === "function" && gated(k) ? " 🔒" : ""}</button>`).join(""); subnavHint(el);
+  el.innerHTML = SUBNAV.map(([k, l]) => `<button class="${k === v ? "on" : ""}" data-sn="${k}">${subnavLabel(k, l)}${typeof gated === "function" && gated(k) ? " 🔒" : ""}</button>`).join(""); railCenter(el, el.querySelector(".on")); subnavHint(el);
 }
 function show(v) {
   const want = v;
@@ -515,7 +531,7 @@ function show(v) {
   document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));
   const tabOf = v === "cal" || v === "acct" ? v : "days";   // แถบล่างมี 3 ปุ่ม: ปฏิทิน · ทริป · บัญชี (รถไฟฟ้า/กระเป๋า/พูดจีนอยู่ในแท็บทริป)
   document.querySelectorAll(".tab").forEach(e => e.classList.toggle("on", e.dataset.v === tabOf));
-  $("#chips").classList.toggle("hide", v !== "days");
+  $("#chips").classList.toggle("hide", v !== "days"); if (v === "days") railCenter($("#chips"), $("#chips .on"));
   document.body.classList.toggle("v-trips", v === "trips"); document.body.classList.toggle("v-cal", v === "cal"); document.body.classList.toggle("v-acct", v === "acct");
   renderSubnav(v);
   if (v === "trips") renderTrips();

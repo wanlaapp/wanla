@@ -8,6 +8,7 @@
     "ใช้ รถไฟฟ้า (ปุ่มสายรถไฟฟ้าในแอป ในการ์ดสถานที่) และ พูดจีน ได้": "Metro lines (the in-app metro button on a place card) and Chinese phrases unlocked",
     "ฟีเจอร์ รถไฟฟ้า (ปุ่มสายรถไฟฟ้าในแอป ในการ์ดสถานที่) และ พูดจีน สำหรับสมาชิกรายเดือน": "Metro lines (the in-app metro button on a place card) and Chinese phrases are for monthly members",
     "← กลับไปแผนรายวัน": "← Back to daily plan",
+    "ดูเพิ่ม": "More", "ย่อ": "Less",
     "สวยสุด:": "Best time:", "ช่วงที่น่าไป:": "Good time to visit:", "ช่วงที่น่าไป (ประมาณ):": "Good time to visit (estimate):",
     "ช่วงสวยพอดี": "Perfect timing", "ช่วงนี้ไม่ค่อยเหมาะ": "Not the best time",
     "ซากุระ/ใบไม้เปลี่ยนสีอาจคลาดเคลื่อนปีละ 1–2 สัปดาห์ ควรเช็กพยากรณ์ใกล้วันเดินทาง": "Cherry blossoms and autumn leaves can shift by 1–2 weeks each year; check the forecast close to your trip",
