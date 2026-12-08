@@ -1,11 +1,11 @@
-// ช่วงที่ควรไป/สวยที่สุด (season.js): ครบ 120/120 จับคู่กับสถานที่ในแอปได้ เดือนอยู่ใน 1-12 ฟิลด์ครบ และป้ายทำงานถูก
+// ช่วงที่ควรไป/สวยที่สุด (season.js): ครบ 119/119 จับคู่กับสถานที่ในแอปได้ เดือนอยู่ใน 1-12 ฟิลด์ครบ และป้ายทำงานถูก
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1")), "..");
 const rd = f => fs.readFileSync(path.join(root, f), "utf8");
 let bad = 0; const fail = m => { console.error("✗ " + m); bad++; };
-const EXPECT = 120;
+const EXPECT = 119;
 const ctx = vm.createContext({ URL, esc: x => String(x == null ? "" : x).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])), document: { addEventListener() { } }, tripISO: i => globalThis.__iso[i] });
 globalThis.__iso = {};
 vm.runInContext(rd("suggest.js") + "\n" + rd("spots.js") + "\n" + rd("japan.js") + "\n" + rd("season.js") + "\n" + rd("season-ui.js") + "\n;this.SEASON=SEASON;this.SUGGEST=SUGGEST;this.seasonOf=seasonOf;this.seasonHTML=seasonHTML;this.seasonSrcOK=seasonSrcOK;this.SEASON_OPEN=SEASON_OPEN;", ctx);

@@ -23,7 +23,7 @@ jobs:
         run: node scripts/check-geo.mjs
       - name: Holidays multi-country (China labels unchanged)
         run: node scripts/check-holidays.mjs
-      - name: ช่วงที่ควรไป (season.js ครบ 120/120 จับคู่ได้)
+      - name: ช่วงที่ควรไป (season.js ครบ 119/119 จับคู่ได้)
         run: node scripts/check-season.mjs
       - name: Paywall gate (China locked, Japan trains free)
         run: node scripts/check-subs.mjs
