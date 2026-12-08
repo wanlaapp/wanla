@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Phase-0 read test: loads the app's own basemap.js (unchanged) with Tokyo/Sendai pmtiles from a Range+CORS server.
+     Serve the repo root and the map folder with tools/range_server.py; see docs/japan-phase0.md.
+     URL: test-japan-map.html?city=tokyo|sendai|disney|matsushima&v=B|C&maps=http://127.0.0.1:8099/maps/&z=15&theme=dark -->
+<link rel="stylesheet" href="../vendor/maplibre-gl.css">
+<style>html,body{margin:0;background:#fff}#m{width:375px;height:812px;position:relative}.bmap{width:100%;height:100%!important}</style>
+<div id="m"><div id="ph"></div></div>
+<script src="../cities.js"></script>
+<script src="../vendor/maplibre-gl.js"></script><script src="../vendor/pmtiles.js"></script>
+<script src="../basemap.js"></script>
+<script>
+const q = new URLSearchParams(location.search), v = q.get("v") || "B", maps = q.get("maps") || "/maps/";
+if (q.get("theme")) document.documentElement.dataset.theme = q.get("theme");
+const J = {   // phase-0 test entries only (not shipped in cities.js)
+  tokyo:     { file: "tokyo-core.pmtiles",        bbox: [139.64, 35.60, 139.84, 35.75], center: [139.7005, 35.6595], zoom: 14.2 },   // Shibuya
+  disney:    { file: "tokyo-disney.pmtiles",      bbox: [139.64, 35.58, 139.92, 35.77], center: [139.8812, 35.6329], zoom: 14.2 },   // Maihama
+  sendai:    { file: "sendai-core.pmtiles",       bbox: [140.80, 38.20, 140.95, 38.32], center: [140.8828, 38.2602], zoom: 14.2 },   // Sendai Sta.
+  matsushima:{ file: "sendai-matsushima.pmtiles", bbox: [140.78, 38.18, 141.10, 38.40], center: [141.0600, 38.3780], zoom: 14.2 }    // Matsushima
+};
+const k = q.get("city") || "tokyo", j = J[k];
+CITIES.__test = { th: k, zh: k, center: j.center, zoom: +(q.get("z") || j.zoom), bbox: j.bbox, file: maps + v + "/" + j.file, mb: 0 };
+window.__result = { ok: BM.ok(), city: k, variant: v };
+BM.attach("t", document.getElementById("ph"), { city: "__test", height: 812 }, o => {
+  const m = o.map;
+  m.once("idle", () => {
+    const feats = (sl, z) => m.querySourceFeatures("p", { sourceLayer: sl }).length;
+    window.__result.loaded = true; window.__result.zoom = m.getZoom();
+    window.__result.features = { earth: feats("earth"), roads: feats("roads"), water: feats("water"), buildings: feats("buildings"), landuse: feats("landuse") };
+    window.__result.done = true;
+  });
+});
+setTimeout(() => { window.__result.timeout = !window.__result.done; window.__result.done = true; }, 25000);
+</script>
