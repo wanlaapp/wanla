@@ -2,8 +2,9 @@
 """Trial server: serves the built app (www/) and the Japan map files under /maps/ with HTTP Range (206) + CORS,
 so a phone on the same Wi-Fi can open the app and use the offline maps.
 
-usage: python tools/serve_trial.py --www www --maps <folder with tokyo-disney.pmtiles + sendai-matsushima.pmtiles> [--port 8765] [--host 0.0.0.0]
+usage: python tools/serve_trial.py --www www --maps <folder with tokyo-disney.pmtiles + sendai-matsushima.pmtiles> [--port 8765] [--host 127.0.0.1|0.0.0.0]
 Stop with Ctrl+C (or kill the process). Prints the URLs to open. Only the two folders are served (no listing, no path escape).
+Default bind is 127.0.0.1 (this PC only). Pass --host 0.0.0.0 to let a phone on the same Wi-Fi in (no login: anyone on the network can read www/maps).
 Notes: plain HTTP on a LAN address is not a "secure context", so the service worker (offline cache) and GPS do not work there;
 the app and the maps do. Do not expose this server to the internet.
 """
@@ -28,6 +29,15 @@ def lan_ips():
     return sorted(ip for ip in ips if not ip.startswith("127.") and not ip.startswith("169.254."))
 
 
+def inside(base, p):
+    """p must be under base both lexically and after resolving symlinks/junctions (no sibling-prefix, no link out of root)."""
+    try:
+        rb = os.path.realpath(base)
+        return os.path.commonpath([base, p]) == base and os.path.commonpath([rb, os.path.realpath(p)]) == rb
+    except ValueError:   # different drives on Windows
+        return False
+
+
 def make_handler(www, maps):
     class H(http.server.BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
@@ -38,7 +48,7 @@ def make_handler(www, maps):
             if path == "/": path = "/index.html"
             base, rel = (maps, path[len("/maps/"):]) if path.startswith("/maps/") else (www, path.lstrip("/"))
             full = os.path.normpath(os.path.join(base, rel))
-            if not (full == base or full.startswith(base + os.sep)) or not os.path.isfile(full): return None
+            if not inside(base, full) or not os.path.isfile(full): return None
             return full
 
         def _cors(self):
@@ -81,7 +91,7 @@ def make_handler(www, maps):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--www", default="www"); ap.add_argument("--maps", required=True)
-    ap.add_argument("--port", type=int, default=8765); ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--port", type=int, default=8765); ap.add_argument("--host", default="127.0.0.1", help="default 127.0.0.1 (this PC only); 0.0.0.0 opens the LAN for a phone")
     a = ap.parse_args()
     www, maps = os.path.abspath(a.www), os.path.abspath(a.maps)
     for d, n in ((www, "--www (run: node scripts/build-www.mjs)"), (maps, "--maps")):
@@ -93,7 +103,10 @@ def main():
     port = srv.server_address[1]
     print("app   : %s" % www); print("maps  : %s  -> /maps/" % maps)
     print("open on this PC : http://127.0.0.1:%d/" % port)
-    for ip in lan_ips(): print("open on phone   : http://%s:%d/   (same Wi-Fi)" % (ip, port))
+    if a.host in ("0.0.0.0", ""):
+        print("WARNING: listening on the whole LAN with no authentication - anyone on this network can read the app and maps. Stop it when done.")
+        for ip in lan_ips(): print("open on phone   : http://%s:%d/   (same Wi-Fi)" % (ip, port))
+    else: print("listening on %s only (phone cannot reach it; use --host 0.0.0.0 to open the LAN)" % a.host)
     print("stop: Ctrl+C", flush=True)
     srv.serve_forever()
 
