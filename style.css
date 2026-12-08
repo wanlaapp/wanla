@@ -762,3 +762,11 @@ dialog #w-x,dialog #t-x,dialog #y-x{border-color:transparent;background:none;box
 dialog #w-x:active,dialog #t-x:active,dialog #y-x:active{transform:none;box-shadow:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cd.wk{color:inherit}:root:not([data-theme="light"]) .cw.wk{color:var(--muted)}}
 :root[data-theme="dark"] .cd.wk{color:inherit}:root[data-theme="dark"] .cw.wk{color:var(--muted)}
+
+/* v112 */
+.cd.trip{border-width:2px}
+.chips.more.lm,.subnav.more.lm{-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.chips.lm:not(.more),.subnav.lm:not(.more){-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px);mask-image:linear-gradient(90deg,transparent,#000 24px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sg-tag.on,:root:not([data-theme="light"]) .ai-tags button.on,:root:not([data-theme="light"]) .sg-add,:root:not([data-theme="light"]) .acct-av:not(.guest),:root:not([data-theme="light"]) .ab-pin:not(.b){color:#1E1712}}
+:root[data-theme="dark"] .sg-tag.on,:root[data-theme="dark"] .ai-tags button.on,:root[data-theme="dark"] .sg-add,:root[data-theme="dark"] .acct-av:not(.guest),:root[data-theme="dark"] .ab-pin:not(.b){color:#1E1712}
+.cal-grid.mini .cd.trip{border-width:2px}

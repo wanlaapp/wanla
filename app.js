@@ -123,7 +123,7 @@ function renderHero() {
   $("#stats").innerHTML = "";
 }
 /* แถบเลื่อนแนวนอน (แท็บหมวด/ชิปวัน): เลื่อนอันที่เลือกมากลาง และขอบขวาจางเมื่อยังมีให้เลื่อนต่อ (ไม่เปลี่ยนชุดปุ่ม) */
-const railHint = el => el.classList.toggle("more", el.scrollWidth > el.clientWidth + 2 && el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+const railHint = el => { el.classList.toggle("lm", el.scrollLeft > 4); el.classList.toggle("more", el.scrollWidth > el.clientWidth + 2 && el.scrollLeft + el.clientWidth < el.scrollWidth - 4); };
 const railCenter = (el, on) => { if (!el || !on) return; const a = on.getBoundingClientRect(), b = el.getBoundingClientRect(); if (b.width) el.scrollLeft += (a.left + a.width / 2) - (b.left + b.width / 2); railHint(el); };
 document.addEventListener("scroll", e => { const t = e.target; if (t && t.id && (t.id === "chips" || t.id === "subnav")) railHint(t); }, true);
 function renderChips() {
@@ -516,7 +516,7 @@ function renderAll() { renderSubnav(view); renderHero(); renderChips(); renderDa
 /* แถบหมวดในแท็บทริป */
 const SUBNAV = [["days", "📅 แผนรายวัน"], ["notes", "🧳 กระเป๋า"], ["lang", "🗣️ พูดจีน"], ["ai", "✨ AI & สมาชิก"]];
 const subnavLabel = (k, l) => tripCountry() === "jp" ? (k === "lang" ? "🗣️ พูดญี่ปุ่น" : l) : l;   // ญี่ปุ่น: ปุ่มรถไฟ/ภาษาเปลี่ยนชื่อ (จีนเหมือนเดิม)
-const subnavHint = el => el.classList.toggle("more", el.scrollWidth > el.clientWidth + 2 && el.scrollLeft + el.clientWidth < el.scrollWidth - 4);   // ขอบจางด้านขวา = ยังเลื่อนดูปุ่มต่อได้
+const subnavHint = el => railHint(el);   // ขอบจางด้านขวา = ยังเลื่อนดูปุ่มต่อได้
 function renderSubnav(v) {
   const el = $("#subnav"); if (!el) return;
   const inTrip = v === "metro" || SUBNAV.some(x => x[0] === v); el.classList.toggle("hide", !inTrip); if (!inTrip) return;
