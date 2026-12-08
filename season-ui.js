@@ -10,7 +10,7 @@ document.addEventListener("click", e => {
 });
 /* ลิงก์ที่มา: แสดงเฉพาะหน้าเฉพาะของสถานที่/ประกาศ ไม่แสดงหน้าแรกของเว็บ (ไม่ได้ยืนยันเรื่องฤดู) */
 function seasonSrcOK(u) {
-  try { const x = new URL(u); return x.protocol === "https:" && x.pathname.length > 1 && !/^\/(en|zh|ja|cn|th)\/?$/.test(x.pathname); } catch (e) { return false; }
+  try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.pathname.length > 1 && !/^\/(en|zh|ja|cn|th)\/?$/.test(x.pathname); } catch (e) { return false; }
 }
 function seasonHTML(p, di, dayId) {
   const s = seasonOf(p); if (!s) return "";
@@ -22,13 +22,16 @@ function seasonHTML(p, di, dayId) {
   const lead = s.c === "l" ? "ช่วงที่น่าไป (ประมาณ):" : s.k ? "สวยสุด:" : "ช่วงที่น่าไป:";
   const chips = (good ? `<span class="ss-chip good">ช่วงสวยพอดี</span>` : "") + (warn ? `<span class="ss-chip warn">ช่วงนี้ไม่ค่อยเหมาะ</span>` : "");
   let det = "";
+  const evYears = s.ev ? [].concat(s.ev.y) : [];
   if (open) {
     const bloom = s.k === "🌸" || s.k === "🍁";
+    const links = [s.src].concat(s.src2 || []).filter((u, i, a) => seasonSrcOK(u) && a.indexOf(u) === i);
+    const conf = s.c === "h" ? `ตามประกาศ/แหล่งทางการ (ข้อมูลปี ${esc(s.at.slice(0, 4))})` : s.c === "m" && s.n >= 2 ? `อ้างอิง ${s.n} แหล่ง (ข่าว/เว็บท่องเที่ยว) ยังไม่ใช่ประกาศทางการของสถานที่` : "ประมาณจากฤดูกาล/ภูมิอากาศของเมือง ไม่ใช่ข้อมูลทางการ";
     det = `<div class="ss-det"><p class="ss-why">${esc(s.why)}</p>` +
       (bloom ? `<p class="ss-note">ซากุระ/ใบไม้เปลี่ยนสีอาจคลาดเคลื่อนปีละ 1–2 สัปดาห์ ควรเช็กพยากรณ์ใกล้วันเดินทาง</p>` : "") +
-      (s.ev && s.ev.y === yr ? `<p class="ss-ev"><b>ข้อมูลเฉพาะปี ${s.ev.y}</b> ${esc(s.ev.t)}</p>` : "") +
+      (evYears.includes(yr) ? `<p class="ss-ev"><b>ข้อมูลเฉพาะปี ${evYears.length > 1 ? evYears[0] + "–" + evYears[evYears.length - 1] : evYears[0]}</b> ${esc(s.ev.t)}</p>` : "") +
       `<dl><dt>ช่วงที่ควรเลี่ยง</dt><dd>${esc(s.av)}</dd><dt>ถ้าฝนตก ไปในร่มได้ไหม</dt><dd>${esc(s.ind)}</dd></dl>` +
-      `<p class="ss-src">${s.c === "h" ? `ตามประกาศของสถานที่ (ข้อมูลปี ${esc(s.at.slice(0, 4))})` : "ประมาณจากฤดูกาล/ภูมิอากาศของเมือง ไม่ใช่ข้อมูลทางการ"} · ตรวจเมื่อ <time>${esc(s.at)}</time> · <span>ยังไม่ได้ตรวจหน้างาน</span>${seasonSrcOK(s.src) ? ` · <a href="${esc(s.src)}" target="_blank" rel="noopener">แหล่งอ้างอิง</a>` : ""}</p></div>`;
+      (s.v ? `<p class="ss-v"><b>แหล่งที่สองยืนยัน:</b> ${esc(s.v)}</p>` : "") + `<p class="ss-src">${conf} · ตรวจเมื่อ <time>${esc(s.at)}</time> · <span>ยังไม่ได้ตรวจหน้างาน</span>${links.map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">${i ? "แหล่งอ้างอิง " + (i + 1) : "แหล่งอ้างอิง"}</a>`).join("")}</p></div>`;
   }
   return `<div class="ss"><button class="ss-line" type="button" data-ssopen="${esc(key)}" aria-expanded="${open}"><span class="ss-ic" aria-hidden="true">${s.k || "🗓️"}</span><span class="ss-t"><span class="ss-h"><b>${lead}</b> <span class="ss-w">${esc(s.w)}</span></span>${chips ? `<span class="ss-chips">${chips}</span>` : ""}</span><span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button>${det}</div>`;
 }
