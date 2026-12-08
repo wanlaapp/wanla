@@ -1,6 +1,7 @@
 /* พจนานุกรมภาษาอังกฤษ: ส่วนญี่ปุ่น / วันหยุดหลายประเทศ / นำทางตามประเทศ (v100) · ใช้กับ lang.js · ไม่มีชื่อ const/let/function ระดับบนสุด (กันชนกับไฟล์อื่น) */
 (function () {
   const D = {
+    "ภาพกระเป๋าเดินทาง แผนที่ และเครื่องบินกระดาษ": "Illustration of a suitcase, a map and a paper plane",
     "ข้อมูลที่แอปเก็บ และเมืองที่รองรับ": "What the app stores, and supported cities",
     "ใช้ พูดญี่ปุ่น และ AI ช่วยวางแผน ได้": "Japanese phrases and the AI planner unlocked",
     "ฟีเจอร์ พูดญี่ปุ่น และ AI ช่วยวางแผน สำหรับสมาชิกรายเดือน": "Japanese phrases and the AI planner are for monthly members",

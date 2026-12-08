@@ -699,3 +699,15 @@ body.v-trips .hero,body.v-trips .minibar{display:none}
   .stop .stop-head .name-tog .name{font-size:16px}
   .leg-btn .lg-t{white-space:normal;overflow:visible}
 }
+
+/* ===== v107 ===== */
+body.v-trips #v-trips{padding-top:calc(env(safe-area-inset-top) + 12px)}
+.eh-img{display:block;width:240px;max-width:100%;height:auto;margin:0 auto 8px}.eh-img.d{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .eh-img.l{display:none}:root:not([data-theme="light"]) .eh-img.d{display:block}}
+:root[data-theme="dark"] .eh-img.l{display:none}:root[data-theme="dark"] .eh-img.d{display:block}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) [style*="B8261D"]{color:#FF8A7A!important}}
+:root[data-theme="dark"] [style*="B8261D"]{color:#FF8A7A!important}
+.stop .acts .go .gi{display:inline-flex;align-items:center}
+.stop .acts .go:not(.primary){background:var(--surface);color:var(--fg);border:2px solid var(--ink)}
+@media (max-width:480px){.stop .stop-head>.tmini{min-height:44px}}
+@media (max-width:640px){.leg-btn .lg-t{white-space:normal;overflow:visible}}

@@ -143,7 +143,8 @@ function stopHTML(p, prev, i, total, isExtra) {
   if (k !== "air" || p.code === "CTU") {
     // ปุ่มหลักปุ่มเดียว: นำทางจากตำแหน่งปัจจุบันด้วย Amap ตัวเลือกอื่นอยู่ในเมนู "⋯"
     SHEETS.push({ p, prev, i, k, isExtra });
-    acts = `<a class="btn primary go" href="${esc(goUrl(p))}" target="_blank" rel="noopener"><span class="gi" aria-hidden="true">🧭</span><span>พาไปเลย</span></a><button class="btn more-btn" data-sheet="${SHEETS.length - 1}" aria-label="ตัวเลือกเพิ่มเติม">⋯</button>`;
+    const dkN = S.days[cur].id, nextP = S.days[cur].points.find(q => (q.kind || "stop") === "stop" && !(S.done && S.done[dkN + "|" + q.zh]));   // การ์ดแรกที่ยังไม่ไปเป็นปุ่มส้ม ที่เหลือเป็นปุ่มเส้นขอบ
+    acts = `<a class="btn${k === "stop" && nextP && (p === nextP || (p.zh || p.name) === (nextP.zh || nextP.name)) ? " primary" : ""} go" href="${esc(goUrl(p))}" target="_blank" rel="noopener"><span class="gi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><span>พาไปเลย</span></a><button class="btn more-btn" data-sheet="${SHEETS.length - 1}" aria-label="ตัวเลือกเพิ่มเติม">⋯</button>`;
   }
   const dk = S.days[cur].id + "|" + p.zh, isDone = k === "stop" && S.done && S.done[dk];
   let ed = "";
