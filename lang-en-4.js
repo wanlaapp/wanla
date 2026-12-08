@@ -74,7 +74,7 @@ Object.assign(LANG_EN, {
   "ไป": "To",
   "ระยะเส้นตรง {n} กม.": "Straight-line distance {n} km",
   "เดินราว {n} นาที": "Walking about {n} min",
-  "ขับรถราว {n} นาที (ประมาณ)": "Driving about {n} min (approx.)",
+  "รถยนต์ราว {n} นาที (ประมาณ)": "Driving about {n} min (approx.)",
   "นำทางตามถนนจริงในแอปสำหรับสมาชิกจะเปิดใช้หลังเชื่อมต่อ Amap ระหว่างนี้กด \"พาไปเลย\" เพื่อเปิดแอป Amap": "In-app navigation along real roads for members opens after Amap is connected. Meanwhile, tap \"Go\" to open the Amap app.",
   "เข้าใจแล้ว": "Got it",
   "แก้ไขสถานที่": "Edit place",

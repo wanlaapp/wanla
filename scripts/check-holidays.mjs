@@ -38,5 +38,9 @@ tc = "cn"; sb.ALL.holView = { mode: "cmp", a: "cn", b: "jp" }; ok("compare view"
 sb.ALL.holView = { mode: "cmp", a: "cn", b: "cn" }; ok("compare same country falls back to trip", JSON.stringify(X.holView()) === '["cn"]');
 sb.ALL.holView = { mode: "one", one: "jp" }; ok("one view", JSON.stringify(X.holView()) === '["jp"]');
 sb.ALL.holView = {}; ok("auto day view uses the day's own country", JSON.stringify(X.holViewForDay(1)) === '["jp"]' && JSON.stringify(X.holViewForDay(0)) === '["cn"]');
+sb.ALL.holView = { mode: "one", one: "jp" }; ok("day card: China day still has cn when jp selected", JSON.stringify(X.holViewForDay(0)) === '["cn","jp"]' && JSON.stringify(X.holViewForDay(1)) === '["jp"]' && X.crowdsOn("2027-02-05", X.holViewForDay(0)).some(c => c.c === "cn") && /ตรุษจีน/.test(X.crowdsOn("2027-02-05", X.holViewForDay(0))[0].txt));
+sb.ALL.holView = { mode: "one", one: "cn" }; ok("day card: Japan day also shows jp when cn selected", JSON.stringify(X.holViewForDay(1)) === '["jp","cn"]' && JSON.stringify(X.holViewForDay(0)) === '["cn"]');
+sb.ALL.holView = { mode: "cmp", a: "cn", b: "jp" }; ok("day card compare keeps both, no duplicates", JSON.stringify(X.holViewForDay(0)) === '["cn","jp"]' && JSON.stringify(X.holViewForDay(1)) === '["cn","jp"]');
+sb.ALL.holView = { mode: "one", one: "jp" }; ok("calendar view unaffected (only jp)", JSON.stringify(X.holView()) === '["jp"]');
 sb.ALL.holView = { mode: "cmp", a: "cn", b: "jp" }; ok("cell classes in compare mode", X.holCellCls("2027-10-02").join() === "cn");
 console.log(fail ? fail + " ข้อไม่ผ่าน" : "วันหยุดหลายประเทศผ่านทั้งหมด (ป้ายจีนเหมือนเดิม)"); process.exit(fail ? 1 : 0);

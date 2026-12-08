@@ -63,7 +63,7 @@ function renderAI() {
     <div id="aiq-jobs"><p class="mut" style="font-size:13px;margin:6px 0 0">กำลังโหลด…</p></div></div></div>
   <div class="card"><div class="panel">
     <h3 style="margin-top:0">🧭 นำทางในแอป <span class="ai-soon">⏳ รอเชื่อม Amap</span></h3>
-    <p class="mut" style="margin:0 0 8px;font-size:14px">ดูเส้นทางตามถนนจริง เดิน รถไฟฟ้า ขับรถ ในแอปโดยไม่ต้องสลับไป Amap ตอนนี้แสดงระยะเส้นตรงและเวลาโดยประมาณของวันที่เปิดอยู่</p>
+    <p class="mut" style="margin:0 0 8px;font-size:14px">ดูเส้นทางตามถนนจริง เดิน รถไฟฟ้า รถยนต์ ในแอปโดยไม่ต้องสลับไป Amap ตอนนี้แสดงระยะเส้นตรงและเวลาโดยประมาณของวันที่เปิดอยู่</p>
     <div id="nv-out">${navEstimateHTML(cur)}</div>
     <div class="acts" style="margin-top:8px"><button class="btn" id="nv-soon">🧭 เปิดนำทางในแอป ⏳</button></div></div></div>
   <div class="card"><div class="panel">
@@ -132,7 +132,7 @@ document.addEventListener("click", e => {
   const i = +b.dataset.navin, s = SHEETS[i]; if (!s || !s.prev || !s.prev.ll || !s.p.ll) return;
   const d = km(s.prev.ll, s.p.ll), walk = Math.round(d * 1.3 / 4.5 * 60), car = Math.round(d * 1.3 / 25 * 60 + 5);
   DLG_NEXT = () => openSheet(i);
-  soonDialog("🧭 นำทางในแอป", `จาก <b>${esc(String(s.prev.name).split(" · ")[0])}</b> ไป <b>${esc(String(s.p.name).split(" · ")[0])}</b><br>ระยะเส้นตรง ${d.toFixed(1)} กม. · เดินราว ${walk} นาที · ขับรถราว ${car} นาที (ประมาณ)<br><br>นำทางตามถนนจริงในแอปสำหรับสมาชิกจะเปิดใช้หลังเชื่อมต่อ Amap ระหว่างนี้กด "พาไปเลย" เพื่อเปิดแอป Amap`);
+  soonDialog("🧭 นำทางในแอป", `จาก <b>${esc(String(s.prev.name).split(" · ")[0])}</b> ไป <b>${esc(String(s.p.name).split(" · ")[0])}</b><br>ระยะเส้นตรง ${d.toFixed(1)} กม. · เดินราว ${walk} นาที · รถยนต์ราว ${car} นาที (ประมาณ)<br><br>นำทางตามถนนจริงในแอปสำหรับสมาชิกจะเปิดใช้หลังเชื่อมต่อ Amap ระหว่างนี้กด "พาไปเลย" เพื่อเปิดแอป Amap`);
 });
 
 /* ===== AI ของ Wanla (ไม่เสียค่า API) =====

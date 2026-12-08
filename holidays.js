@@ -158,8 +158,8 @@ function myHolOn(iso) { const m = myHols().find(h => h.date ? h.date === iso : h
 
 /* ประเทศของวันที่ di (ไม่พึ่ง members.js ที่โหลดทีหลัง app.js) */
 const dayCountryOf = di => { const d = S.days[di]; return countryOfCity(d && d.city && CITIES[d.city] ? d.city : cityOf(activeTrip())); };
-/* ประเทศที่ใช้ดูป้ายของวันที่ di: ไม่ได้เลือกเอง = ประเทศของวันนั้น · เลือกเอง/เทียบ = ตามที่เลือก */
-const holViewForDay = di => { const m = holViewState().mode; if (m === "one" || m === "cmp") return holView(); const c = dayCountryOf(di); return [HOLIDAYS[c] ? c : "cn"]; };
+/* ประเทศที่ใช้ดูป้ายของวันที่ di (การ์ดวัน/แท็บ AI): ประเทศของวันนั้นเสมอ + ประเทศที่ผู้ใช้เลือก (เลือก/เทียบ) · ทริปจีนจึงมีป้ายจีนเสมอแม้เลือกญี่ปุ่นไว้ · ปฏิทินใช้ holView() ตรง ๆ ไม่เปลี่ยน */
+const holViewForDay = di => { const c0 = dayCountryOf(di), c = HOLIDAYS[c0] ? c0 : "cn", m = holViewState().mode; if (m !== "one" && m !== "cmp") return [c]; const v = holView(); return v.includes(c) ? v : [c].concat(v); };
 /* ป้ายวันหยุดของวันที่ n ของทริป (แสดงในหัวการ์ดวัน) */
 function holidayDayHTML(di) {
   let iso; try { iso = tripISO(di); } catch (e) { return ""; }

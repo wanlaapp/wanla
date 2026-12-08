@@ -654,18 +654,21 @@ body.v-cal .minibar,body.v-acct .minibar,body.no-trips .minibar,body.ob-open .mi
 
 /* ปฏิทินวันหยุดหลายประเทศ: ญี่ปุ่น = จุดสีน้ำเงินมุมซ้ายบน (จีน = จุดแดงมุมขวาบน) · วันที่ตรงทั้งสองประเทศมีสองจุด */
 .cd.jp:not(.th):not(.my):not(.lv):not(.win){background-color:var(--surface-2);color:inherit;font-weight:400}
-.cd.jp{background-image:radial-gradient(circle at 6px 6px,#2A5BD7 3px,transparent 3.5px)}
-.cal-grid.mini .cd.jp{background-image:radial-gradient(circle at 4px 4px,#2A5BD7 2px,transparent 2.5px)}
+.cd.jp{background-image:radial-gradient(circle at 7px 7px,#2A5BD7 4px,transparent 4.5px)}
+.cal-grid.mini .cd.jp{background-image:radial-gradient(circle at 5px 5px,#2A5BD7 2.5px,transparent 3px)}
 .cd.jpw{box-shadow:inset 0 0 0 1.5px #2E9E80}
 .cal-leg i.jp{background:none;position:relative;width:12px}.cal-leg i.jp::before{content:"";position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:#2A5BD7}
 .cal-leg i.jpw{box-shadow:inset 0 0 0 2px #2E9E80;background:none}
 .cal-cs{margin:0 0 10px}
 .cd.jpp:not(.th):not(.my):not(.lv):not(.win){background-color:var(--surface-2);color:inherit;font-weight:400}
-.cd.jpp{background-image:radial-gradient(circle at 6px 6px,transparent 1.5px,#2A5BD7 2px,#2A5BD7 3px,transparent 3.5px)}
-.cal-grid.mini .cd.jpp{background-image:radial-gradient(circle at 4px 4px,transparent 0.8px,#2A5BD7 1.2px,#2A5BD7 2px,transparent 2.5px)}
+.cd.jpp{background-image:radial-gradient(circle at 7px 7px,transparent 2.2px,#2A5BD7 2.7px,#2A5BD7 4px,transparent 4.5px)}
+.cal-grid.mini .cd.jpp{background-image:radial-gradient(circle at 5px 5px,transparent 1.2px,#2A5BD7 1.7px,#2A5BD7 2.6px,transparent 3.1px)}
 .cal-leg i.jpp{background:none;position:relative;width:12px}.cal-leg i.jpp::before{content:"";position:absolute;left:2px;top:2px;width:5px;height:5px;border-radius:50%;border:1.5px solid #2A5BD7}
-.cd.jp:not(.th):not(.my):not(.lv):not(.win){background-image:radial-gradient(circle at 6px 6px,#2A5BD7 3px,transparent 3.5px)}
-.cd.jpp:not(.th):not(.my):not(.lv):not(.win){background-image:radial-gradient(circle at 6px 6px,transparent 1.5px,#2A5BD7 2px,#2A5BD7 3px,transparent 3.5px)}
-.cal-grid.mini .cd.jp:not(.th):not(.my):not(.lv):not(.win){background-image:radial-gradient(circle at 4px 4px,#2A5BD7 2px,transparent 2.5px)}
-.cal-grid.mini .cd.jpp:not(.th):not(.my):not(.lv):not(.win){background-image:radial-gradient(circle at 4px 4px,transparent 0.8px,#2A5BD7 1.2px,#2A5BD7 2px,transparent 2.5px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cd.jp{background-image:radial-gradient(circle at 6px 6px,#6F9BFF 3px,transparent 3.5px)}:root:not([data-theme="light"]) .cd.jpp{background-image:radial-gradient(circle at 6px 6px,transparent 1.5px,#6F9BFF 2px,#6F9BFF 3px,transparent 3.5px)}:root:not([data-theme="light"]) .cal-grid.mini .cd.jp{background-image:radial-gradient(circle at 4px 4px,#6F9BFF 2px,transparent 2.5px)}:root:not([data-theme="light"]) .cal-grid.mini .cd.jpp{background-image:radial-gradient(circle at 4px 4px,transparent 0.8px,#6F9BFF 1.2px,#6F9BFF 2px,transparent 2.5px)}:root:not([data-theme="light"]) .cal-leg i.jp::before{background:#6F9BFF}:root:not([data-theme="light"]) .cal-leg i.jpp::before{border-color:#6F9BFF}}
+.cd.jp:not(.th):not(.my):not(.lv):not(.win){background-image:radial-gradient(circle at 7px 7px,#2A5BD7 4px,transparent 4.5px)}
+.cd.jpp:not(.th):not(.my):not(.lv):not(.win){background-image:radial-gradient(circle at 7px 7px,transparent 2.2px,#2A5BD7 2.7px,#2A5BD7 4px,transparent 4.5px)}
+.cal-grid.mini .cd.jp:not(.th):not(.my):not(.lv):not(.win){background-image:radial-gradient(circle at 5px 5px,#2A5BD7 2.5px,transparent 3px)}
+.cal-grid.mini .cd.jpp:not(.th):not(.my):not(.lv):not(.win){background-image:radial-gradient(circle at 5px 5px,transparent 1.2px,#2A5BD7 1.7px,#2A5BD7 2.6px,transparent 3.1px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cd.jp{background-image:radial-gradient(circle at 7px 7px,#6F9BFF 4px,transparent 4.5px)}:root:not([data-theme="light"]) .cd.jpp{background-image:radial-gradient(circle at 7px 7px,transparent 2.2px,#6F9BFF 2.7px,#6F9BFF 4px,transparent 4.5px)}:root:not([data-theme="light"]) .cal-grid.mini .cd.jp{background-image:radial-gradient(circle at 5px 5px,#6F9BFF 2.5px,transparent 3px)}:root:not([data-theme="light"]) .cal-grid.mini .cd.jpp{background-image:radial-gradient(circle at 5px 5px,transparent 1.2px,#6F9BFF 1.7px,#6F9BFF 2.6px,transparent 3.1px)}:root:not([data-theme="light"]) .cal-leg i.jp::before{background:#6F9BFF}:root:not([data-theme="light"]) .cal-leg i.jpp::before{border-color:#6F9BFF}}
+.cd.cn::before{top:3px;right:3px;width:8px;height:8px}.cal-grid.mini .cd.cn::before{top:1px;right:1px;width:5px;height:5px}
+.cal-leg i.cn,.cal-leg i.jp,.cal-leg i.jpp{width:16px}.cal-leg i.cn::before{left:2px;top:1px;width:10px;height:10px}.cal-leg i.jp::before{left:2px;top:1px;width:10px;height:10px}.cal-leg i.jpp::before{left:2px;top:1px;width:7px;height:7px}
+.cal-leg .cal-lc{display:block;margin-top:8px}.cal-leg .cal-lc b{font-weight:500}.cal-leg .li{display:inline-block;white-space:nowrap;margin-right:12px}

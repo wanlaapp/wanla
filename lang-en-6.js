@@ -250,7 +250,7 @@ Object.assign(LANG_EN, {
   "โบสถ์": "Church",
   "ศาลขงจื๊อ": "Confucian temple",
   "อัตโนมัติ": "Auto",
-  "เมืองนี้/ช่วงนี้ไม่มีรถไฟฟ้าที่ใช้ได้ จึงแสดงแบบขับรถแทน": "No usable metro for this city / stretch, so driving is shown instead",
+  "เมืองนี้/ช่วงนี้ไม่มีรถไฟฟ้าที่ใช้ได้ จึงแสดงแบบรถยนต์แทน": "No usable metro for this city / stretch, so driving is shown instead",
   "⚠️ ช้า": "⚠️ Late",
   "หนาวจัด: ฮีทเทค + เสื้อโค้ทหนา ถุงมือ หมวก ผ้าพันคอ": "Bitterly cold: thermal underwear + heavy coat, gloves, hat, scarf",
   "หนาว: เสื้อกันหนาวหนา ถุงมือ": "Cold: heavy jacket, gloves",

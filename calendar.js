@@ -15,9 +15,9 @@ function leaveMarks() {
 }
 const CAL_TABS = [["year", "📅 ทั้งปี"], ["leave", "💡 แนะนำวันลา"], ["list", "📋 รายการ"]];
 function calLegendHTML() {
-  const v = holView(), cl = v.map(c => { const H = HOLIDAYS[c]; return `<i class="${c}"></i>${H.th}${H.legHol}` + (H.peaks.length ? ` <i class="${c}p"></i>${H.th}${H.legPeak}` : "") + (H.work.length ? ` <i class="${c}w"></i>${H.th}ทำงานชดเชย (คนน้อย)` : ""); }).join(" ");
+  const v = holView(), cl = v.map(c => { const H = HOLIDAYS[c]; return `<div class="cal-lc"><b>${H.flag} ${H.th}</b> <span class="li"><i class="${c}"></i>${H.legHol}</span>` + (H.peaks.length ? ` <span class="li"><i class="${c}p"></i>${H.legPeak}</span>` : "") + (H.work.length ? ` <span class="li"><i class="${c}w"></i>ทำงานชดเชย (คนน้อย)</span>` : "") + `</div>`; }).join("");
   const nd = holNoDataFor(CAL.y).map(c => `<p class="mut" style="font-size:13px;margin:6px 0 0">ยังไม่มีข้อมูลวันหยุด${HOLIDAYS[c].th}ปี ${CAL.y + 543} (${HOLIDAYS[c].noData})</p>`).join("");
-  return `<div class="cal-leg"><i class="th"></i>วันหยุดไทย <i class="my"></i>ของฉัน <i class="lv"></i>วันที่ควรลา <i class="win"></i>ช่วงหยุดยาว <i class="trip"></i>ทริปนี้ ${cl}</div>${nd}`;
+  return `<div class="cal-leg"><span class="li"><i class="th"></i>วันหยุดไทย</span> <span class="li"><i class="my"></i>ของฉัน</span> <span class="li"><i class="lv"></i>วันที่ควรลา</span> <span class="li"><i class="win"></i>ช่วงหยุดยาว</span> <span class="li"><i class="trip"></i>ทริปนี้</span>${cl}</div>${nd}`;
 }
 
 function calCells(y, m, today, ta, tb, sel, leaveSet) {

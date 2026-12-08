@@ -172,7 +172,7 @@ function openSheet(idx) {
     from = prev.kind === "hotel" ? "ที่พัก" : "จุด " + (prev.no || "ก่อนหน้า");
     if (km(prev.ll, p.ll) < 1.5) A("nav", "🚶", "เดิน", navMode(prev, p, "walk"));
     A("nav", "🚇", jp ? "ขนส่ง<br>สาธารณะ" : "รถไฟฟ้า/บัส", navMode(prev, p, "bus"));
-    A("nav", "🚗", "ขับรถ", navMode(prev, p, "car"));
+    A("nav", "🚗", "รถยนต์", navMode(prev, p, "car"));
   }
   if (p.ll && M().city) { PLAN.push({ p, prev }); B("nav", "🗺️", "สายรถไฟฟ้า<br>ในแอป", `data-mtplan="${PLAN.length - 1}"`); }
   if (p.ll && prev && prev.ll && k !== "air") B("nav", "🧭", "นำทางในแอป ⭐", `data-navin="${idx}"`);
@@ -206,7 +206,7 @@ function legEstimate(a, b) {
   if (!a.ll || !b.ll || b.leg === "flight") return null;
   if (typeof legInfo === "function" && !(b.legText && !b.legMode)) { const x = legInfo(a, b); if (x) return { km: x.km, min: x.min, mode: x.mode }; }   // ใช้วิธีเดินทางที่เลือก/อัตโนมัติชุดเดียวกับแถวในแผน
   const t = b.legText || "", mk = t.match(/([\d.]+)\s*กม/);
-  if (mk) {   // ช่วงที่มีตัวเลขจาก Amap อยู่แล้ว (เช่น ขับรถขึ้นเขา)
+  if (mk) {   // ช่วงที่มีตัวเลขจาก Amap อยู่แล้ว (เช่น รถยนต์ขึ้นเขา)
     const h = t.match(/(\d+)\s*ชม/), mi = t.match(/(\d+)\s*นาที/);
     const min = (h ? +h[1] * 60 : 0) + (mi ? +mi[1] : 0);
     return { km: +mk[1], min: min || Math.round(+mk[1] / 40 * 60), mode: "car", src: "amap" };
@@ -353,7 +353,7 @@ function dayMapUpdate() {
     };
     (day.extra || []).forEach((p, xi) => { if (!p.ll) return; add(p, "xtra", "+"); const el = o.markers[o.markers.length - 1].getElement(); el.title = String(p.name).split(" · ")[0]; el.style.cursor = "pointer"; el.addEventListener("click", ev => { ev.stopPropagation(); if (typeof extraSheet === "function") extraSheet(xi); }); });
     seq.forEach((p, i) => add(p, p.kind === "hotel" ? "hotel" : p.kind === "air" ? "air" : "", p.kind === "hotel" ? "H" : p.kind === "air" ? p.code : p.no, p.kind === "stop" ? String(p.no) : "", i));
-    /* เส้นแต่ละช่วงตามวิธีเดินทาง: เดิน = เส้นประรอยเท้า, รถไฟฟ้า = สีของสาย, ขับรถ = ตามถนน (เมื่อโหลดเส้นทางแล้ว) */
+    /* เส้นแต่ละช่วงตามวิธีเดินทาง: เดิน = เส้นประรอยเท้า, รถไฟฟ้า = สีของสาย, รถยนต์ = ตามถนน (เมื่อโหลดเส้นทางแล้ว) */
     if (!m.getSource("dw")) {
       m.addSource("dw", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       m.addLayer({ id: "dw-line", type: "line", source: "dw", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "c"], "line-width": 4.5, "line-dasharray": [0.2, 1.8] } });
