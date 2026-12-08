@@ -1,4 +1,5 @@
 /* รถไฟฟ้า: ค้นเส้นทาง + แผนที่ + สถานีใกล้สถานที่ (ข้อมูลจาก metro-<เมือง>.js / OSM) — สร้างแยกต่อเมือง */
+const mtBackHTML = `<button class="btn ghost" type="button" data-mtback style="margin:0 0 10px">← กลับไปแผนรายวัน</button>`;   // หน้านี้เปิดจากการ์ดสถานที่ ไม่มีแท็บแล้ว
 function makeMT(CITY) {
   const METRO = METRO_DATA[CITY], CI = CITIES[CITY];
   const HOP = 2.5, XFER = 5;           // นาที: ค่าประมาณเอง ไม่ใช่ตารางเดินรถจริง
@@ -321,7 +322,7 @@ function makeMT(CITY) {
     if (!dayPicked) tday = typeof cur === "number" && S.days[cur] ? cur : -1;   // ตามวันที่กำลังดูในแท็บทริป จนกว่าจะเลือกวันเองในหน้านี้
     if (tday >= S.days.length) tday = -1;
     const opts = st.map(s => `<option value="${esc(s.z)}">${esc(s.e || "")}</option>`).join("");
-    document.getElementById("v-metro").innerHTML = `
+    document.getElementById("v-metro").innerHTML = mtBackHTML + `
     <div class="card"><div class="panel"><h3>ไปยังไงดี · รถไฟฟ้า${CI.th} <span class="mut" style="font-weight:400">${lines.length} สาย · ${st.length} สถานี</span></h3>
       <div id="mt-ab" class="ab"></div>
       <details class="mt-typed"><summary>หรือพิมพ์ชื่อสถานี</summary>
@@ -398,7 +399,8 @@ let _mt = null;
 const MT_NONE = {
   city: null, hintHTML: () => "", nearest: () => null, planBetween: () => null,
   planTo: () => toast("ทริปนี้ยังไม่มีข้อมูลรถไฟฟ้า"),
-  render: () => { if (tripCountry() !== "cn") { const c = tripCity(), ci = CITIES[c], ps = (S.days[cur] ? sequence(S.days[cur]) : []).filter(p => p.ll); document.getElementById("v-metro").innerHTML = `<div class="card"><div class="panel"><h3>รถไฟ${ci ? esc(ci.th) : ""}: ใช้ Google Maps</h3><p class="mut" style="margin:0 0 10px">แอปยังไม่ทำผังรถไฟของ${ci ? esc(ci.th) : "เมืองนี้"} (ระบบรถไฟซับซ้อนและเปลี่ยนบ่อย) ใช้ปุ่ม "ขนส่งสาธารณะ" ในเมนู ⋯ ของแต่ละสถานที่ หรือกดด้านล่างเพื่อดูเส้นทางทั้งวันใน Google Maps</p>${ps.length > 1 ? `<a class="btn primary" href="${esc(NAV.all(ps, tripCountry()).replace("travelmode=walking", "travelmode=transit"))}" target="_blank" rel="noopener">เส้นทางรถไฟทั้งวันใน Google Maps</a>` : `<p class="mut" style="margin:0">เพิ่มสถานที่ในแผนของวันนี้อย่างน้อย 2 จุด แล้วปุ่มเส้นทางรถไฟทั้งวันจะขึ้นที่นี่</p>`}</div></div>`; return; } document.getElementById("v-metro").innerHTML = `<div class="card"><div class="panel"><h3>ยังไม่มีข้อมูลรถไฟฟ้าของเมืองนี้</h3><p class="mut" style="margin:0">ตอนนี้มีแผนที่ถนนออฟไลน์และรถไฟฟ้าของ ${esc(metroCityNames())} ถ้าทริปนี้ไปเมืองเหล่านี้ ให้แก้เมืองของทริปที่ "☰ ทริปทั้งหมด" แล้วกด "แก้ไข"</p></div></div>`; }
+  render: () => { if (tripCountry() !== "cn") { const c = tripCity(), ci = CITIES[c], ps = (S.days[cur] ? sequence(S.days[cur]) : []).filter(p => p.ll); document.getElementById("v-metro").innerHTML = mtBackHTML + `<div class="card"><div class="panel"><h3>รถไฟ${ci ? esc(ci.th) : ""}: ใช้ Google Maps</h3><p class="mut" style="margin:0 0 10px">แอปยังไม่ทำผังรถไฟของ${ci ? esc(ci.th) : "เมืองนี้"} (ระบบรถไฟซับซ้อนและเปลี่ยนบ่อย) ใช้ปุ่ม "ขนส่งสาธารณะ" ในเมนู ⋯ ของแต่ละสถานที่ หรือกดด้านล่างเพื่อดูเส้นทางทั้งวันใน Google Maps</p>${ps.length > 1 ? `<a class="btn primary" href="${esc(NAV.all(ps, tripCountry()).replace("travelmode=walking", "travelmode=transit"))}" target="_blank" rel="noopener">เส้นทางรถไฟทั้งวันใน Google Maps</a>` : `<p class="mut" style="margin:0">เพิ่มสถานที่ในแผนของวันนี้อย่างน้อย 2 จุด แล้วปุ่มเส้นทางรถไฟทั้งวันจะขึ้นที่นี่</p>`}</div></div>`; return; } document.getElementById("v-metro").innerHTML = mtBackHTML + `<div class="card"><div class="panel"><h3>ยังไม่มีข้อมูลรถไฟฟ้าของเมืองนี้</h3><p class="mut" style="margin:0">ตอนนี้มีแผนที่ถนนออฟไลน์และรถไฟฟ้าของ ${esc(metroCityNames())} ถ้าทริปนี้ไปเมืองเหล่านี้ ให้แก้เมืองของทริปที่ "☰ ทริปทั้งหมด" แล้วกด "แก้ไข"</p></div></div>`; }
 };
 function M() { const c = tripCity(); if (!METRO_DATA[c] || !CITIES[c]) return MT_NONE; if (!_mt || _mt.city !== c) _mt = makeMT(c); return _mt; }
 function renderMetro() { M().render(); }
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-mtback]")) show("days"); });

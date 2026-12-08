@@ -18,6 +18,6 @@ document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest(".dmy-pk"); if (!b) return;
   const w = b.parentNode, t = w.querySelector(".dmy"), n = w.querySelector(".dmy-nat");
   n.value = dmyToISO(t.value) || ""; n.onchange = () => { if (!n.value) return; t.value = dmyOf(n.value); t.dispatchEvent(new Event("input", { bubbles: true })); };
-  try { n.showPicker(); } catch (_) { n.focus(); n.click(); }
+  try { n.showPicker(); } catch (_) { t.focus(); if (typeof toast === "function") toast("พิมพ์วันที่เป็น วว/ดด/ปปปป ในช่องได้เลย"); }
 });
 document.addEventListener("scroll", e => { const el = e.target; if (el && el.classList && el.id === "subnav" && typeof subnavHint === "function") subnavHint(el); }, true);

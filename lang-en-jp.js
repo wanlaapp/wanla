@@ -1,6 +1,11 @@
 /* พจนานุกรมภาษาอังกฤษ: ส่วนญี่ปุ่น / วันหยุดหลายประเทศ / นำทางตามประเทศ (v100) · ใช้กับ lang.js · ไม่มีชื่อ const/let/function ระดับบนสุด (กันชนกับไฟล์อื่น) */
 (function () {
   const D = {
+    "ใช้ พูดญี่ปุ่น และ AI ช่วยวางแผน ได้": "Japanese phrases and the AI planner unlocked",
+    "ฟีเจอร์ พูดญี่ปุ่น และ AI ช่วยวางแผน สำหรับสมาชิกรายเดือน": "Japanese phrases and the AI planner are for monthly members",
+    "ใช้ รถไฟฟ้า (ปุ่มสายรถไฟฟ้าในแอป ในการ์ดสถานที่) และ พูดจีน ได้": "Metro lines (the in-app metro button on a place card) and Chinese phrases unlocked",
+    "ฟีเจอร์ รถไฟฟ้า (ปุ่มสายรถไฟฟ้าในแอป ในการ์ดสถานที่) และ พูดจีน สำหรับสมาชิกรายเดือน": "Metro lines (the in-app metro button on a place card) and Chinese phrases are for monthly members",
+    "← กลับไปแผนรายวัน": "← Back to daily plan",
     "เมืองที่จะไป และอยู่กี่วันในแต่ละเมือง (ปรับด้วย − / +)": "Cities to visit, and days in each city (adjust with − / +)",
     "🧪 ทดลองใช้ฟรี 7 วัน (เดโม่ ไม่เสียเงิน)": "🧪 Free 7-day trial (demo, no charge)",
     "🌏 ทริปนี้มีหลายประเทศ · ตอนนี้แสดงของจีน (ตามวันที่เปิดอยู่) เปิดวันของอีกประเทศเพื่อดูของประเทศนั้น": "🌏 This trip spans several countries · showing China now (based on the open day). Open a day in the other country to see theirs.",

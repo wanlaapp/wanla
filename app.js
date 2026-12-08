@@ -498,7 +498,7 @@ function dlg(html, noBack) { const d = $("#dlg"), nx = DLG_NEXT; DLG_NEXT = null
 function renderAll() { renderSubnav(view); renderHero(); renderChips(); renderDays(); if (view === "metro") renderMetro(); if (view === "lang") renderLang(); if (view === "notes") renderNotes(); if (typeof renderAcct === "function") { if (view === "acct") renderAcct(); if (view === "cal") renderCal(); } }
 /* แถบหมวดในแท็บทริป */
 const SUBNAV = [["days", "📅 แผนรายวัน"], ["notes", "🧳 กระเป๋า"], ["lang", "🗣️ พูดจีน"], ["ai", "✨ AI & สมาชิก"]];
-const subnavLabel = (k, l) => tripCountry() === "jp" ? (k === "metro" ? "🚆 รถไฟ" : k === "lang" ? "🗣️ พูดญี่ปุ่น" : l) : l;   // ญี่ปุ่น: ปุ่มรถไฟ/ภาษาเปลี่ยนชื่อ (จีนเหมือนเดิม)
+const subnavLabel = (k, l) => tripCountry() === "jp" ? (k === "lang" ? "🗣️ พูดญี่ปุ่น" : l) : l;   // ญี่ปุ่น: ปุ่มรถไฟ/ภาษาเปลี่ยนชื่อ (จีนเหมือนเดิม)
 const subnavHint = el => el.classList.toggle("more", el.scrollWidth > el.clientWidth + 2 && el.scrollLeft + el.clientWidth < el.scrollWidth - 4);   // ขอบจางด้านขวา = ยังเลื่อนดูปุ่มต่อได้
 function renderSubnav(v) {
   const el = $("#subnav"); if (!el) return;
