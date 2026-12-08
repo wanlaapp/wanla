@@ -681,3 +681,21 @@ body.v-cal .minibar,body.v-acct .minibar,body.no-trips .minibar,body.ob-open .mi
 .subnav.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 @media (max-width:400px){.subnav button{padding:0 6px;font-size:11.5px}}
 .dmy-w .dmy{padding-left:10px;padding-right:38px;letter-spacing:0;font-size:15px}
+
+/* ===== v106 ปรับหน้าตา (ดู docs/ui-polish.md) ===== */
+body.v-trips .hero,body.v-trips .minibar{display:none}
+.empty-hero .panel{text-align:center;padding:24px 18px}.empty-hero h3{font-size:20px}
+.eh-logo{display:block;width:72px;height:72px;margin:0 auto 12px;border-radius:var(--rb);border:2px solid var(--ink);box-shadow:var(--shadow)}
+.empty-hero .mut{margin-bottom:16px!important}
+.trip-note{margin:14px 2px 0}.trip-note summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 0}
+.tripcard .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tripcard .acts .btn{justify-content:center;min-height:44px}.tripcard .acts [data-t="open"]{grid-column:1/-1}
+.ob-slide li{box-shadow:none;border:1.5px solid var(--line)}
+@media (max-width:480px){
+  .stop .stop-head{display:grid;grid-template-columns:1fr auto;grid-template-areas:"hl hl" "tm ac";row-gap:8px;column-gap:8px;align-items:center}
+  .stop .head-l{grid-area:hl}.stop .stop-head>.tmini{grid-area:tm;flex-direction:row;gap:6px;min-height:40px;padding:0 10px;justify-self:start}
+  .stop .stop-head>.acts{grid-area:ac;justify-self:end;gap:6px}
+  .stop .acts .go{flex-direction:row;gap:6px;width:auto;min-height:44px;padding:0 14px;font-size:15px}.stop .stop-head .acts .go .gi{font-size:15px}
+  .stop .acts .more-btn{min-height:44px;min-width:44px;width:44px;font-size:18px}
+  .stop .stop-head .name-tog .name{font-size:16px}
+  .leg-btn .lg-t{white-space:normal;overflow:visible}
+}

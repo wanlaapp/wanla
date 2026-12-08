@@ -515,7 +515,7 @@ function show(v) {
   const tabOf = v === "cal" || v === "acct" ? v : "days";   // แถบล่างมี 3 ปุ่ม: ปฏิทิน · ทริป · บัญชี (รถไฟฟ้า/กระเป๋า/พูดจีนอยู่ในแท็บทริป)
   document.querySelectorAll(".tab").forEach(e => e.classList.toggle("on", e.dataset.v === tabOf));
   $("#chips").classList.toggle("hide", v !== "days");
-  document.body.classList.toggle("v-cal", v === "cal"); document.body.classList.toggle("v-acct", v === "acct");
+  document.body.classList.toggle("v-trips", v === "trips"); document.body.classList.toggle("v-cal", v === "cal"); document.body.classList.toggle("v-acct", v === "acct");
   renderSubnav(v);
   if (v === "trips") renderTrips();
   if (v === "cal") renderCal();
