@@ -25,7 +25,7 @@ function paywallHTML(v) {
     <div class="pw-plan"><b>สมาชิกรายเดือน</b><span>ยกเลิกได้ทุกเมื่อ ราคาและการชำระเงินจะแสดงในร้านแอป (App Store / Google Play) ก่อนสมัคร</span></div>
     <div class="acts" style="flex-direction:column;align-items:stretch">
       <button class="btn primary" id="pw-sub" style="--c:var(--accent);justify-content:center">สมัครสมาชิกรายเดือน</button>
-      <button class="btn" id="pw-demo" style="justify-content:center">🧪 ทดลองใช้ 7 วัน (เดโม่)</button>
+      <button class="btn" id="pw-demo" style="justify-content:center">🧪 ทดลองใช้ฟรี 7 วัน (เดโม่ ไม่เสียเงิน)</button>
       ${ACCT ? "" : `<button class="btn ghost" id="pw-login" style="justify-content:center">เข้าสู่ระบบ / สมัครบัญชีก่อน</button>`}
       <button class="btn ghost" id="pw-back" style="justify-content:center">← กลับไปหน้าทริป</button></div>
     <p class="mut" style="font-size:13px;margin:12px 0 0">ทริป แผนที่ถนน ที่เที่ยว ปฏิทินวันหยุด และกระเป๋า ใช้ฟรีทั้งหมด · เดโม่ = ทดลองเปิดสิทธิ์ในเครื่องนี้เท่านั้น ยังไม่ได้เก็บเงินจริง</p></div>`;
@@ -48,7 +48,7 @@ function subCardHTML() {
   const s = subInfo(), on = subActive();
   return `<div class="section-title">สมาชิก Wanla</div><div class="card"><div class="panel">
     ${on ? `<p style="margin:0 0 6px"><b>✅ เปิดสิทธิ์สมาชิกอยู่</b> · เหลือ ${subLeft()} วัน${s && s.demo ? " (เดโม่)" : ""}</p><p class="mut" style="font-size:13px;margin:0 0 8px">${tripCountry() === "jp" ? "ใช้ AI ช่วยวางแผนได้" : "ใช้ รถไฟฟ้า และ พูดจีน ได้"}</p><div class="acts"><button class="btn ghost" id="sub-off">ยกเลิกสิทธิ์${s && s.demo ? "เดโม่" : ""}</button></div>`
-      : `<p style="margin:0 0 6px">${tripCountry() === "jp" ? "ฟีเจอร์ AI ช่วยวางแผน สำหรับสมาชิกรายเดือน" : "ฟีเจอร์ <b>รถไฟฟ้า</b> และ <b>พูดจีน</b> สำหรับสมาชิกรายเดือน"}</p><p class="mut" style="font-size:13px;margin:0 0 8px">ทริป แผนที่ ปฏิทินวันหยุด และกระเป๋าใช้ฟรี</p><div class="acts"><button class="btn primary" id="sub-demo" style="--c:var(--accent)">🧪 ทดลองใช้ 7 วัน (เดโม่)</button></div>`}
+      : `<p style="margin:0 0 6px">${tripCountry() === "jp" ? "ฟีเจอร์ AI ช่วยวางแผน สำหรับสมาชิกรายเดือน" : "ฟีเจอร์ <b>รถไฟฟ้า</b> และ <b>พูดจีน</b> สำหรับสมาชิกรายเดือน"}</p><p class="mut" style="font-size:13px;margin:0 0 8px">ทริป แผนที่ ปฏิทินวันหยุด และกระเป๋าใช้ฟรี</p><div class="acts"><button class="btn primary" id="sub-demo" style="--c:var(--accent)">🧪 ทดลองใช้ฟรี 7 วัน (เดโม่ ไม่เสียเงิน)</button></div>`}
     </div></div>`;
 }
 function bindSubCard() {

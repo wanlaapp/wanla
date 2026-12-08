@@ -390,9 +390,9 @@ function renderNotes() {
   const CK = checklistKey(tripCountry()); S[CK] = S[CK] || {};   // ติ๊กแยกตามประเทศ (จีน = S.checks เดิม)
   const FC = tripCountry() === "cn" ? "จีน" : "ญี่ปุ่น", CL = tripCountry() === "cn" ? CHECKLIST : CHECKLIST_JP;   // ญี่ปุ่น: เช็กลิสต์/เบอร์ฉุกเฉิน/ภาษาของการ์ดโชว์ตามประเทศ (จีนเหมือนเดิมทุกตัวอักษร)
   const shows = showCards();
-  const done = CL.filter((_, i) => S[CK][i]).length;
+  const tcs = new Set((activeTrip().cities && activeTrip().cities.length > 1 ? activeTrip().cities.map(c => c.city) : S.days.map(d => d.city).filter(Boolean)).map(countryOfCity)); const mixNote = tcs.size > 1 ? `<p class="mut" style="margin:0 2px 10px;font-size:13px">🌏 ทริปนี้มีหลายประเทศ · ตอนนี้แสดงของ${FC} (ตามวันที่เปิดอยู่) เปิดวันของอีกประเทศเพื่อดูของประเทศนั้น</p>` : ""; const done = CL.filter((_, i) => S[CK][i]).length;
   $("#v-notes").innerHTML = `
-  <div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CL.length}</span></h3>
+  ${mixNote}<div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CL.length}</span></h3>
     ${CL.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S[CK][i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
   <div class="section-title">การ์ดโชว์ (โชว์ตอนเช็กอินหรือยื่นให้คนในพื้นที่ดู)</div>
   <div class="card"><div class="panel">${shows.map((h, i) => `<div style="margin-bottom:12px"><div style="font-size:13px;color:var(--muted)">${esc(h.n)}</div><div class="cn" style="font-size:18px;color:var(--fg)">${esc(h.zh)}</div><div class="acts"><button class="btn sm" data-show="${i}">โชว์ตัวใหญ่</button><button class="btn sm ghost" data-copy="${esc(h.zh)}">${IC.cp}คัดลอก</button>${h.own !== undefined ? `<button class="btn sm ghost" data-shdel="${h.own}" aria-label="ลบ">✕</button>` : ""}</div></div>`).join("") || `<p class="mut" style="margin:0 0 10px">ยังไม่มีการ์ด เพิ่มชื่อที่พักหรือที่อยู่ภาษา${FC}ไว้โชว์ได้ด้านล่าง</p>`}
@@ -450,7 +450,7 @@ function placeList() {
   const seen = new Set(), out = [];
   tripHotels().forEach(h => { if (!seen.has(h.zh)) { seen.add(h.zh); out.push({ zh: h.zh, name: "ที่พัก: " + String(h.name).split(" · ").pop() }); } });
   S.days.forEach(d => d.points.forEach(p => { if (p.zh && !seen.has(p.zh)) { seen.add(p.zh); out.push({ zh: p.zh, name: String(p.name).split(" · ")[0] }); } }));
-  return out.length ? out : [{ zh: "这里", name: "ที่นี่ (ยังไม่มีสถานที่ในทริป)" }];
+  return out.length ? out : [{ zh: tripCountry() === "cn" ? "这里" : "ここ", name: "ที่นี่ (ยังไม่มีสถานที่ในทริป)" }];
 }
 function renderLang() {
   const PH = phrasesNow(), jp = tripCountry() !== "cn", pl = placeList();
@@ -499,10 +499,11 @@ function renderAll() { renderSubnav(view); renderHero(); renderChips(); renderDa
 /* แถบหมวดในแท็บทริป */
 const SUBNAV = [["days", "📅 แผนรายวัน"], ["notes", "🧳 กระเป๋า"], ["lang", "🗣️ พูดจีน"], ["ai", "✨ AI & สมาชิก"]];
 const subnavLabel = (k, l) => tripCountry() === "jp" ? (k === "metro" ? "🚆 รถไฟ" : k === "lang" ? "🗣️ พูดญี่ปุ่น" : l) : l;   // ญี่ปุ่น: ปุ่มรถไฟ/ภาษาเปลี่ยนชื่อ (จีนเหมือนเดิม)
+const subnavHint = el => el.classList.toggle("more", el.scrollWidth > el.clientWidth + 2 && el.scrollLeft + el.clientWidth < el.scrollWidth - 4);   // ขอบจางด้านขวา = ยังเลื่อนดูปุ่มต่อได้
 function renderSubnav(v) {
   const el = $("#subnav"); if (!el) return;
   const inTrip = v === "metro" || SUBNAV.some(x => x[0] === v); el.classList.toggle("hide", !inTrip); if (!inTrip) return;
-  el.innerHTML = SUBNAV.map(([k, l]) => `<button class="${k === v ? "on" : ""}" data-sn="${k}">${subnavLabel(k, l)}${typeof gated === "function" && gated(k) ? " 🔒" : ""}</button>`).join("");
+  el.innerHTML = SUBNAV.map(([k, l]) => `<button class="${k === v ? "on" : ""}" data-sn="${k}">${subnavLabel(k, l)}${typeof gated === "function" && gated(k) ? " 🔒" : ""}</button>`).join(""); subnavHint(el);
 }
 function show(v) {
   const want = v;

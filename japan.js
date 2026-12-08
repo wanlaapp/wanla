@@ -51,7 +51,7 @@ const JP_EMG = [
     ["สถานกงสุลใหญ่โอซากา ฉุกเฉิน", "090-1895-0987"],
     ["สถานกงสุลใหญ่ฟูกูโอกะ ฉุกเฉิน", "090-2585-3027"]]],
   ["แจ้งบัตรหาย/ถูกขโมย (โทรในญี่ปุ่น)", [
-    ["JCB", "0120-794-082", "24 ชม."], ["Visa", "006633-800-553"], ["Visa (สำรอง โทรเก็บเงินปลายทาง)", "+1-303-967-1096"], ["Mastercard", "00531-11-3886", "24 ชม."]]]
+    ["JCB", "0120-794-082", "24 ชม."], ["Visa", "006633-800-553"], ["Visa (สำรอง ถ้าโทรตรงเสียค่าโทรต่างประเทศเอง ควรขอ collect call)", "+1-303-967-1096"], ["Mastercard", "00531-11-3886", "24 ชม."]]]
 ];
 const jpEmergencyHTML = () => `<table class="tbl">${JP_EMG.map(([g, rows]) => `<tr><td colspan="2" style="font-size:13px;color:var(--muted);text-align:left;padding-top:10px">${esc(g)}</td></tr>` + rows.map(([l, n, note]) => `<tr><td style="text-align:left">${esc(l)}${note ? `<div class="mut" style="font-size:12px;font-weight:400">${esc(note)}</div>` : ""}</td><td><a href="tel:${n.replace(/[^0-9+]/g, "")}" style="text-decoration:underline">${esc(n)}</a></td></tr>`).join("")).join("")}</table>
   <p class="mut" style="font-size:12px;margin:8px 0 0">ตรวจกับแหล่งทางการเมื่อ ${JP_EMG_CHECKED} (JNTO, สถานทูต/สถานกงสุลไทย, JCB, Visa, Mastercard) เบอร์อาจเปลี่ยน ตรวจอีกครั้งก่อนเดินทาง</p>`;

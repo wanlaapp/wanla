@@ -672,3 +672,12 @@ body.v-cal .minibar,body.v-acct .minibar,body.no-trips .minibar,body.ob-open .mi
 .cd.cn::before{top:3px;right:3px;width:8px;height:8px}.cal-grid.mini .cd.cn::before{top:1px;right:1px;width:5px;height:5px}
 .cal-leg i.cn,.cal-leg i.jp,.cal-leg i.jpp{width:16px}.cal-leg i.cn::before{left:2px;top:1px;width:10px;height:10px}.cal-leg i.jp::before{left:2px;top:1px;width:10px;height:10px}.cal-leg i.jpp::before{left:2px;top:1px;width:7px;height:7px}
 .cal-leg .cal-lc{display:block;margin-top:8px}.cal-leg .cal-lc b{font-weight:500}.cal-leg .li{display:inline-block;white-space:nowrap;margin-right:12px}
+
+/* v104 ช่องวันที่มีปุ่มปฏิทิน + แถบหมวดพอดีจอแคบ */
+.dmy-w{position:relative;display:block;flex:1;min-width:0}.dmy-w .dmy{width:100%;padding-right:42px}
+.dmy-pk{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;background:transparent;font-size:18px;cursor:pointer;padding:0;color:inherit}
+.dmy-nat{position:absolute;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+@media (max-width:400px){.subnav{gap:3px;padding-left:10px;padding-right:10px}.subnav button{padding:0 7px;font-size:12px}}
+.subnav.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+@media (max-width:400px){.subnav button{padding:0 6px;font-size:11.5px}}
+.dmy-w .dmy{padding-left:10px;padding-right:38px;letter-spacing:0;font-size:15px}

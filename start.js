@@ -29,7 +29,7 @@ function startScreen() {
 function tripWizard() {
   const todayISO = isoOf(new Date());
   const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return isoOf(d); };
-  let rows = [{ city: "chengdu", days: 5 }];
+  const lastCity = (ALL.trips[ALL.trips.length - 1] || {}).city; let rows = [{ city: typeof CITIES !== "undefined" && CITIES[lastCity] ? lastCity : "chengdu", days: 5 }];
   /* เลือกประเทศก่อน แล้วเลือกเมืองของประเทศนั้น (ประเทศมาจาก countries.js / cities.js) */
   const ctryOf = c => c === "other" ? "cn" : countryOfCity(c);
   const ctryOpts = sel => Object.keys(COUNTRIES).map(c => `<option value="${c}" ${c === sel ? "selected" : ""}>${esc(COUNTRIES[c].th)}</option>`).join("");
@@ -38,7 +38,7 @@ function tripWizard() {
     <label class="flab" for="w-n">ชื่อทริป (ไม่ใส่ก็ได้)</label><input class="fld" id="w-n" maxlength="40" placeholder="เช่น ตะลุยเสฉวน">
     <div class="row2"><div><label class="flab" for="w-a">วันไป (วว/ดด/ปปปป)</label>${dateInputHTML("w-a", todayISO, "วันไป")}</div><div><label class="flab" for="w-b">วันกลับ</label>${dateInputHTML("w-b", addDays(todayISO, 4), "วันกลับ")}</div></div>
     <div class="w-sum" id="w-sum"></div>
-    <label class="flab">เมืองที่จะไป</label><div id="w-rows"></div>
+    <label class="flab">เมืองที่จะไป และอยู่กี่วันในแต่ละเมือง (ปรับด้วย − / +)</label><div id="w-rows"></div>
     <button class="btn" id="w-add" type="button">+ เพิ่มเมือง</button>
     <div class="au-err" id="w-err" role="alert"></div>
     <div class="acts" style="margin-top:12px"><button class="btn primary" id="w-ok" style="--c:var(--accent)">สร้างทริป</button><button class="btn" id="w-x">ยกเลิก</button></div>`, true);

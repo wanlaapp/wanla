@@ -7,9 +7,17 @@ function dmyToISO(s) {
   const dt = new Date(Date.UTC(y, mo - 1, d)); if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return "";
   return y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0");
 }
-const dateInputHTML = (id, iso, label) => `<input class="fld dmy" id="${id}" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปปปป" value="${dmyOf(iso)}" autocomplete="off" aria-label="${label || "วันที่"}">`;
+const dateInputHTML = (id, iso, label) => `<span class="dmy-w"><input class="fld dmy" id="${id}" inputmode="numeric" maxlength="10" placeholder="วว/ดด/ปปปป" value="${dmyOf(iso)}" autocomplete="off" aria-label="${label || "วันที่"}"><button type="button" class="dmy-pk" data-pk="${id}" aria-label="เลือกจากปฏิทิน">📅</button><input type="date" class="dmy-nat" tabindex="-1" aria-hidden="true" data-nat="${id}"></span>`;
 document.addEventListener("input", e => {
   const el = e.target; if (!el.classList || !el.classList.contains("dmy")) return;
   const dg = el.value.replace(/\D/g, "").slice(0, 8);
   el.value = dg.length > 4 ? dg.slice(0, 2) + "/" + dg.slice(2, 4) + "/" + dg.slice(4) : dg.length > 2 ? dg.slice(0, 2) + "/" + dg.slice(2) : dg;
 }, true);
+/* ปุ่ม 📅 เปิดปฏิทินของเครื่อง แล้วเขียนกลับเป็น วว/ดด/ปปปป (รูปแบบข้อมูลเดิม) */
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest(".dmy-pk"); if (!b) return;
+  const w = b.parentNode, t = w.querySelector(".dmy"), n = w.querySelector(".dmy-nat");
+  n.value = dmyToISO(t.value) || ""; n.onchange = () => { if (!n.value) return; t.value = dmyOf(n.value); t.dispatchEvent(new Event("input", { bubbles: true })); };
+  try { n.showPicker(); } catch (_) { n.focus(); n.click(); }
+});
+document.addEventListener("scroll", e => { const el = e.target; if (el && el.classList && el.id === "subnav" && typeof subnavHint === "function") subnavHint(el); }, true);

@@ -1,6 +1,10 @@
 /* พจนานุกรมภาษาอังกฤษ: ส่วนญี่ปุ่น / วันหยุดหลายประเทศ / นำทางตามประเทศ (v100) · ใช้กับ lang.js · ไม่มีชื่อ const/let/function ระดับบนสุด (กันชนกับไฟล์อื่น) */
 (function () {
   const D = {
+    "เมืองที่จะไป และอยู่กี่วันในแต่ละเมือง (ปรับด้วย − / +)": "Cities to visit, and days in each city (adjust with − / +)",
+    "🧪 ทดลองใช้ฟรี 7 วัน (เดโม่ ไม่เสียเงิน)": "🧪 Free 7-day trial (demo, no charge)",
+    "🌏 ทริปนี้มีหลายประเทศ · ตอนนี้แสดงของจีน (ตามวันที่เปิดอยู่) เปิดวันของอีกประเทศเพื่อดูของประเทศนั้น": "🌏 This trip spans several countries · showing China now (based on the open day). Open a day in the other country to see theirs.",
+    "🌏 ทริปนี้มีหลายประเทศ · ตอนนี้แสดงของญี่ปุ่น (ตามวันที่เปิดอยู่) เปิดวันของอีกประเทศเพื่อดูของประเทศนั้น": "🌏 This trip spans several countries · showing Japan now (based on the open day). Open a day in the other country to see theirs.",
     "ลิงก์สั้นของ Google (maps.app.goo.gl) แปลงพิกัดไม่ได้ ให้เปิดลิงก์แล้วคัดลอกที่อยู่เต็มจากเบราว์เซอร์ หรือใช้ปักหมุดแทน ถ้าไม่ใส่ตำแหน่ง ปุ่มนำทางจะค้นจากชื่อญี่ปุ่น": "Short Google links (maps.app.goo.gl) can't be converted to coordinates. Open the link and copy the full address from the browser, or use a pin instead. If you leave the location empty, the Go button searches by the Japanese name.",
     "ชื่อภาษาญี่ปุ่น (ใช้ค้นใน Google Maps และโชว์คนขับ)": "Japanese name (for Google Maps search and showing the driver)",
     "เช่น 浅草寺": "e.g. 浅草寺",
@@ -21,7 +25,7 @@
     "สถานทูต/สถานกงสุลไทย": "Thai embassy / consulates", "สถานทูตไทยโตเกียว สายด่วน": "Thai Embassy Tokyo hotline", "ผู้ป่วย เหตุเร่งด่วน หรือพาสปอร์ตหาย": "Illness, urgent help or a lost passport",
     "สถานทูตไทยโตเกียว ฝ่ายกงสุล": "Thai Embassy Tokyo consular section", "เวลาทำการตรวจที่เว็บสถานทูตก่อนไป": "Check opening hours on the embassy website before you go",
     "สถานกงสุลใหญ่โอซากา ฉุกเฉิน": "Royal Thai Consulate-General Osaka, emergency", "สถานกงสุลใหญ่ฟูกูโอกะ ฉุกเฉิน": "Royal Thai Consulate-General Fukuoka, emergency",
-    "แจ้งบัตรหาย/ถูกขโมย (โทรในญี่ปุ่น)": "Lost or stolen card (call within Japan)", "24 ชม.": "24 h", "Visa (สำรอง โทรเก็บเงินปลายทาง)": "Visa (backup, collect call)",
+    "แจ้งบัตรหาย/ถูกขโมย (โทรในญี่ปุ่น)": "Lost or stolen card (call within Japan)", "24 ชม.": "24 h", "Visa (สำรอง ถ้าโทรตรงเสียค่าโทรต่างประเทศเอง ควรขอ collect call)": "Visa (backup; a direct call is charged to you, so ask for a collect call)",
     "ตรวจกับแหล่งทางการเมื่อ {*} (JNTO, สถานทูต/สถานกงสุลไทย, JCB, Visa, Mastercard) เบอร์อาจเปลี่ยน ตรวจอีกครั้งก่อนเดินทาง": "Checked against official sources on {1} (JNTO, Thai embassy/consulates, JCB, Visa, Mastercard). Numbers can change; check again before you travel.",
     "ญี่ปุ่น": "Japan", "🇯🇵 ญี่ปุ่น": "🇯🇵 Japan", "จีน": "China", "🇨🇳 จีน": "🇨🇳 China",
     "โตเกียว": "Tokyo", "เซนได": "Sendai", "ประเทศ": "Country", "ประเทศแรก": "First country", "เทียบกับประเทศ": "Compare with",
