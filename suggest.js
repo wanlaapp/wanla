@@ -166,4 +166,4 @@ const SUGGEST_EN = {
   "黑龙江省博物馆": "Heilongjiang Provincial Museum", "哈尔滨大剧院": "Harbin Opera House", "兆麟公园": "Zhaolin Park"
 };
 Object.values(SUGGEST).forEach(l => l.forEach(s => { s.en = SUGGEST_EN[s.zh] || s.en || ""; }));
-const suggestLL = s => s.g ? s.g : s.w ? GEO.wgs2gcj(s.w) : null;   // บางจุดไม่มีพิกัด (spots.js): ปล่อยให้ Amap ค้นชื่อตอนนำทาง
+const suggestLL = s => s.g ? s.g : s.w ? GEO.wgs2gcj(s.w, s.c) : null;   // s.c = รหัสประเทศ (jp = ไม่แปลงพิกัด) ไม่ใส่ = จีน   // บางจุดไม่มีพิกัด (spots.js): ปล่อยให้ Amap ค้นชื่อตอนนำทาง

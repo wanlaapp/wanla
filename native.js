@@ -55,7 +55,7 @@ function dayShareText(di) {
     lines.push(`${lab} ${t ? t + " " : ""}${n}${p.zh && p.zh !== n ? " · " + p.zh : ""}`);
   });
   const ll = seq.filter(p => p.ll);
-  if (ll.length) lines.push("", tl("เปิดทั้งวันใน Amap") + ": https://uri.amap.com/marker?markers=" + ll.map(p => `${p.ll[0]},${p.ll[1]},${enc(p.zh)}`).join("|") + "&coordinate=gaode");
+  if (ll.length) { const c = tripCountry(); lines.push("", tl(c === "cn" ? "เปิดทั้งวันใน Amap" : "เปิดเส้นทางทั้งวันใน Google Maps") + ": " + (c === "cn" ? "https://uri.amap.com/marker?markers=" + ll.map(p => `${p.ll[0]},${p.ll[1]},${enc(p.zh)}`).join("|") + "&coordinate=gaode" : NAV.all(ll, c))); }
   return lines.join("\n");
 }
 async function shareDay(di) {

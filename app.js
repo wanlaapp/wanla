@@ -24,9 +24,9 @@ function km(a, b) {
 const fmtKm = d => d < 1 ? "~" + Math.max(10, Math.round(d * 100) * 10) + " ม." : "~" + (d < 10 ? d.toFixed(1) : Math.round(d)) + " กม.";
 const TAG = { eat: "กิน", shop: "ช้อป", see: "เที่ยว", cafe: "คาเฟ่" };
 const TAGI = { eat: "🍜", shop: "🛍️", see: "⛩️", cafe: "☕" };
-const amapOpen = p => p.link || (p.ll ? markerUrl(p.ll, p.zh) : "https://uri.amap.com/search?keyword=" + enc(p.zh) + "&callnative=1");
+const amapOpen = p => NAV.pin(p, placeCountry(p));   // จีน = หมุด Amap (เหมือนเดิม) · ประเทศอื่น = Google Maps
 const googleOpen = p => p.ll ? GEO.googleUrl(p.ll) : "https://www.google.com/maps/search/?api=1&query=" + enc(p.zh);
-const navMode = (a, b, mode) => `https://uri.amap.com/navigation?from=${a.ll[0]},${a.ll[1]},${enc(a.zh)}&to=${b.ll[0]},${b.ll[1]},${enc(b.zh)}&mode=${mode}&policy=1&coordinate=gaode&callnative=1`;
+const navMode = (a, b, mode) => NAV.route(a, b, mode, placeCountry(b));
 
 function sequence(day) {
   const s = [];
@@ -157,7 +157,7 @@ function stopHTML(p, prev, i, total, isExtra) {
 }
 /* ===== แผ่นเมนู "⋯" ของการ์ดสถานที่ ===== */
 let SHEETS = [];
-const goUrl = p => p.ll ? `https://uri.amap.com/navigation?to=${p.ll[0]},${p.ll[1]},${enc(p.zh)}&mode=bus&policy=1&coordinate=gaode&callnative=1` : amapOpen(p);
+const goUrl = p => p.ll ? NAV.route(null, p, "bus", placeCountry(p)) : amapOpen(p);
 function openSheet(idx) {
   const s = SHEETS[idx]; if (!s) return; LAST_SHEET = idx;
   const { p, prev, i, k, isExtra } = s;
@@ -166,21 +166,22 @@ function openSheet(idx) {
   const A = (g, ic, txt, href) => G[g].push(`<a class="sh-tile" href="${esc(href)}" target="_blank" rel="noopener"><i>${ic}</i><span>${txt}</span></a>`);
   const B = (g, ic, txt, attr) => G[g].push(`<button class="sh-tile" type="button" ${attr}><i>${ic}</i><span>${txt}</span></button>`);
   let from = "";
-  A("nav", "📍", "หมุด Amap", amapOpen(p));
+  const pc = placeCountry(p), jp = pc !== "cn";   // นำทางตามประเทศของจุดปลายทาง
+  A("nav", "📍", "หมุด " + navName(pc), amapOpen(p));
   if (prev && prev.ll && p.ll && prev.kind !== "air" && k !== "air" && km(prev.ll, p.ll) > .03) {
     from = prev.kind === "hotel" ? "ที่พัก" : "จุด " + (prev.no || "ก่อนหน้า");
     if (km(prev.ll, p.ll) < 1.5) A("nav", "🚶", "เดิน", navMode(prev, p, "walk"));
-    A("nav", "🚇", "รถไฟฟ้า/บัส", navMode(prev, p, "bus"));
+    A("nav", "🚇", jp ? "ขนส่ง<br>สาธารณะ" : "รถไฟฟ้า/บัส", navMode(prev, p, "bus"));
     A("nav", "🚕", "แท็กซี่", navMode(prev, p, "car"));
   }
   if (p.ll && M().city) { PLAN.push({ p, prev }); B("nav", "🗺️", "สายรถไฟฟ้า<br>ในแอป", `data-mtplan="${PLAN.length - 1}"`); }
   if (p.ll && prev && prev.ll && k !== "air") B("nav", "🧭", "นำทางในแอป ⭐", `data-navin="${idx}"`);
-  A("nav", "🌐", "Google Maps", googleOpen(p));
-  if (k !== "air") { A("info", "⭐", "รีวิว<br>Trip.com", tripcomUrl(p.zh)); A("info", "📕", "รีวิว<br>小红书", xhsUrl(p.zh)); }
+  if (!jp) A("nav", "🌐", "Google Maps", googleOpen(p));   // ญี่ปุ่น: หมุดด้านบนก็คือ Google Maps อยู่แล้ว
+  if (k !== "air") { if (jp) A("info", "⭐", "รีวิว<br>Google Maps", amapOpen(p)); else { A("info", "⭐", "รีวิว<br>Trip.com", tripcomUrl(p.zh)); A("info", "📕", "รีวิว<br>小红书", xhsUrl(p.zh)); } }
   if (p.ll && !isExtra && (k === "stop" || k === "hotel")) B("info", "📌", "ที่เที่ยว<br>ใกล้ๆ", `data-near="${idx}"`);
   if (k === "stop" && !isExtra && (p.tag === "eat" || p.tag === "cafe")) B("info", "🍽️", "จองร้าน ⭐", `data-book="${idx}"`);
-  if (k !== "air") B("lang", "💬", "ถามทาง<br>ภาษาจีน", `data-ask="${esc(p.zh)}"`);
-  B("lang", "📋", "คัดลอก<br>ชื่อจีน", `data-copy="${esc(p.zh)}"`);
+  if (k !== "air") B("lang", "💬", jp ? "ถามทาง<br>ภาษาญี่ปุ่น" : "ถามทาง<br>ภาษาจีน", `data-ask="${esc(p.zh)}"`);
+  B("lang", "📋", jp ? "คัดลอก<br>ชื่อญี่ปุ่น" : "คัดลอก<br>ชื่อจีน", `data-copy="${esc(p.zh)}"`);
   if (k !== "air" && enName(p)) B("lang", "🔤", "คัดลอก<br>ชื่ออังกฤษ", `data-copy="${esc(enName(p))}"`);
   const grp = (t, items) => items.length ? `<div class="sh-g"><div class="sh-gh">${t}</div><div class="sh-grid">${items.join("")}</div></div>` : "";
   const edit = k === "stop" && !isExtra ? `<button class="sh-item sh-edit" data-edit="${i}"><i>✏️</i>แก้ไขสถานที่นี้</button>` : "";
@@ -230,7 +231,7 @@ function computeSummary(seq) {
   const cnt = Object.keys(TAG).filter(k => counts[k]).map(k => `${TAGI[k]} ${TAG[k]} ${counts[k]}`).join(" · ");
   return { stops, tk, tm, fk, flights, est, legs, cnt };
 }
-const EST_NOTE = `<p class="mut" style="margin:6px 2px 0;font-size:13px">ระยะทาง/เวลาเป็นค่าประมาณจากระยะเส้นตรง ×1.3 (เดิน 4.5 กม./ชม. รถไฟฟ้าหรือแท็กซี่ในเมือง ~20 กม./ชม. + รอ 5 นาที ไกลเกิน 15 กม. คิดแบบรถยนต์ ~50 กม./ชม.) ไม่รวมเวลาเที่ยวในแต่ละจุด เช็กเวลาจริงใน Amap</p>`;
+const estNote = () => `<p class="mut" style="margin:6px 2px 0;font-size:13px">ระยะทาง/เวลาเป็นค่าประมาณจากระยะเส้นตรง ×1.3 (เดิน 4.5 กม./ชม. รถไฟฟ้าหรือแท็กซี่ในเมือง ~20 กม./ชม. + รอ 5 นาที ไกลเกิน 15 กม. คิดแบบรถยนต์ ~50 กม./ชม.) ไม่รวมเวลาเที่ยวในแต่ละจุด เช็กเวลาจริงใน ${navName(typeof tripCountry === "function" ? tripCountry() : "cn")}</p>`;
 /* โหมดแผนที่ถนน: สรุปลอยบนแผนที่ + การ์ดลำดับจุดเลื่อนซ้าย-ขวาที่ขอบล่างแผนที่ */
 function mapOverlayHTML(seq) {
   const s = computeSummary(seq), pts = seq.filter(p => p.ll);
@@ -272,7 +273,8 @@ function renderDays() {
   const day = S.days[cur], seq = sequence(day);
   const TL = dayTimeline(day, cur); seq.forEach((p, i) => { p._t = TL[i]; });   // เวลาถึง/ออกของแต่ละจุด
   const withLl = seq.filter(p => p.ll);
-  const allLink = withLl.length ? "https://uri.amap.com/marker?markers=" + withLl.map(p => `${p.ll[0]},${p.ll[1]},${enc(p.zh)}`).join("|") + "&coordinate=gaode&callnative=1" : "";
+  const dayCountry = tripCountry();
+  const allLink = withLl.length ? NAV.all(withLl, dayCountry) : "";
   let items = "";
   seq.forEach((p, i) => {
     const prev = i > 0 ? seq[i - 1] : null;
@@ -304,10 +306,10 @@ function renderDays() {
   const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn primary" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
     <div class="day-head"><span class="no">DAY ${esc(day.no)}</span><h2>${esc(day.title)} <span id="wx-box">${typeof wxPill === "function" ? wxPill(cur) : ""}</span></h2><p>${esc(day.date)}${day.sum ? " · " + esc(day.sum) : ""}</p>${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}${holidayDayHTML(cur)}${typeof aiTipsHTML === "function" ? aiTipsHTML(day) : ""}${dayClock}${prog}</div>
-    <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? EST_NOTE : ""}</div>
+    <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? estNote() : ""}</div>
     ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:13px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
-      ${allLink ? `<a class="btn primary" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}เปิดทั้งวันใน Amap</a>` : ""}
+      ${allLink ? `<a class="btn primary" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}${dayCountry === "cn" ? "เปิดทั้งวันใน Amap" : "เปิดเส้นทางทั้งวันใน " + navName(dayCountry)}</a>` : ""}
       <button class="btn" id="b-edit">${editing ? "เสร็จการแก้ไข" : "แก้ไขลำดับ"}</button>
       <button class="btn" id="b-editday">✏️ แก้ไขวัน</button>
       ${seq.length ? `<button class="btn" data-share="1">📤 แชร์วันนี้</button>` : ""}
@@ -450,21 +452,22 @@ function placeList() {
   return out.length ? out : [{ zh: "这里", name: "ที่นี่ (ยังไม่มีสถานที่ในทริป)" }];
 }
 function renderLang() {
-  const pl = placeList();
+  const PH = phrasesNow(), jp = tripCountry() !== "cn", pl = placeList();
   if (!langPlace || !pl.some(p => p.zh === langPlace)) langPlace = pl[0].zh;
-  $("#v-lang").innerHTML = `<div class="card"><div class="panel"><h3>ภาษาจีนที่ใช้บ่อย</h3>
-    <p style="margin:0 0 10px;font-size:14px;color:var(--muted)">แตะประโยคเพื่อเปิดตัวใหญ่ให้คนจีนดู หรือกดฟังเสียง ประโยคที่มี [สถานที่นี้] จะใส่ชื่อจีนของสถานที่ที่เลือกให้</p>
+  $("#v-lang").innerHTML = `<div class="card"><div class="panel"><h3>${jp ? "ภาษาญี่ปุ่นที่ใช้บ่อย" : "ภาษาจีนที่ใช้บ่อย"}</h3>
+    <p style="margin:0 0 10px;font-size:14px;color:var(--muted)">${jp ? "แตะประโยคเพื่อเปิดตัวใหญ่ให้คนญี่ปุ่นดู (ยังไม่มีเสียงอ่าน · เขียนโดยทีมพัฒนา ยังไม่ได้ให้เจ้าของภาษาตรวจ) ประโยคที่มี [สถานที่นี้] จะใส่ชื่อญี่ปุ่นของสถานที่ที่เลือกให้" : "แตะประโยคเพื่อเปิดตัวใหญ่ให้คนจีนดู หรือกดฟังเสียง ประโยคที่มี [สถานที่นี้] จะใส่ชื่อจีนของสถานที่ที่เลือกให้"}</p>
     <label style="font-size:13px;color:var(--muted)">สถานที่ที่จะถามถึง</label>
     <select class="fld" id="lang-place">${pl.map(p => `<option value="${esc(p.zh)}" ${p.zh === langPlace ? "selected" : ""}>${esc(p.name)} · ${esc(p.zh)}</option>`).join("")}</select></div></div>
-    ${PHRASES.map((g, gi) => `<div class="section-title">${esc(g.title)}</div><ul class="list">${g.items.map((ph, ii) => { const f = fillPhrase(ph, langPlace); return `<li><button class="phrase" data-pg="${gi}" data-pi="${ii}"><span class="p-th">${esc(ph.th)}</span><span class="p-zh">${esc(f.zh)}</span><span class="p-py">${esc(f.py)}</span></button></li>`; }).join("")}</ul>`).join("")}`;
+    ${PH.map((g, gi) => `<div class="section-title">${esc(g.title)}</div><ul class="list">${g.items.map((ph, ii) => { const f = fillPhrase(ph, langPlace); return `<li><button class="phrase" data-pg="${gi}" data-pi="${ii}"><span class="p-th">${esc(ph.th)}</span><span class="p-zh">${esc(f.zh)}</span><span class="p-py">${esc(f.py)}</span></button></li>`; }).join("")}</ul>`).join("")}`;
   $("#lang-place").onchange = e => { langPlace = e.target.value; renderLang(); };
 }
 /* เสียงอ่านภาษาจีน: ใช้ไฟล์เสียงที่ติดมากับแอป (ออฟไลน์ได้) ถ้ามี ไม่มีค่อยใช้เสียงของเครื่อง */
 let PH_AUDIO = null;
 const phraseFile = zh => typeof PHRASE_AUDIO !== "undefined" && PHRASE_AUDIO[zh] ? "audio/zh/" + PHRASE_AUDIO[zh] : null;
 function showPhrase(f) {
-  const file = phraseFile(f.zh), canSpeak = !!file || "speechSynthesis" in window;
-  dlg(`<div class="big-zh">${esc(f.zh)}</div><div class="big-py">${esc(f.py)}</div><div class="big-th">${esc(f.th)}</div>
+  const jpMode = tripCountry() !== "cn";   // ญี่ปุ่น: ข้อความอย่างเดียว ยังไม่มีเสียง (รอตรวจสัญญาอนุญาต)
+  const file = jpMode ? null : phraseFile(f.zh), canSpeak = !jpMode && (!!file || "speechSynthesis" in window);
+  dlg(`<div class="big-zh"${jpMode ? ' lang="ja"' : ""}>${esc(f.zh)}</div><div class="big-py">${esc(f.py)}</div><div class="big-th">${esc(f.th)}</div>
     <div class="acts" style="margin-top:14px">${canSpeak ? `<button class="btn primary" id="ph-say" style="--c:var(--accent)">ฟังเสียง</button>` : ""}<button class="btn" id="ph-cp">คัดลอก</button><button class="btn ghost" id="ph-x">ปิด</button></div>`);
   $("#ph-x").onclick = () => $("#dlg").close();
   $("#ph-cp").onclick = () => copy(f.zh);
@@ -491,13 +494,14 @@ function dlg(html, noBack) { const d = $("#dlg"), nx = DLG_NEXT; DLG_NEXT = null
 
 
 /* วาดเฉพาะหน้าที่เปิดอยู่ (หน้าอื่นวาดตอนเปิด) — เดิมวาดหน้ารถไฟฟ้าทุกครั้ง ทำให้มีแผนที่ซ่อนอยู่อีกอันและแอปหน่วงบนมือถือ */
-function renderAll() { renderHero(); renderChips(); renderDays(); if (view === "metro") renderMetro(); if (view === "lang") renderLang(); if (view === "notes") renderNotes(); if (typeof renderAcct === "function") { if (view === "acct") renderAcct(); if (view === "cal") renderCal(); } }
+function renderAll() { renderSubnav(view); renderHero(); renderChips(); renderDays(); if (view === "metro") renderMetro(); if (view === "lang") renderLang(); if (view === "notes") renderNotes(); if (typeof renderAcct === "function") { if (view === "acct") renderAcct(); if (view === "cal") renderCal(); } }
 /* แถบหมวดในแท็บทริป */
 const SUBNAV = [["days", "📅 แผนรายวัน"], ["notes", "🧳 กระเป๋า"], ["metro", "🚇 รถไฟฟ้า"], ["lang", "🗣️ พูดจีน"], ["ai", "✨ AI & สมาชิก"]];
+const subnavLabel = (k, l) => tripCountry() === "jp" ? (k === "metro" ? "🚆 รถไฟ" : k === "lang" ? "🗣️ พูดญี่ปุ่น" : l) : l;   // ญี่ปุ่น: ปุ่มรถไฟ/ภาษาเปลี่ยนชื่อ (จีนเหมือนเดิม)
 function renderSubnav(v) {
   const el = $("#subnav"); if (!el) return;
   const inTrip = SUBNAV.some(x => x[0] === v); el.classList.toggle("hide", !inTrip); if (!inTrip) return;
-  el.innerHTML = SUBNAV.map(([k, l]) => `<button class="${k === v ? "on" : ""}" data-sn="${k}">${l}${typeof gated === "function" && gated(k) ? " 🔒" : ""}</button>`).join("");
+  el.innerHTML = SUBNAV.map(([k, l]) => `<button class="${k === v ? "on" : ""}" data-sn="${k}">${subnavLabel(k, l)}${typeof gated === "function" && gated(k) ? " 🔒" : ""}</button>`).join("");
 }
 function show(v) {
   const want = v;
@@ -599,8 +603,8 @@ document.addEventListener("click", e => {
   if (t.dataset.flimp !== undefined) return flightImport();
   if (t.dataset.fladd !== undefined) return flightForm(null);
   if (t.dataset.bkdel) { S.bookings.splice(+t.dataset.bkdel, 1); save(); renderNotes(); return; }
-  if (t.dataset.ask) return showPhrase(fillPhrase(PHRASES[0].items[0], t.dataset.ask));
-  if (t.dataset.pg) return showPhrase(fillPhrase(PHRASES[+t.dataset.pg].items[+t.dataset.pi], langPlace));
+  if (t.dataset.ask) return showPhrase(fillPhrase(phrasesNow()[0].items[0], t.dataset.ask));
+  if (t.dataset.pg) return showPhrase(fillPhrase(phrasesNow()[+t.dataset.pg].items[+t.dataset.pi], langPlace));
   if (t.dataset.go) { cur = +t.dataset.go; renderChips(); renderDays(); show("days"); return; }
   if (t.dataset.mv) { const i = +t.dataset.i, j = i + +t.dataset.mv, a = S.days[cur].points; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; save(); renderDays(); return; }
   if (t.dataset.del) { const a = S.days[cur].points, i = +t.dataset.del; confirmDlg("ลบ \"" + a[i].name + "\" ออกจากแผนวันนี้?", () => { a.splice(i, 1); save(); renderDays(); }); return; }

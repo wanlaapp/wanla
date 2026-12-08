@@ -462,6 +462,7 @@ body.v-cal .hero,body.v-acct .hero{display:none}
 
 /* ===== ช่องวันที่ วว/ดด/ปปปป · ตัวปรับวันต่อเมือง ===== */
 .w-row{grid-template-columns:22px 1fr auto auto}
+.w-wrap select.w-ctry.fld{margin:6px 0 4px 28px;width:calc(100% - 28px);max-width:calc(100% - 28px);box-sizing:border-box;min-height:44px}.w-wrap{margin-bottom:6px}
 .w-step{display:inline-flex;align-items:center;gap:6px;font-size:15px;white-space:nowrap}.w-step b{min-width:18px;text-align:center}
 .w-step button{width:34px;height:34px;border:1.5px solid var(--line);border-radius:50%;background:var(--surface);color:var(--fg);font:inherit;font-size:18px;line-height:1;cursor:pointer}
 input.dmy{letter-spacing:.5px}

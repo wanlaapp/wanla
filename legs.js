@@ -4,7 +4,7 @@
    - รถไฟฟ้า: ใช้ตัวค้นเส้นทางรถไฟฟ้าในแอป บอกขึ้น-ลงสถานีไหน สายอะไร แผนที่เป็นสีของสาย
    - Didi: เส้นทางตามถนนจริงจาก OSRM (OpenStreetMap) เมื่อมีเน็ต เก็บไว้ใช้ซ้ำ ไม่มีเน็ต = ประมาณจากระยะ
      (เซิร์ฟเวอร์สาธารณะของ OSRM ใช้ทดสอบเท่านั้น ก่อนขายจริงต้องเปลี่ยนเป็นเซิร์ฟเวอร์ของเราเองหรือ API ของ Amap) */
-const LEG_MODES = [["auto", "✨", "อัตโนมัติ"], ["walk", "🚶", "เดิน"], ["metro", "🚇", "รถไฟฟ้า"], ["taxi", "🚕", "Didi / แท็กซี่"]];
+const LEG_MODES = [["auto", "✨", "อัตโนมัติ"], ["walk", "🚶", "เดิน"], ["metro", "🚇", "รถไฟฟ้า"], ["taxi", "🚕", (typeof tripCountry === "function" && tripCountry() !== "cn") ? "แท็กซี่" : "Didi / แท็กซี่"]];
 const ROUTE_KEY = "cd-route-v1";
 let ROUTES = {}; try { ROUTES = JSON.parse(localStorage.getItem(ROUTE_KEY)) || {}; } catch (e) { ROUTES = {}; }
 const routeInflight = new Set(); let _routeRerender = 0;
@@ -41,10 +41,11 @@ function legInfo(a, b, force) {
   const mode = force || b.legMode || "auto", straight = [wgs(a), wgs(b)];
   const walkInfo = () => { const road = d * 1.3, min = Math.max(2, Math.round(road / 4.5 * 60)); return { mode: "walk", km: road, min, icon: "🚶", text: `เดิน ${fmtM(road)} · ~${min} นาที`, geo: [{ k: "walk", coords: straight }] }; };
   const taxiInfo = fetchIt => {
+    const TX = countryOfLL(a.ll) === "cn" ? "Didi" : "แท็กซี่";
     const r = carRoute(a, b, fetchIt);
-    if (r) return { mode: "taxi", km: r.km, min: r.min + 4, icon: "🚕", text: `Didi ~${r.min + 4} นาที · ${fmtM(r.km)} ตามถนน`, geo: [{ k: "car", coords: r.coords }] };
+    if (r) return { mode: "taxi", km: r.km, min: r.min + 4, icon: "🚕", text: `${TX} ~${r.min + 4} นาที · ${fmtM(r.km)} ตามถนน`, geo: [{ k: "car", coords: r.coords }] };
     const road = d * 1.3, min = Math.round(road / 25 * 60 + 5);
-    return { mode: "taxi", km: road, min, icon: "🚕", text: `Didi ~${min} นาที · ~${fmtM(road)} (ประมาณ${fetchIt && navigator.onLine !== false ? " กำลังโหลดเส้นทางถนน" : ""})`, geo: [{ k: "car", coords: straight }] };
+    return { mode: "taxi", km: road, min, icon: "🚕", text: `${TX} ~${min} นาที · ~${fmtM(road)} (ประมาณ${fetchIt && navigator.onLine !== false ? " กำลังโหลดเส้นทางถนน" : ""})`, geo: [{ k: "car", coords: straight }] };
   };
   if (mode === "walk") return walkInfo();
   if (mode === "taxi") return taxiInfo(true);
@@ -85,7 +86,7 @@ function legDialog(k) {
   }).join("");
   const amap = m => navMode(prev, p, m);
   dlg(`<h3 style="margin-top:0">ไปยังไง</h3><p class="mut" style="margin:-4px 0 10px">${nm(prev)} → <b>${nm(p)}</b> · ${fmtM(km(prev.ll, p.ll))} เส้นตรง</p>${opts}
-    <div class="acts" style="margin-top:10px"><a class="btn" href="${esc(amap("walk"))}" target="_blank" rel="noopener">🚶 Amap</a><a class="btn" href="${esc(amap("bus"))}" target="_blank" rel="noopener">🚇 Amap</a><a class="btn" href="${esc(amap("car"))}" target="_blank" rel="noopener">🚕 Amap</a></div>
+    <div class="acts" style="margin-top:10px"><a class="btn" href="${esc(amap("walk"))}" target="_blank" rel="noopener">🚶 ${navName(placeCountry(p))}</a><a class="btn" href="${esc(amap("bus"))}" target="_blank" rel="noopener">🚇 ${navName(placeCountry(p))}</a><a class="btn" href="${esc(amap("car"))}" target="_blank" rel="noopener">🚕 ${navName(placeCountry(p))}</a></div>
     <p class="mut" style="font-size:13px;margin:8px 0 0">เวลาเป็นค่าประมาณ รถไฟฟ้าคิดจากจำนวนป้ายและการเปลี่ยนสาย (ไม่ใช่ตารางเดินรถจริง) เส้นทาง Didi ตามถนนต้องมีเน็ต · เส้นทาง © OpenStreetMap / OSRM</p>`);
   /* sequence() คืนสำเนา ต้องบันทึกลงข้อมูลจริงของวัน (จุดในแผน หรือที่พักท้ายวัน) */
   const day = S.days[cur], src = p.kind === "stop" ? day.points[p.no - 1] : day.end && p.zh === day.end.zh ? day.end : null;
@@ -96,7 +97,7 @@ function legDialog(k) {
 function extraSheet(xi) {
   const p = (S.days[cur].extra || [])[xi]; if (!p) return;
   sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(p.zh || "")}</div>${p.desc ? `<p style="margin:6px 4px 10px;font-size:14px">${esc(p.desc)}</p>` : ""}
-    <div class="sh-list"><button class="sh-item" data-addx="${xi}"><i>➕</i>เพิ่มเข้าแผนวันนี้</button><a class="sh-item" href="${esc(goUrl(p))}" target="_blank" rel="noopener"><i>🧭</i>พาไปเลย (Amap)</a><a class="sh-item" href="${esc(amapOpen(p))}" target="_blank" rel="noopener"><i>📍</i>ดูหมุดใน Amap</a></div>`);
+    <div class="sh-list"><button class="sh-item" data-addx="${xi}"><i>➕</i>เพิ่มเข้าแผนวันนี้</button><a class="sh-item" href="${esc(goUrl(p))}" target="_blank" rel="noopener"><i>🧭</i>พาไปเลย (${navName(placeCountry(p))})</a><a class="sh-item" href="${esc(amapOpen(p))}" target="_blank" rel="noopener"><i>📍</i>ดูหมุดใน ${navName(placeCountry(p))}</a></div>`);
 }
 
 document.addEventListener("click", e => {

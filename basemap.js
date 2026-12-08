@@ -3,7 +3,8 @@
    - ไม่มีป้ายชื่อถนนบนแผนที่ เพราะต้องใช้ไฟล์ฟอนต์จีนขนาดใหญ่ ป้ายชื่อทั้งหมดมาจากสถานที่/สถานีของเรา */
 /* ที่อยู่ไฟล์แผนที่: เว็บ = ไฟล์ข้างๆ หน้าเว็บ · แอปจริง = ในแอป (เมืองที่ติดมา) หรือดึงจากเว็บของแอป (เมืองอื่น) */
 const MAP_REMOTE = "https://wanlaapp.github.io/wanla/";
-const mapSrc = ci => (typeof isNative !== "undefined" && isNative && !ci.bundled) ? MAP_REMOTE + ci.file : ci.file;
+/* เมืองที่มี remote (ญี่ปุ่น) ดึงจากที่เก็บใน MAPS_REMOTE (cities.js ตั้งค่าได้) ทั้งเว็บและแอป · เมืองจีนเหมือนเดิม */
+const mapSrc = ci => ci.remote ? MAPS_REMOTE[ci.remote] + ci.file : (typeof isNative !== "undefined" && isNative && !ci.bundled) ? MAP_REMOTE + ci.file : ci.file;
 const BM = (() => {
   const CACHE = "cd-map-v1";
   const webgl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();

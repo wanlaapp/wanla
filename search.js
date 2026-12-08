@@ -153,7 +153,7 @@ async function photonSearch(q, anchor) {
 }
 /* โหลดข้อมูลร้านของเมืองในทริปไว้ล่วงหน้า (ใช้ค้นตอนออฟไลน์ได้) */
 setTimeout(() => { try { const c = tripCity(); if (CITIES[c]) loadFood(c); } catch (e) { } }, 4000);
-const amapNear = (kw, ll) => `https://uri.amap.com/search?keyword=${encodeURIComponent(kw)}${ll ? `&center=${ll[0]},${ll[1]}` : ""}&view=map&coordinate=gaode&callnative=1`;
+const amapNear = (kw, ll) => NAV.near(kw, ll, ll ? countryOfLL(ll) : tripCountry());
 
 /* กล่องค้นหาในหน้าต่างเพิ่มสถานที่ onPick(x) = เติมฟอร์ม, onAdd(x) = เพิ่มเข้าแผนทันที */
 function findBoxHTML() {
@@ -177,7 +177,7 @@ function bindFindBox(onPick, onAdd, onToggle) {
     const kw = r.word ? (r.word.zh[0] || r.word.th) : q;
     res.innerHTML = `${r.word && a.ll ? `<div class="fd-hint">หา <b>${esc(r.word.th)}</b> ใกล้${esc(a.label.replace(/^\d+\. /, ""))} · เรียงจากใกล้ไปไกล</div>` : ""}
       <div class="sg-list">${all.length ? all.map(row).join("") : `<p class="mut" style="margin:6px 2px">${loadingWeb ? "กำลังค้นออนไลน์…" : "ไม่พบในข้อมูลของแอป ลองค้นใน Amap ด้านล่าง หรือพิมพ์ชื่อจีน"}</p>`}</div>
-      <a class="btn fd-amap" href="${esc(amapNear(kw, a.ll))}" target="_blank" rel="noopener">🔎 ค้น "${esc(kw)}" ใน Amap${a.ll ? " รอบจุดนี้" : ""} (มีรีวิว/คะแนน)</a>
+      <a class="btn fd-amap" href="${esc(amapNear(kw, a.ll))}" target="_blank" rel="noopener">🔎 ค้น "${esc(kw)}" ใน ${navName(a.ll ? countryOfLL(a.ll) : tripCountry())}${a.ll ? " รอบจุดนี้" : ""} (มีรีวิว/คะแนน)</a>
       <p class="mut" style="margin:6px 2px 0;font-size:13px">ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ "ดูหมุดใน Amap" เพื่อตรวจตำแหน่งก่อน ถ้าเจอร้านใน Amap ให้คัดลอกลิงก์มาวางในช่องตำแหน่งด้านล่าง · รูปที่เที่ยวจาก Wikimedia Commons (แตะรูปเพื่อดูผู้ถ่าย) ร้านอาหารยังไม่มีรูป</p>`;
   };
   const run = async () => {

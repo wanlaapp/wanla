@@ -19,6 +19,8 @@ jobs:
         run: for f in *.js scripts/*.mjs; do node --check "$f" || exit 1; done
       - name: ชื่อซ้ำข้ามไฟล์
         run: node scripts/check-dups.mjs
+      - name: Geo and nav multi-country (China unchanged)
+        run: node scripts/check-geo.mjs
       - name: ไฟล์ใน sw.js ครบ (build-www)
         run: node scripts/build-www.mjs
       - name: ติดตั้ง Chromium

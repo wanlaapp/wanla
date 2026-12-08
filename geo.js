@@ -1,7 +1,8 @@
 /* GCJ-02 (Amap) <-> WGS-84 + ลิงก์แผนที่ */
 const GEO = (() => {
   const A = 6378245.0, EE = 0.00669342162296594323, PI = Math.PI;
-  const outOfChina = (lng, lat) => lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271;
+  // กรอบหยาบของจีน + ตัดญี่ปุ่นฝั่งตะวันออก (lng >= 131.9, lat < 46: ฮอนชู/ชิโกกุ/คิวชูตะวันออก) ออกจากจีน · ตัวตัดสินจริงคือ "ประเทศของเมือง" (ดู toWgs/fromWgs)
+  const outOfChina = (lng, lat) => lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271 || (lng >= 131.9 && lat < 46);
   const tLat = (x, y) => {
     let r = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
     r += (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3;
@@ -17,9 +18,9 @@ const GEO = (() => {
     return r;
   };
   // ll = [lng, lat] แบบ GCJ-02 -> [lng, lat] แบบ WGS-84
-  function gcj2wgs(ll) {
+  function gcj2wgs(ll, country) {
     const [lng, lat] = ll;
-    if (outOfChina(lng, lat)) return [lng, lat];
+    if ((country && country !== "cn") || outOfChina(lng, lat)) return [lng, lat];
     let dLat = tLat(lng - 105, lat - 35), dLng = tLng(lng - 105, lat - 35);
     const rad = lat / 180 * PI;
     let magic = Math.sin(rad); magic = 1 - EE * magic * magic;
@@ -29,9 +30,9 @@ const GEO = (() => {
     return [lng - dLng, lat - dLat];
   }
   // WGS-84 -> GCJ-02 (ใช้ตอนปักหมุดบนแผนที่ OSM แล้วต้องเก็บเป็นพิกัดแบบ Amap)
-  function wgs2gcj(ll) {
+  function wgs2gcj(ll, country) {
     const [lng, lat] = ll;
-    if (outOfChina(lng, lat)) return [lng, lat];
+    if ((country && country !== "cn") || outOfChina(lng, lat)) return [lng, lat];
     let dLat = tLat(lng - 105, lat - 35), dLng = tLng(lng - 105, lat - 35);
     const rad = lat / 180 * PI;
     let magic = Math.sin(rad); magic = 1 - EE * magic * magic;
@@ -49,5 +50,7 @@ const GEO = (() => {
     const p = GOOGLE_MODE === "wgs" ? gcj2wgs(ll) : ll;
     return `https://www.google.com/maps/search/?api=1&query=${f(p[1])},${f(p[0])}`;
   }
-  return { gcj2wgs, wgs2gcj, googleUrl, GOOGLE_MODE };
+  // ตามประเทศ: จีน = GCJ-02 (แปลง) · ประเทศอื่น = WGS-84 (คืนค่าเดิม) · ไม่ระบุประเทศ = กรอบหยาบแบบเดิม
+  const toWgs = (ll, country) => gcj2wgs(ll, country), fromWgs = (ll, country) => wgs2gcj(ll, country);
+  return { gcj2wgs, wgs2gcj, toWgs, fromWgs, googleUrl, outOfChina, GOOGLE_MODE };
 })();
