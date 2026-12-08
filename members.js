@@ -3,14 +3,14 @@
    ส่วนที่ทำได้ในเครื่องโดยไม่ต้องใช้ AI/API ใช้ได้จริงแล้ว: เวลาพระอาทิตย์ขึ้น-ตก/แสงสวย, หาชื่อสถานที่จากข้อความรีวิวที่วาง, ระยะทางและเวลาโดยประมาณ */
 
 /* พระอาทิตย์ขึ้น-ตก (สูตรประมาณของ NOAA) คืนค่าเป็นนาทีตามเวลาจีน (UTC+8) */
-function sunTimes(iso, lng, lat) {
+function sunTimes(iso, lng, lat, tz) {
   const [y, m, d] = iso.split("-").map(Number), N = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 864e5);
   const gm = 2 * Math.PI / 365 * (N - 1);
   const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(gm) - 0.032077 * Math.sin(gm) - 0.014615 * Math.cos(2 * gm) - 0.040849 * Math.sin(2 * gm));
   const de = 0.006918 - 0.399912 * Math.cos(gm) + 0.070257 * Math.sin(gm) - 0.006758 * Math.cos(2 * gm) + 0.000907 * Math.sin(2 * gm) - 0.002697 * Math.cos(3 * gm) + 0.00148 * Math.sin(3 * gm);
   const la = lat * Math.PI / 180, c = (Math.cos(90.833 * Math.PI / 180) / (Math.cos(la) * Math.cos(de))) - Math.tan(la) * Math.tan(de);
   if (c < -1 || c > 1) return null;
-  const ha = Math.acos(c) * 180 / Math.PI, utc = mins => mins + 8 * 60;
+  const ha = Math.acos(c) * 180 / Math.PI, utc = mins => mins + (tz || 8) * 60;
   return { rise: utc(720 - 4 * (lng + ha) - eq), set: utc(720 - 4 * (lng - ha) - eq) };
 }
 const mm2 = n => { n = Math.round(n); return String(Math.floor(n / 60) % 24).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0"); };
@@ -28,7 +28,7 @@ function renderAI() {
   const el = document.getElementById("v-ai"); if (!el) return;
   const p = aiPrefs(), days = S.days.map((d, di) => {
     let iso = ""; try { iso = tripISO(di); } catch (e) { }
-    const ci = CITIES[dayCity(di)], st = iso && ci ? sunTimes(iso, ci.center[0], ci.center[1]) : null, cr = iso ? cnCrowd(iso) : null;
+    const ci = CITIES[dayCity(di)], st = iso && ci ? sunTimes(iso, ci.center[0], ci.center[1], COUNTRIES[ci.country].utc) : null, cr = iso && ci && ci.country === "cn" ? cnCrowd(iso) : null;
     return `<div class="ai-day"><b>DAY ${esc(d.no)}</b> <span class="mut">${esc(iso ? thaiDate(iso) : "")} · ${esc(ci ? ci.th : "เมืองอื่น")}</span>
       <div class="ai-line">${st ? `🌅 ขึ้น ${mm2(st.rise)} · แสงเช้าสวย ${mm2(st.rise)}–${mm2(st.rise + 60)} · 🌇 แสงเย็น ${mm2(st.set - 60)}–${mm2(st.set)} · ตก ${mm2(st.set)}` : "ไม่มีข้อมูลเวลาแสงของเมืองนี้"}</div>
       <div class="ai-line">${typeof wxIcon === "function" && wxIcon(di) ? "อากาศ " + wxIcon(di) + " · " : ""}${d.points.length} จุด${cr ? ` · <span class="hol-chip c${cr.lv}" style="display:inline-block;padding:1px 8px">👥 ${esc(cr.txt.replace(/^🇨🇳 /, ""))}</span>` : ""}</div></div>`;
@@ -215,7 +215,7 @@ function autoPlan(ids) {
     });
     /* เคล็ดลับของวัน */
     const tips = []; let iso = ""; try { iso = tripISO(di); } catch (e) { }
-    const ci = CITIES[dayCity(di)], sun = iso && ci ? sunTimes(iso, ci.center[0], ci.center[1]) : null, cr = iso && typeof cnCrowd === "function" ? cnCrowd(iso) : null;
+    const ci = CITIES[dayCity(di)], sun = iso && ci ? sunTimes(iso, ci.center[0], ci.center[1], COUNTRIES[ci.country].utc) : null, cr = iso && ci && ci.country === "cn" && typeof cnCrowd === "function" ? cnCrowd(iso) : null;
     if (sun && its.some(x => x.p.tag === "see")) tips.push(`แสงเย็นสวย ${mm2(sun.set - 60)}–${mm2(sun.set)} เหมาะกับจุดถ่ายรูป`);
     if (cr && cr.lv >= 2) tips.push(String(cr.txt).replace(/^🇨🇳 /, ""));
     if (best.end > 1320) tips.push(`แผนแน่น จบราว ${mm2(best.end)} ลองลดเวลาบางจุดหรือย้ายไปวันอื่น`);

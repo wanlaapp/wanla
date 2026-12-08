@@ -285,14 +285,14 @@ function renderDays() {
   let extras = "";
   if (day.extra && day.extra.length) extras = `<div class="section-title">ตัวเลือกเพิ่มเติม (คาเฟ่ใกล้เคียง)</div><ul class="list">${day.extra.map((p, i) => stopHTML(Object.assign({ kind: "extra" }, p), null, i, 0, true)).join("")}</ul>`;
   const city = tripCity(), ci = CITIES[city];
-  const inCity = !!ci && seq.every(p => !p.ll || inBBox(p.ll, ci.bbox));
+  const inCity = !!ci && mapReady(ci) && seq.every(p => !p.ll || inBBox(p.ll, ci.bbox));
   const fly = hasFlight(seq), canGL = BM.ok() && !day.flightMap && !fly;
   const cityMap = canGL && inCity;
   // นอกเขตแผนที่ออฟไลน์ (เช่น เที่ยวนอกเมือง หรือเมืองอื่น) ใช้แผนที่ออนไลน์ ถ้าไม่มีเน็ต/โหลดไม่ได้ ค่อยเป็นผังเส้นตรง
   const webMap = canGL && !inCity && seq.some(p => p.ll) && navigator.onLine !== false && !WEBMAP_DEAD;
   const useGL = cityMap || webMap;
   if (!seq.length) items = `<li class="empty-li">ยังไม่มีสถานที่ในวันนี้<br><button class="btn primary" data-addplace="1" style="margin:12px auto 6px">⭐ เลือกจากที่เที่ยวฮิต</button><br>หรือเพิ่มเอง ${ci ? "แล้วปักหมุดบนแผนที่" : "ด้วยลิงก์ Amap/Google Maps หรือพิกัด"}</li>`;
-  const mapNote = cityMap || !seq.length ? "" : webMap ? `แผนที่ออนไลน์ (วันนี้มีจุดนอกเขตแผนที่ออฟไลน์${ci ? "ของ" + ci.th : ""}) ต้องใช้เน็ต ถ้าไม่มีเน็ตจะแสดงเป็นผังเส้นตรงแทน` : fly ? "แผนที่ภาพรวม เส้นโค้งไม่ใช่เส้นทางบินจริง" : !ci ? `ผังเส้นตรงแบบย่อ (แผนที่ถนนและรถไฟฟ้ามีเฉพาะ ${cityNames()}) ไม่ใช่ถนนจริง` : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง";
+  const mapNote = cityMap || !seq.length ? "" : webMap ? `แผนที่ออนไลน์ (${ci && !mapReady(ci) ? "แผนที่ออฟไลน์ของ" + ci.th + "ยังไม่เปิดให้ดาวน์โหลด" : "วันนี้มีจุดนอกเขตแผนที่ออฟไลน์" + (ci ? "ของ" + ci.th : "")}) ต้องใช้เน็ต ถ้าไม่มีเน็ตจะแสดงเป็นผังเส้นตรงแทน` : fly ? "แผนที่ภาพรวม เส้นโค้งไม่ใช่เส้นทางบินจริง" : !ci ? `ผังเส้นตรงแบบย่อ (แผนที่ถนนและรถไฟฟ้ามีเฉพาะ ${offlineCityNames()}) ไม่ใช่ถนนจริง` : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง";
   const note = S.notes[day.id] || "", sumInfo = computeSummary(seq);
   // สรุปเวลาทั้งวัน: เริ่ม -> จบ + คำเตือน
   const tFirst = TL.find(r => r.dep != null || r.arr != null), tLast = [...TL].reverse().find(r => r.arr != null || r.dep != null);

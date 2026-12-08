@@ -4,7 +4,8 @@
    - รถไฟฟ้า: ใช้ตัวค้นเส้นทางรถไฟฟ้าในแอป บอกขึ้น-ลงสถานีไหน สายอะไร แผนที่เป็นสีของสาย
    - Didi: เส้นทางตามถนนจริงจาก OSRM (OpenStreetMap) เมื่อมีเน็ต เก็บไว้ใช้ซ้ำ ไม่มีเน็ต = ประมาณจากระยะ
      (เซิร์ฟเวอร์สาธารณะของ OSRM ใช้ทดสอบเท่านั้น ก่อนขายจริงต้องเปลี่ยนเป็นเซิร์ฟเวอร์ของเราเองหรือ API ของ Amap) */
-const LEG_MODES = [["auto", "✨", "อัตโนมัติ"], ["walk", "🚶", "เดิน"], ["metro", "🚇", "รถไฟฟ้า"], ["taxi", "🚕", (typeof tripCountry === "function" && tripCountry() !== "cn") ? "แท็กซี่" : "Didi / แท็กซี่"]];
+const legTaxi = () => (typeof tripCountry === "function" && tripCountry() !== "cn") ? "แท็กซี่" : "Didi";   // อ่านตอนใช้ เพราะสลับทริปจีน↔ญี่ปุ่นได้
+const legModes = () => [["auto", "✨", "อัตโนมัติ"], ["walk", "🚶", "เดิน"], ["metro", "🚇", "รถไฟฟ้า"], ["taxi", "🚕", legTaxi() === "Didi" ? "Didi / แท็กซี่" : "แท็กซี่"]];
 const ROUTE_KEY = "cd-route-v1";
 let ROUTES = {}; try { ROUTES = JSON.parse(localStorage.getItem(ROUTE_KEY)) || {}; } catch (e) { ROUTES = {}; }
 const routeInflight = new Set(); let _routeRerender = 0;
@@ -80,14 +81,14 @@ function legRowHTML(prev, p) {
 function legDialog(k) {
   const r = LEGROWS[k]; if (!r) return; const { prev, p } = r, cur0 = p.legMode || "auto";
   const nm = q => esc(String(q.name).split(" · ")[0]);
-  const opts = LEG_MODES.map(([m, ic, l]) => {
+  const opts = legModes().map(([m, ic, l]) => {
     const x = legInfo(prev, p, m); if (!x) return "";
     return `<button class="leg-opt${m === cur0 ? " on" : ""}" data-lm="${m}"><span class="lo-h">${ic} ${l}${m === cur0 ? " ✓" : ""}</span><span class="lo-t">${esc(x.text)}${x.note ? " · " + esc(x.note) : ""}</span>${m === "metro" && x.detail ? `<span class="lo-d">${x.detail}</span>` : ""}</button>`;
   }).join("");
   const amap = m => navMode(prev, p, m);
   dlg(`<h3 style="margin-top:0">ไปยังไง</h3><p class="mut" style="margin:-4px 0 10px">${nm(prev)} → <b>${nm(p)}</b> · ${fmtM(km(prev.ll, p.ll))} เส้นตรง</p>${opts}
     <div class="acts" style="margin-top:10px"><a class="btn" href="${esc(amap("walk"))}" target="_blank" rel="noopener">🚶 ${navName(placeCountry(p))}</a><a class="btn" href="${esc(amap("bus"))}" target="_blank" rel="noopener">🚇 ${navName(placeCountry(p))}</a><a class="btn" href="${esc(amap("car"))}" target="_blank" rel="noopener">🚕 ${navName(placeCountry(p))}</a></div>
-    <p class="mut" style="font-size:13px;margin:8px 0 0">เวลาเป็นค่าประมาณ รถไฟฟ้าคิดจากจำนวนป้ายและการเปลี่ยนสาย (ไม่ใช่ตารางเดินรถจริง) เส้นทาง Didi ตามถนนต้องมีเน็ต · เส้นทาง © OpenStreetMap / OSRM</p>`);
+    <p class="mut" style="font-size:13px;margin:8px 0 0">เวลาเป็นค่าประมาณ รถไฟฟ้าคิดจากจำนวนป้ายและการเปลี่ยนสาย (ไม่ใช่ตารางเดินรถจริง) เส้นทาง ${legTaxi()} ตามถนนต้องมีเน็ต · เส้นทาง © OpenStreetMap / OSRM</p>`);
   /* sequence() คืนสำเนา ต้องบันทึกลงข้อมูลจริงของวัน (จุดในแผน หรือที่พักท้ายวัน) */
   const day = S.days[cur], src = p.kind === "stop" ? day.points[p.no - 1] : day.end && p.zh === day.end.zh ? day.end : null;
   document.querySelectorAll("[data-lm]").forEach(b => b.onclick = () => { const m = b.dataset.lm; if (!src) return toast("ช่วงนี้ตั้งวิธีเดินทางไม่ได้"); if (m === "auto") delete src.legMode; else src.legMode = m; save(); document.getElementById("dlg").close(); const y = scrollY; renderDays(); scrollTo(0, y); toast("ตั้งวิธีเดินทางแล้ว"); });

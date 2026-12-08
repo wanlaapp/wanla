@@ -2,11 +2,13 @@
    bundled = ไฟล์แผนที่ติดมากับแอปจริง (เมืองอื่นโหลดผ่านเน็ต/กดดาวน์โหลดเก็บไว้ได้ ไม่ให้แอปใหญ่เกิน)
    country = รหัสประเทศ (ดู countries.js) · hasMetro = มีข้อมูลรถไฟฟ้าในแอป · remote = ชื่อที่เก็บแผนที่ใน MAPS_REMOTE (ไม่ใส่ = เว็บของแอป)
    เมืองญี่ปุ่น: แผนที่ตัวแปร B (z14 มีอาคาร) จาก docs/japan-phase0.md · ไฟล์เดียวต่อเมืองครอบทั้งเขตที่เที่ยว (โตเกียว รวมไมฮามะ · เซนได รวมมัตสึชิมะ) */
-/* ที่เก็บไฟล์แผนที่ของประเทศอื่น (ตั้งค่าได้): window.WANLA_CFG.mapsJp (config.js) หรือ localStorage "cd-maps-jp" · ค่าเริ่มต้น "maps/" = โฟลเดอร์ข้างหน้าเว็บ
+/* ที่เก็บไฟล์แผนที่ของประเทศอื่น (ตั้งค่าได้): window.WANLA_CFG.mapsJp (config.js) หรือ localStorage "cd-maps-jp" · ไม่ตั้ง = ว่าง (ใช้แผนที่ออนไลน์) · รอบทดลอง tools/serve_trial.py ใส่ "maps/" ให้ใน config.js ที่เสิร์ฟเท่านั้น (โฟลเดอร์ข้างหน้าเว็บ
    (ตอนทดลองคือเซิร์ฟเวอร์ในเครื่อง tools/serve_trial.py · ไม่ใช่ GitHub Pages · ต้องรองรับ HTTP Range + CORS) */
-const MAPS_REMOTE = {
-  jp: (() => { try { const u = (window.WANLA_CFG && window.WANLA_CFG.mapsJp) || localStorage.getItem("cd-maps-jp"); if (u) return String(u).replace(/\/?$/, "/"); } catch (e) { } return "maps/"; })()
+const MAPS_REMOTE = {   // อ่านตอนใช้ (config.js โหลดหลัง cities.js) · ว่าง = ยังไม่มีที่เก็บ -> ใช้แผนที่ออนไลน์แทน ไม่มีปุ่มดาวน์โหลด
+  get jp() { try { const u = (window.WANLA_CFG && window.WANLA_CFG.mapsJp) || localStorage.getItem("cd-maps-jp"); if (u) return String(u).replace(/\/?$/, "/"); } catch (e) { } return ""; }
 };
+const mapReady = ci => !!ci && (!ci.remote || !!MAPS_REMOTE[ci.remote]);   // มีไฟล์แผนที่ออฟไลน์ให้ใช้หรือไม่
+const offlineCityNames = () => Object.values(CITIES).filter(mapReady).map(c => c.th).join(" ");
 const CITIES = {
   chengdu:   { th: "เฉิงตู",    zh: "成都",   center: [104.06, 30.66],  zoom: 11.6, bbox: [103.80, 30.50, 104.30, 30.85], file: "chengdu.pmtiles",   mb: 17, bundled: true },
   beijing:   { th: "ปักกิ่ง",   zh: "北京",   center: [116.397, 39.909], zoom: 11,   bbox: [116.10, 39.75, 116.70, 40.10], file: "beijing.pmtiles",   mb: 25, bundled: true },

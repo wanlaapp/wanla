@@ -31,8 +31,9 @@ const wxKey = (ll, date) => { const c = wxCell(ll); return c[1].toFixed(3) + ","
 const todayISO = () => isoOf(new Date());
 const daysFromToday = iso => Math.round((parseISO(iso) - parseISO(todayISO())) / 86400e3);
 
+const wxTz = ll => ((typeof COUNTRIES !== "undefined" && COUNTRIES[countryOfLL(ll)]) || { tz: "Asia/Shanghai" }).tz;   // เขตเวลาของประเทศที่พิกัดอยู่
 async function wxFetchForecast(ll, dates) {
-  const u = `https://api.open-meteo.com/v1/forecast?latitude=${ll[1].toFixed(3)}&longitude=${ll[0].toFixed(3)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FShanghai&start_date=${dates[0]}&end_date=${dates[dates.length - 1]}`;
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${ll[1].toFixed(3)}&longitude=${ll[0].toFixed(3)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=${encodeURIComponent(wxTz(ll))}&start_date=${dates[0]}&end_date=${dates[dates.length - 1]}`;
   const j = await (await fetch(u)).json(); const d = j.daily || {};
   (d.time || []).forEach((t, i) => { WX[wxKey(ll, t)] = { k: "fc", ts: Date.now(), code: d.weather_code[i], hi: d.temperature_2m_max[i], lo: d.temperature_2m_min[i], pop: d.precipitation_probability_max[i] }; });
 }
@@ -41,7 +42,7 @@ async function wxFetchNormals(ll, dates) {   // ค่าเฉลี่ย 5 �
   const y0 = parseISO(dates[0]).getFullYear(), span = dates.length;
   for (let back = 1; back <= 5; back++) {
     const s = parseISO(dates[0]); s.setFullYear(y0 - back); const e = new Date(s); e.setDate(e.getDate() + span - 1);
-    const u = `https://archive-api.open-meteo.com/v1/archive?latitude=${ll[1].toFixed(3)}&longitude=${ll[0].toFixed(3)}&start_date=${isoOf(s)}&end_date=${isoOf(e)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&timezone=Asia%2FShanghai`;
+    const u = `https://archive-api.open-meteo.com/v1/archive?latitude=${ll[1].toFixed(3)}&longitude=${ll[0].toFixed(3)}&start_date=${isoOf(s)}&end_date=${isoOf(e)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&timezone=${encodeURIComponent(wxTz(ll))}`;
     try {
       const d = ((await (await fetch(u)).json()).daily) || {};
       (d.time || []).forEach((_, i) => {

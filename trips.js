@@ -51,7 +51,7 @@ function guessCity(data) {
 const cityOf = t => t.city && t.city !== "other" ? t.city : guessCity(t.data) || "other";
 /* ทริปหลายเมือง: แต่ละวันมี city ของตัวเอง (วันที่เปิดอยู่เป็นตัวกำหนดแผนที่/ค้นหา/รถไฟฟ้า) ไม่มี = ใช้เมืองหลักของทริป */
 const tripCity = () => { try { const dd = S && S.days && S.days[cur]; if (dd && dd.city && CITIES[dd.city]) return dd.city; } catch (e) { } return cityOf(activeTrip()); };
-const CITY_LABEL = Object.assign(Object.fromEntries(Object.entries(CITIES).map(([k, c]) => [k, c.th + (c.hasMetro ? " (มีแผนที่ถนนและรถไฟฟ้า)" : " (มีแผนที่ถนนออฟไลน์)")])), { other: "เมืองอื่น (ใส่สถานที่ด้วยลิงก์/พิกัด)" });
+const CITY_LABEL = Object.assign(Object.fromEntries(Object.entries(CITIES).map(([k, c]) => [k, c.th + (c.hasMetro ? " (มีแผนที่ถนนและรถไฟฟ้า)" : mapReady(c) ? " (มีแผนที่ถนนออฟไลน์)" : " (แผนที่ออนไลน์)")])), { other: "เมืองอื่น (ใส่สถานที่ด้วยลิงก์/พิกัด)" });
 let S = normalize(activeTrip().data);
 let storageOK = true;
 function save() { try { localStorage.setItem(KEY2, JSON.stringify(ALL)); } catch (e) { storageOK = false; toast("บันทึกในเครื่องไม่ได้"); } }
@@ -84,7 +84,7 @@ function renderTrips() {
   $("#v-trips").innerHTML = `<div class="section-title" style="margin-top:4px">ทริปของฉัน (${ALL.trips.length})</div>${ALL.trips.length ? cards : empty}
     <button class="btn primary" id="trip-new" style="--c:var(--accent);width:100%;justify-content:center;margin-top:6px">+ สร้างทริปใหม่</button>
     <button class="btn ghost" id="trip-start" style="width:100%;justify-content:center;margin-top:6px">🏠 หน้าเริ่มต้น</button>
-    <p class="mut" style="margin:12px 4px 0;font-size:13px">แต่ละทริปมีวัน สถานที่ โน้ต ค่าใช้จ่าย และเช็กลิสต์เป็นของตัวเอง ข้อมูลเก็บในเครื่อง รถไฟฟ้าในแอปมีของ ${esc(metroCityNames())} แผนที่ถนนออฟไลน์มีของ ${esc(cityNames())} ทริปที่ไปเมืองอื่นยังใส่สถานที่ได้ แต่จะแสดงเป็นผังเส้นตรงแบบย่อ</p>`;
+    <p class="mut" style="margin:12px 4px 0;font-size:13px">แต่ละทริปมีวัน สถานที่ โน้ต ค่าใช้จ่าย และเช็กลิสต์เป็นของตัวเอง ข้อมูลเก็บในเครื่อง รถไฟฟ้าในแอปมีของ ${esc(metroCityNames())} แผนที่ถนนออฟไลน์มีของ ${esc(offlineCityNames())} ทริปที่ไปเมืองอื่นยังใส่สถานที่ได้ แต่จะแสดงเป็นผังเส้นตรงแบบย่อ</p>`;
 }
 function openTrip(id) {
   ALL.active = id; save(); setActiveData(activeTrip().data);

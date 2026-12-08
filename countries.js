@@ -3,15 +3,15 @@
    ประเทศอื่น (jp ...): พิกัดเป็น WGS-84 ตรงๆ ไม่แปลง · นำทางด้วยลิงก์ Google Maps (ไม่ต้องใช้คีย์)
    ประเทศของสถานที่ = ประเทศของเมืองที่พิกัดตกอยู่ในกรอบ (CITIES) · ไม่อยู่ในเมืองไหน = ประเทศของเมืองของวันที่เปิดอยู่ */
 const COUNTRIES = {
-  cn: { th: "จีน", en: "China", datum: "gcj02", nav: "amap", navName: "Amap", utc: 8, phrase: "zh", cur: "CNY", curSym: "¥" },
-  jp: { th: "ญี่ปุ่น", en: "Japan", datum: "wgs84", nav: "google", navName: "Google Maps", utc: 9, phrase: "ja", cur: "JPY", curSym: "¥" }
+  cn: { th: "จีน", en: "China", datum: "gcj02", nav: "amap", navName: "Amap", utc: 8, tz: "Asia/Shanghai", phrase: "zh", cur: "CNY", curSym: "¥" },
+  jp: { th: "ญี่ปุ่น", en: "Japan", datum: "wgs84", nav: "google", navName: "Google Maps", utc: 9, tz: "Asia/Tokyo", phrase: "ja", cur: "JPY", curSym: "¥" }
 };
 const countryOfCity = k => ((typeof CITIES !== "undefined" && CITIES[k]) || {}).country || "cn";
 /* ประเทศของพิกัด: กรอบเมืองก่อน แล้วค่อยกรอบหยาบ (ญี่ปุ่นฝั่งตะวันออก) ไม่เข้าเงื่อนไข = จีน (ค่าเดิมของแอป) */
 function countryOfLL(ll) {
   if (!ll) return null;
   for (const k in CITIES) if (inBBox(ll, CITIES[k].bbox)) return countryOfCity(k);
-  return ll[0] >= 131.9 && ll[1] < 46 && ll[1] > 24 && ll[0] < 146 ? "jp" : "cn";
+  return ll[0] >= 131.9 && ll[1] < 45 && ll[1] > 24 && ll[0] < 146 ? "jp" : "cn";
 }
 const tripCountry = () => countryOfCity(tripCity());
 const placeCountry = p => (p && p.ll && countryOfLL(p.ll)) || tripCountry();

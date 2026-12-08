@@ -72,8 +72,8 @@ async function shareDay(di) {
 const NOTI_KEY = "cd-noti-v1";
 const notiOn = () => { try { return localStorage.getItem(NOTI_KEY) === "1"; } catch (e) { return false; } };
 const canNotify = () => !!plug("LocalNotifications");
-/* เวลาในแผนเป็นเวลาท้องถิ่นของที่นั้น: จีน UTC+8, ไทย UTC+7 */
-const tzOffset = ll => ll && ll[0] > 97 && ll[0] < 106 && ll[1] > 5 && ll[1] < 21 ? 7 : 8;
+/* เวลาในแผนเป็นเวลาท้องถิ่นของที่นั้น: จีน UTC+8, ญี่ปุ่น UTC+9, ไทย UTC+7 */
+const tzOffset = ll => ll && ll[0] > 97 && ll[0] < 106 && ll[1] > 5 && ll[1] < 21 ? 7 : ((typeof COUNTRIES !== "undefined" && COUNTRIES[countryOfLL(ll)]) || { utc: 8 }).utc;
 function localToDate(iso, min, ll) { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d, 0, 0) + (min - tzOffset(ll) * 60) * 60e3); }
 async function scheduleNotis() {
   const L = plug("LocalNotifications"); if (!L) return 0;

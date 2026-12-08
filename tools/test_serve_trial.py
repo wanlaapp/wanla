@@ -4,7 +4,7 @@ import http.client, os, socket, subprocess, sys, tempfile, time
 here = os.path.dirname(os.path.abspath(__file__)); tmp = tempfile.mkdtemp()
 www = os.path.join(tmp, "www"); maps = os.path.join(tmp, "maps"); sec = os.path.join(tmp, "www-secret")
 for d in (www, maps, sec): os.makedirs(d)
-open(os.path.join(www, "index.html"), "w").write("hi"); open(os.path.join(maps, "f.bin"), "wb").write(b"0123456789"); open(os.path.join(sec, "s.txt"), "w").write("secret")
+open(os.path.join(www, "index.html"), "w").write("hi"); open(os.path.join(www, "config.js"), "w").write("window.WANLA_CFG = {};"); open(os.path.join(maps, "f.bin"), "wb").write(b"0123456789"); open(os.path.join(sec, "s.txt"), "w").write("secret")
 link = None
 try: os.symlink(sec, os.path.join(www, "lnk")); link = "symlink"
 except (OSError, NotImplementedError):
@@ -19,6 +19,8 @@ def check(n, got, want):
     if not ok: fails.append(n)
 try:
     check("app / -> 200", get("/")[0], 200)
+    c = http.client.HTTPConnection("127.0.0.1", port); c.request("GET", "/config.js"); cj = c.getresponse().read().decode()
+    check("trial config.js injects mapsJp=maps/", 'mapsJp = "maps/"' in cj and cj.startswith("window.WANLA_CFG = {};"), True)
     check("maps range 2-5 -> 206", get("/maps/f.bin", "bytes=2-5"), (206, "bytes 2-5/10"))
     check("bytes=999999- -> 416", get("/maps/f.bin", "bytes=999999-"), (416, "bytes */10"))
     check("bytes=-0 -> 416", get("/maps/f.bin", "bytes=-0"), (416, "bytes */10"))

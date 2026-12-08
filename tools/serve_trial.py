@@ -57,6 +57,12 @@ def make_handler(www, maps):
 
         def _send(self, head=False):
             p = self._resolve()
+            if p and self.path.split("?")[0] == "/config.js":   # trial only: point the Japan maps at this server's /maps/ (the shipped config.js leaves it empty)
+                body = open(p, "rb").read() + b'\n;window.WANLA_CFG = window.WANLA_CFG || {}; window.WANLA_CFG.mapsJp = "maps/";\n'
+                self.send_response(200); self._cors(); self.send_header("Content-Type", "text/javascript; charset=utf-8"); self.send_header("Cache-Control", "no-cache")
+                self.send_header("Content-Length", str(len(body))); self.end_headers()
+                if not head: self.wfile.write(body)
+                return
             if not p:
                 self.send_response(404); self._cors(); self.send_header("Content-Length", "0"); self.end_headers(); return
             size = os.path.getsize(p); a, b, code = 0, size - 1, 200

@@ -103,11 +103,13 @@ function calBind() {
 const myHols = () => (typeof ALL !== "undefined" && ALL && Array.isArray(ALL.myHol)) ? ALL.myHol : [];
 function myHolOn(iso) { const m = myHols().find(h => h.date ? h.date === iso : h.md === iso.slice(5)); return m ? m.name : null; }
 
+/* ประเทศของวันที่ di (ไม่พึ่ง members.js ที่โหลดทีหลัง app.js) */
+const dayCountryOf = di => { const d = S.days[di]; return countryOfCity(d && d.city && CITIES[d.city] ? d.city : cityOf(activeTrip())); };
 /* ป้ายวันหยุดของวันที่ n ของทริป (แสดงในหัวการ์ดวัน) */
 function holidayDayHTML(di) {
   let iso; try { iso = tripISO(di); } catch (e) { return ""; }
   if (!iso) return "";
-  const out = [], c = cnCrowd(iso), th = thHolOn(iso), my = myHolOn(iso);
+  const out = [], c = dayCountryOf(di) === "cn" ? cnCrowd(iso) : null, th = thHolOn(iso), my = myHolOn(iso);   // ป้ายคนแน่นวันหยุดจีนแสดงเฉพาะวันที่อยู่จีน
   if (c) out.push(`<div class="hol-chip c${c.lv}">${esc(c.txt)}</div>`);
   if (th) out.push(`<div class="hol-chip th">🇹🇭 ${esc(th)} (วันหยุดไทย)</div>`);
   if (my) out.push(`<div class="hol-chip my">⭐ ${esc(my)}</div>`);
