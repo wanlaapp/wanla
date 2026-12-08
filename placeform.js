@@ -24,7 +24,7 @@ function placeForm(idx, draft) {
   const fresh = !editing && !draft;
   /* เพิ่มใหม่: ที่เที่ยวฮิตอยู่บนสุด → ค้นหา/พิมพ์ชื่อเอง (Amap หาตำแหน่งให้) → ฟอร์มละเอียดพับไว้ล่างสุด */
   dlg(`<h3 style="margin-top:0">${editing ? "แก้ไขสถานที่" : "เพิ่มสถานที่"} · DAY ${esc(day.no)}</h3>
-    ${fresh ? `<div id="fd-def"><div id="sg"></div>${nearbyAnchor() ? `<button class="btn nb-open" id="nb-open">🧭 ที่เที่ยวใกล้ ${esc(nearbyAnchor().label)}</button>` : ""}</div><div class="sg-or">หรือค้นหา / พิมพ์ชื่อสถานที่เอง</div>${findBoxHTML()}<div id="nm-quick" class="nm-quick hide"></div>` : ""}
+    ${fresh ? `${findBoxHTML()}<div id="nm-quick" class="nm-quick hide"></div><div id="fd-def"><div class="sg-or">หรือเลือกจากที่เที่ยวฮิต</div><div id="sg"></div>${nearbyAnchor() ? `<button class="btn nb-open" id="nb-open">🧭 ที่เที่ยวใกล้ ${esc(nearbyAnchor().label)}</button>` : ""}</div>` : ""}
     ${fresh ? `<details class="pf-more"><summary>เพิ่มเองแบบละเอียด (ลิงก์ / พิกัด / ปักหมุด)</summary>` : ""}
     <label class="flab">ชื่อที่แสดง</label><input class="fld" id="f-n" value="${esc(v.name)}" placeholder="เช่น ร้านหม้อไฟ ชื่ออะไรก็ได้">
     <label class="flab">${tripCountry() === "jp" ? "ชื่อภาษาญี่ปุ่น (ใช้ค้นใน Google Maps และโชว์คนขับ)" : "ชื่อภาษาจีน (ใช้ค้นใน Amap และโชว์คนขับ)"}</label><input class="fld" id="f-z" value="${esc(v.zh)}" placeholder="${tripCountry() === "jp" ? "เช่น 浅草寺" : "เช่น 宽窄巷子"}">
@@ -39,9 +39,24 @@ function placeForm(idx, draft) {
   /* พิมพ์ชื่อแล้วเพิ่มได้เลยโดยไม่ต้องมีพิกัด: ปุ่มพาไปเลยให้ Amap ค้นชื่อและหาตำแหน่งเอง */
   { const fq = $("#fd-q"), nq = $("#nm-quick");
     if (fq && nq) {
-      const upd = () => { const q = fq.value.trim(); nq.classList.toggle("hide", !q); if (q) nq.innerHTML = `<div class="acts"><button class="btn primary" id="nm-add" type="button" style="--c:var(--accent)">+ เพิ่ม “${esc(q)}” เลย</button><a class="btn" href="${esc(amapNear(q, null))}" target="_blank" rel="noopener">📍 ตรวจใน Amap</a></div><p class="mut" style="font-size:13px;margin:4px 0 0">ไม่ต้องมีพิกัด ปุ่ม “พาไปเลย” จะให้ Amap ค้นชื่อนี้และหาตำแหน่งให้เอง (ชื่อภาษาจีนแม่นที่สุด) ถ้ามีผลค้นหาด้านล่าง แตะเพื่อเอาตำแหน่งที่ตรงกว่า</p>`; };
+      const upd = () => {
+        const raw = fq.value.trim(), parsed = typeof parsePastedPlace === "function" ? parsePastedPlace(raw) : { cleanQ: raw, ll: null };
+        const q = parsed.cleanQ || raw;
+        nq.classList.toggle("hide", !raw);
+        if (raw) nq.innerHTML = `<div class="acts"><button class="btn primary" id="nm-add" type="button" style="--c:var(--accent)">+ เพิ่ม “${esc(q)}” เลย</button><a class="btn" href="${esc(amapNear(q, null))}" target="_blank" rel="noopener">📍 ตรวจใน Amap</a></div><p class="mut" style="font-size:13px;margin:4px 0 0">${parsed.ll ? "พบพิกัดจากลิงก์/ข้อความที่วางแล้ว กดเพิ่มได้เลย" : "ไม่ต้องมีพิกัด ปุ่ม “พาไปเลย” จะให้ Amap ค้นชื่อนี้และหาตำแหน่งให้เอง (ชื่อภาษาจีนแม่นที่สุด) ถ้ามีผลค้นหาด้านล่าง แตะเพื่อเอาตำแหน่งที่ตรงกว่า"}</p>`;
+      };
       fq.addEventListener("input", upd);
-      nq.onclick = e => { if (!e.target.closest("#nm-add")) return; const q = fq.value.trim(); if (!q) return; day.points.push({ tag: "see", name: q, zh: q, en: "", desc: "" }); save(); renderDays(); renderHero(); toast("เพิ่ม " + q + " แล้ว (Amap จะหาตำแหน่งตอนกดนำทาง)"); fq.value = ""; upd(); };
+      nq.onclick = e => {
+        if (!e.target.closest("#nm-add")) return;
+        const raw = fq.value.trim(); if (!raw) return;
+        const parsed = typeof parsePastedPlace === "function" ? parsePastedPlace(raw) : { cleanQ: raw, ll: null };
+        const q = parsed.cleanQ || raw;
+        const item = { tag: "see", name: q, zh: q, en: "", desc: "" };
+        if (parsed.ll) item.ll = parsed.ll;
+        day.points.push(item); save(); renderDays(); renderHero();
+        toast(parsed.ll ? "เพิ่ม " + q + " พร้อมพิกัดแล้ว" : "เพิ่ม " + q + " แล้ว (Amap จะหาตำแหน่งตอนกดนำทาง)");
+        fq.value = ""; upd();
+      };
     } }
   if (!editing && !draft) { sgCity = null; sgTag = "all"; renderSg(); }   // เริ่มที่เมืองของทริปทุกครั้ง
   if (!editing && !draft) bindFindBox(

@@ -278,3 +278,11 @@ document.addEventListener("click", e => {
     <div class="acts"><a class="btn" href="${esc(flUrlFA(f.no))}" target="_blank" rel="noopener">ดูตารางบินล่วงหน้า (FlightAware)</a><a class="btn" href="${esc(g)}" target="_blank" rel="noopener">ค้นพร้อมวันที่ใน Google</a></div>
     <p class="mut" style="font-size:13px;margin:8px 0 0">Google ใช้ในจีนต้องมี eSIM/VPN · ใน FlightAware ให้เลือกแถวที่ตรงวันที่ ${esc(flDateLabel(f.date))}</p>`);
 });
+
+/* v113 ข้อมูลเข้า-ออกสนามบิน (ใช้ในการ์ดสนามบิน) */
+const AP_INFO = {
+  CTU: { how: "รถไฟฟ้าสาย 10 (ถึงเทอร์มินัล 1 และ 2) · แท็กซี่", time: "เข้าเมืองโดยรถไฟฟ้า ประมาณ 35-45 นาที (ไม่ยืนยัน แหล่งให้เวลาต่างกัน)", src: "Trip.com, TravelChinaGuide" },
+  TFU: { how: "รถไฟฟ้าสาย 18 · แท็กซี่", time: "ไปสถานีรถไฟใต้ด้วยสาย 18 ด่วน ประมาณ 35 นาที (ไม่ยืนยัน)", src: "Trip.com" },
+  NRT: { how: "Keisei Skyliner · รถไฟ Keisei · รถบัสสนามบิน", time: "Skyliner ไปสถานี Keisei-Ueno ประมาณ 41 นาที", src: "Keisei Electric Railway, Trip.com" },
+  HND: { how: "รถไฟ Keikyu · Tokyo Monorail · รถบัสสนามบิน", time: "Keikyu เข้าใจกลางเมือง ประมาณ 13-20 นาที (ไม่ยืนยัน แหล่งทางการไม่ระบุตัวเลข)", src: "tokyo-haneda.com, Wego" }
+};

@@ -164,7 +164,7 @@ const holViewForDay = di => { const c0 = dayCountryOf(di), c = HOLIDAYS[c0] ? c0
 function holidayDayHTML(di) {
   let iso; try { iso = tripISO(di); } catch (e) { return ""; }
   if (!iso) return "";
-  const out = [], cs = crowdsOn(iso, holViewForDay(di)), th = thHolOn(iso), my = myHolOn(iso);   // auto = ประเทศของวันนั้น (จีนเหมือนเดิม)
+  const out = [], cs = crowdsOn(iso, [HOLIDAYS[dayCountryOf(di)] ? dayCountryOf(di) : "cn"]), th = thHolOn(iso), my = myHolOn(iso);   // auto = ประเทศของวันนั้น (จีนเหมือนเดิม)
   cs.forEach(c => out.push(`<div class="hol-chip c${c.lv}">${esc(c.txt)}</div>`));
   if (th) out.push(`<div class="hol-chip th">🇹🇭 ${esc(th)} (วันหยุดไทย)</div>`);
   if (my) out.push(`<div class="hol-chip my">⭐ ${esc(my)}</div>`);

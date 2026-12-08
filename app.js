@@ -119,7 +119,8 @@ function renderHero() {
   $("#hero-sub").textContent = di < 0 ? `อีก ${-di} วันก่อนออกเดินทาง` : di < n ? `วันนี้คือ DAY ${di + 1} · ${S.days[di].title}` : "ทริปจบแล้ว ขอบคุณที่ใช้ด้วยกัน";
   const stops = S.days.reduce((a, d) => a + d.points.length, 0), hotels = tripHotels().length;
   /* ส่วนหัวบรรทัดเดียว: วันที่ · n วัน · n จุดเที่ยว (ตัดชิปสถิติเดิมออก ประหยัดความสูง) */
-  $("#hero-kicker").innerHTML = `<span>${esc(rangeText(t.start, n))}</span><i>·</i><b>${n}</b> <span>วัน</span><i>·</i><b>${stops}</b> <span>จุดเที่ยว</span>${hotels ? `<i>·</i><b>${hotels}</b> <span>ที่พัก</span>` : ""}${t.sample ? `<i>·</i><span>ตัวอย่าง</span>` : ""}`;
+  const cdTxt = di < 0 ? `อีก ${-di} วัน` : di < n ? `วันนี้ DAY ${di + 1}` : "ทริปจบแล้ว";
+  $("#hero-kicker").innerHTML = `<span>${esc(rangeText(t.start, n))}</span><i>·</i><b>${n}</b> <span>วัน</span><i>·</i><span class="kc">${cdTxt}</span>${t.sample ? `<i>·</i><span>ตัวอย่าง</span>` : ""}`;
   $("#stats").innerHTML = "";
 }
 /* แถบเลื่อนแนวนอน (แท็บหมวด/ชิปวัน): เลื่อนอันที่เลือกมากลาง และขอบขวาจางเมื่อยังมีให้เลื่อนต่อ (ไม่เปลี่ยนชุดปุ่ม) */
@@ -160,7 +161,7 @@ function stopHTML(p, prev, i, total, isExtra) {
     // ปุ่มหลักปุ่มเดียว: นำทางจากตำแหน่งปัจจุบันด้วย Amap ตัวเลือกอื่นอยู่ในเมนู "⋯"
     SHEETS.push({ p, prev, i, k, isExtra });
     const dkN = S.days[cur].id, nextP = S.days[cur].points.find(q => (q.kind || "stop") === "stop" && !(S.done && S.done[dkN + "|" + q.zh]));   // การ์ดแรกที่ยังไม่ไปเป็นปุ่มส้ม ที่เหลือเป็นปุ่มเส้นขอบ
-    acts = `<a class="btn${k === "stop" && nextP && (p === nextP || (p.zh || p.name) === (nextP.zh || nextP.name)) ? " primary" : ""} go" href="${esc(goUrl(p))}" target="_blank" rel="noopener"><span class="gi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><span>พาไปเลย</span></a><button class="btn more-btn" data-sheet="${SHEETS.length - 1}" aria-label="ตัวเลือกเพิ่มเติม">⋯</button>`;
+    acts = `<a class="btn go" href="${esc(goUrl(p))}" target="_blank" rel="noopener"><span class="gi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><span>พาไปเลย</span></a><button class="btn more-btn" data-sheet="${SHEETS.length - 1}" aria-label="ตัวเลือกเพิ่มเติม">⋯</button>`;
   }
   const dk = S.days[cur].id + "|" + p.zh, isDone = k === "stop" && S.done && S.done[dk];
   let ed = "";
@@ -248,7 +249,7 @@ function computeSummary(seq) {
   const cnt = Object.keys(TAG).filter(k => counts[k]).map(k => `${TAGI[k]} ${TAG[k]} ${counts[k]}`).join(" · ");
   return { stops, tk, tm, fk, flights, est, legs, cnt };
 }
-const estNote = () => `<p class="mut" style="margin:6px 2px 0;font-size:13px">ระยะทาง/เวลาเป็นค่าประมาณจากระยะเส้นตรง ×1.3 (เดิน 4.5 กม./ชม. รถไฟฟ้าหรือรถในเมือง ~20 กม./ชม. + รอ 5 นาที ไกลเกิน 15 กม. คิดแบบรถยนต์ ~50 กม./ชม.) ไม่รวมเวลาเที่ยวในแต่ละจุด เช็กเวลาจริงใน ${navName(typeof tripCountry === "function" ? tripCountry() : "cn")}</p>`;
+const estNote = () => `<details class="est"><summary aria-label="วิธีคำนวณเวลาเดินทาง"><i aria-hidden="true">i</i><span>วิธีคำนวณเวลา</span></summary><p class="mut">ระยะทาง/เวลาเป็นค่าประมาณจากระยะเส้นตรง ×1.3 (เดิน 4.5 กม./ชม. รถไฟฟ้าหรือรถในเมือง ~20 กม./ชม. + รอ 5 นาที ไกลเกิน 15 กม. คิดแบบรถยนต์ ~50 กม./ชม.) ไม่รวมเวลาเที่ยวในแต่ละจุด เช็กเวลาจริงใน ${navName(typeof tripCountry === "function" ? tripCountry() : "cn")}</p></details>`;
 /* โหมดแผนที่ถนน: สรุปลอยบนแผนที่ + การ์ดลำดับจุดเลื่อนซ้าย-ขวาที่ขอบล่างแผนที่ */
 function mapOverlayHTML(seq) {
   const s = computeSummary(seq), pts = seq.filter(p => p.ll);
@@ -284,6 +285,19 @@ function flyToStep(i) {
   o.map.easeTo({ center: GEO.gcj2wgs(p.ll), zoom: Math.max(o.map.getZoom(), 15), padding: { bottom: 90 }, duration: 500 });
 }
 
+/* v113: การ์ด "จุดต่อไป" ใบใหญ่ใต้หัววัน: ที่ไหน กี่โมง เดินทางกี่นาที + ปุ่มพาไปเลย (ปุ่มหลักปุ่มเดียวของหน้า) */
+function nextStopHTML(seq, day) {
+  const stops = seq.filter(p => p.kind === "stop");
+  if (!stops.length) return "";
+  const isDone = p => !!(S.done && S.done[day.id + "|" + p.zh]), left = stops.filter(p => !isDone(p)), nx = left[0];
+  if (!nx) return `<div class="nx fin"><div class="nx-k"><span>ครบทุกจุดของวันนี้แล้ว</span></div></div>`;
+  const prev = seq[seq.indexOf(nx) - 1] || null, e = prev ? legEstimate(prev, nx) : null;
+  const tm = nx._t ? (nx._t.arr != null ? nx._t.arr : nx._t.dep) : null;
+  return `<div class="nx"><div class="nx-k"><span>จุดต่อไป</span><b>${stops.length - left.length + 1}/${stops.length}</b></div>
+    <div class="nx-r"><span class="tl-n" style="--c:${day.c}">${nx.no}</span><div class="nx-b"><div class="nx-n">${esc(String(nx.name).split(" · ")[0])}</div><div class="cn">${esc(nx.zh)}</div></div></div>
+    <div class="nx-m">${tm != null ? `<b class="nx-t">${hhmm(tm)}</b>` : ""}${e ? `<span>เดินทาง</span> <b>${fmtMin(e.min)}</b>` : ""}</div>
+    <a class="btn primary nx-go" href="${esc(goUrl(nx))}" target="_blank" rel="noopener">พาไปเลย</a></div>`;
+}
 let PLAN = [];
 function renderDays() {
   PLAN = []; SHEETS = []; if (typeof LEGROWS !== "undefined") LEGROWS = [];
@@ -319,14 +333,14 @@ function renderDays() {
   const dayClock = seq.length && tFirst ? `<button class="dayclock" data-tstart="1"><span>🕘 เริ่ม <b>${hhmm(tFirst.dep ?? tFirst.arr)}</b> → จบ ~<b>${hhmm(tEnd)}</b></span>${dcNote}</button>` : "";
   const tickable = day.points.filter(p => !p.kind || p.kind === "stop");   // สนามบิน/ที่พักติ๊กไม่ได้ ไม่นับ
   const stopsAll = tickable.length, doneN = tickable.filter(p => S.done && S.done[day.id + "|" + p.zh]).length;
-  const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด · แตะเลขที่การ์ดเพื่อติ๊ก</span></div>` : "";
-  const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn primary" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
+  const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด</span></div>` : "";
+  const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
-    <div class="day-head">${/^วันที่\s*\d+$/.test(day.title) ? "" : `<span class="no">DAY ${esc(day.no)}</span>`}<h2>${esc(day.title)} <span id="wx-box">${typeof wxPill === "function" ? wxPill(cur) : ""}</span></h2>${dayTextHTML(day)}${sumInfo.cnt ? `<div class="sumcnt" style="margin:0 0 10px">${sumInfo.cnt}</div>` : ""}${holidayDayHTML(cur)}${typeof aiTipsHTML === "function" ? aiTipsHTML(day) : ""}${dayClock}${prog}</div>
+    <div class="day-head">${/^วันที่\s*\d+$/.test(day.title) ? "" : `<span class="no">DAY ${esc(day.no)}</span>`}<h2>${esc(day.title)} <span id="wx-box">${typeof wxPill === "function" ? wxPill(cur) : ""}</span></h2></div>${airportCardHTML(cur)}${nextStopHTML(seq, day)}
     <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? estNote() : ""}</div>
     ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:13px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
-      ${allLink ? `<a class="btn primary" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}${dayCountry === "cn" ? "เปิดทั้งวันใน Amap" : "เปิดเส้นทางทั้งวันใน " + navName(dayCountry)}</a>` : ""}
+      ${allLink ? `<a class="btn" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}${dayCountry === "cn" ? "เปิดทั้งวันใน Amap" : "เปิดเส้นทางทั้งวันใน " + navName(dayCountry)}</a>` : ""}
       <button class="btn" id="b-edit">${editing ? "เสร็จการแก้ไข" : "แก้ไขลำดับ"}</button>
       <button class="btn" id="b-editday">✏️ แก้ไขวัน</button>
       ${seq.length ? `<button class="btn" data-share="1">📤 แชร์วันนี้</button>` : ""}
@@ -339,7 +353,7 @@ function renderDays() {
   const ta = $("#daynote"); ta.oninput = () => { S.notes[day.id] = ta.value; save(); };
   if (useGL) {
     const first = seq.find(p => p.ll);
-    BM.attach("day", document.getElementById("daymap-ph"), { height: 440, city: webMap ? "_web" : city, center: first && GEO.gcj2wgs(first.ll), onFail: () => { WEBMAP_DEAD = true; if (view === "days") renderDays(); } }, dayMapInit);
+    BM.attach("day", document.getElementById("daymap-ph"), { height: 300, city: webMap ? "_web" : city, center: first && GEO.gcj2wgs(first.ll), onFail: () => { WEBMAP_DEAD = true; if (view === "days") renderDays(); } }, dayMapInit);
     dayMapUpdate(); if (cityMap) refreshOfflineBars();
   }
   const di = cur;
@@ -395,7 +409,7 @@ function dayMapUpdate() {
     m.getSource("dw").setData({ type: "FeatureCollection", features: walkF });
     if (!coords.length) { const ci = CITIES[o.city] || CITIES.chengdu; m.jumpTo({ center: ci.center, zoom: ci.zoom }); return; }   // วันว่าง: แสดงใจกลางเมือง
     const xs = coords.map(c => c[0]), ys = coords.map(c => c[1]);
-    m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 56, bottom: 112, left: 36, right: 36 }, maxZoom: 15.5, duration: 0 });
+    m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 44, bottom: 92, left: 30, right: 30 }, maxZoom: 15.5, duration: 0 });
   } catch (err) { console.warn("day map", err); } });
 }
 
@@ -419,6 +433,7 @@ function renderNotes() {
   <div class="card"><div class="panel">${FC !== "จีน" ? jpEmergencyHTML() : `<table class="tbl"><tr><td>ตำรวจ</td><td><a href="tel:110" style="text-decoration:underline">110</a></td></tr><tr><td>รถพยาบาล</td><td><a href="tel:120" style="text-decoration:underline">120</a></td></tr><tr><td>ดับเพลิง</td><td><a href="tel:119" style="text-decoration:underline">119</a></td></tr></table>`}
     <label style="font-size:13px;color:var(--muted);display:block;margin-top:10px">เบอร์สถานกงสุลไทย/ประกันเดินทาง (กรอกเองหลังตรวจจากแหล่งทางการ)</label>
     <input class="fld" id="emg" placeholder="เช่น ชื่อ + เบอร์โทร" value="${esc(S.emg || "")}"></div></div>
+  <button class="btn primary br-big" style="--c:var(--accent)" data-bkread="1"><span style="font-size:22px">📥</span><span><b>อ่านใบจอง</b><br><small style="font-weight:400">ตั๋วเครื่องบิน รถไฟ โรงแรม จากอีเมลหรือรูป</small></span></button>
   ${flightsSectionHTML()}
   <div class="section-title">การจองอื่นๆ</div>
   <div class="card"><div class="panel">${S.bookings.length ? `<table class="tbl">${S.bookings.map((b, i) => `<tr><td>${esc(b.d)}</td><td style="text-align:left;font-weight:400">${esc(b.t)}</td><td><button class="btn sm ghost" data-bkdel="${i}" aria-label="ลบ">✕</button></td></tr>`).join("")}</table>` : `<p class="mut" style="margin:0 0 10px">ยังไม่มีรายการจอง</p>`}
@@ -619,6 +634,7 @@ document.addEventListener("click", e => {
     return nearbyDialog(s.p.ll, String(s.p.name).split(" · ")[0], at);
   }
   if (t.dataset.fledit !== undefined) return flightForm(+t.dataset.fledit);
+  if (t.dataset.bkread !== undefined) return bookReadDialog();
   if (t.dataset.flimp !== undefined) return flightImport();
   if (t.dataset.fladd !== undefined) return flightForm(null);
   if (t.dataset.bkdel) { S.bookings.splice(+t.dataset.bkdel, 1); save(); renderNotes(); return; }
@@ -654,3 +670,53 @@ if ("serviceWorker" in navigator && location.protocol !== "file:" && !isNative) 
 }
 // ขอให้เบราว์เซอร์เก็บข้อมูลถาวร (ลดโอกาสถูกล้างเมื่อพื้นที่เครื่องเหลือน้อย)
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
+
+/* v113: ลิงก์ Amap (uri.amap.com) บนมือถือ → ลองเปิดแอป Amap ตรง ๆ ก่อน ถ้าแอปไม่เปิดภายใน ~1.6 วินาที ค่อยเปิดหน้าเว็บ */
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest('a[href^="https://uri.amap.com/"]'); if (!a) return;
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua), and = /Android/i.test(ua); if (!ios && !and) return;
+  let u; try { u = new URL(a.href); } catch (_) { return; }
+  const q = u.searchParams, sch = ios ? "iosamap://" : "androidamap://", app = "sourceApplication=wanla";
+  let native = "";
+  if (u.pathname === "/navigation" && q.get("to")) {
+    const [lon, lat, ...nm] = q.get("to").split(","), t = { car: 0, bus: 1, walk: 2 }[q.get("mode")] ?? 1;
+    native = `${sch}${ios ? "path" : "route"}?${app}&dlat=${lat}&dlon=${lon}&dname=${encodeURIComponent(nm.join(","))}&dev=0&t=${t}`;
+  } else if (u.pathname === "/marker" && q.get("position")) {
+    const [lon, lat] = q.get("position").split(",");
+    native = `${sch}viewMap?${app}&poiname=${encodeURIComponent(q.get("name") || "")}&lat=${lat}&lon=${lon}&dev=0`;
+  } else if (u.pathname === "/search" && q.get("keyword")) {
+    native = `${sch}poi?${app}&keywords=${encodeURIComponent(q.get("keyword"))}&dev=0`;
+  }
+  if (!native) return;
+  e.preventDefault();
+  let left = false; const onHide = () => { left = true; }; document.addEventListener("visibilitychange", onHide, { once: true });
+  location.href = native;
+  setTimeout(() => { document.removeEventListener("visibilitychange", onHide); if (!left && !document.hidden) window.open(a.href, "_blank", "noopener"); }, 1600);
+}, true);
+
+/* v113: การ์ดสนามบิน (วันแรก = มาถึง · วันสุดท้าย = ขากลับ) ข้อมูลเฉพาะที่ตรวจแหล่งได้ · ตัวเลขที่แหล่งไม่ตรงกันใส่ "ไม่ยืนยัน" */
+function airportCodesForDay(di) {
+  const last = di === S.days.length - 1, out = [];
+  flightsForDay(di).forEach(x => { const c = last ? x.f.from : x.f.to; if (c && AP_INFO[c] && !out.includes(c)) out.push(c); });
+  const d = S.days[di];
+  (d.points || []).concat(d.end ? [d.end] : []).forEach(p => { if (p.kind === "air" && AP_INFO[p.code] && !out.includes(p.code)) out.push(p.code); });
+  if (!out.length) { const city = d.city || cityOf(activeTrip()); if (city === "chengdu") out.push("CTU", "TFU"); else if (city === "tokyo") out.push("NRT", "HND"); }
+  return out;
+}
+function airportCardHTML(di) {
+  const n = S.days.length; if (di !== 0 && di !== n - 1) return "";
+  const codes = airportCodesForDay(di); if (!codes.length) return "";
+  const arrive = di === 0, c = dayCountryOf(di), isCN = c === "cn";
+  const one = code => {
+    const a = AIRPORTS[code], I = AP_INFO[code], ll = apLL(code), p = { zh: a[3], ll };
+    return `<div class="apc-a"><div class="apc-n"><b>${esc(a[2])}</b> <span class="mut">${code}</span></div>
+      <div class="apc-r"><span>วิธีไป</span>${esc(I.how)}</div>
+      <div class="apc-r"><span>เวลา</span>${esc(I.time)}</div>
+      <a class="lnk" href="${esc(NAV.pin(p, c))}" target="_blank" rel="noopener">เปิดใน ${isCN ? "Amap" : "Google Maps"}</a></div>`;
+  };
+  return `<details class="apc"><summary><b>✈️ ${arrive ? "สนามบินขามา" : "สนามบินขากลับ"}</b><span class="mut">${codes.map(k => AIRPORTS[k][2]).join(" / ")}</span></summary>
+    ${codes.map(one).join("")}
+    ${arrive ? "" : `<div class="apc-r"><span>ถึงสนามบิน</span>ก่อนเครื่องออกกี่ชั่วโมง ไม่ยืนยัน เช็กกับสายการบิน</div>`}
+    <div class="apc-r"><span>เช็กก่อนไป</span>${arrive ? "พาสปอร์ต · วีซ่า/ยกเว้นวีซ่า · eSIM หรือซิม · ที่อยู่ที่พักไว้โชว์ตม." : "พาสปอร์ต · บอร์ดดิ้งพาส · ของเหลวในกระเป๋าขึ้นเครื่อง · ใบเสร็จขอคืนภาษี (ถ้ามี)"}</div>
+    <div class="mut apc-s">ที่มา: ${[...new Set(codes.flatMap(k => AP_INFO[k].src.split(", ")))].join(", ")} · ตัวเลขเป็นค่าประมาณ ตรวจซ้ำก่อนเดินทาง</div></details>`;
+}

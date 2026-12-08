@@ -439,6 +439,10 @@ function aiqAddTicket(r) {
     const added = typeof addFlightsToDays === "function" && /^[A-Z]{3}$/.test(n.from) && /^[A-Z]{3}$/.test(n.to) ? addFlightsToDays([n]) : 0;
     return "เพิ่มเที่ยวบิน " + (n.no || "") + " แล้ว" + (added ? " และใส่สนามบินลงวันบิน" : "");
   }
+  if (r.type === "hotel" && typeof brSaveHotel === "function" && (r.place_zh || r.number)) {
+    const n = brSaveHotel({ name: r.place_zh || "", cin: r.date || "", cout: r.end_date || "", tin: r.time || "", addr: r.address_zh || "", ref: r.ref || r.number || "", room: "" }, true);
+    return "เพิ่มที่พักแล้ว" + (n ? " และใส่เป็นที่พักของ " + n + " วัน" : " (แท็บกระเป๋า)");
+  }
   const t = [TK_TYPE[r.type] || TK_TYPE.other, r.number, r.place_zh, r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "", r.seat ? "ที่นั่ง " + r.seat : "", r.ref ? "รหัส " + r.ref : "", r.end_date ? "ถึง " + dmyOf(r.end_date) : ""].filter(Boolean).join(" · ");
   S.bookings.push({ d: when, t });
   return "เพิ่มในรายการจองแล้ว (แท็บกระเป๋า)";

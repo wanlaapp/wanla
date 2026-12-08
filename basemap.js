@@ -174,7 +174,7 @@ async function refreshOfflineBars() {
   document.querySelectorAll("[data-offbar]").forEach(b => {
     b.innerHTML = cached
       ? `<span class="off-t">✓ แผนที่ถนน${ci.th}พร้อมใช้ออฟไลน์</span><button class="btn sm ghost" data-off="rm">ลบ</button>`
-      : `<span class="off-t">แผนที่ถนน${ci.th}ต้องใช้เน็ตจนกว่าจะดาวน์โหลดเก็บไว้ (~${ci.mb} MB)</span><button class="btn sm primary" style="--c:var(--accent)" data-off="dl">ดาวน์โหลดออฟไลน์</button>`;
+      : `<span class="off-t">แผนที่ถนน${ci.th}ต้องใช้เน็ตจนกว่าจะดาวน์โหลดเก็บไว้ (~${ci.mb} MB)</span><button class="btn sm" data-off="dl">ดาวน์โหลดออฟไลน์</button>`;
   });
 }
 document.addEventListener("click", async e => {

@@ -61,3 +61,57 @@ Object.assign(LANG_EN, {
 const LANG_MONTHS = [["ม.ค.", "Jan"], ["ก.พ.", "Feb"], ["มี.ค.", "Mar"], ["เม.ย.", "Apr"], ["พ.ค.", "May"], ["มิ.ย.", "Jun"], ["ก.ค.", "Jul"], ["ส.ค.", "Aug"], ["ก.ย.", "Sep"], ["ต.ค.", "Oct"], ["พ.ย.", "Nov"], ["ธ.ค.", "Dec"]];
 for (const [th, en] of LANG_MONTHS) LANG_EN["{n} " + th + " {*} →"] = "{1} " + en + " {2} →";   // ปุ่มวันถัดไปด้านล่างหน้าแผน
 Object.assign(LANG_EN_FRAG, { "อยู่": "stay", "รอ": "wait", "จั.": "Mon", "อั.": "Tue", "พฤ.": "Thu", "อา.": "Sun", "จ.": "Mon", "อ.": "Tue", "พ.": "Wed", "ศ.": "Fri", "ส.": "Sat" });
+
+/* v113: ข้อความใหม่ของหน้าตาแบบเบา (การ์ดจุดต่อไป หัวทริปบรรทัดเดียว) */
+Object.assign(LANG_EN, {
+  "จุดต่อไป": "Next stop",
+  "เดินทาง": "Travel",
+  "ครบทุกจุดของวันนี้แล้ว": "All of today's stops are done",
+  "วิธีคำนวณเวลา": "How times are estimated",
+  "วิธีคำนวณเวลาเดินทาง": "How travel times are estimated",
+  "ไปแล้ว {n}/{n} จุด": "{n}/{n} stops visited",
+  "อีก {n} วัน": "In {n} days",
+  "วันนี้ DAY {n}": "Today · DAY {n}",
+  "ทริปจบแล้ว": "Trip ended",
+  "สร้างทริปแรกของคุณ": "Create your first trip",
+  "มีบัญชีแล้ว?": "Have an account?"
+});
+
+Object.assign(LANG_EN, {
+  "สนามบินขามา": "Arrival airport", "สนามบินขากลับ": "Departure airport", "วิธีไป": "Getting there", "เวลา": "Travel time", "ถึงสนามบิน": "Arrive",
+  "เช็กก่อนไป": "Checklist", "รถไฟฟ้าสาย 10 (ถึงเทอร์มินัล 1 และ 2) · แท็กซี่": "Metro Line 10 (Terminals 1 and 2) · taxi",
+  "รถไฟฟ้าสาย 18 · แท็กซี่": "Metro Line 18 · taxi", "Keisei Skyliner · รถไฟ Keisei · รถบัสสนามบิน": "Keisei Skyliner · Keisei train · airport bus",
+  "รถไฟ Keikyu · Tokyo Monorail · รถบัสสนามบิน": "Keikyu line · Tokyo Monorail · airport bus",
+  "เข้าเมืองโดยรถไฟฟ้า ประมาณ 35-45 นาที (ไม่ยืนยัน แหล่งให้เวลาต่างกัน)": "Into the city by metro about 35-45 min (unconfirmed, sources differ)",
+  "ไปสถานีรถไฟใต้ด้วยสาย 18 ด่วน ประมาณ 35 นาที (ไม่ยืนยัน)": "To South Railway Station on Line 18 express about 35 min (unconfirmed)",
+  "Skyliner ไปสถานี Keisei-Ueno ประมาณ 41 นาที": "Skyliner to Keisei-Ueno about 41 min",
+  "Keikyu เข้าใจกลางเมือง ประมาณ 13-20 นาที (ไม่ยืนยัน แหล่งทางการไม่ระบุตัวเลข)": "Keikyu to central Tokyo about 13-20 min (unconfirmed, no official figure)",
+  "ก่อนเครื่องออกกี่ชั่วโมง ไม่ยืนยัน เช็กกับสายการบิน": "How early before departure: unconfirmed, ask your airline",
+  "พาสปอร์ต · วีซ่า/ยกเว้นวีซ่า · eSIM หรือซิม · ที่อยู่ที่พักไว้โชว์ตม.": "Passport · visa or visa exemption · eSIM or SIM · hotel address for immigration",
+  "พาสปอร์ต · บอร์ดดิ้งพาส · ของเหลวในกระเป๋าขึ้นเครื่อง · ใบเสร็จขอคืนภาษี (ถ้ามี)": "Passport · boarding pass · liquids in carry-on · tax refund receipts (if any)",
+  "ที่มา:": "Sources:", "ตัวเลขเป็นค่าประมาณ ตรวจซ้ำก่อนเดินทาง": "Figures are estimates, recheck before you travel"
+});
+
+Object.assign(LANG_EN, { "หรือเลือกจากที่เที่ยวฮิต": "Or pick from popular places", "ค้นชื่อ ไทย / English / 中文 หรือสิ่งที่อยากหา เช่น หม้อไฟ": "Search by name in Thai / English / 中文, or what you want, e.g. hot pot" });
+Object.assign(LANG_EN, {
+  "อ่านใบจอง": "Read a booking", "ตั๋วเครื่องบิน รถไฟ โรงแรม จากอีเมลหรือรูป": "Flights, trains, hotels from an email or photo",
+  "ตั๋วเครื่องบิน รถไฟ โรงแรม: วางข้อความจากอีเมลยืนยัน หรือเลือกรูป/แคปหน้าจอ แอปจะอ่านให้ แล้วให้ตรวจก่อนบันทึก ช่องไหนอ่านไม่ได้จะขึ้น \"ไม่แน่ใจ\" ให้เติมเอง": "Flights, trains, hotels: paste the confirmation email or pick a photo/screenshot. The app reads it and you check before saving. Anything it can't read is marked \"Not sure\" for you to fill in.",
+  "วางข้อความจากอีเมลจอง เช่น Booking.com, Agoda, Trip.com, 12306, ตั๋วสายการบิน": "Paste the booking email, e.g. Booking.com, Agoda, Trip.com, 12306, airline ticket",
+  "อ่านข้อความ (ในเครื่อง)": "Read text (on this device)", "📷 อ่านจากรูป": "📷 Read from photo",
+  "รูปจะส่งให้ AI อ่าน (ต้องมีเน็ตและล็อกอิน) ผลขึ้นในหน้า AI แล้วกด \"เพิ่มเข้าทริป\" ส่วนข้อความอ่านในเครื่อง ไม่ส่งออกไปไหน": "Photos are sent to AI (needs internet and sign-in); the result appears on the AI page, then tap \"Add to trip\". Pasted text is read on this device and goes nowhere.",
+  "วางข้อความก่อน": "Paste some text first", "อ่านไม่เจอเที่ยวบิน รถไฟ หรือที่พักในข้อความนี้ ลองคัดลอกให้ครบทั้งอีเมล หรือใช้ปุ่ม \"อ่านจากรูป\"": "No flight, train or hotel found. Try copying the whole email, or use \"Read from photo\".",
+  "ตรวจและแก้ให้ถูกก่อนบันทึก": "check and fix before saving", "ไม่แน่ใจ": "Not sure", "ไม่แน่ใจ · เติมเอง": "Not sure · fill in", "ไม่แน่ใจวันที่": "date not sure",
+  "ชื่อที่พัก": "Hotel name", "เช็คอิน": "Check-in", "เช็คเอาท์": "Check-out", "รหัสจอง": "Booking ref", "ห้อง": "Room", "เลขขบวน": "Train no.", "ที่นั่ง": "Seat", "ออก": "Departs", "ถึงเวลา": "Arrives",
+  "รายละเอียดอื่น (เกต ที่นั่ง รหัสจอง) แก้ได้ที่แท็บกระเป๋าหลังบันทึก": "Other details (gate, seat, ref) can be edited in the Wallet tab after saving",
+  "ใส่ลงแผนรายวัน (สนามบิน / ที่พักของคืนที่พัก)": "Add to the daily plan (airports / hotel for the nights)", "บันทึกที่เลือก": "Save selected", "ยังไม่ได้เลือกรายการ": "Nothing selected"
+});
+
+Object.assign(LANG_EN, {
+  "ค้นชื่อ ไทย / English / 中文 หรือวางข้อความจาก Amap": "Search Thai / English / 中文 or paste text from Amap",
+  "⏳ กำลังค้นออนไลน์…": "⏳ Searching online…",
+  "ไม่พบในแอปและแผนที่ออนไลน์ ลองค้นชื่อจีน หรือกดปุ่มด้านบน/ด้านล่างเพื่อตรวจใน Amap": "Not found in app or online map. Try Chinese name, or use the button above/below to check in Amap",
+  "ตัดข้อความแชร์เหลือชื่อ:": "Extracted place name:",
+  "ลิงก์ย่ออ่านชื่อ/พิกัดจากเบราว์เซอร์โดยตรงไม่ได้ กรุณาก๊อปเฉพาะ \"ชื่อสถานที่\" มาวางแทน หรือเปิดลิงก์แล้ววางที่อยู่เต็มในช่องตำแหน่งด้านล่าง": "Short links can't be read directly in the browser. Please paste the place name instead, or open the link and paste the full URL below.",
+  "พบพิกัดจากลิงก์/ข้อความที่วางแล้ว กดเพิ่มได้เลย": "Coordinates found from pasted text/link — tap to add",
+  "เพิ่ม {*} พร้อมพิกัดแล้ว": "Added {1} with coordinates"
+});

@@ -11,9 +11,9 @@ function startScreen() {
     <p class="st-tag">วางแผนเที่ยวต่างประเทศเป็นภาษาไทย<br><span class="mut">จีน · ญี่ปุ่น · แผนที่ออฟไลน์ · รถไฟฟ้า (จีน) · ปฏิทินวันหยุด · วลีภาษาท้องถิ่น</span></p>
     ${ACCT ? `<p class="st-hi">สวัสดี <b>${esc(ACCT.name || ACCT.email || "")}</b></p>` : ""}
     <div class="st-btns">
-      <button class="btn primary" data-st="new" style="--c:var(--accent)">🧳 สร้างทริปใหม่</button>
-      ${ACCT ? "" : `<div class="st-row"><button class="btn" data-st="in">เข้าสู่ระบบ</button><button class="btn" data-st="up">สมัครสมาชิก</button></div>`}
-      <button class="btn ghost" data-st="demo">ดูทริปตัวอย่าง (เฉิงตู 3 วัน)</button>
+      <button class="btn primary" data-st="new" style="--c:var(--accent)">${ALL.trips.length ? "สร้างทริปใหม่" : "สร้างทริปแรกของคุณ"}</button>
+      ${ACCT ? "" : `<div class="st-links"><span>มีบัญชีแล้ว?</span><button class="lnk" data-st="in">เข้าสู่ระบบ</button><i>·</i><button class="lnk" data-st="up">สมัครสมาชิก</button></div>`}
+      <button class="lnk" data-st="demo">ดูทริปตัวอย่าง (เฉิงตู 3 วัน)</button>
     </div>
     <p class="mut st-note">ไม่ต้องสมัครก็ใช้ได้ สมัครเมื่ออยากแยกข้อมูลของแต่ละคนและซิงก์ข้ามเครื่อง</p></div>`;
   document.body.appendChild(el); document.body.classList.add("ob-open");

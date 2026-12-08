@@ -770,3 +770,133 @@ dialog #w-x:active,dialog #t-x:active,dialog #y-x:active{transform:none;box-shad
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sg-tag.on,:root:not([data-theme="light"]) .ai-tags button.on,:root:not([data-theme="light"]) .sg-add,:root:not([data-theme="light"]) .acct-av:not(.guest),:root:not([data-theme="light"]) .ab-pin:not(.b){color:#1E1712}}
 :root[data-theme="dark"] .sg-tag.on,:root[data-theme="dark"] .ai-tags button.on,:root[data-theme="dark"] .sg-add,:root[data-theme="dark"] .acct-av:not(.guest),:root[data-theme="dark"] .ab-pin:not(.b){color:#1E1712}
 .cal-grid.mini .cd.trip{border-width:2px}
+
+/* ===== v113 (ตัวอย่าง): หน้าตาเบา สะอาด แบบแอปจองเที่ยวบิน =====
+   คงสีส้มแบรนด์ + Kanit · กรอบ 2px + เงาแข็งเหลือเฉพาะ "ปุ่มหลัก" กับ "แท็บ/ชิปที่เลือก" · ที่เหลือพื้นเรียบ เส้นบาง มุมโค้ง */
+:root{--ink-s:#3B1D0E;--shc-s:#3B1D0E;--ink:#EBDAC5;--edge:#D8C0A3;--shc:rgba(74,37,17,.16);--shadow:0 1px 2px rgba(74,37,17,.08);--r:14px;--rb:10px;--rp:8px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink-s:#CDB394;--shc-s:#0A0604;--ink:#43372C;--edge:#7A6650;--shc:rgba(0,0,0,.4);--shadow:0 1px 2px rgba(0,0,0,.3)}}
+:root[data-theme="dark"]{--ink-s:#CDB394;--shc-s:#0A0604;--ink:#43372C;--edge:#7A6650;--shc:rgba(0,0,0,.4);--shadow:0 1px 2px rgba(0,0,0,.3)}
+
+/* พื้นเรียบ เส้นบาง */
+.card,.fl,.wx,.tripcard,.fl-pick{border:1px solid var(--ink);box-shadow:none}
+.stop{border:0;border-bottom:1px solid var(--ink);border-radius:0;box-shadow:none;background:transparent;padding:14px 2px}
+.stop:has(+ .leg){border-bottom:0}
+.stop:last-child{border-bottom:0}
+.stop:active{transform:none;box-shadow:none}
+ul.list{gap:0;margin:8px 0 0}
+.leg{margin:0 0 0 16px}
+.stat,.tripcard{border:1px solid var(--ink)}
+.tag{border:0}
+.badge{border:0;border-radius:50%}
+.sh-tile{border:1px solid var(--edge)}
+.ob-slide li{border:0;background:var(--surface-2)}
+.lp-logo,.eh-logo,.ob-ic{box-shadow:none}.eh-logo{border:0}
+dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(60,30,10,.22)}
+dialog.sheet{border-bottom:0;box-shadow:0 -8px 30px rgba(60,30,10,.18)}
+.fld,input.fld,select.fld,textarea.fld{border:1px solid var(--edge)}
+.toast{border:0;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.pickbar{box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.map-stats,.locate-btn{box-shadow:0 1px 6px rgba(80,40,10,.18)}
+.minibar{border-bottom:1px solid var(--ink)}
+.minibar button,.hero-btn{border:1px solid var(--edge);box-shadow:none;min-height:40px}
+.hero .sub,.day-head .no{border:0}
+
+/* ปุ่มรอง = เส้นบาง พื้นเรียบ · ปุ่มหลัก = กรอบ 2px + เงาแข็ง (มีปุ่มเดียวต่อหน้า) */
+.btn{border:1px solid var(--edge);box-shadow:none}
+.btn:active,.chip:active,.chipbtn:active{transform:scale(.98);box-shadow:none}
+.btn.primary{border:2px solid var(--ink-s);box-shadow:2px 2px 0 var(--shc-s)}
+.btn.primary:active{transform:translate(2px,2px);box-shadow:none}
+.stop .acts .go:not(.primary){border:1px solid var(--edge)}
+
+/* แท็บ/ชิปที่เลือก = กรอบเข้ม + เงาแข็ง · ที่ไม่ได้เลือก = เส้นบาง */
+.chip{border:1px solid var(--edge);min-height:44px;padding:4px 12px}
+.chip.on,.subnav button.on,.seg button.on{border:2px solid var(--ink-s);box-shadow:2px 2px 0 var(--shc-s)}
+.subnav button,.seg button{border:1px solid var(--edge)}
+.tab{border-top:0}.tab.on svg{border:2px solid var(--ink-s)}
+
+/* ปุ่ม + ลอย: เบาลง และเว้นที่ท้ายหน้าไม่ให้บังการ์ดสุดท้าย */
+.fab{border:0;box-shadow:0 4px 14px rgba(232,98,44,.38);width:52px;height:52px;min-height:52px}
+.fab:active{transform:scale(.96);box-shadow:0 2px 8px rgba(232,98,44,.38)}
+body{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 120px)}
+.pager{margin-bottom:24px}
+
+/* หัวทริปเตี้ย: โลโก้เล็ก + ชื่อ + 1 บรรทัด */
+.hero{padding:calc(env(safe-area-inset-top) + 10px) 16px 4px}
+.brandmark{margin-bottom:0;padding-right:110px}.brandmark img{height:20px}
+.hero h1{margin:2px 0 0;font-size:21px;line-height:1.25}.hero h1:after{content:none}
+.hero .kicker{font-size:14px;margin:0}.hero .kicker .kc{color:var(--accent-ink);font-weight:500}
+.hero .sub{display:none}
+.hero-btn{top:calc(env(safe-area-inset-top) + 8px)}
+.chips{padding:6px 14px}
+
+/* หัววัน: ป้าย DAY + ชื่อ + คำอธิบาย 1 บรรทัด · เวลาเริ่ม-จบ · แถบความคืบหน้า */
+.day-head{padding:14px 16px 0}
+.day-head h2{margin:6px 0 0;font-size:20px}
+.day-head p.dh-p{margin:2px 0 6px}
+.day-head p.dh-p.clamp{-webkit-line-clamp:1}
+.dh-more{min-height:36px}
+.day-head .sumcnt{display:none}
+.dayclock{padding:0;border:0;background:none;margin:0 0 4px;min-height:0}
+.dayclock .mut{display:none}
+.prog{margin:2px 0 10px;font-size:13px}.prog-bar{height:6px}
+
+/* การ์ดจุดต่อไป (แบบเล็ก) */
+.nx{margin:2px 14px 0;padding:10px 12px;border-radius:var(--r);background:var(--accent-2);display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+.nx.fin{background:var(--surface-2);display:block}
+.nx-k{grid-column:1/-1;display:flex;justify-content:space-between;font-size:12px;color:var(--accent-ink);font-weight:500}
+.nx-r{display:flex;gap:8px;align-items:center;min-width:0}
+.nx-r .tl-n{min-width:28px;height:28px;border-radius:50%;font-size:14px}
+.nx-b{min-width:0}
+.nx-n{font-size:16px;line-height:1.25;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nx .cn{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nx-m{grid-column:1;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:13px;margin:0}
+.nx-t{font-size:18px;line-height:1;color:var(--accent-ink);margin-right:6px}
+.nx-go{grid-column:2;grid-row:2/4;width:auto;min-height:40px;font-size:15px;padding:0 14px}
+
+/* แผนที่ย่อ ~200px: ซ่อนแถบการ์ดลำดับ (ซ้ำกับการ์ดจุดต่อไป/รายการด้านล่าง) */
+.mapbox{margin:10px 0 0}
+.step{min-height:46px;padding:6px 10px 6px 6px;font-size:13px;max-width:190px}
+.locate-btn{bottom:10px}
+.toolbar{padding:10px 14px 14px;gap:8px}
+.toolbar .btn{flex:1 1 auto;min-height:40px;font-size:14px;padding:0 10px}
+
+/* สูตรคำนวณซ่อนหลังไอคอน (i) */
+.est{margin:6px 4px 0}
+.est summary{list-style:none;display:inline-flex;align-items:center;gap:6px;min-height:32px;font-size:13px;color:var(--muted);cursor:pointer}
+.est summary::-webkit-details-marker{display:none}
+.est summary i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--muted);display:grid;place-items:center;font:600 11px/1 var(--font);font-style:normal}
+.est p{margin:4px 0 0;font-size:13px}
+
+/* หน้าแรก: ปุ่มเด่น 1 ปุ่ม ที่เหลือเป็นลิงก์ข้อความ */
+.st-btns{gap:4px}.st-btns .btn.primary{min-height:54px;font-size:18px}
+.st-links{display:flex;justify-content:center;align-items:center;gap:2px;flex-wrap:wrap;font-size:15px;color:var(--muted);margin-top:8px}.st-links i{font-style:normal;opacity:.5}
+.lnk{border:0;background:none;color:var(--accent-ink);font:inherit;font-size:15px;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0 8px;cursor:pointer}
+
+#v-days .mapbox .bmap,#v-days>.card:first-child>.mapbox .bmap{height:300px!important;min-height:0!important}
+
+/* v113: แถบแท็บ (แผนรายวัน/กระเป๋า/...) = แบบขีดเส้นใต้ ไม่มีกล่อง · ชิปวัน = เม็ดพื้นเรียบ ไม่มีกรอบ */
+.subnav{gap:2px;padding:0 10px;border-bottom:1px solid var(--ink);margin:2px 0 0}
+.subnav button{border:0!important;border-bottom:3px solid transparent!important;border-radius:0;background:transparent!important;box-shadow:none!important;color:var(--muted);min-height:46px;padding:0 12px;font-size:15px;font-weight:500;margin-bottom:-1px}
+.subnav button.on{color:var(--accent-ink)!important;border-bottom-color:var(--accent)!important;font-weight:600}
+.subnav button:active{transform:none}
+.chips{gap:8px;padding:10px 14px 8px}
+.chip{border:0!important;background:var(--surface-2);border-radius:12px;min-width:88px;min-height:52px;padding:6px 12px;align-items:flex-start;box-shadow:none}
+.chip .d{font-size:15px;font-weight:600;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.chip .t{font-size:12px;max-width:112px;margin-top:2px}
+.chip.on{background:var(--accent);box-shadow:none}
+.chip.add{border:1.5px dashed var(--edge)!important;background:transparent;min-width:56px;align-items:center}
+.subnav{padding:0 6px;gap:0}.subnav button{padding:0 9px;font-size:14px;flex:1 0 auto}
+
+/* v113 airport card */
+.apc{margin:8px 14px 0;padding:10px 12px;border-radius:var(--r);background:var(--surface-2);font-size:14px}
+.apc summary{display:flex;justify-content:space-between;gap:8px;align-items:center;cursor:pointer;list-style:none}
+.apc summary::-webkit-details-marker{display:none}
+.apc-a{margin-top:8px;padding-top:8px;border-top:1px solid var(--line,rgba(128,128,128,.25))}
+.apc-r{margin-top:4px;line-height:1.45}.apc-r>span{display:inline-block;min-width:64px;color:var(--mut,#777);font-size:12px;margin-right:6px}
+.apc .lnk{display:inline-block;margin-top:6px}.apc-s{font-size:12px;margin-top:8px}
+
+/* ===== อ่านใบจอง ===== */
+.br-card{border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:12px;margin:8px 0;background:var(--card,#fff)}
+.br-f{margin:0 0 8px}.br-q{color:#b45309;font-size:12px;font-weight:500}
+.br-miss .fld{border-color:#f59e0b}
+.br-big{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:14px;margin:0 0 10px}

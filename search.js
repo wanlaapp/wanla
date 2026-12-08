@@ -1,6 +1,6 @@
-/* ===== ค้นหาสถานที่ตอนเพิ่ม: พิมพ์ชื่อ หรือสิ่งที่อยากหา (เช่น หม้อไฟ) แล้วเรียงตามระยะจากที่พัก/จุดของวันนั้น =====
-   แหล่งข้อมูลในเครื่อง: ที่เที่ยวแนะนำ (SUGGEST) + ที่เที่ยว OSM (POI) + ร้านอาหาร/คาเฟ่ OSM (food/<city>.json โหลดเมื่อใช้)
-   ออนไลน์เสริม: Photon (ค้นชื่อจาก OpenStreetMap) และปุ่มค้นต่อใน Amap รอบจุดที่เลือก */
+/* ===== ค้นหาสถานที่ตอนเพิ่ม: พิมพ์ชื่อ หรือสิ่งที่อยากหา (เช่น หม้อไฟ) หรือวางข้อความ/ลิงก์จาก Amap/Google Maps =====
+   แหล่งข้อมูลในเครื่อง: ที่เที่ยวแนะนำ (SUGGEST + SPOTS) + ที่เที่ยว OSM (POI) + ร้านอาหาร/คาเฟ่ OSM (food/<city>.json)
+   ออนไลน์ขนานกัน: Photon + Nominatim (OpenStreetMap) พร้อมขยายรัศมีค้นอัตโนมัติ และปุ่มค้นต่อใน Amap */
 
 /* คำไทย -> คำค้นภาษาจีน / ประเภทอาหารใน OSM / ประเภทที่เที่ยว */
 const FIND_WORDS = [
@@ -32,7 +32,10 @@ const FIND_WORDS = [
   { re: /สวนสัตว์|แพนด้า|zoo|panda/i, th: "สวนสัตว์", zh: ["动物园", "熊猫"], kinds: ["zoo"], tag: "see" },
   { re: /ถนนคนเดิน|walking street/i, th: "ถนนคนเดิน", zh: ["步行街"], kinds: ["street"], tag: "shop" },
   { re: /เอาต์เล็ต|เอาท์เล็ท|เอ้าท์เล็ท|outlet/i, th: "เอาต์เล็ต", zh: ["奥特莱斯", "奥莱"], kinds: [], tag: "shop" },
-  { re: /ห้าง|ช้อปปิ้ง|mall|shopping/i, th: "ห้าง", zh: ["商场", "百货", "购物中心"], kinds: ["mall"], tag: "shop" },
+  { re: /ห้างสรรพสินค้า|ห้าง|ช้อปปิ้ง|mall|shopping/i, th: "ห้าง", zh: ["商场", "百货", "购物中心", "广场", "IFS", "太古里"], kinds: ["mall"], tag: "shop" },
+  { re: /สนามบิน|airport/i, th: "สนามบิน", zh: ["机场", "国际机场"], kinds: [], tag: "see" },
+  { re: /สถานีรถไฟ|train ?station|railway ?station/i, th: "สถานีรถไฟ", zh: ["火车站", "高铁站", "东站", "南站", "西站", "北站", "站"], kinds: ["station"], tag: "see" },
+  { re: /โรงแรม|ที่พัก|hotel/i, th: "โรงแรม", zh: ["酒店", "宾馆", "饭店", "民宿"], kinds: [], tag: "see" },
   { re: /โรงน้ำชา|ร้านน้ำชา|tea ?house/i, th: "โรงน้ำชา", zh: ["茶馆", "茶楼", "茶社"], cu: ["tea"], tag: "cafe" },
   { re: /ตลาด|market/i, th: "ตลาด", zh: ["市场", "集市"], kinds: ["market"], tag: "shop" },
   { re: /สวนสาธารณะ|สวน|park/i, th: "สวน", zh: ["公园"], kinds: ["park"], tag: "see" }
@@ -67,7 +70,88 @@ function osmTypeTh(k, v) {
   if (k === "building") return ["🏢", "อาคาร", "see"];
   return ["📍", "สถานที่", "see"];
 }
-const normName = s => String(s || "").toLowerCase().replace(/[\s'’·\-_.()（）]/g, "");
+
+/* แปลงอักษรจีนตัวเต็มที่พบบ่อย -> ตัวย่อ เพื่อให้ก๊อปชื่อจาก Apple/Google/HK-TW มาค้นเจอ */
+const TRAD_SIMP = {
+  "寬": "宽", "窄": "窄", "國": "国", "際": "际", "中": "中", "機": "机", "場": "场", "車": "车", "站": "站",
+  "鐵": "铁", "高": "高", "東": "东", "西": "西", "南": "南", "北": "北", "門": "门", "廣": "广", "場": "场",
+  "飯": "饭", "店": "店", "酒": "酒", "館": "馆", "園": "园", "公": "公", "寺": "寺", "廟": "庙", "宮": "宫",
+  "廈": "厦", "樓": "楼", "橋": "桥", "街": "街", "路": "路", "區": "区", "縣": "县", "省": "省", "號": "号",
+  "華": "华", "萬": "万", "象": "象", "城": "城", "樂": "乐", "陽": "阳", "陰": "阴", "開": "开", "關": "关",
+  "點": "点", "麵": "面", "茶": "茶", "飲": "饮", "湯": "汤", "魚": "鱼", "雞": "鸡", "鴨": "鸭", "豬": "猪",
+  "鍋": "锅", "燒": "烧", "烤": "烤", "餃": "饺", "龍": "龙", "鳳": "凤", "雲": "云", "飛": "飞", "鳥": "鸟",
+  "體": "体", "育": "育", "博": "博", "物": "物", "藝": "艺", "術": "术", "買": "买", "賣": "卖", "書": "书",
+  "銀": "银", "行": "行", "郵": "邮", "政": "政", "醫": "医", "學": "学", "會": "会", "社": "社", "觀": "观",
+  "景": "景", "風": "风", "勝": "胜", "古": "古", "鎮": "镇", "村": "村", "巷": "巷", "弄": "弄", "層": "层",
+  "雙": "双", "流": "流", "天": "天", "府": "府", "錦": "锦", "里": "里", "武": "武", "侯": "侯", "祠": "祠",
+  "大": "大", "熊": "熊", "貓": "猫", "基": "基", "地": "地", "環": "环", "球": "球", "銀": "银", "泰": "泰",
+  "歷": "历", "史": "史", "傳": "传", "統": "统", "遺": "遗", "址": "址", "寶": "宝", "藏": "藏", "佛": "佛"
+};
+const trad2simp = s => String(s || "").replace(/[\u4e00-\u9fff]/g, ch => TRAD_SIMP[ch] || ch);
+const normName = s => trad2simp(s).normalize("NFD").toLowerCase().replace(/[̀-ͯ็-๎]/g, "").replace(/[\s'’·\-_.,()（）【】「」『』]/g, "");
+
+/* คำทั่วไป ไทย/อังกฤษ -> คำที่มักอยู่ในชื่อจีน/อังกฤษ (ใช้ค้นชื่อสถานที่ ไม่ต้องพิมพ์ครบ) */
+const NAME_ALIAS = [
+  [/วัด|temple|monastery/i, ["temple", "monastery", "寺", "院"]], [/ศาลเจ้า|shrine/i, ["shrine", "temple", "祠", "庙", "宫", "神社"]],
+  [/สวน|park|garden/i, ["park", "garden", "公园", "园", "公園", "庭園"]], [/พิพิธภัณฑ์|museum/i, ["museum", "博物馆", "博物館", "美术馆"]],
+  [/แพนด้า|panda/i, ["panda", "熊猫"]], [/ตรอก|ซอย|alley|lane/i, ["alley", "lane", "xiang", "巷", "横丁"]], [/ถนน|street|road/i, ["street", "road", "街", "路", "通り"]],
+  [/สะพาน|bridge/i, ["bridge", "桥", "橋"]], [/ภูเขา|เขา|mount|mountain/i, ["mount", "mountain", "山"]], [/ทะเลสาบ|lake/i, ["lake", "湖"]],
+  [/ตลาด|market/i, ["market", "市场", "市場", "市"]], [/สถานี|station/i, ["station", "站", "駅"]], [/ห้าง|mall|plaza/i, ["mall", "plaza", "商场", "广场", "百货"]],
+  [/หอคอย|หอ|tower/i, ["tower", "塔", "タワー"]], [/พระราชวัง|วัง|palace/i, ["palace", "宫", "城"]], [/กำแพงเมืองจีน|great ?wall/i, ["great wall", "长城"]],
+  [/เมืองโบราณ|ancient ?town|old ?town/i, ["ancient town", "old town", "古镇", "古城", "古街"]], [/สวนสัตว์|zoo/i, ["zoo", "动物园"]], [/ปราสาท|castle/i, ["castle", "城", "城跡"]],
+  [/ทะเล|beach|sea/i, ["beach", "sea", "海", "ビーチ"]], [/น้ำพุร้อน|ออนเซ็น|onsen|hot ?spring/i, ["onsen", "hot spring", "温泉"]], [/สนามบิน|airport/i, ["airport", "机场", "空港"]],
+  [/โรงแรม|hotel/i, ["hotel", "酒店", "宾馆", "饭店", "ホテル"]]
+];
+/* คำค้นหลายคำ (เว้นวรรค) ต้องเจอครบทุกคำ ในชื่อไทย/อังกฤษ/จีน/พินอิน ตัวไหนก็ได้ · คำทั่วไปขยายเป็นอังกฤษ/จีนให้ */
+function nameMatcher(q) {
+  const spaced = String(q || "").replace(/([\u4e00-\u9fff])([a-z0-9])/gi, "$1 $2").replace(/([a-z0-9])([\u4e00-\u9fff])/gi, "$1 $2");
+  const toks = spaced.split(/\s+/).filter(t => normName(t).length >= 1);
+  const groups = toks.map(t => { const a = [normName(t)]; NAME_ALIAS.forEach(([re, v]) => { if (re.test(t)) v.forEach(x => a.push(normName(x))); }); return a; });
+  const whole = normName(q);
+  return (...fields) => {
+    const h = fields.filter(Boolean).map(normName).join("|"); if (!h || !groups.length) return false;
+    if (whole.length >= 2 && h.includes(whole)) return true;
+    return groups.every(g => g.some(n => n && h.includes(n)));
+  };
+}
+
+/* แกะข้อความหรือลิงก์ที่ก๊อปมาจาก Amap / Google Maps / Dianping / Xiaohongshu / Baidu / Booking */
+function parsePastedPlace(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return { raw: "", cleanQ: "", baseQ: "", ll: null, isShortLink: false, wasCleaned: false };
+  const ll = typeof parsePos === "function" ? parsePos(s) : null;
+  const isShortLink = /https?:\/\/(?:surl\.amap\.com|maps\.app\.goo\.gl|goo\.gl\/maps|dpurl\.cn|xhslink\.com|j\.map\.baidu\.com|b23\.tv|maps\.apple\.com)\S*/i.test(s);
+  let extracted = "";
+  const mParam = s.match(/[?&](?:name|q|query)=([^&\s]+)/i);
+  if (mParam && !/^-?\d+\.\d+/.test(decodeURIComponent(mParam[1]))) {
+    try { extracted = decodeURIComponent(mParam[1].replace(/\+/g, " ")); } catch (e) { }
+  }
+  if (!extracted) {
+    const mGmap = s.match(/google\.[^/]+\/maps\/place\/([^/@?]+)/i);
+    if (mGmap) { try { extracted = decodeURIComponent(mGmap[1].replace(/\+/g, " ")); } catch (e) { } }
+  }
+  let t = extracted || s;
+  t = t.replace(/https?:\/\/\S+/gi, " ");
+  // ตัดข้อความแชร์ยอดนิยมของแอปจีน
+  t = t.replace(/我在高德地图发现一个好地方|我在高德地图发现|分享自高德地图|打开高德地图|大众点评|小红书|百度地图|复制口令[\s\S]*$/g, " ");
+  // ถ้ามี 【ชื่อสถานที่】 ให้ดึงชื่อด้านในมาก่อน
+  const mBr = t.match(/【([^【】]{2,50})】/);
+  if (mBr) t = mBr[1];
+  t = t.replace(/[【】「」『』]/g, " ");
+  // ตัดเบอร์โทร
+  t = t.replace(/(?:电话|tel|phone)[:：]?\s*[\d\-\s+()]{5,}/gi, " ");
+  t = t.replace(/\b\d{3,4}-\d{6,8}\b/g, " ");
+  // ตัดที่อยู่ต่อท้าย (ไทย/จีน/อังกฤษ) หลังเว้นวรรค, คอมม่า หรือขึ้นบรรทัดใหม่
+  t = t.split(/[\r\n]+/)[0].trim();
+  t = t.replace(/[\s,，]+(?:中国)?[\u4e00-\u9fff]{1,6}(?:省|市|区|县|镇).*$/g, "");
+  t = t.replace(/,\s*(?:[^,]*\b(?:District|City|Province|China|Japan|Sichuan|Chengdu|Beijing|Shanghai|Guangzhou|Shenzhen|Xi'an|Hangzhou|Harbin|Tokyo|Osaka|Kyoto)\b|\d{5,6}).*$/i, "");
+  t = t.replace(/\s+/g, " ").trim();
+  // ชื่อหลักแบบตัดชื่อสาขาในวงเล็บ เช่น 宽窄巷子(东广场店) -> 宽窄巷子
+  const baseQ = t.replace(/[（(][^()（）]{1,24}(?:店|分店|广场店|旗舰店|总店|Branch|Store)[)）]/gi, "").trim() || t;
+  const cleanQ = t;
+  const wasCleaned = !!cleanQ && normName(cleanQ) !== normName(s);
+  return { raw: s, cleanQ, baseQ, ll, isShortLink, wasCleaned };
+}
 
 const FOOD = {};
 function loadFood(city) {
@@ -86,70 +170,131 @@ function findAnchors() {
 }
 
 async function findPlaces(q, anchor) {
-  q = q.trim(); if (!q) return { word: null, list: [] };
+  q = String(q || "").trim(); if (!q) return { word: null, list: [] };
   const word = FIND_WORDS.find(w => w.re.test(q)) || null;
   const city = (anchor.ll && cityAt(anchor.ll)) || (CITIES[tripCity()] ? tripCity() : null);
-  // ชื่อเทียบได้ทั้งตรงตัว และแบบไม่สนช่องว่าง/ขีด (พิมพ์ "xiaolongkan" เจอ "Xiao Long Kan", "kuanzhai" เจอ "Kuanzhai Alley")
   const ql = q.toLowerCase(), qn = normName(q);
-  const byName = s => s && (String(s).toLowerCase().includes(ql) || (qn.length >= 3 && normName(s).includes(qn)));
+  const nm = nameMatcher(q), byName = s => s && (String(s).toLowerCase().includes(ql) || (qn.length >= 2 && normName(s).includes(qn)));
   const hitZh = zh => word && word.zh.some(k => zh.includes(k)) && !(word.not || []).some(k => zh.includes(k));
   const out = [], seen = new Set();
-  const add = x => { const k = x.zh + "|" + (x.ll ? x.ll[0].toFixed(3) + "," + x.ll[1].toFixed(3) : ""); if (seen.has(k)) return; seen.add(k); x.d = anchor.ll && x.ll ? km(anchor.ll, x.ll) : x.ll ? 0 : 3; out.push(x); };
-  // ที่เที่ยวแนะนำ (ทุกเมือง ค้นด้วยชื่อ)
-  const kwHit = s => s.kw && ql.length >= 2 && String(s.kw).toLowerCase().includes(ql);   // คำค้นไทย/อังกฤษ/จีนเพิ่มเติม เช่น "ไปรษณีย์" "post office"
+  const add = x => {
+    const k = x.zh + "|" + (x.ll ? x.ll[0].toFixed(3) + "," + x.ll[1].toFixed(3) : "");
+    if (seen.has(k)) return; seen.add(k);
+    x.d = anchor.ll && x.ll ? km(anchor.ll, x.ll) : null;
+    out.push(x);
+  };
+  const kwHit = s => s.kw && qn.length >= 2 && (String(s.kw).toLowerCase().includes(ql) || normName(s.kw).includes(qn));
   Object.keys(SUGGEST).forEach(c => SUGGEST[c].forEach(s => {
-    if (word && city && c !== city) return;   // หาตามประเภท = เฉพาะเมืองของจุดอ้างอิง
-    const nameHit = byName(s.name) || byName(s.zh) || byName(s.en) || kwHit(s);
+    const nameHit = byName(s.name) || byName(s.zh) || byName(s.en) || kwHit(s) || nm(s.name, s.zh, s.en, s.kw);
+    if (word && city && c !== city && !nameHit) return;
     if (nameHit || (word && (hitZh(s.zh) || (word.photo && s.photo) || (word.tag === s.tag && !word.zh.length && !word.kinds && !word.photo))))
-      add({ star: true, nameHit, name: s.name, zh: s.zh, en: s.en, sub: s.desc + (suggestLL(s) ? "" : " · พิกัด: Amap จะหาให้ตอนกดนำทาง"), type: (s.photo ? "📸 จุดถ่ายรูปฮิต · " : "⭐ ที่เที่ยวแนะนำ · ") + TAG[s.tag], tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
+      add({ star: true, sameCity: !city || c === city, nameHit, name: s.name, zh: s.zh, en: s.en, sub: s.desc + (suggestLL(s) ? "" : " · พิกัด: Amap จะหาให้ตอนกดนำทาง"), type: (s.photo ? "📸 จุดถ่ายรูปฮิต · " : "⭐ ที่เที่ยวแนะนำ · ") + TAG[s.tag], tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
   }));
   if (city) {
     (POI[city] || []).forEach(r => {
       const kd = POI_KIND[r[5]] || POI_KIND.attraction;
-      const hit = word ? (word.kinds && word.kinds.includes(r[5]) && !(word.not || []).some(k => r[2].includes(k))) || hitZh(r[2]) && word.tag !== "eat" && word.tag !== "cafe" : byName(r[2]) || byName(r[3]) || byName(r[4]) || byName(r[7]);
-      if (hit) add({ name: r[4] || r[3] || r[7] || r[2], zh: r[2], en: r[3] || r[7] || "", sub: kd[1], type: kd[0] + " " + kd[1], tag: kd[2], icon: kd[0], ll: GEO.wgs2gcj([r[0], r[1]]) });
+      const nameHit = byName(r[2]) || byName(r[3]) || byName(r[4]) || byName(r[7]) || nm(r[2], r[3], r[4], r[7]);
+      const hit = nameHit || (word && ((word.kinds && word.kinds.includes(r[5]) && !(word.not || []).some(k => r[2].includes(k))) || (hitZh(r[2]) && word.tag !== "eat" && word.tag !== "cafe")));
+      if (hit) add({ nameHit, name: r[4] || r[3] || r[7] || r[2], zh: r[2], en: r[3] || r[7] || "", sub: kd[1], type: kd[0] + " " + kd[1], tag: kd[2], icon: kd[0], ll: GEO.wgs2gcj([r[0], r[1]]) });
     });
     const food = await loadFood(city);
     food.forEach(r => {
       const zh = r[2], cu = r[5] || "";
       const isFoodWord = word && (word.tag === "eat" || word.tag === "cafe");
-      const hit = word ? isFoodWord && (hitZh(zh) || word.cu.some(c => cu.includes(c)) || (!!word.am && word.am.includes(r[4])))
-        : byName(zh) || byName(r[3]) || byName(r[6]);
+      const nameHit = byName(zh) || byName(r[3]) || byName(r[6]) || nm(zh, r[3], r[6]);
+      const hit = nameHit || (word && isFoodWord && (hitZh(zh) || word.cu.some(c => cu.includes(c)) || (!!word.am && word.am.includes(r[4]))));
       if (!hit) return;
       const t = r[4] === "c" ? "cafe" : "eat", fic = foodIcon(zh, cu, r[4]);
       const ct = cuisineTh(cu), lab = FOOD_TYPE[r[4]] + (ct ? " · " + ct : isFoodWord && word.th !== "ร้านอาหาร" && !word.th.includes(FOOD_TYPE[r[4]]) ? " · " + word.th : "");
-      add({ name: r[3] || r[6] || zh, zh, en: r[3] || r[6] || "", sub: lab, type: fic + " " + lab, tag: t, icon: fic, ll: GEO.wgs2gcj([r[0] / 1e5, r[1] / 1e5]), food: true });
+      add({ nameHit, name: r[3] || r[6] || zh, zh, en: r[3] || r[6] || "", sub: lab, type: fic + " " + lab, tag: t, icon: fic, ll: GEO.wgs2gcj([r[0] / 1e5, r[1] / 1e5]), food: true });
     });
   }
-  // หาตามประเภท = ใกล้สุดก่อน | หาตามชื่อ = ที่เที่ยวแนะนำ > ที่เที่ยว > ร้าน (ร้านสาขา "xx店" มักมีชื่อย่านติดมา)
-  const rank = x => x.star && x.nameHit ? x.d - 1000 : word ? x.d - (x.star ? .5 : 0) : x.d + (x.food ? 4 : 0) - (x.star ? 8 : 0);
+  const rank = x => {
+    const d = x.d ?? 50, cb = x.sameCity === false ? 500 : 0;
+    return cb + (x.star && x.nameHit ? d - 1000 : x.nameHit ? d - 100 : word ? d - (x.star ? .5 : 0) : d + (x.food ? 4 : 0) - (x.star ? 8 : 0));
+  };
   out.sort((a, b) => rank(a) - rank(b));
   return { word, city, list: out.slice(0, 30) };
 }
 
-/* ออนไลน์: Photon (OpenStreetMap) ค้นชื่อ เอนเอียงไปทางจุดอ้างอิง */
-let photonCtl = null;
-async function photonSearch(q, anchor) {
-  if (navigator.onLine === false) return [];
-  try { photonCtl && photonCtl.abort(); } catch (e) { }
-  photonCtl = new AbortController();
+/* ออนไลน์: Photon + Nominatim (OpenStreetMap) ค้นขนานกัน และขยายรัศมีอัตโนมัติเมื่อไม่เจอใกล้จุดอ้างอิง */
+const CITY_EN = { chengdu: "Chengdu", beijing: "Beijing", shanghai: "Shanghai", harbin: "Harbin", chongqing: "Chongqing", guangzhou: "Guangzhou", shenzhen: "Shenzhen", xian: "Xi'an", hangzhou: "Hangzhou", tokyo: "Tokyo", osaka: "Osaka", kyoto: "Kyoto", sapporo: "Sapporo", fukuoka: "Fukuoka" };
+let webCtl = null;
+async function fetchWithTimeout(url, ms, signal) {
+  const ctl = new AbortController();
+  const tid = setTimeout(() => ctl.abort(), ms);
+  const onAbort = () => ctl.abort();
+  if (signal) signal.addEventListener("abort", onAbort, { once: true });
+  try {
+    return await fetch(url, { signal: ctl.signal });
+  } finally {
+    clearTimeout(tid);
+    if (signal) signal.removeEventListener("abort", onAbort);
+  }
+}
+async function photonSearch(q, anchor, wide, signal) {
   const f4 = n => n.toFixed(4);
   let near = "";
-  if (anchor.ll) {   // เฉพาะรอบเมือง (~100 กม.) ไม่เอาที่อื่นในโลก
+  if (anchor.ll && !wide) {
     const w = GEO.gcj2wgs(anchor.ll);
     near = `&lat=${f4(w[1])}&lon=${f4(w[0])}&bbox=${[w[0] - 1.2, w[1] - .9, w[0] + 1.2, w[1] + .9].map(f4).join(",")}`;
+  } else if (anchor.ll) {
+    const w = GEO.gcj2wgs(anchor.ll);
+    near = `&lat=${f4(w[1])}&lon=${f4(w[0])}`;
   }
   try {
-    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}${near}&limit=8`, { signal: photonCtl.signal });
+    const r = await fetchWithTimeout(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}${near}&limit=8`, 1800, signal);
     if (!r.ok) return [];
     const j = await r.json();
     return (j.features || []).map(f => {
       const p = f.properties || {}, c = f.geometry && f.geometry.coordinates; if (!c || !p.name) return null;
       const ll = GEO.wgs2gcj([c[0], c[1]]), where = [p.district, p.city].filter(Boolean).join(" · ");
       const [ic, lab, tag] = osmTypeTh(p.osm_key, p.osm_value);
-      return { web: true, name: p.name, zh: p.name, en: /[a-z]/i.test(p.name) ? p.name : "", sub: lab + (where ? " · " + where : ""), type: ic + " " + lab, tag, icon: ic, ll, d: anchor.ll ? km(anchor.ll, ll) : 0 };
-    }).filter(Boolean).filter((x, i, a) => !a.slice(0, i).some(y => y.name === x.name && km(y.ll, x.ll) < .4));   // ชื่อซ้ำที่จุดเดียวกัน (สถานี/อาคาร/ชานชาลา)
+      return { web: true, src: "Photon", name: p.name, zh: p.name, en: /[a-z]/i.test(p.name) ? p.name : "", sub: lab + (where ? " · " + where : ""), type: ic + " " + lab, tag, icon: ic, ll, d: anchor.ll ? km(anchor.ll, ll) : null };
+    }).filter(Boolean);
   } catch (e) { return []; }
+}
+async function nominatimSearch(q, anchor, city, wide, signal) {
+  const f4 = n => n.toFixed(4);
+  let box = "";
+  const centerLL = wide && city && CITIES[city] ? GEO.wgs2gcj(CITIES[city].center) : anchor.ll;
+  if (centerLL) {
+    const w = GEO.gcj2wgs(centerLL);
+    const dx = wide ? 2.5 : 1.0, dy = wide ? 2.0 : 0.8;
+    box = `&viewbox=${[w[0] - dx, w[1] + dy, w[0] + dx, w[1] - dy].map(f4).join(",")}&bounded=${wide ? 0 : 0}`;
+  }
+  try {
+    const r = await fetchWithTimeout(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&limit=8&addressdetails=1${box}`, 5000, signal);
+    if (!r.ok) return [];
+    const j = await r.json();
+    return (Array.isArray(j) ? j : []).map(x => {
+      const lon = +x.lon, lat = +x.lat; if (!isFinite(lon) || !isFinite(lat)) return null;
+      const name = x.name || String(x.display_name || "").split(",")[0].trim(); if (!name) return null;
+      const ll = GEO.wgs2gcj([lon, lat]);
+      const addr = x.address || {}, where = [addr.suburb || addr.district || addr.county, addr.city || addr.town].filter(Boolean).join(" · ");
+      const [ic, lab, tag] = osmTypeTh(x.category || x.class, x.type);
+      return { web: true, src: "OSM", name, zh: name, en: /[a-z]/i.test(name) ? name : "", sub: lab + (where ? " · " + where : ""), type: ic + " " + lab, tag, icon: ic, ll, d: anchor.ll ? km(anchor.ll, ll) : null };
+    }).filter(Boolean);
+  } catch (e) { return []; }
+}
+async function webSearch(q, anchor, city) {
+  if (navigator.onLine === false) return { list: [], expanded: false };
+  try { webCtl && webCtl.abort(); } catch (e) { }
+  webCtl = new AbortController();
+  const sig = webCtl.signal;
+  const cityEn = city ? CITY_EN[city] : "";
+  const needCityHint = cityEn && !new RegExp(cityEn, "i").test(q) && !/[\u4e00-\u9fff]/.test(q);
+  const nomQ = needCityHint ? `${q} ${cityEn}` : q;
+  const dedup = arr => arr.filter((x, i, a) => !a.slice(0, i).some(y => normName(y.name) === normName(x.name) && (!y.ll || !x.ll || km(y.ll, x.ll) < .4)));
+  const [p1, n1] = await Promise.all([photonSearch(q, anchor, false, sig), nominatimSearch(nomQ, anchor, city, false, sig)]);
+  let merged = dedup([...n1, ...p1]);
+  let expanded = false;
+  if (!merged.length && !sig.aborted) {
+    expanded = true;
+    const [p2, n2] = await Promise.all([photonSearch(q, anchor, true, sig), nominatimSearch(nomQ, anchor, city, true, sig)]);
+    merged = dedup([...n2, ...p2]);
+  }
+  return { list: merged, expanded };
 }
 /* โหลดข้อมูลร้านของเมืองในทริปไว้ล่วงหน้า (ใช้ค้นตอนออฟไลน์ได้) */
 setTimeout(() => { try { const c = tripCity(); if (CITIES[c]) loadFood(c); } catch (e) { } }, 4000);
@@ -159,7 +304,7 @@ const amapNear = (kw, ll) => NAV.near(kw, ll, ll ? countryOfLL(ll) : tripCountry
 function findBoxHTML() {
   const an = findAnchors();
   return `<div class="fd">
-    <div class="fd-in"><span aria-hidden="true">🔎</span><input id="fd-q" type="search" placeholder="พิมพ์ชื่อสถานที่ หรือสิ่งที่อยากหา เช่น หม้อไฟ ชานม วัด" autocomplete="off" enterkeyhint="search"></div>
+    <div class="fd-in"><span aria-hidden="true">🔎</span><input id="fd-q" type="search" placeholder="ค้นชื่อ ไทย / English / 中文 หรือวางข้อความจาก Amap" autocomplete="off" enterkeyhint="search"></div>
     ${an.length ? `<label class="fd-near">ค้นใกล้ <select id="fd-a">${an.map((a, i) => `<option value="${i}">${esc(a.label)}</option>`).join("")}</select></label>` : ""}
     <div id="fd-res"></div></div>`;
 }
@@ -167,26 +312,55 @@ function bindFindBox(onPick, onAdd, onToggle) {
   const inp = $("#fd-q"), res = $("#fd-res"), sel = $("#fd-a"), an = findAnchors();
   if (!inp) return;
   let seq = 0, timer = null, last = { list: [] };
-  const anchor = () => an[sel ? +sel.value : 0] || an[0] || { ll: null, label: "" };   // ไม่มีจุดอ้างอิง (เมืองอื่น วันว่าง) = ค้นตามชื่ออย่างเดียว
-  const row = (x, i) => `<div class="sg-row fd-row" data-fdpick="${i}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}${x.zh !== x.name ? `<span class="sg-z">${esc(x.zh)}</span>` : ""}${x.type ? `<span class="fd-type">${esc(x.type)}</span>` : ""}${x.sub && x.type && !x.type.includes(x.sub) && !x.sub.startsWith(x.type.replace(/^\S+ /, "")) ? `<span class="sg-d">${esc(x.sub)}</span>` : ""}${anchor().ll ? `<span class="nb-m">${fmtDist(x.d)} จาก${esc(anchor().label.replace(/^ที่พัก: /, "ที่พัก ").replace(/^\d+\. /, ""))}${x.d < 2.5 ? " · เดิน ~" + walkMin(x.d) + " นาที" : ""}</span>` : ""}<span class="fd-links"><a href="${esc(markerUrl(x.ll, x.zh))}" target="_blank" rel="noopener">📍 ดูหมุด</a><a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">⭐ คะแนน/รีวิว</a></span></div><button class="sg-add" data-fdadd="${i}" aria-label="เพิ่ม ${esc(x.name)}">+</button></div>`;
-  const draw = (r, web, loadingWeb) => {
-    const q = inp.value.trim(), a = anchor();
-    if (!q) { res.innerHTML = ""; onToggle && onToggle(false); return; }
+  const anchor = () => an[sel ? +sel.value : 0] || an[0] || { ll: null, label: "" };
+  const row = (x, i) => `<div class="sg-row fd-row" data-fdpick="${i}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}${x.zh !== x.name ? `<span class="sg-z">${esc(x.zh)}</span>` : ""}${x.type ? `<span class="fd-type">${esc(x.type)}</span>` : ""}${x.sub && x.type && !x.type.includes(x.sub) && !x.sub.startsWith(x.type.replace(/^\S+ /, "")) ? `<span class="sg-d">${esc(x.sub)}</span>` : ""}${anchor().ll && x.d != null ? `<span class="nb-m">${fmtDist(x.d)} จาก${esc(anchor().label.replace(/^ที่พัก: /, "ที่พัก ").replace(/^\d+\. /, ""))}${x.d < 2.5 ? " · เดิน ~" + walkMin(x.d) + " นาที" : ""}</span>` : ""}<span class="fd-links">${x.ll ? `<a href="${esc(markerUrl(x.ll, x.zh))}" target="_blank" rel="noopener">📍 ดูหมุด</a>` : ""}<a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">⭐ คะแนน/รีวิว</a></span></div><button class="sg-add" data-fdadd="${i}" aria-label="เพิ่ม ${esc(x.name)}">+</button></div>`;
+  const draw = (r, web, loadingWeb, parsed) => {
+    const raw = inp.value.trim();
+    if (!raw) { res.innerHTML = ""; onToggle && onToggle(false); return; }
     onToggle && onToggle(true);
-    const all = r.list.concat(web.filter(w => !r.list.some(x => x.zh === w.zh && Math.abs(x.d - w.d) < .2))); last = { list: all };
-    const kw = r.word ? (r.word.zh[0] || r.word.th) : q;
-    res.innerHTML = `${r.word && a.ll ? `<div class="fd-hint">หา <b>${esc(r.word.th)}</b> ใกล้${esc(a.label.replace(/^\d+\. /, ""))} · เรียงจากใกล้ไปไกล</div>` : ""}
-      <div class="sg-list">${all.length ? all.map(row).join("") : `<p class="mut" style="margin:6px 2px">${loadingWeb ? "กำลังค้นออนไลน์…" : "ไม่พบในข้อมูลของแอป ลองค้นใน Amap ด้านล่าง หรือพิมพ์ชื่อจีน"}</p>`}</div>
+    const a = anchor();
+    const all = r.list.concat((web || []).filter(w => !r.list.some(x => normName(x.zh) === normName(w.zh) || (x.ll && w.ll && km(x.ll, w.ll) < .2 && normName(x.name) === normName(w.name)))));
+    last = { list: all };
+    const searchQ = parsed && parsed.cleanQ ? parsed.cleanQ : raw;
+    const kw = r.word ? (r.word.zh[0] || r.word.th) : searchQ;
+    const shortNote = parsed && parsed.isShortLink && !parsed.cleanQ
+      ? `<p class="mut" style="margin:6px 2px;color:var(--accent)">ลิงก์ย่ออ่านชื่อ/พิกัดจากเบราว์เซอร์โดยตรงไม่ได้ กรุณาก๊อปเฉพาะ "ชื่อสถานที่" มาวางแทน หรือเปิดลิงก์แล้ววางที่อยู่เต็มในช่องตำแหน่งด้านล่าง</p>` : "";
+    const cleanNote = parsed && parsed.wasCleaned && parsed.cleanQ
+      ? `<div class="fd-hint">ตัดข้อความแชร์เหลือชื่อ: <b>${esc(parsed.cleanQ)}</b></div>` : "";
+    const statusLine = loadingWeb
+      ? `<p class="mut" style="margin:6px 2px">⏳ กำลังค้นออนไลน์…</p>`
+      : (!all.length ? `<p class="mut" style="margin:6px 2px">ไม่พบในแอปและแผนที่ออนไลน์ ลองค้นชื่อจีน หรือกดปุ่มด้านบน/ด้านล่างเพื่อตรวจใน Amap</p>` : "");
+    res.innerHTML = `${shortNote}${cleanNote}${r.word && a.ll ? `<div class="fd-hint">หา <b>${esc(r.word.th)}</b> ใกล้${esc(a.label.replace(/^\d+\. /, ""))} · เรียงจากใกล้ไปไกล</div>` : ""}
+      ${all.length ? `<div class="sg-list">${all.map(row).join("")}</div>` : ""}${statusLine}
       <a class="btn fd-amap" href="${esc(amapNear(kw, a.ll))}" target="_blank" rel="noopener">🔎 ค้น "${esc(kw)}" ใน ${navName(a.ll ? countryOfLL(a.ll) : tripCountry())}${a.ll ? " รอบจุดนี้" : ""} (มีรีวิว/คะแนน)</a>
-      <p class="mut" style="margin:6px 2px 0;font-size:13px">ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ "ดูหมุดใน Amap" เพื่อตรวจตำแหน่งก่อน ถ้าเจอร้านใน Amap ให้คัดลอกลิงก์มาวางในช่องตำแหน่งด้านล่าง · รูปที่เที่ยวจาก Wikimedia Commons (แตะรูปเพื่อดูผู้ถ่าย) ร้านอาหารยังไม่มีรูป</p>`;
+      <p class="mut" style="margin:6px 2px 0;font-size:13px">ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ "ดูหมุด" เพื่อตรวจตำแหน่งก่อน หรือก๊อปชื่อ/ลิงก์เต็มจาก Amap มาวาง · รูปที่เที่ยวจาก Wikimedia Commons ร้านอาหารยังไม่มีรูป</p>`;
   };
   const run = async () => {
-    const my = ++seq, q = inp.value.trim(), a = anchor();
-    const r = await findPlaces(q, a); if (my !== seq) return;
-    // ค้นออนไลน์เสริม: ค้นตามชื่อเสมอ / ค้นตามประเภทเมื่อข้อมูลในเครื่องได้น้อย (ใช้คำจีน เช่น 奥特莱斯)
-    const wantWeb = q.length >= 2 && navigator.onLine !== false && (!r.word || (r.list.length < 5 && !!a.ll));   // หาตามประเภทต้องมีจุดอ้างอิง ไม่งั้นได้ร้านทั่วโลก
-    draw(r, [], wantWeb && r.list.length < 5);
-    if (wantWeb) { const web = await photonSearch(r.word && r.word.zh[0] ? r.word.zh[0] : q, a); if (my !== seq) return; draw(r, web, false); }
+    const my = ++seq, raw = inp.value.trim(), a = anchor();
+    if (!raw) { res.innerHTML = ""; onToggle && onToggle(false); return; }
+    const parsed = parsePastedPlace(raw);
+    const q = parsed.cleanQ || raw;
+    const city = (a.ll && cityAt(a.ll)) || (CITIES[tripCity()] ? tripCity() : null);
+    const wantWeb = q.length >= 2 && navigator.onLine !== false && !(parsed.isShortLink && !parsed.cleanQ);
+    // ค้นในเครื่องและออนไลน์ขนานกันทุกครั้ง ไม่รอให้ผลในเครื่องน้อยกว่า 5
+    const localP = (async () => {
+      let r = await findPlaces(q, a);
+      if (!r.list.length && parsed.baseQ && parsed.baseQ !== q) r = await findPlaces(parsed.baseQ, a);
+      return r;
+    })();
+    const webQueryPromise = localP.then(r => {
+      if (my !== seq) return [];
+      draw(r, [], wantWeb, parsed);
+      return r;
+    });
+    const webQ = parsed.baseQ && parsed.baseQ !== q ? parsed.baseQ : q;
+    const webP = wantWeb ? webQueryPromise.then(r => {
+      const wq = r && r.word && r.word.zh[0] ? (q.split(/\s+/).length > 1 ? q : r.word.zh[0]) : webQ;
+      return webSearch(wq, a, r && r.city ? r.city : city);
+    }) : Promise.resolve({ list: [], expanded: false });
+    const [r, webRes] = await Promise.all([localP, webP]);
+    if (my !== seq) return;
+    draw(r, webRes.list || [], false, parsed);
   };
   inp.oninput = () => { clearTimeout(timer); timer = setTimeout(run, 250); };
   if (sel) sel.onchange = run;
