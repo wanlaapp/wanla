@@ -16,7 +16,7 @@ function subCancel() { try { localStorage.removeItem(subKey()); } catch (e) { } 
 const subLeft = () => { const s = subInfo(); return s ? Math.max(0, Math.ceil((s.until - Date.now()) / 864e5)) : 0; };
 
 function paywallHTML(v) {
-  let f = SUB_FEATURES[v]; if (v === "lang" && typeof tripCountry === "function" && tripCountry() === "jp") f = { ...f, t: "พูดญี่ปุ่น", b: ["ประโยคที่ใช้บ่อยตอนเที่ยวญี่ปุ่น แตะเพื่อโชว์ตัวใหญ่ให้คนญี่ปุ่นอ่าน", "หมวดถามทาง แท็กซี่ อาหาร ช้อปปิ้ง ฉุกเฉิน", "ยังไม่มีเสียงอ่าน"] };
+  let f = SUB_FEATURES[v]; if (v === "lang" && typeof tripCountry === "function" && tripCountry() === "jp") f = { ...f, t: "พูดญี่ปุ่น", b: ["ประโยคที่ใช้บ่อยตอนเที่ยวญี่ปุ่น แตะเพื่อโชว์ตัวใหญ่ให้คนญี่ปุ่นอ่าน", "หมวดถามทาง เดินทาง อาหาร ช้อปปิ้ง ฉุกเฉิน", "ยังไม่มีเสียงอ่าน"] };
   return `<div class="pw-in"><div class="pw-ic" aria-hidden="true">${f.ic}</div><div class="pw-lock">🔒 ฟีเจอร์สำหรับสมาชิก</div>
     <h2>${esc(f.t)}</h2>
     <ul>${f.b.map(x => `<li>${esc(x)}</li>`).join("")}</ul>

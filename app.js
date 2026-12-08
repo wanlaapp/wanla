@@ -172,7 +172,7 @@ function openSheet(idx) {
     from = prev.kind === "hotel" ? "ที่พัก" : "จุด " + (prev.no || "ก่อนหน้า");
     if (km(prev.ll, p.ll) < 1.5) A("nav", "🚶", "เดิน", navMode(prev, p, "walk"));
     A("nav", "🚇", jp ? "ขนส่ง<br>สาธารณะ" : "รถไฟฟ้า/บัส", navMode(prev, p, "bus"));
-    A("nav", "🚕", "แท็กซี่", navMode(prev, p, "car"));
+    A("nav", "🚗", "ขับรถ", navMode(prev, p, "car"));
   }
   if (p.ll && M().city) { PLAN.push({ p, prev }); B("nav", "🗺️", "สายรถไฟฟ้า<br>ในแอป", `data-mtplan="${PLAN.length - 1}"`); }
   if (p.ll && prev && prev.ll && k !== "air") B("nav", "🧭", "นำทางในแอป ⭐", `data-navin="${idx}"`);
@@ -218,7 +218,7 @@ function legEstimate(a, b) {
   return { km: road, min: Math.round(road / 20 * 60 + 5), mode: "ride" };
 }
 const fmtMin = m => m >= 60 ? Math.floor(m / 60) + " ชม." + (m % 60 ? " " + (m % 60) + " นาที" : "") : m + " นาที";
-const legIcon = e => e.flight ? "✈️" : e.mode === "walk" ? "🚶" : e.mode === "car" ? "🚗" : e.mode === "metro" ? "🚇" : e.mode === "taxi" ? "🚕" : "🚇🚕";
+const legIcon = e => e.flight ? "✈️" : e.mode === "walk" ? "🚶" : e.mode === "car" ? "🚗" : e.mode === "metro" ? "🚇" : e.mode === "taxi" ? "🚗" : "🚇🚗";
 function computeSummary(seq) {
   const stops = seq.filter(p => p.kind === "stop");
   let tk = 0, tm = 0, fk = 0, flights = 0, est = false; const legs = [];
@@ -231,7 +231,7 @@ function computeSummary(seq) {
   const cnt = Object.keys(TAG).filter(k => counts[k]).map(k => `${TAGI[k]} ${TAG[k]} ${counts[k]}`).join(" · ");
   return { stops, tk, tm, fk, flights, est, legs, cnt };
 }
-const estNote = () => `<p class="mut" style="margin:6px 2px 0;font-size:13px">ระยะทาง/เวลาเป็นค่าประมาณจากระยะเส้นตรง ×1.3 (เดิน 4.5 กม./ชม. รถไฟฟ้าหรือแท็กซี่ในเมือง ~20 กม./ชม. + รอ 5 นาที ไกลเกิน 15 กม. คิดแบบรถยนต์ ~50 กม./ชม.) ไม่รวมเวลาเที่ยวในแต่ละจุด เช็กเวลาจริงใน ${navName(typeof tripCountry === "function" ? tripCountry() : "cn")}</p>`;
+const estNote = () => `<p class="mut" style="margin:6px 2px 0;font-size:13px">ระยะทาง/เวลาเป็นค่าประมาณจากระยะเส้นตรง ×1.3 (เดิน 4.5 กม./ชม. รถไฟฟ้าหรือรถในเมือง ~20 กม./ชม. + รอ 5 นาที ไกลเกิน 15 กม. คิดแบบรถยนต์ ~50 กม./ชม.) ไม่รวมเวลาเที่ยวในแต่ละจุด เช็กเวลาจริงใน ${navName(typeof tripCountry === "function" ? tripCountry() : "cn")}</p>`;
 /* โหมดแผนที่ถนน: สรุปลอยบนแผนที่ + การ์ดลำดับจุดเลื่อนซ้าย-ขวาที่ขอบล่างแผนที่ */
 function mapOverlayHTML(seq) {
   const s = computeSummary(seq), pts = seq.filter(p => p.ll);
@@ -353,7 +353,7 @@ function dayMapUpdate() {
     };
     (day.extra || []).forEach((p, xi) => { if (!p.ll) return; add(p, "xtra", "+"); const el = o.markers[o.markers.length - 1].getElement(); el.title = String(p.name).split(" · ")[0]; el.style.cursor = "pointer"; el.addEventListener("click", ev => { ev.stopPropagation(); if (typeof extraSheet === "function") extraSheet(xi); }); });
     seq.forEach((p, i) => add(p, p.kind === "hotel" ? "hotel" : p.kind === "air" ? "air" : "", p.kind === "hotel" ? "H" : p.kind === "air" ? p.code : p.no, p.kind === "stop" ? String(p.no) : "", i));
-    /* เส้นแต่ละช่วงตามวิธีเดินทาง: เดิน = เส้นประรอยเท้า, รถไฟฟ้า = สีของสาย, Didi = ตามถนน (เมื่อโหลดเส้นทางแล้ว) */
+    /* เส้นแต่ละช่วงตามวิธีเดินทาง: เดิน = เส้นประรอยเท้า, รถไฟฟ้า = สีของสาย, ขับรถ = ตามถนน (เมื่อโหลดเส้นทางแล้ว) */
     if (!m.getSource("dw")) {
       m.addSource("dw", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
       m.addLayer({ id: "dw-line", type: "line", source: "dw", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "c"], "line-width": 4.5, "line-dasharray": [0.2, 1.8] } });
@@ -393,7 +393,7 @@ function renderNotes() {
   $("#v-notes").innerHTML = `
   <div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CHECKLIST.length}</span></h3>
     ${CHECKLIST.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S.checks[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
-  <div class="section-title">การ์ดโชว์ (ยื่นให้แท็กซี่หรือโชว์ตอนเช็กอิน)</div>
+  <div class="section-title">การ์ดโชว์ (โชว์ตอนเช็กอินหรือยื่นให้คนในพื้นที่ดู)</div>
   <div class="card"><div class="panel">${shows.map((h, i) => `<div style="margin-bottom:12px"><div style="font-size:13px;color:var(--muted)">${esc(h.n)}</div><div class="cn" style="font-size:18px;color:var(--fg)">${esc(h.zh)}</div><div class="acts"><button class="btn sm" data-show="${i}">โชว์ตัวใหญ่</button><button class="btn sm ghost" data-copy="${esc(h.zh)}">${IC.cp}คัดลอก</button>${h.own !== undefined ? `<button class="btn sm ghost" data-shdel="${h.own}" aria-label="ลบ">✕</button>` : ""}</div></div>`).join("") || `<p class="mut" style="margin:0 0 10px">ยังไม่มีการ์ด เพิ่มชื่อที่พักหรือที่อยู่ภาษาจีนไว้โชว์ได้ด้านล่าง</p>`}
     <div class="row2"><input class="fld" id="sh-n" placeholder="ชื่อ เช่น โรงแรม"><input class="fld" id="sh-z" placeholder="ชื่อ/ที่อยู่ภาษาจีน"></div>
     <button class="btn" id="sh-add">+ เพิ่มการ์ดโชว์</button></div></div>

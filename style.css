@@ -651,3 +651,12 @@ body.scrolled .chips{top:calc(48px + env(safe-area-inset-top))}
 body.v-cal .minibar,body.v-acct .minibar,body.no-trips .minibar,body.ob-open .minibar{display:none}
 @media (max-width:420px){.chip .t{max-width:110px}}
 .fab{width:56px;height:56px;min-height:56px;padding:0;font-size:32px;line-height:1;display:grid;place-items:center;right:12px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 12px)}
+
+/* ปฏิทินวันหยุดหลายประเทศ: ญี่ปุ่น = จุดสีน้ำเงินมุมซ้ายบน (จีน = จุดแดงมุมขวาบน) · วันที่ตรงทั้งสองประเทศมีสองจุด */
+.cd.jp:not(.th):not(.my):not(.lv):not(.win){background-color:var(--surface-2);color:inherit;font-weight:400}
+.cd.jp{background-image:radial-gradient(circle at 6px 6px,#2A5BD7 3px,transparent 3.5px)}
+.cal-grid.mini .cd.jp{background-image:radial-gradient(circle at 4px 4px,#2A5BD7 2px,transparent 2.5px)}
+.cd.jpw{box-shadow:inset 0 0 0 1.5px #2E9E80}
+.cal-leg i.jp{background:none;position:relative;width:12px}.cal-leg i.jp::before{content:"";position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:#2A5BD7}
+.cal-leg i.jpw{box-shadow:inset 0 0 0 2px #2E9E80;background:none}
+.cal-cs{margin:0 0 10px}

@@ -270,11 +270,11 @@ function makeMT(CITY) {
     if (!A || !B) return A || B ? `<p class="mut" style="margin:0">${A ? "เลือกจุด B (ปลายทาง) ต่อ" : "เลือกจุด A (ต้นทาง) ต่อ"} จากแผนที่ รายการด้านล่าง หรือพิมพ์ชื่อสถานี</p>` : "";
     const amap = `<a class="btn sm" href="${esc(amapBus())}" target="_blank" rel="noopener">${IC.pin}เปิดเส้นทางนี้ใน Amap (เวลาจริง)</a>`;
     if (!plan) return `<div class="warn">ไม่พบเส้นทางรถไฟฟ้าระหว่างสองจุดนี้</div><div class="acts" style="margin-top:8px">${amap}</div>`;
-    if (plan.walkOnly != null) return `<div class="res"><div class="res-h"><b>เดินได้เลย ~${walkMin(plan.walkOnly)} นาที</b> · ${fmtD(plan.walkOnly)} (เส้นตรง)</div><p class="mut" style="margin:4px 0 8px">${plan.alt ? `เดินเร็วกว่าหรือพอๆ กับนั่งรถไฟฟ้า (รถไฟฟ้ารวมเดินไป-กลับสถานี ~${plan.alt.tot} นาที)` : "สองจุดอยู่ใกล้กัน นั่งรถไฟฟ้าไม่คุ้ม"} ถ้าเหนื่อยหรือฝนตก เรียกแท็กซี่/Didi ระยะสั้นได้</p>${amap}</div>`;
+    if (plan.walkOnly != null) return `<div class="res"><div class="res-h"><b>เดินได้เลย ~${walkMin(plan.walkOnly)} นาที</b> · ${fmtD(plan.walkOnly)} (เส้นตรง)</div><p class="mut" style="margin:4px 0 8px">${plan.alt ? `เดินเร็วกว่าหรือพอๆ กับนั่งรถไฟฟ้า (รถไฟฟ้ารวมเดินไป-กลับสถานี ~${plan.alt.tot} นาที)` : "สองจุดอยู่ใกล้กัน นั่งรถไฟฟ้าไม่คุ้ม"} ถ้าเหนื่อยหรือฝนตก เลือกไปด้วยรถระยะสั้นในแอปแผนที่ได้</p>${amap}</div>`;
     const { r, a, b, wa, wb, tot } = plan, far = Math.max(a.d, b.d) > 2;
     let h = `<div class="res"><div class="res-h"><b>ประมาณ ${tot} นาที</b> · ${r.legs.reduce((x, g) => x + g.stops.length - 1, 0)} สถานี · เปลี่ยนสาย ${Math.max(0, r.legs.length - 1)} ครั้ง${wa + wb ? ` · เดินรวม ~${wa + wb} นาที` : ""}</div>`;
     if (plan.walkAll) h += `<p class="mut" style="margin:0 0 6px;font-size:13px">หรือเดินทั้งหมด ~${plan.walkAll} นาที</p>`;
-    if (far) h += `<div class="warn" style="margin:6px 0">มีช่วงที่สถานีอยู่ไกล (${fmtD(Math.max(a.d, b.d))}) นั่งแท็กซี่หรือ Didi อาจสะดวกกว่า</div>`;
+    if (far) h += `<div class="warn" style="margin:6px 0">มีช่วงที่สถานีอยู่ไกล (${fmtD(Math.max(a.d, b.d))}) ไปด้วยรถอาจสะดวกกว่า (เปิดในแอปแผนที่)</div>`;
     if (A.p) h += `<div class="leg-row"><div class="walk-ic">🚶</div><div class="leg-b"><div><b>เดินจาก</b> ${esc(A.p.name)}</div><div class="mut">ไปสถานี ${esc(st[a.i].z)} ${esc(st[a.i].e || "")} · ${fmtD(a.d)} ~${wa} นาที</div></div></div>`;
     r.legs.forEach((g, i) => {
       const x = st[g.stops[0]], y = st[g.stops[g.stops.length - 1]];
@@ -377,7 +377,7 @@ function makeMT(CITY) {
   function hintHTML(p) {
     const n = nearest(p); if (!n || n.d > 30) return "";   // นอกเขตรถไฟฟ้าของเมือง ไม่แสดง
     const d = n.d < .1 ? "ไม่ถึง 100 ม." : n.d < 1 ? "~" + Math.round(n.d * 10) * 100 + " ม." : "~" + n.d.toFixed(1) + " กม.";
-    if (n.d > 2) return `<div class="metro-line"><span class="mdot"></span><span>สถานีรถไฟฟ้าใกล้สุดอยู่ไกล (${esc(n.s.e || n.s.z)} ${d}) ใช้แท็กซี่จะสะดวกกว่า</span></div>`;
+    if (n.d > 2) return `<div class="metro-line"><span class="mdot"></span><span>สถานีรถไฟฟ้าใกล้สุดอยู่ไกล (${esc(n.s.e || n.s.z)} ${d}) ไปด้วยรถจะสะดวกกว่า</span></div>`;
     return `<div class="metro-line"><span class="mdot"></span><span>🚇 ใกล้สุด <b>${esc(n.s.z)}</b> ${esc(n.s.e || "")} ${n.s.l.map(lchip).join(" ")} ห่าง ${d} <span class="status unknown">ระยะเส้นตรง ไม่รวมทางออก</span></span></div>`;
   }
   /* แผนรถไฟฟ้าระหว่างสองสถานที่ (ไม่แตะหน้ารถไฟฟ้า) ใช้กับแถววิธีเดินทางในแผนรายวัน */

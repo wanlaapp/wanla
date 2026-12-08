@@ -28,7 +28,7 @@ function placeForm(idx, draft) {
     ${fresh ? `<details class="pf-more"><summary>เพิ่มเองแบบละเอียด (ลิงก์ / พิกัด / ปักหมุด)</summary>` : ""}
     <label class="flab">ชื่อที่แสดง</label><input class="fld" id="f-n" value="${esc(v.name)}" placeholder="เช่น ร้านหม้อไฟ ชื่ออะไรก็ได้">
     <label class="flab">ชื่อภาษาจีน (ใช้ค้นใน Amap และโชว์คนขับ)</label><input class="fld" id="f-z" value="${esc(v.zh)}" placeholder="เช่น 宽窄巷子">
-    <label class="flab">ชื่ออังกฤษ (ใช้พิมพ์ค้นใน Didi/Google/Trip.com)</label><input class="fld" id="f-e" value="${esc(v.en || "")}" placeholder="เช่น Kuanzhai Alley" autocapitalize="words" autocomplete="off">
+    <label class="flab">ชื่ออังกฤษ (ใช้พิมพ์ค้นใน Google/Trip.com)</label><input class="fld" id="f-e" value="${esc(v.en || "")}" placeholder="เช่น Kuanzhai Alley" autocapitalize="words" autocomplete="off">
     <label class="flab">ประเภท</label><select class="fld" id="f-t">${[["see", "เที่ยว"], ["eat", "กิน"], ["shop", "ช้อป"], ["cafe", "คาเฟ่"]].map(([k, l]) => `<option value="${k}" ${v.tag === k ? "selected" : ""}>${l}</option>`).join("")}</select>
     <label class="flab">โน้ต</label><input class="fld" id="f-d" value="${esc(v.desc)}" placeholder="เช่น เปิดถึง 22:00">
     <label class="flab">ตำแหน่ง (วางลิงก์ Amap/Google Maps หรือพิกัด หรือปักหมุดบนแผนที่)</label>

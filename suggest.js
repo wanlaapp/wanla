@@ -145,7 +145,7 @@ const SUGGEST = {
     { tag: "see", name: "เจดีย์ลิ่วเหอ", zh: "六和塔", en: "Liuhe Pagoda", w: [120.12661, 30.19833], desc: "เจดีย์ริมแม่น้ำเฉียนถัง" }
   ]
 };
-/* ชื่ออังกฤษที่ใช้กันทั่วไป (ใช้พิมพ์ค้นใน Didi/Google/Trip.com และค้นในแอปด้วยภาษาอังกฤษ) */
+/* ชื่ออังกฤษที่ใช้กันทั่วไป (ใช้พิมพ์ค้นใน Google/Trip.com และค้นในแอปด้วยภาษาอังกฤษ) */
 const SUGGEST_EN = {
   "成都大熊猫繁育研究基地": "Chengdu Research Base of Giant Panda Breeding", "宽窄巷子": "Kuanzhai Alley", "锦里古街": "Jinli Ancient Street",
   "武侯祠": "Wuhou Shrine", "春熙路": "Chunxi Road", "成都太古里": "Sino-Ocean Taikoo Li Chengdu", "大慈寺": "Daci Temple", "人民公园": "People's Park",
