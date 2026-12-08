@@ -123,8 +123,11 @@ function parsePastedPlace(raw) {
   const isShortLink = /https?:\/\/(?:surl\.amap\.com|maps\.app\.goo\.gl|goo\.gl\/maps|dpurl\.cn|xhslink\.com|j\.map\.baidu\.com|b23\.tv|maps\.apple\.com)\S*/i.test(s);
   let extracted = "";
   const mParam = s.match(/[?&](?:name|q|query)=([^&\s]+)/i);
-  if (mParam && !/^-?\d+\.\d+/.test(decodeURIComponent(mParam[1]))) {
-    try { extracted = decodeURIComponent(mParam[1].replace(/\+/g, " ")); } catch (e) { }
+  if (mParam) {
+    try {
+      const dec = decodeURIComponent(mParam[1].replace(/\+/g, " "));
+      if (!/^-?\d+\.\d+/.test(dec.trim())) extracted = dec;
+    } catch (e) { }
   }
   if (!extracted) {
     const mGmap = s.match(/google\.[^/]+\/maps\/place\/([^/@?]+)/i);

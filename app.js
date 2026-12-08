@@ -673,6 +673,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
 
 /* v113: ลิงก์ Amap (uri.amap.com) บนมือถือ → ลองเปิดแอป Amap ตรง ๆ ก่อน ถ้าแอปไม่เปิดภายใน ~1.6 วินาที ค่อยเปิดหน้าเว็บ */
 document.addEventListener("click", e => {
+  if (typeof isNative !== "undefined" && isNative) return; /* แอป Capacitor: native.js จัดการเปิดลิงก์เอง ไม่ยิงซ้อน */
   const a = e.target.closest && e.target.closest('a[href^="https://uri.amap.com/"]'); if (!a) return;
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua), and = /Android/i.test(ua); if (!ios && !and) return;
   let u; try { u = new URL(a.href); } catch (_) { return; }
@@ -689,9 +690,10 @@ document.addEventListener("click", e => {
   }
   if (!native) return;
   e.preventDefault();
-  let left = false; const onHide = () => { left = true; }; document.addEventListener("visibilitychange", onHide, { once: true });
+  let left = false; const onHide = () => { left = true; };
+  document.addEventListener("visibilitychange", onHide); window.addEventListener("pagehide", onHide);
   location.href = native;
-  setTimeout(() => { document.removeEventListener("visibilitychange", onHide); if (!left && !document.hidden) window.open(a.href, "_blank", "noopener"); }, 1600);
+  setTimeout(() => { document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", onHide); if (!left && !document.hidden) location.assign(a.href); }, 1600);
 }, true);
 
 /* v113: การ์ดสนามบิน (วันแรก = มาถึง · วันสุดท้าย = ขากลับ) ข้อมูลเฉพาะที่ตรวจแหล่งได้ · ตัวเลขที่แหล่งไม่ตรงกันใส่ "ไม่ยืนยัน" */
