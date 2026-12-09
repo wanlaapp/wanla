@@ -164,3 +164,13 @@ Object.assign(LANG_EN, {
     }
   } catch (e) { }
 })();
+
+/* v115: ลิงก์ TikTok อ่านไม่ได้ = ให้วางคำบรรยายก่อน แล้วค่อยแชร์ไฟล์คลิป */
+Object.assign(LANG_EN, {
+  "วางคำบรรยายใต้คลิปลงในช่องข้อความก่อน (เร็วและแม่นที่สุด)": "Paste the caption from under the clip into the text box first (fastest and most accurate)",
+  "ถ้ายังไม่พอ ค่อยแคปหน้าจอหรือบันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา": "If that's not enough, take a screenshot or save the video and share the file in",
+  "วางลิงก์แล้ว": "Link pasted",
+  "ถ้าอ่านไม่ได้ ให้วางคำบรรยายใต้คลิปแทน": "if it can't be read, paste the caption from under the clip instead",
+  "ยังไม่พอค่อยแชร์ไฟล์วิดีโอเข้ามา": "if still not enough, share the video file",
+  "วางคำบรรยาย: คัดลอกข้อความใต้คลิปมาวางในช่องรีวิวก่อน เร็วและแม่นที่สุด": "Paste the caption: copy the text under the clip into the review box first (fastest and most accurate)"
+});

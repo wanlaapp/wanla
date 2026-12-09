@@ -46,13 +46,14 @@ function placeForm(idx, draft) {
         if (raw) nq.innerHTML = `<div class="acts"><button class="btn primary" id="nm-add" type="button" style="--c:var(--accent)">+ เพิ่ม “${esc(q)}” เลย</button><a class="btn" href="${esc(amapNear(q, null))}" target="_blank" rel="noopener">📍 ตรวจใน ${navName(tripCountry())}</a></div><p class="mut" style="font-size:13px;margin:4px 0 0">${parsed.ll ? "พบพิกัดจากลิงก์/ข้อความที่วางแล้ว กดเพิ่มได้เลย" : "ไม่ต้องมีพิกัด ปุ่ม “พาไปเลย” จะให้ " + navName(tripCountry()) + " ค้นชื่อนี้และหาตำแหน่งให้เอง (ชื่อภาษา" + (tripCountry() === "jp" ? "ญี่ปุ่น" : "จีน") + "แม่นที่สุด) ถ้ามีผลค้นหาด้านล่าง แตะเพื่อเอาตำแหน่งที่ตรงกว่า"}</p>`;
       };
       fq.addEventListener("input", upd);
-      nq.onclick = e => {
+      nq.onclick = async e => {
         if (!e.target.closest("#nm-add")) return;
         const raw = fq.value.trim(); if (!raw) return;
         const parsed = typeof parsePastedPlace === "function" ? parsePastedPlace(raw) : { cleanQ: raw, ll: null };
         const q = parsed.cleanQ || raw;
         const item = { tag: "see", name: q, zh: q, en: "", desc: "" };
         if (parsed.ll) item.ll = parsed.ll;
+        if (!(await askFarOk(day, item.ll))) return;
         day.points.push(item); save(); renderDays(); renderHero();
         toast(parsed.ll ? "เพิ่ม " + q + " พร้อมพิกัดแล้ว" : "เพิ่ม " + q + " แล้ว (" + navName(tripCountry()) + " จะหาตำแหน่งตอนกดนำทาง)");
         fq.value = ""; upd();
@@ -65,7 +66,7 @@ function placeForm(idx, draft) {
       const ok = $("#f-ok"); ok.scrollIntoView({ behavior: "smooth", block: "center" }); ok.classList.add("pulse"); setTimeout(() => ok.classList.remove("pulse"), 1500);
       toast("เติมข้อมูลแล้ว ตรวจแล้วกด \"เพิ่มเข้าแผน\"");
     },
-    x => { day.points.push({ tag: x.tag || "see", name: x.name, zh: x.zh, en: x.en || "", desc: x.sub || "", ll: x.ll }); save(); renderDays(); renderHero(); toast("เพิ่ม " + x.name + " แล้ว"); },
+    async x => { if (!(await askFarOk(day, x.ll))) return; day.points.push({ tag: x.tag || "see", name: x.name, zh: x.zh, en: x.en || "", desc: x.sub || "", ll: x.ll }); save(); renderDays(); renderHero(); toast("เพิ่ม " + x.name + " แล้ว"); },
     on => { const d = $("#fd-def"); if (d) d.classList.toggle("hide", on); }
   );
   const nbBtn = $("#nb-open"); if (nbBtn) nbBtn.onclick = () => { const a = nearbyAnchor(); nearbyDialog(a.ll, a.label, day.points.length); };
@@ -81,7 +82,7 @@ function placeForm(idx, draft) {
   };
   const del = $("#f-del");
   if (del) del.onclick = () => confirmDlg("ลบ \"" + base.name + "\" ออกจากแผนวันนี้?", () => { day.points.splice(idx, 1); save(); renderDays(); });
-  $("#f-ok").onclick = () => {
+  $("#f-ok").onclick = async () => {
     const f = read();
     if (!f.name && !f.zh) return toast("ใส่ชื่อสถานที่");
     const name = f.name || f.zh, zh = f.zh || f.name;
@@ -93,6 +94,7 @@ function placeForm(idx, draft) {
     if (f.en) p.en = f.en; else delete p.en;
     if (ll) p.ll = ll; else delete p.ll;
     if (moved) delete p.link;
+    if (!editing) { const d = Object.assign({}, f, { ll: ll || null }); delete d.raw; if (!(await askFarOk(day, p.ll))) return placeForm(idx, d); }   // ไม่ยืนยัน = กลับไปฟอร์มเดิม ข้อมูลที่พิมพ์ไม่หาย
     if (!editing) day.points.push(p);
     save(); $("#dlg").close(); renderDays();
     if (!editing && !p.ll) toast("เพิ่มแล้ว (ยังไม่มีพิกัด จึงไม่ขึ้นบนแผนที่)");
@@ -118,12 +120,13 @@ function renderSg() {
     <div class="sg-f">${tags.map(k => `<button class="sg-tag ${k === sgTag ? "on" : ""}" data-sgtag="${k}">${k === "all" ? "ทั้งหมด" : k === "trend" ? "🔥 ตามเทรนด์" : TAGI[k] + " " + TAG[k]}</button>`).join("")}</div>
     <div class="sg-list">${rows}</div>`;
   $("#sg-city").onchange = e => { sgCity = e.target.value; sgTag = "all"; renderSg(); };
-  box.onclick = e => {
+  box.onclick = async e => {
     const t = e.target.closest("button"); if (!t) return;
     e.stopPropagation();
     if (t.dataset.sgtag) { sgTag = t.dataset.sgtag; return renderSg(); }
     if (t.dataset.sg !== undefined) {
       const s = SUGGEST[sgCity][+t.dataset.sg];
+      if (!(await askFarOk(day, suggestLL(s)))) return;
       day.points.push({ tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc, ll: suggestLL(s) });
       save(); renderDays(); renderHero(); renderSg(); toast("เพิ่ม " + s.name + " แล้ว");
     }

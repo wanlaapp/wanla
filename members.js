@@ -49,7 +49,7 @@ function renderAI() {
     <h3 style="margin-top:0">🎬 AI อ่านรีวิว คลิป และรูป</h3>
     <p class="mut" style="margin:0 0 8px;font-size:14px">วางข้อความรีวิว (เช่น ใต้คลิป TikTok / ${JPM ? "Instagram" : "小红书"}) หรือลิงก์ TikTok (AI อ่านคำบรรยายใต้คลิปให้) หรืออัปโหลดคลิป แล้วเพิ่มสถานที่ที่เจอเข้าแผนได้</p>
     <textarea class="note-box" id="tk-t" placeholder="วางข้อความรีวิว หรือลิงก์ TikTok เช่น ${JPM ? "東京おすすめ：浅草寺、渋谷スカイ…" : "成都必去：宽窄巷子、锦里…"} หรือ https://vt.tiktok.com/…"></textarea>
-    <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button class="btn primary" id="tk-find" style="--c:var(--accent)">✅ หาชื่อทันที (ในเครื่อง)</button><button class="btn" id="tk-ai">🤖 ให้ AI อ่านละเอียด</button></div>
+    <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button class="btn" id="tk-find" style="--c:var(--accent)">✅ หาชื่อทันที (ในเครื่อง)</button><button class="btn" id="tk-ai">🤖 ให้ AI อ่านละเอียด</button></div>
     <div id="tk-out"></div>
     <div class="aiq-up"><label class="btn" for="aiq-file">🎬 อัปโหลดคลิปให้ AI ดู</label><input type="file" id="aiq-file" accept="video/mp4,video/quicktime,video/webm" hidden></div>
     <p class="mut" style="font-size:13px;margin:6px 0 0;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน เก็บแค่ชื่อสถานที่<br>AI ของ Wanla อ่านให้ตามคิว ปกติได้ผลในราว 1 นาที ถ้าระบบปิดพักอยู่จะได้ผลเมื่อเปิดอีกครั้ง (อาจหลายชั่วโมง) ผลจะขึ้นในรายการด้านล่าง</p>
@@ -423,7 +423,7 @@ function aiqTicketHTML(j) {
 function aiqLinksHTML(j) {
   const ls = (j.result && Array.isArray(j.result.links) ? j.result.links : []).filter(l => l && /^https:\/\/(www\.|vt\.|vm\.)?tiktok\.com\//.test(l.url || "")).slice(0, 3);
   if (!ls.length) return "";
-  return `<div class="aiq-links">${ls.map(l => `${tkId(l.url) ? `<button class="btn sm primary" style="--c:var(--accent)" data-tkv="${esc(j.id)}|${esc(l.url)}">▶ ดูคลิปในแอป</button>` : ""}<a class="btn sm" href="${esc(l.url)}" target="_blank" rel="noopener">เปิดใน TikTok${l.author ? " · " + esc(l.author) : ""}</a>`).join("")}</div>${ls.some(l => l.ok === false) ? `<p class="aiq-warn" style="margin:4px 0 0">TikTok ไม่ส่งคำบรรยายให้ อ่านจากลิงก์อย่างเดียวไม่ได้ · กด "ดูคลิปในแอป" แล้วแคปหน้าจอตอนมีชื่อสถานที่ส่งให้ AI หรือบันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา</p>` : ""}`;
+  return `<div class="aiq-links">${ls.map(l => `${tkId(l.url) ? `<button class="btn sm" data-tkv="${esc(j.id)}|${esc(l.url)}">▶ ดูคลิปในแอป</button>` : ""}<a class="btn sm" href="${esc(l.url)}" target="_blank" rel="noopener">เปิดใน TikTok${l.author ? " · " + esc(l.author) : ""}</a>`).join("")}</div>${ls.some(l => l.ok === false) ? `<p class="aiq-warn" style="margin:4px 0 0">TikTok ไม่ส่งคำบรรยายให้ อ่านจากลิงก์อย่างเดียวไม่ได้ · วางคำบรรยายใต้คลิปลงในช่องข้อความก่อน (เร็วและแม่นที่สุด) · ถ้ายังไม่พอ ค่อยแคปหน้าจอหรือบันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา</p>` : ""}`;
 }
 const TIKTOK_RE = /https?:\/\/(www\.|vt\.|vm\.|m\.)?tiktok\.com\/\S+/i;
 function aiqSignHTML(j) {
@@ -497,7 +497,7 @@ async function shareInHandle(x) {
   if (x.text) {
     const ta = document.getElementById("tk-t");
     if (ta) { ta.value = String(x.text).slice(0, 6000); ta.scrollIntoView({ block: "center" }); }
-    toast(/tiktok\.com|xhslink|xiaohongshu/i.test(x.text) ? "วางข้อความแล้ว · ถ้าอยากให้ AI ดูคลิปด้วย ให้บันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา" : "วางข้อความที่แชร์มาแล้ว กด \"ให้ AI อ่านละเอียด\"");
+    toast(/tiktok\.com|xhslink|xiaohongshu/i.test(x.text) ? "วางลิงก์แล้ว · ถ้าอ่านไม่ได้ ให้วางคำบรรยายใต้คลิปแทน · ยังไม่พอค่อยแชร์ไฟล์วิดีโอเข้ามา" : "วางข้อความที่แชร์มาแล้ว กด \"ให้ AI อ่านละเอียด\"");
   }
 }
 addEventListener("load", () => {
@@ -518,7 +518,7 @@ function tkViewer(url, jobId) {
     <div class="tkv-shot"><label class="btn sm primary" style="--c:var(--accent)">📸 ส่งภาพแคปจากคลิปให้ AI อ่าน<input type="file" accept="image/*" id="tkv-file" hidden></label>
     <span class="mut">เห็นชื่อร้าน ป้าย หรือซับที่บอกสถานที่: แคปหน้าจอแล้วกดปุ่มนี้ ทำได้หลายรูป</span></div>
     <div class="flab" style="margin-top:10px">🤖 สถานที่ที่ AI เจอ</div><div id="tkv-places"></div>
-    <p class="mut" style="font-size:13px;margin:8px 0 0;line-height:1.55">อยากให้ AI ดูทั้งคลิป (ป้าย + เสียงพูด): บันทึกวิดีโอใน TikTok แล้วแชร์ไฟล์เข้า Wanla · ในจีนต้องใช้ VPN ถึงจะเล่นคลิป TikTok ได้</p>
+    <p class="mut" style="font-size:13px;margin:8px 0 0;line-height:1.55">วางคำบรรยาย: คัดลอกข้อความใต้คลิปมาวางในช่องรีวิวก่อน เร็วและแม่นที่สุด · อยากให้ AI ดูทั้งคลิป (ป้าย + เสียงพูด): บันทึกวิดีโอใน TikTok แล้วแชร์ไฟล์เข้า Wanla · ในจีนต้องใช้ VPN ถึงจะเล่นคลิป TikTok ได้</p>
     <div class="acts" style="margin-top:10px"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">เปิดใน TikTok</a><button class="btn" id="tkv-x">ปิด</button></div>`);
   document.getElementById("tkv-x").onclick = () => { TKV = null; document.getElementById("dlg").close(); };
   document.getElementById("tkv-file").onchange = async e => {

@@ -138,9 +138,10 @@ function tripForm(id) {
 }
 /* ลบทริป (ลบได้จนไม่เหลือทริป แล้วกลับไปหน้ารายการทริปที่ว่าง) */
 function dropTrip(id) {
+  const wasActive = id === ALL.active;   // v115: ลบทริปอื่นที่ไม่ได้เปิดอยู่ ต้องไม่เด้งวัน/โหมดแก้ไขของทริปที่เปิดอยู่
   ALL.trips = ALL.trips.filter(x => x.id !== id);
   if (!ALL.trips.some(x => x.id === ALL.active)) ALL.active = ALL.trips[0] ? ALL.trips[0].id : "";
-  S = normalize(activeTrip().data); cur = 0; editing = false;
+  S = normalize(activeTrip().data); if (wasActive) { cur = 0; editing = false; }
   save(); renderAll(); if (hasTrips()) renderTrips(); else show("trips");
   toast("ลบทริปแล้ว");
 }

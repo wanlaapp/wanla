@@ -912,3 +912,4 @@ body{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 120px)}
 .hero h1{padding-right:96px;overflow-wrap:anywhere}
 .fab{transition:transform .2s,opacity .2s}
 .fab.fab-away{transform:translateY(90px);opacity:0;pointer-events:none}
+.far-warn{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:var(--rp);background:var(--warn-bg);color:var(--warn-ink);font-size:12px;line-height:1.5}

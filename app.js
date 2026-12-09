@@ -21,6 +21,15 @@ function km(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * t) * Math.cos(b[1] * t) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
+/* v115: กันสถานที่ผิดเมือง: ระยะ (กม.) ไกลสุดจากจุดจริงอื่น ๆ ของวันนั้น (ไม่นับเที่ยวบิน/สนามบิน) ถ้าไกลเกิน 100 กม. */
+const FAR_KM = 100;
+function farKmOf(day, ll) {
+  if (!ll || !day) return 0; let m = 0;
+  for (const q of day.points) if (q.ll && q.kind !== "air" && q.leg !== "flight") m = Math.max(m, km(ll, q.ll));
+  return m > FAR_KM ? Math.round(m) : 0;
+}
+const askFarOk = async (day, ll) => { const d = farKmOf(day, ll); return !d || askYes("สถานที่นี้อยู่ห่างจุดอื่นของวันนี้ประมาณ " + d.toLocaleString("en-US") + " กม. อาจเป็นคนละเมือง เพิ่มจริงไหม?", "เพิ่มเลย", "ยกเลิก"); };
+const farBadgeHTML = (p, prev) => { if ((p.kind || "stop") !== "stop" || !p.ll || !prev || !prev.ll || prev.kind === "air" || prev.leg === "flight") return ""; const d = km(p.ll, prev.ll); return d > FAR_KM ? `<span class="far-warn" role="note">⚠️ ไกลจากจุดก่อนหน้า ~${Math.round(d).toLocaleString("en-US")} กม. ตรวจว่าเมืองถูกไหม</span>` : ""; };
 const fmtKm = d => d < 1 ? "~" + Math.max(10, Math.round(d * 100) * 10) + " ม." : "~" + (d < 10 ? d.toFixed(1) : Math.round(d)) + " กม.";
 const TAG = { eat: "กิน", shop: "ช้อป", see: "เที่ยว", cafe: "คาเฟ่" };
 const TAGI = { eat: "🍜", shop: "🛍️", see: "⛩️", cafe: "☕" };
@@ -171,7 +180,7 @@ function stopHTML(p, prev, i, total, isExtra) {
   if (isExtra) ed = `<div class="edit-row"><button class="btn sm primary" data-addx="${i}">+ เพิ่มเข้าแผนวันนี้</button></div>`;
   const bdg = k === "stop" ? `<button class="badge ${isDone ? "done" : ""}" data-done="${esc(dk)}" aria-label="ไปแล้ว" aria-pressed="${!!isDone}">${isDone ? "✓" : badge}</button>` : `<span class="badge ${cls}">${badge}</span>`;
   const drag = k === "stop" && !isExtra && total > 1 ? `<span class="drag" aria-hidden="true" title="ลากเพื่อสลับลำดับ">⠿</span>` : "";
-  return `<li class="stop ${isDone ? "is-done" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="stop-head"><div class="head-l"><button class="top-row name-tog" type="button" data-opencard="${esc(openKey)}" aria-expanded="${open}"><span class="name">${esc(String(p.name).split(" · ")[0])}</span>${tag}<span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button><div class="cn">${esc(p.zh)}</div></div>${isExtra || typeof timeMiniHTML !== "function" ? "" : timeMiniHTML(p, p._t, i)}${acts ? `<div class="acts">${acts}</div>` : ""}</div>${typeof seasonHTML === "function" ? seasonHTML(p, cur, S.days[cur].id) : ""}${open ? `<div class="stop-more">${isExtra ? "" : timeChipHTML(p, p._t, i)}${String(p.name).includes(" · ") ? `<div class="en">${esc(String(p.name).split(" · ").slice(1).join(" · "))}</div>` : ""}${(e => e && e !== String(p.name).split(" · ")[0] && e !== p.zh ? `<div class="en">${esc(e)}</div>` : "")(k === "air" ? "" : enOf(p))}${p.desc ? `<p class="desc">${esc(p.desc)}</p>` : ""}${typeof promoHTML === "function" ? promoHTML(p) : ""}${metro}${more ? `<div class="more">${more}</div>` : ""}</div>` : ""}${ed}</div></li>`;
+  return `<li class="stop ${isDone ? "is-done" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="stop-head"><div class="head-l"><button class="top-row name-tog" type="button" data-opencard="${esc(openKey)}" aria-expanded="${open}"><span class="name">${esc(String(p.name).split(" · ")[0])}</span>${tag}<span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button><div class="cn">${esc(p.zh)}</div>${farBadgeHTML(p, prev)}</div>${isExtra || typeof timeMiniHTML !== "function" ? "" : timeMiniHTML(p, p._t, i)}${acts ? `<div class="acts">${acts}</div>` : ""}</div>${typeof seasonHTML === "function" ? seasonHTML(p, cur, S.days[cur].id) : ""}${open ? `<div class="stop-more">${isExtra ? "" : timeChipHTML(p, p._t, i)}${String(p.name).includes(" · ") ? `<div class="en">${esc(String(p.name).split(" · ").slice(1).join(" · "))}</div>` : ""}${(e => e && e !== String(p.name).split(" · ")[0] && e !== p.zh ? `<div class="en">${esc(e)}</div>` : "")(k === "air" ? "" : enOf(p))}${p.desc ? `<p class="desc">${esc(p.desc)}</p>` : ""}${typeof promoHTML === "function" ? promoHTML(p) : ""}${metro}${more ? `<div class="more">${more}</div>` : ""}</div>` : ""}${ed}</div></li>`;
 }
 /* ===== แผ่นเมนู "⋯" ของการ์ดสถานที่ ===== */
 let SHEETS = [];
