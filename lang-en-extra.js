@@ -1175,3 +1175,8 @@ Object.assign(LANG_EN, {
   "วันที่ถูกแทนที่สะสมเกิน 300 รายการ เปิด 👥 สมาชิกแล้วกด ส่งออกสำรอง เพื่อเก็บไว้ในไฟล์": "More than 300 replaced days have piled up. Open 👥 Members and tap Export backup to keep them in a file",
   "🗣️ ภาษาญี่ปุ่น": "🗣️ Japanese"
 });
+/* v123: ข้อความ best ที่แก้ใหม่ของ 新宿御苑 และ RÊVE DES LUMIÈRES (ค่า en ของข้อความเดิมไม่ถูกแก้) */
+Object.assign(LANG_EN, {
+  "09:00-16:30 (ต.ค.-14 มี.ค.) / 18:00 (15 มี.ค.-30 ก.ย.) / 19:00 (11 มิ.ย.-31 ก.ค.); ปิดจันทร์ (เว้นช่วงซากุระ 25 มี.ค.-24 เม.ย. และเบญจมาศ 1-15 พ.ย.) และ 29 ธ.ค.-3 ม.ค.": "09:00-16:30 (Oct-14 Mar) / 18:00 (15 Mar-30 Sep) / 19:00 (11 Jun-31 Jul); closed Mondays (open daily 25 Mar-24 Apr cherry blossom season and 1-15 Nov chrysanthemum exhibition) and 29 Dec-3 Jan",
+  "ธ.ค.: จ.-ศ. 11:00-20:00 น. / ส.-อา.-วันหยุด 10:00-19:00; 31 ธ.ค. 11:00-17:00; ม.ค. 10:00-19:00 (1 ม.ค. 13:00-19:00) ปิด 7-9 และ 20 ม.ค. 2027": "Dec: Mon-Fri 11:00-20:00 / Sat-Sun and holidays 10:00-19:00; 31 Dec 11:00-17:00; Jan 10:00-19:00 (1 Jan 13:00-19:00), closed 7-9 and 20 Jan 2027"
+});

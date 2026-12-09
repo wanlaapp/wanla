@@ -68,5 +68,20 @@ const sdt = (sjs.split("async function stDeleteTrip")[1] || "").split("\n}\n")[0
 ok(sjs.includes("const stCanRemote") && sdt.includes("stCanRemote()") && !sdt.includes("stOn()") && !sdt.includes("stFlag()"), "stDeleteTrip: ตัดสินจากบัญชี/คลาวด์ ไม่ใช่แฟล็ก");
 ok(!/sh\.lost\s*=\s*sh\.lost\.slice/.test(sjs) && sjs.includes("data-lx") && sjs.includes("wanla-lost-days.json"), "ไม่ตัดรายการวันที่ถูกแทนที่ทิ้ง + มีปุ่มส่งออกสำรอง");
 
+/* v123: จำลอง localStorage เต็ม: เก็บวันที่แพ้ไม่ได้ = ไม่รวม/ไม่ทับ ไม่เสียรายการ แจ้งผู้ใช้ครั้งเดียว · ปกติบันทึกได้ */
+{
+  const toasts = []; let full = true, written = 0;
+  const c2 = { CFG: { sharedTripsOn: true }, cloudOn: () => true, ACCT: { id: "u", name: "x" }, document: { addEventListener() { } }, window: { addEventListener() { } }, sb: () => { }, acctToken: async () => "t", location: { hash: "" }, localStorage: { setItem() { if (full) throw new Error("QuotaExceededError"); written++; }, getItem: () => null }, history: {}, setInterval() { }, setTimeout() { }, toast: m => toasts.push(m), $: () => null, KEY2: "k", save() { }, S: {}, view: "days" };
+  c2.ALL = { trips: [], active: "" }; load(["shared-core.js", "shared.js"], c2);
+  const t = { id: "t", shared: { lost: [{ at: 1, dayId: "old" }] } }, cf = [{ id: "a", lost: { no: "1", title: "A" }, lostFrom: "remote" }];
+  c2.t = t; c2.cf = cf;
+  const r1 = vm.runInContext("stLose(t, cf)", c2), r1b = vm.runInContext("stLose(t, cf)", c2);
+  ok(r1 === false && r1b === false && t.shared.lost.length === 1 && t.shared.lost[0].dayId === "old", "ที่เก็บเต็ม: stLose คืน false และไม่เหลือรายการค้างในหน่วยความจำ (ไม่รวม/ไม่ทับ)");
+  ok(toasts.length === 1 && /เต็ม/.test(toasts[0]), "ที่เก็บเต็ม: แจ้งผู้ใช้ชัดเจนครั้งเดียว");
+  full = false; const r2 = vm.runInContext("stLose(t, cf)", c2);
+  ok(r2 === true && t.shared.lost.length === 2 && written === 1 && t.shared.lostBlocked === false, "บันทึกได้แล้ว: เก็บวันที่แพ้ลงเครื่องก่อน แล้วรวมต่อได้");
+  ok(sjs.includes("res.conflicts.length && !stLose(t, res.conflicts)") && sjs.indexOf("!stLose(t, res.conflicts)") < sjs.indexOf("stApply(t, res.merged)"), "stSyncTrip: เก็บสำรองไม่ได้ = หยุดก่อน stApply/stPush");
+}
+
 if (bad) { console.error(bad + " check(s) failed"); process.exit(1); }
 console.log("shared-trips checks passed");

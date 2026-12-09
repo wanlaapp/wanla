@@ -992,3 +992,13 @@ body.v-community .hero,body.v-community .minibar{display:none}
 /* v122: ข้อความเตือนในหน้าต่างสถานที่ไม่ให้เหลือคำเดียวท้ายบรรทัด · ปุ่ม + มีขอบสีพื้นหลังแยกจากการ์ดที่ลอยทับ */
 .sx-w,.sh-note{text-wrap:balance}
 .fab{box-shadow:0 0 0 3px var(--bg),0 4px 14px rgba(232,98,44,.38)}
+
+/* v123: ปุ่ม + อยู่ในขอบการ์ดแผนที่ (ไม่คร่อมขอบขวา) · ชิปเวลากับปุ่มพาไปเลยไม่ชน (ภาษาไทยแคบ) ขึ้นบรรทัดใหม่ได้ถ้าไม่พอ */
+@media (max-width:480px){
+  .fab{right:22px}
+  .stop .stop-head{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;row-gap:8px}
+  .stop .head-l{flex:1 0 100%}
+  .stop .stop-head>.tmini{flex:0 0 auto;padding:0 8px;gap:4px;white-space:nowrap}
+  .stop .stop-head>.acts{flex:0 0 auto;margin-left:auto;gap:6px}
+  .stop .acts .go{padding:0 12px}
+}

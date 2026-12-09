@@ -26,9 +26,17 @@ function stApply(t, merged) {
   }
 }
 function stLose(t, conflicts, localDays) {
-  const sh = t.shared; sh.lost = sh.lost || [];
+  /* v123: เก็บวันที่แพ้ลงเครื่อง "ก่อน" รวม/ทับ ถ้าเขียน localStorage ไม่ได้ (เต็ม) = ถอนรายการกลับ คืน false แล้วไม่รวมไม่ทับ ข้อมูลทั้งสองฝั่งอยู่ครบจนกว่าจะบันทึกสำรองได้ */
+  const sh = t.shared; sh.lost = sh.lost || []; const n0 = sh.lost.length;
   conflicts.forEach(c => { const d = c.lost; sh.lost.unshift({ at: Date.now(), dayId: c.id, no: d.no, title: d.title || "", day: stClone(d), from: c.lostFrom }); });
-  if (sh.lost.length > 300 && !sh.lostWarned) { sh.lostWarned = true; setTimeout(() => toast("วันที่ถูกแทนที่สะสมเกิน 300 รายการ เปิด 👥 สมาชิกแล้วกด ส่งออกสำรอง เพื่อเก็บไว้ในไฟล์"), 1500); }   // v122: ไม่ตัดทิ้งเงียบ ๆ อีก (เก็บครบทุกรายการ) · เกิน 300 แจ้งผู้ใช้ให้ส่งออกเป็นไฟล์สำรองก่อนกดทิ้งเอง
+  try { localStorage.setItem(KEY2, JSON.stringify(ALL)); } catch (e) {
+    sh.lost.splice(0, sh.lost.length - n0);
+    if (!sh.lostBlocked) { sh.lostBlocked = true; toast("พื้นที่เก็บในเครื่องเต็ม จึงยังไม่รวมทริปร่วม เพื่อไม่ให้วันของคุณหาย ลบทริปที่ไม่ใช้หรือกด ส่งออกสำรอง ใน 👥 สมาชิก แล้วลบรายการเก่า จากนั้นระบบจะรวมให้เอง"); }
+    return false;
+  }
+  sh.lostBlocked = false;
+  if (sh.lost.length > 300 && !sh.lostWarned) { sh.lostWarned = true; setTimeout(() => toast("วันที่ถูกแทนที่สะสมเกิน 300 รายการ เปิด 👥 สมาชิกแล้วกด ส่งออกสำรอง เพื่อเก็บไว้ในไฟล์"), 1500); }   // v122: ไม่ตัดทิ้งเงียบ ๆ (เก็บครบทุกรายการ) · เกิน 300 แจ้งผู้ใช้ให้ส่งออกเป็นไฟล์สำรองก่อนกดทิ้งเอง
+  return true;
 }
 async function stPush(t, payload, ver, round) {
   const sh = t.shared, rows = await stReq("/rest/v1/shared_trips?id=eq." + sh.id + "&version=eq." + ver, { method: "PATCH", headers: { Prefer: "return=representation" }, body: { data: payload, title: String(payload.meta.name || t.name || "ทริป").slice(0, 120), version: ver + 1 } });
@@ -56,7 +64,7 @@ async function stSyncTrip(t, round) {
         if (await stPush(t, loc, row.version)) break; continue;   // ส่งขึ้น (ถ้าถูกแซงไปก่อน → วนใหม่)
       }
       const res = stMerge(sh.base, loc, rem, { role: sh.role, localAt: sh.localAt, remoteAt });
-      if (res.conflicts.length) stLose(t, res.conflicts);
+      if (res.conflicts.length && !stLose(t, res.conflicts)) { note = ""; break; }   // v123: เก็บสำรองไม่ได้ = ไม่รวม ไม่ส่งขึ้น ไม่ทับ (ลองใหม่รอบซิงก์หน้า)
       if (res.changedLocal) { stApply(t, res.merged); note = res.conflicts.length ? "มีคนแก้ทริปนี้พร้อมกับคุณ รวมให้แล้ว " + res.conflicts.length + " วัน" : "มีคนแก้ทริปนี้ อัปเดตให้แล้ว"; }
       if (res.needPush) { if (await stPush(t, res.merged, row.version)) break; continue; }
       sh.version = row.version; sh.base = stClone(res.merged); sh.localAt = 0; break;

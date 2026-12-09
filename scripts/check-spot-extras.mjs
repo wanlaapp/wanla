@@ -17,14 +17,16 @@ const len = s => [...String(s)].length;
 const https = u => typeof u === "string" && /^https:\/\/[^\s]+$/.test(u);
 // ห้ามโดเมนโซเชียล/วิดีโอ/ฟอรัมทุกชนิดใน official/src (เทียบที่ชื่อโฮสต์ รวมโดเมนย่อย)
 const SOCIAL_DOMAINS = ["xiaohongshu.com", "xhslink.com", "rednote.com", "weibo.com", "weibo.cn", "douyin.com", "tiktok.com", "kuaishou.com", "instagram.com", "facebook.com", "fb.com", "fb.me", "youtube.com", "youtu.be", "reddit.com", "redd.it", "x.com", "twitter.com", "t.co", "bilibili.com", "b23.tv", "threads.net", "threads.com", "pinterest.com", "tumblr.com", "linkedin.com", "telegram.me", "telegram.org", "t.me", "line.me", "zhihu.com", "douban.com", "tieba.baidu.com", "quora.com", "medium.com", "wechat.com", "weixin.qq.com", "snapchat.com", "vk.com", "discord.com", "discord.gg"];
-const SOCIAL_HOST = { test: h => { h = String(h).toLowerCase(); return SOCIAL_DOMAINS.some(d => h === d || h.endsWith("." + d)) || h.split(".").includes("pinterest"); } };
+// v123: โดเมนย่อลิงก์ซ่อนปลายทางได้ (อาจพาไปโพสต์โซเชียล) จึงห้ามใน official/src เช่นกัน · ต้องใช้ลิงก์ตรงของเว็บทางการ/แหล่งข้อมูล
+const SHORT_DOMAINS = ["bit.ly", "bitly.com", "t.co", "tinyurl.com", "tiny.cc", "is.gd", "v.gd", "goo.gl", "g.co", "ow.ly", "buff.ly", "lnkd.in", "rb.gy", "rebrand.ly", "cutt.ly", "shorturl.at", "t.ly", "s.id", "soo.gd", "bl.ink", "shorte.st", "adf.ly", "tr.ee", "dlvr.it", "ift.tt", "amzn.to", "wp.me", "youtu.be", "fb.me", "b23.tv", "xhslink.com", "v.douyin.com", "dwz.cn", "url.cn", "t.cn", "mrw.so", "lin.ee", "kutt.it", "qr.ae", "po.st", "su.pr", "j.mp", "x.co", "trib.al", "short.io", "spoti.fi", "maps.app.goo.gl"];
+const SOCIAL_HOST = { test: h => { h = String(h).toLowerCase().replace(/[.]$/, ""); return SOCIAL_DOMAINS.concat(SHORT_DOMAINS).some(d => h === d || h.endsWith("." + d)) || h.split(".").includes("pinterest"); } };
 const host = u => { try { return new URL(u).hostname; } catch (e) { return ""; } };
 const SOCIAL = { test: u => SOCIAL_HOST.test(host(u)) };
 const seen = new Set();
 for (const k of keys) {
   const e = SX_DATA[k];
   for (const z of [k, ...(e.alias || [])]) { { const pr = keyProblem(z, !!e.jp, cnSrc, jpSrc); if (pr) fail(`${k}: ${pr}`); } if (seen.has(z)) fail(`${k}: zh ซ้ำ "${z}"`); seen.add(z); }
-  if (e.best !== undefined && (typeof e.best !== "string" || !e.best.trim() || len(e.best) > 120)) fail(`${k}: best ว่าง/เกิน 120 ตัวอักษร (${len(e.best)})`);
+  if (e.best !== undefined && (typeof e.best !== "string" || !e.best.trim() || len(e.best) > 170)) fail(`${k}: best ว่าง/เกิน 170 ตัวอักษร (${len(e.best)})`);
   if (e.angle !== undefined && (typeof e.angle !== "string" || !e.angle.trim() || len(e.angle) > 140)) fail(`${k}: angle ว่าง/เกิน 140 ตัวอักษร (${len(e.angle)})`);
   if (e.rn !== undefined && (typeof e.rn !== "string" || !e.rn.trim() || len(e.rn) > 40)) fail(`${k}: rn ไม่ถูกต้อง`);
   const srcs = e.src === undefined ? [] : [].concat(e.src);
@@ -56,6 +58,11 @@ for (const f of files) if (!used.has(f)) fail(`img/spots/${f} ไม่มีเ
 for (const [f, lang] of [["credits.html", "th"], ["credits-en.html", "en"]]) {
   if (!rd(f).includes(creditsBlock(SX_DATA, lang))) fail(`${f}: รายการเครดิตรูปไม่ตรงกับข้อมูล (รัน node scripts/gen-spot-credits.mjs)`);
 }
+// v123: เทสต์ตัวกรองโซเชียล/ลิงก์ย่อ (ต้องปฏิเสธ) และเว็บจริง (ต้องผ่าน)
+for (const u of ["https://bit.ly/abc", "https://t.co/x", "https://tinyurl.com/y", "https://is.gd/z", "https://goo.gl/a", "https://ow.ly/b", "https://buff.ly/c", "https://lnkd.in/d", "https://xhslink.com/e", "https://v.douyin.com/f", "https://b23.tv/g", "https://BIT.LY/ABC", "https://www.bit.ly/abc", "https://user@bit.ly/abc", "https://bit.ly./abc", "https://maps.app.goo.gl/abc", "https://www.youtube.com/watch?v=1", "https://old.reddit.com/r/x", "https://x.com/a/status/1"])
+  if (!SOCIAL.test(u)) fail("ตัวกรองต้องปฏิเสธ (ลิงก์ย่อ/โซเชียล): " + u);
+for (const u of ["https://www.beilin-museum.com/", "https://www.env.go.jp/garden/shinjukugyoen/", "https://en.wikipedia.org/wiki/Bit.ly", "https://www.bitly-museum.example/", "https://zh.wikipedia.org/wiki/X"])
+  if (SOCIAL.test(u)) fail("ตัวกรองไม่ควรปฏิเสธเว็บจริง: " + u);
 // ตัวแปลงจากไฟล์งานวิจัย: ข้ามช่องที่ไม่มีแหล่งอ้างอิง
 const t = sxFromResearch([{ zh: "测试", best_time: "x", best_time_src: "https://example.org/a", angle: "y" }, { zh: "无", best_time: "z" }]);
 if (!t["测试"] || t["测试"].best !== "x" || t["测试"].angle !== undefined || t["无"]) fail("sxFromResearch ทำงานผิด");
@@ -67,6 +74,12 @@ if (!j["東京タワー"] || !j["東京タワー"].jp) fail("sxFromResearch ไ�
 const gm = sxGm("東京 タワー"), ig = sxIg("東京 タワー・展望台");
 if (!/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=[^\s&]+$/.test(gm)) fail("ลิงก์รีวิว Google Maps ไม่ถูกรูปแบบ: " + gm);
 if (!/^https:\/\/www\.instagram\.com\/explore\/tags\/[^\s/?#]+\/$/.test(ig) || /%20|%E3%80%80/.test(ig) || /\/(p|reel|reels|tv)\//.test(ig)) fail("ลิงก์แท็ก Instagram ไม่ถูกรูปแบบ: " + ig);
+// v123: ชื่อรวม/วงเล็บ → แท็ก Instagram ใช้ชื่อหลักตัวแรก
+for (const [k, want] of [["中目黒・代官山", "中目黒"], ["クリスロード・一番町", "クリスロード"], ["仙台城跡（青葉城址）", "仙台城跡"], ["東京タワー", "東京タワー"], ["RÊVE DES LUMIÈRES", "RÊVEDESLUMIÈRES"]]) {
+  const u = sxIg(k), w = "https://www.instagram.com/explore/tags/" + encodeURIComponent(want) + "/";
+  if (u !== w) fail("แท็ก Instagram ของ " + k + " ควรเป็น " + want + " แต่ได้ " + u);
+}
+if (sxIg("・（）") !== "") fail("ชื่อที่ไม่มีตัวอักษรต้องไม่สร้างแท็ก");
 {
   const code = rd("spot-extras.js");
   if (/instagram\.com\/(p|reel|reels|tv)\//.test(code) || /<iframe|<script|<embed/i.test(code)) fail("ห้ามฝัง/ลิงก์โพสต์โซเชียลใน spot-extras.js");
