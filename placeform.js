@@ -107,13 +107,15 @@ function renderSg() {
   if (!sgCity || !SUGGEST[sgCity]) sgCity = SUGGEST[tripCity()] ? tripCity() : "chengdu";
   const day = S.days[cur], list = SUGGEST[sgCity];
   const where = zh => { if (day.points.some(p => p.zh === zh)) return "today"; const d = S.days.find(x => x.points.some(p => p.zh === zh)); return d ? "DAY " + d.no : ""; };
-  const tags = ["all"].concat(Object.keys(TAG).filter(k => list.some(s => s.tag === k)));
-  const rows = list.map((s, i) => ({ s, i })).filter(x => sgTag === "all" || x.s.tag === sgTag).map(({ s, i }) => {
+  const hasTr = list.some(trHasBadge);
+  if (sgTag === "trend" && !hasTr) sgTag = "all";
+  const tags = ["all"].concat(hasTr ? ["trend"] : [], Object.keys(TAG).filter(k => list.some(s => s.tag === k)));
+  const rows = list.map((s, i) => ({ s, i })).filter(x => sgTag === "all" || (sgTag === "trend" ? trHasBadge(x.s) : x.s.tag === sgTag)).map(({ s, i }) => {
     const w = where(s.zh);
-    return `<div class="sg-row">${placeThumb(s.zh, TAGI[s.tag] || "📍")}<div class="sg-b"><b>${esc(s.name)}</b>${s.en ? `<span class="sg-en">${esc(s.en)}</span>` : ""}<span class="sg-z">${esc(s.zh)}${w && w !== "today" ? ` · มีใน ${w}` : ""}</span><span class="sg-d">${esc(s.desc)}${s.far ? " · นอกแผนที่ออฟไลน์" : ""}</span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-sg="${i}" aria-label="เพิ่ม ${esc(s.name)}">+</button>`}</div>`;
+    return `<div class="sg-row">${placeThumb(s.zh, TAGI[s.tag] || "📍")}<div class="sg-b">${trBadgesHTML(s)}<b>${esc(s.name)}</b>${s.en ? `<span class="sg-en">${esc(s.en)}</span>` : ""}<span class="sg-z">${esc(s.zh)}${w && w !== "today" ? ` · มีใน ${w}` : ""}</span><span class="sg-d">${esc(s.desc)}${s.far ? " · นอกแผนที่ออฟไลน์" : ""}</span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-sg="${i}" aria-label="เพิ่ม ${esc(s.name)}">+</button>`}</div>`;
   }).join("");
   box.innerHTML = `<div class="sg-h"><span>⭐ ที่เที่ยวฮิต</span><select class="sg-city" id="sg-city">${Object.keys(SUGGEST).map(k => `<option value="${k}" ${k === sgCity ? "selected" : ""}>${CITIES[k].th}</option>`).join("")}</select></div>
-    <div class="sg-f">${tags.map(k => `<button class="sg-tag ${k === sgTag ? "on" : ""}" data-sgtag="${k}">${k === "all" ? "ทั้งหมด" : TAGI[k] + " " + TAG[k]}</button>`).join("")}</div>
+    <div class="sg-f">${tags.map(k => `<button class="sg-tag ${k === sgTag ? "on" : ""}" data-sgtag="${k}">${k === "all" ? "ทั้งหมด" : k === "trend" ? "🔥 ตามเทรนด์" : TAGI[k] + " " + TAG[k]}</button>`).join("")}</div>
     <div class="sg-list">${rows}</div>`;
   $("#sg-city").onchange = e => { sgCity = e.target.value; sgTag = "all"; renderSg(); };
   box.onclick = e => {

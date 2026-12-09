@@ -1,5 +1,6 @@
 /* ===== แท็บ "บัญชี": บัญชี · สมาชิก · แจ้งเตือน · ติดตั้ง · เกี่ยวกับแอป ===== */
 const aboutCardHTML = () => `<div class="section-title">เกี่ยวกับแอป</div><div class="card"><div class="panel about"><a href="privacy.html">🔒 นโยบายความเป็นส่วนตัว</a><a href="credits.html">📚 แหล่งข้อมูลและเครดิต</a><span class="about-brand"><img class="logo-l" src="brand/Wanla-logo.png" alt="Wanla"><img class="logo-d" src="brand/Wanla-logo-dark.png" alt="Wanla"><span class="mut">玩啦 · เวอร์ชัน ${APP_VERSION}</span></span></div></div>`;
+const trendCardHTML = () => `<div class="section-title">ข้อมูลที่เที่ยวตามเทรนด์</div><div class="card tr-card"><div class="panel"><p class="tr-st" id="tr-status" role="status" aria-live="polite">${esc(trStatusText())}</p><button class="btn" id="tr-btn"${trBusy ? ' disabled aria-busy="true"' : ""}>${trBusy ? "กำลังเช็ก..." : "🔄 เช็กที่เที่ยวใหม่ตอนนี้"}</button></div></div>`;
 function renderAcct() {
   const el = document.getElementById("v-acct"); if (!el) return;
   const y = window.scrollY;
@@ -12,11 +13,13 @@ function renderAcct() {
     ${isNative ? "" : installCardHTML()}
     <button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button>
     <button class="btn howto-btn" id="ac-start" style="margin-top:8px">🏠 หน้าเริ่มต้น</button>
+    ${trendCardHTML()}
     ${aboutCardHTML()}`;
   if (!isNative) refreshInstallCard();
   bindAccountCard(); if (typeof bindSubCard === "function") bindSubCard();
   const nt = document.getElementById("noti-on"); if (nt) nt.onchange = () => setNoti(nt.checked);
   const st = document.getElementById("ac-start"); if (st) st.onclick = () => startScreen();
+  const tb = document.getElementById("tr-btn"); if (tb) tb.onclick = () => refreshTrending();
   const ai = document.getElementById("ac-ai"); if (ai) ai.onclick = () => show("ai");
   window.scrollTo(0, y);
 }

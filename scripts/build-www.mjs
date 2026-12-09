@@ -12,7 +12,7 @@ const files = JSON.parse("[" + sw.match(/FILES = \[(.*?)\]/s)[1] + "]").filter(f
 const citiesSrc = readFileSync(join(root, "cities.js"), "utf8");
 const extra = [...citiesSrc.matchAll(/file:\s*"([^"]+\.pmtiles)"[^}]*bundled:\s*true/g)].map(m => m[1]);
 void readdirSync;
-const dirs = ["food", "audio"];   // audio = เสียงอ่านประโยคจีน (tools/tts)
+const dirs = ["food", "audio", "data"];   // audio = เสียงอ่านประโยคจีน (tools/tts)
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });

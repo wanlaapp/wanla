@@ -27,6 +27,8 @@ jobs:
         run: node scripts/check-season.mjs
       - name: Paywall gate (China locked, Japan trains free)
         run: node scripts/check-subs.mjs
+      - name: ที่เที่ยวตามเทรนด์ (OTA) ไฟล์ข้อมูลถูกรูปแบบ
+        run: node scripts/check-trending.mjs
       - name: ไฟล์ใน sw.js ครบ (build-www)
         run: node scripts/build-www.mjs
       - name: ติดตั้ง Chromium

@@ -7,7 +7,7 @@
 
 :root{
   --bg:#FFF7EC; --surface:#FFFFFF; --surface-2:#FCEEDD; --fg:#4A2511; --muted:#855839; --line:#F1DDC6;
-  --accent:#E8622C; --accent-2:#FFE2C7; --accent-ink:#8A3C12;
+  --accent:#E8622C; --accent-2:#FFE2C7; --accent-ink:#8A3C12; --warn-bg:#FFF1C9; --warn-ink:#6B4A00; --warn-line:#C98A1B;
   --jade:#0F7A70; --sky:#3F5FA8; --gold:#C98A1B;
   --map:#F3E6D2; --map-2:#EADBC3; --grid:rgba(140,90,50,.12); --halo:#fff;
   --sea:#D7E8EE; --land:#F6EEE2; --land-line:#D8C4A8; --land-th:#CFE0F4; --land-cn:#F9D3C2;
@@ -17,14 +17,14 @@
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#1E1712; --surface:#2A211A; --surface-2:#33281F; --fg:#F6E9DA; --muted:#C2A68C; --line:#85705A;
-    --accent:#F07A45; --accent-2:#4A2A18; --accent-ink:#FFC9A8;
+    --accent:#F07A45; --accent-2:#4A2A18; --accent-ink:#FFC9A8; --warn-bg:#3D2F0F; --warn-ink:#FFE08A; --warn-line:#C98A1B;
     --map:#2C231B; --map-2:#241C15; --grid:rgba(255,220,180,.08); --halo:#2A211A; --ink:#CDB394; --shc:#0A0604; --shadow:3px 3px 0 var(--shc);
     --sea:#1A2328; --land:#2E261F; --land-line:#4A3D31; --land-th:#233752; --land-cn:#4A2A20;
   }
 }
 :root[data-theme="dark"]{
   --bg:#1E1712; --surface:#2A211A; --surface-2:#33281F; --fg:#F6E9DA; --muted:#C2A68C; --line:#85705A;
-  --accent:#F07A45; --accent-2:#4A2A18; --accent-ink:#FFC9A8;
+  --accent:#F07A45; --accent-2:#4A2A18; --accent-ink:#FFC9A8; --warn-bg:#3D2F0F; --warn-ink:#FFE08A; --warn-line:#C98A1B;
   --map:#2C231B; --map-2:#241C15; --grid:rgba(255,220,180,.08); --halo:#2A211A; --ink:#CDB394; --shc:#0A0604; --shadow:3px 3px 0 var(--shc);
   --sea:#1A2328; --land:#2E261F; --land-line:#4A3D31; --land-th:#233752; --land-cn:#4A2A20;
 }
@@ -276,15 +276,22 @@ dialog{max-height:88vh;overflow-y:auto}
 .sg-city{min-height:38px;border:1.5px solid var(--line);border-radius:var(--rb);padding:0 10px;background:var(--surface-2);color:var(--fg);font:inherit;font-size:15px}
 .sg-f{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
 .sg-f::-webkit-scrollbar{display:none}
-.sg-tag{flex:0 0 auto;min-height:36px;padding:0 12px;border-radius:var(--rp);border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font-size:13px}
+.sg-tag{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:var(--rp);border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font-size:13px}
 .sg-tag.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .sg-list{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto;padding-right:2px}
 .sg-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--rb);background:var(--surface-2)}
 .sg-i{flex:0 0 auto;width:38px;height:38px;border-radius:var(--rb);background:var(--surface);display:grid;place-items:center;font-size:19px}
 .sg-b{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
 .sg-b b{font-size:15px}.sg-z{font-size:13px;color:var(--muted)}.sg-en{font-size:13px;color:var(--sky);font-weight:500}.sg-d{font-size:13px;color:var(--fg);opacity:.85}
-.sg-add{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:22px;line-height:1}
+.sg-add{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:22px;line-height:1}
 .sg-ok{flex:0 0 auto;width:40px;text-align:center;color:var(--jade);font-weight:500;font-size:18px}
+.tr-badges{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:3px}
+.tr-b{display:inline-block;padding:1px 8px;border-radius:var(--rp);font-size:12px;font-weight:500;line-height:1.5;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
+.tr-b.tr-new,.tr-b.tr-hot{background:var(--accent-2);color:var(--accent-ink);border:1.5px solid var(--accent)}
+.tr-b.tr-temp_closed{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line)}
+.tr-b.tr-seasonal,.tr-b.tr-coming_soon{background:var(--surface);border:1px dashed var(--muted);color:var(--fg)}
+.tr-st{font-size:15px;line-height:1.5;margin:0 0 10px}
+.tr-card .btn{width:100%;min-height:44px}
 .sg-or{margin:12px 2px 8px;font-size:13px;color:var(--muted);text-align:center}
 /* ----- ปุ่มลอย / แถบแจ้ง ----- */
 .fab{position:fixed;right:16px;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 14px);z-index:40;min-height:52px;padding:0 20px;border:0;border-radius:var(--rp);background:var(--accent);color:#fff;font-weight:500;font-size:15px;box-shadow:0 8px 22px rgba(232,98,44,.4)}

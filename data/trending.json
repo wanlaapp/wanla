@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "version": "2026.12.09",
+  "updated_at": "2026-12-09",
+  "places": {
+    "chongqing": [
+      { "zh": "长江索道", "status": "temp_closed", "valid_until": "2026-12-21", "verified_at": "2026-12-09" }
+    ],
+    "harbin": [
+      { "zh": "哈尔滨冰雪大世界", "badge": "seasonal", "valid_from": "2026-12-01", "valid_until": "2027-02-28", "verified_at": "2026-12-09" }
+    ],
+    "sendai": [
+      { "zh": "定禅寺通", "badge": "seasonal", "valid_from": "2026-12-04", "valid_until": "2026-12-27", "verified_at": "2026-12-09" }
+    ],
+    "shenzhen": [
+      { "zh": "深圳科学技术馆", "badge": "new", "verified_at": "2026-12-09" },
+      { "zh": "K11 ECOAST", "badge": "new", "verified_at": "2026-12-09" }
+    ],
+    "tokyo": [
+      { "zh": "TOKYO DREAM PARK", "badge": "new", "verified_at": "2026-12-09" }
+    ]
+  },
+  "hide": []
+}

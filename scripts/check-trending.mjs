@@ -1,0 +1,38 @@
+/* ตรวจ data/trending.json ด้วยตัวตรวจชุดเดียวกับในแอป (trending.js) + กฎที่ห้ามพลาด
+   ใช้: node scripts/check-trending.mjs */
+import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+let fail = 0; const ok = (n, c) => { if (!c) { fail++; console.log("FAIL " + n); } };
+const read = f => fs.readFileSync(path.join(root, f), "utf8");
+const sb = { console, JSON, Date, Math, Set, Object, Array, String, Number, isFinite, Error, window: {}, localStorage: { getItem: () => null, setItem() {} }, document: {}, navigator: { onLine: true } };
+sb.globalThis = sb; vm.createContext(sb);
+const run = s => vm.runInContext(s, sb);
+// สภาพแวดล้อมจำลอง: โหลด suggest/spots/japan/cities จริง แล้วค่อยโหลด trending.js
+for (const f of ["cities.js", "suggest.js", "spots.js", "japan.js"]) { try { run(read(f).replace(/^(const|let) /gm, "var ")); } catch (e) { console.log("โหลด " + f + " ไม่ได้: " + e.message); fail++; } }
+run("var LANG_EN_ZH = {};");
+run(read("trending.js").replace(/^(const|let) /gm, "var ").replace(/^try \{ trAdopt[^\n]*\n/m, ""));
+const raw = read("data/trending.json"); let p;
+try { p = JSON.parse(raw); } catch (e) { console.log("FAIL trending.json ไม่ใช่ JSON: " + e.message); process.exit(1); }
+sb.__p = p; const bad = run("trValidate(__p)"); ok("validator: " + bad, bad === null);
+ok("ไม่มี w: null", !/"w"\s*:\s*null/.test(raw));
+ok("ไม่มีแท็ก HTML", !/[<>]/.test(raw));
+// เมืองญี่ปุ่นต้องบังคับ c:"jp" และ en เดิมห้ามเปลี่ยน
+const enMap = () => run("(() => { const m = {}; for (const c of Object.keys(SUGGEST)) for (const s of SUGGEST[c]) m[c + '|' + s.zh] = s.en || ''; return JSON.stringify(m); })()");
+const enBefore = JSON.parse(enMap());
+const st = run("applyTrending(__p, '2026-12-09')");
+const enAfter = JSON.parse(enMap());
+ok("en ของจุดเดิมไม่เปลี่ยน (กัน check-season 119/119 พัง)", Object.keys(enBefore).every(k => !(k in enAfter) || enAfter[k] === enBefore[k]));
+ok("รันซ้ำได้ผลเดิม (idempotent)", run("JSON.stringify(SUGGEST)") === (run("applyTrending(__p, '2026-12-09')"), run("JSON.stringify(SUGGEST)")));
+run("applyTrending(null)"); ok("ล้างแล้วกลับฐานเดิม", run("JSON.stringify(SUGGEST)") === run("JSON.stringify(TR_BASE)"));
+// ไฟล์เสียต้องถูกปฏิเสธ
+const rej = (n, o) => { sb.__o = o; ok("ปฏิเสธ: " + n, run("trValidate(__o)") !== null); };
+rej("schema ผิด", { ...p, schema: 2 }); rej("เมืองไม่รู้จัก", { ...p, places: { xx: [] } });
+rej("มีแท็ก HTML", { ...p, places: { tokyo: [{ zh: "<b>x</b>" }] } });
+rej("w เป็น null", { ...p, places: { tokyo: [{ zh: "x", w: null }] } });
+rej("วันที่ผิด", { ...p, places: { tokyo: [{ zh: "x", valid_until: "2026-13-40" }] } });
+rej("badge ผิด", { ...p, places: { tokyo: [{ zh: "x", badge: "zzz" }] } });
+for (const c of Object.keys(p.places)) {
+  const jp = run(`trIsJp(${JSON.stringify(c)})`);
+  for (const t of p.places[c]) { if (jp) { sb.__c = c; sb.__z = t.zh; ok("jp ถูกบังคับ c:jp " + t.zh, run("(SUGGEST[__c].find(s => s.zh === __z) || {}).c === 'jp'")); } }
+}
+console.log(fail ? fail + " ข้อไม่ผ่าน" : "trending.json ผ่านทั้งหมด (" + Object.values(p.places).reduce((a, b) => a + b.length, 0) + " รายการ · เพิ่ม " + st.added + " แก้ " + st.changed + " ซ่อน " + st.hidden + ")"); process.exit(fail ? 1 : 0);

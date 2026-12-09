@@ -113,5 +113,22 @@ Object.assign(LANG_EN, {
   "ตัดข้อความแชร์เหลือชื่อ:": "Extracted place name:",
   "ลิงก์ย่ออ่านชื่อ/พิกัดจากเบราว์เซอร์โดยตรงไม่ได้ กรุณาก๊อปเฉพาะ \"ชื่อสถานที่\" มาวางแทน หรือเปิดลิงก์แล้ววางที่อยู่เต็มในช่องตำแหน่งด้านล่าง": "Short links can't be read directly in the browser. Please paste the place name instead, or open the link and paste the full URL below.",
   "พบพิกัดจากลิงก์/ข้อความที่วางแล้ว กดเพิ่มได้เลย": "Coordinates found from pasted text/link — tap to add",
-  "เพิ่ม {*} พร้อมพิกัดแล้ว": "Added {1} with coordinates"
+  "เพิ่ม {*} พร้อมพิกัดแล้ว": "Added {1} with coordinates",
+  /* v114: ที่เที่ยวตามเทรนด์ (OTA) */
+  "🔥 ตามเทรนด์": "🔥 Trending",
+  "ใหม่": "New",
+  "ฮิต": "Hot",
+  "ตามฤดูกาล": "Seasonal",
+  "ปิดซ่อมชั่วคราว": "Temporarily closed",
+  "เร็วๆ นี้": "Coming soon",
+  "ข้อมูลที่เที่ยวตามเทรนด์": "Trending places data",
+  "🔄 เช็กที่เที่ยวใหม่ตอนนี้": "🔄 Check for new places now",
+  "กำลังเช็ก...": "Checking...",
+  "ไม่มีเน็ต · ใช้ข้อมูลในเครื่อง": "No internet · using data on this device",
+  "เช็กไม่สำเร็จ · ใช้ข้อมูลในเครื่อง": "Check failed · using data on this device",
+  "ยังไม่เคยอัปเดต (ใช้ข้อมูลในเครื่อง)": "Never updated (using data on this device)",
+  "อัปเดตล่าสุด {*} · รุ่น {*}": "Last updated {1} · version {2}",
+  "เพิ่ม {*} จุดใหม่แล้ว": "Added {1} new places",
+  "อัปเดตข้อมูลแล้ว (เพิ่ม {*} · แก้ {*})": "Data updated ({1} added · {2} changed)",
+  "เป็นข้อมูลล่าสุดแล้ว": "Already up to date"
 });
