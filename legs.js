@@ -65,6 +65,10 @@ function legInfo(a, b, force) {
   if (d >= 15) return Object.assign(carInfo(), { auto: true });
   const pl = metroPlan(a, b);
   if (pl && pl.legs) return Object.assign(legInfo(a, b, "metro"), { auto: true });
+  if (placeCountry(b) === "jp") {   // v115: ญี่ปุ่นในเมืองยังไม่มีข้อมูลสายรถไฟในแอป → ไม่ขึ้นเป็นรถยนต์ บอกว่าไปรถไฟ/เดินทางสาธารณะ ให้ดูสายใน Google Maps (จีนไม่เปลี่ยน)
+    const road = d * 1.3, min = Math.round(road / 20 * 60 + 10);
+    return { mode: "transit", km: road, min, icon: "🚇", text: `รถไฟ / เดินทาง ~${min} นาที · ${fmtM(road)} (ดูสายใน Google Maps)`, geo: [{ k: "car", coords: straight }], auto: true };
+  }
   return Object.assign(carInfo(), { auto: true });
 }
 

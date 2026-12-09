@@ -702,7 +702,7 @@ function airportCodesForDay(di) {
   flightsForDay(di).forEach(x => { const c = last ? x.f.from : x.f.to; if (c && AP_INFO[c] && !out.includes(c)) out.push(c); });
   const d = S.days[di];
   (d.points || []).concat(d.end ? [d.end] : []).forEach(p => { if (p.kind === "air" && AP_INFO[p.code] && !out.includes(p.code)) out.push(p.code); });
-  if (!out.length) { const city = d.city || cityOf(activeTrip()); if (city === "chengdu") out.push("CTU", "TFU"); else if (city === "tokyo") out.push("NRT", "HND"); }
+  if (!out.length) { const city = d.city || cityOf(activeTrip()); if (city === "chengdu") out.push("CTU", "TFU"); else if (city === "tokyo") out.push("NRT", "HND"); else if (city === "sendai") out.push("SDJ"); }
   return out;
 }
 function airportCardHTML(di) {

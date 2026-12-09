@@ -132,3 +132,15 @@ Object.assign(LANG_EN, {
   "อัปเดตข้อมูลแล้ว (เพิ่ม {*} · แก้ {*})": "Data updated ({1} added · {2} changed)",
   "เป็นข้อมูลล่าสุดแล้ว": "Already up to date"
 });
+
+/* v115: ชื่อสนามบิน (แถบสนามบินขามา/ขากลับ) · SDJ · ญี่ปุ่น */
+Object.assign(LANG_EN, {
+  "เฉิงตู ซวงหลิว": "Chengdu Shuangliu", "เฉิงตู เทียนฝู่": "Chengdu Tianfu", "โตเกียว นาริตะ": "Tokyo Narita", "โตเกียว ฮาเนดะ": "Tokyo Haneda", "เซนได": "Sendai",
+  "ไปสถานีเฉิงตูใต้ด้วยรถไฟฟ้าสาย 18 ด่วน ประมาณ 35 นาที (ไม่ยืนยัน)": "To Chengdu South Railway Station on Metro Line 18 express about 35 min (unconfirmed)",
+  "รถไฟ Sendai Airport Access Line (ตรงถึงสถานีเซนได) · แท็กซี่": "Sendai Airport Access Line train (direct to Sendai Station) · taxi",
+  "รถไฟตรงถึงสถานีเซนได ประมาณ 25 นาที (บัตร IC ¥672 · ตั๋วกระดาษ ¥680)": "Direct train to Sendai Station about 25 min (IC card ¥672 · paper ticket ¥680)",
+  "ค้นชื่อ ไทย / English / 日本語 หรือวางข้อความจาก Google Maps": "Search by Thai / English / 日本語 name or paste text from Google Maps",
+  "รถไฟ / เดินทาง ~{n} นาที · {*} (ดูสายใน Google Maps)": "Train / transit ~{1} min · {2} (check lines in Google Maps)",
+  "แผนที่ยังโหลดไม่เสร็จ ปิดแล้วเปิดใหม่อีกครั้งเพื่อปักหมุด หรือวางลิงก์/พิกัดแทน": "The map is still loading. Close and reopen to drop a pin, or paste a link / coordinates instead",
+  "ค้นชื่อญี่ปุ่น": "Search by Japanese name"
+});

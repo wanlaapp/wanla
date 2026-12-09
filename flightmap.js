@@ -4,7 +4,7 @@ const PLANE = "M15,0 Q15,-2 11,-2 L4,-2 L-3,-11 L-6,-11 L-2,-2 L-9,-2 L-12,-6 L-
 const hasFlight = seq => seq.some(p => p.leg === "flight");
 
 function flightMapSVG(day, seq, ov) {
-  const W = 640, H = ov ? 640 : 520, P = 70, PT = ov ? 96 : P, PB = ov ? 186 : P;
+  const W = 640, H = ov ? 640 : 520, P = 70, PT = ov ? 118 : P, PB = ov ? 186 : P;
   const pts = seq.filter(p => p.ll); if (!pts.length) return "";
   const lats = pts.map(p => p.ll[1]), lngs = pts.map(p => p.ll[0]);
   const latC = (Math.min(...lats) + Math.max(...lats)) / 2, kx = Math.cos(latC * Math.PI / 180);
@@ -30,7 +30,7 @@ function flightMapSVG(day, seq, ov) {
     return d + "Z";
   };
   const land = k => (typeof WORLD !== "undefined" ? WORLD[k] : []).map(r => ringPath(r, k)).join("");
-  const dO = land("o"), dTH = land("th"), dCN = land("cn");
+  const dO = land("o"), dTH = land("th"), dCN = land("cn"), dJP = land("jp");
 
   // จุดโค้งของเส้นทางบิน (ใช้ทั้งวาดเส้น/เครื่องบิน และกันชื่อประเทศไม่ให้ทับ)
   const legs = [], avoid = pts.map(p => pj(p.ll[0], p.ll[1]));
@@ -57,7 +57,7 @@ function flightMapSVG(day, seq, ov) {
     }
     return best ? `<text class="fm-cty ${cls}" x="${best[0]}" y="${best[1]}" text-anchor="middle">${txt}</text>` : "";
   };
-  const labels = lab("th", "ไทย", "fm-lt") + lab("cn", "จีน", "fm-lc");
+  const labels = lab("th", "ไทย", "fm-lt") + lab("cn", "จีน", "fm-lc") + lab("jp", "ญี่ปุ่น", "fm-lj");
 
   // เส้นทาง
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -96,5 +96,5 @@ function flightMapSVG(day, seq, ov) {
   const scale = `<g transform="translate(${f(W - bp - 20)},${sy})"><rect x="-8" y="-16" width="${f(bp + 16)}" height="28" rx="8" fill="var(--surface)" opacity=".9"/><path d="M0,0 v6 h${f(bp)} v-6" fill="none" stroke="var(--fg)" stroke-width="1.6"/><text class="m-grid" x="${f(bp / 2)}" y="-4" text-anchor="middle" style="fill:var(--fg);opacity:1">${bk} กม.</text></g>`;
   const north = `<g transform="translate(${ov ? W - 30 : 30},34)"><circle r="16" fill="var(--surface)" opacity=".9"/><path d="M0,-10 L5,5 L0,2 L-5,5 Z" fill="var(--fg)"/></g>`;
 
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="แผนที่เส้นทางบิน ${esc(day.date)}"><rect class="fm-sea" width="${W}" height="${H}"/><path class="fm-o" d="${dO}"/><path class="fm-th" d="${dTH}"/><path class="fm-cn" d="${dCN}"/>${labels}${ground}${arcs}${dots}${aps}${names}${planes}${north}${scale}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="แผนที่เส้นทางบิน ${esc(day.date)}"><rect class="fm-sea" width="${W}" height="${H}"/><path class="fm-o" d="${dO}"/><path class="fm-th" d="${dTH}"/><path class="fm-cn" d="${dCN}"/><path class="fm-jp" d="${dJP}"/>${labels}${ground}${arcs}${dots}${aps}${names}${planes}${north}${scale}</svg>`;
 }

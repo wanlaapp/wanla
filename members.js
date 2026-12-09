@@ -26,6 +26,7 @@ function soonDialog(title, body) {
 
 function renderAI() {
   const el = document.getElementById("v-ai"); if (!el) return;
+  const NV = navName(tripCountry()), JPM = tripCountry() === "jp";   // v115: ทริปญี่ปุ่นไม่ขึ้นคำของจีน (Amap / 小红书)
   const p = aiPrefs(), days = S.days.map((d, di) => {
     let iso = ""; try { iso = tripISO(di); } catch (e) { }
     const ci = CITIES[dayCity(di)], st = iso && ci ? sunTimes(iso, ci.center[0], ci.center[1], COUNTRIES[ci.country].utc) : null, cr = iso ? crowdsOn(iso, holViewForDay(di)).sort((x, y) => y.lv - x.lv)[0] || null : null;
@@ -46,8 +47,8 @@ function renderAI() {
     ${days}</div></div>
   <div class="card"><div class="panel">
     <h3 style="margin-top:0">🎬 AI อ่านรีวิว คลิป และรูป</h3>
-    <p class="mut" style="margin:0 0 8px;font-size:14px">วางข้อความรีวิว (เช่น ใต้คลิป TikTok / 小红书) หรือลิงก์ TikTok (AI อ่านคำบรรยายใต้คลิปให้) หรืออัปโหลดคลิป แล้วเพิ่มสถานที่ที่เจอเข้าแผนได้</p>
-    <textarea class="note-box" id="tk-t" placeholder="วางข้อความรีวิว หรือลิงก์ TikTok เช่น 成都必去：宽窄巷子、锦里… หรือ https://vt.tiktok.com/…"></textarea>
+    <p class="mut" style="margin:0 0 8px;font-size:14px">วางข้อความรีวิว (เช่น ใต้คลิป TikTok / ${JPM ? "Instagram" : "小红书"}) หรือลิงก์ TikTok (AI อ่านคำบรรยายใต้คลิปให้) หรืออัปโหลดคลิป แล้วเพิ่มสถานที่ที่เจอเข้าแผนได้</p>
+    <textarea class="note-box" id="tk-t" placeholder="วางข้อความรีวิว หรือลิงก์ TikTok เช่น ${JPM ? "東京おすすめ：浅草寺、渋谷スカイ…" : "成都必去：宽窄巷子、锦里…"} หรือ https://vt.tiktok.com/…"></textarea>
     <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button class="btn primary" id="tk-find" style="--c:var(--accent)">✅ หาชื่อทันที (ในเครื่อง)</button><button class="btn" id="tk-ai">🤖 ให้ AI อ่านละเอียด</button></div>
     <div id="tk-out"></div>
     <div class="aiq-up"><label class="btn" for="aiq-file">🎬 อัปโหลดคลิปให้ AI ดู</label><input type="file" id="aiq-file" accept="video/mp4,video/quicktime,video/webm" hidden></div>
@@ -62,14 +63,14 @@ function renderAI() {
     <div class="flab" style="margin-top:12px">งานที่ส่งให้ AI</div>
     <div id="aiq-jobs"><p class="mut" style="font-size:13px;margin:6px 0 0">กำลังโหลด…</p></div></div></div>
   <div class="card"><div class="panel">
-    <h3 style="margin-top:0">🧭 นำทางในแอป <span class="ai-soon">⏳ รอเชื่อม Amap</span></h3>
-    <p class="mut" style="margin:0 0 8px;font-size:14px">ดูเส้นทางตามถนนจริง เดิน รถไฟฟ้า รถยนต์ ในแอปโดยไม่ต้องสลับไป Amap ตอนนี้แสดงระยะเส้นตรงและเวลาโดยประมาณของวันที่เปิดอยู่</p>
+    <h3 style="margin-top:0">🧭 นำทางในแอป <span class="ai-soon">⏳ รอเชื่อม ${NV}</span></h3>
+    <p class="mut" style="margin:0 0 8px;font-size:14px">ดูเส้นทางตามถนนจริง เดิน รถไฟฟ้า รถยนต์ ในแอปโดยไม่ต้องสลับไป ${NV} ตอนนี้แสดงระยะเส้นตรงและเวลาโดยประมาณของวันที่เปิดอยู่</p>
     <div id="nv-out">${navEstimateHTML(cur)}</div>
     <div class="acts" style="margin-top:8px"><button class="btn" id="nv-soon">🧭 เปิดนำทางในแอป ⏳</button></div></div></div>
   <div class="card"><div class="panel">
-    <h3 style="margin-top:0">🔎 ค้นจาก Amap (คะแนน รีวิว รูป) <span class="ai-soon">⏳ รอเชื่อม Amap</span></h3>
-    <p class="mut" style="margin:0 0 8px;font-size:14px">ค้นร้านและที่เที่ยวจากฐานข้อมูล Amap พร้อมคะแนนและรูป ตอนนี้ใช้การค้นในเครื่องและปุ่ม "ค้นใน Amap" ในหน้าเพิ่มสถานที่ได้</p>
-    <div class="acts"><button class="btn" id="am-soon">🔎 ค้นจาก Amap ⏳</button><button class="btn ghost" id="am-local">ใช้การค้นในเครื่อง</button></div></div></div>`;
+    <h3 style="margin-top:0">🔎 ค้นจาก ${NV} (คะแนน รีวิว รูป) <span class="ai-soon">⏳ รอเชื่อม ${NV}</span></h3>
+    <p class="mut" style="margin:0 0 8px;font-size:14px">ค้นร้านและที่เที่ยวจากฐานข้อมูล ${NV} พร้อมคะแนนและรูป ตอนนี้ใช้การค้นในเครื่องและปุ่ม "ค้นใน ${NV}" ในหน้าเพิ่มสถานที่ได้</p>
+    <div class="acts"><button class="btn" id="am-soon">🔎 ค้นจาก ${NV} ⏳</button><button class="btn ghost" id="am-local">ใช้การค้นในเครื่อง</button></div></div></div>`;
   bindAI();
 }
 function navEstimateHTML(di) {
@@ -116,8 +117,8 @@ function bindAI() {
   g("aiq-file").onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) aiqSend("clip", f); };
   document.querySelectorAll("[data-aiqphoto]").forEach(inp => inp.onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) aiqSend(inp.dataset.aiqphoto, f); });
   aiqRefresh();
-  g("nv-soon").onclick = () => soonDialog("🧭 นำทางในแอป", "จะเปิดใช้หลังเชื่อมต่อ API เส้นทางของ Amap (กำลังติดต่อ Alibaba Cloud) ระหว่างนี้กด \"พาไปเลย\" ที่การ์ดสถานที่เพื่อเปิดแอป Amap หรือใช้รถไฟฟ้าในแอปได้");
-  g("am-soon").onclick = () => soonDialog("🔎 ค้นจาก Amap", "จะเปิดใช้หลังเชื่อมต่อ API ค้นหาสถานที่ของ Amap ระหว่างนี้ในหน้าเพิ่มสถานที่ มีปุ่ม \"ค้นใน Amap\" ที่เปิดแอป Amap ค้นให้");
+  g("nv-soon").onclick = () => soonDialog("🧭 นำทางในแอป", tripCountry() === "jp" ? "จะเปิดใช้หลังเชื่อมต่อ API เส้นทางแผนที่ ระหว่างนี้กด \"พาไปเลย\" ที่การ์ดสถานที่เพื่อเปิด Google Maps ดูสายรถไฟ" : "จะเปิดใช้หลังเชื่อมต่อ API เส้นทางของ Amap (กำลังติดต่อ Alibaba Cloud) ระหว่างนี้กด \"พาไปเลย\" ที่การ์ดสถานที่เพื่อเปิดแอป Amap หรือใช้รถไฟฟ้าในแอปได้");
+  g("am-soon").onclick = () => { const nn = navName(tripCountry()); soonDialog("🔎 ค้นจาก " + nn, "จะเปิดใช้หลังเชื่อมต่อ API ค้นหาสถานที่ของ " + nn + " ระหว่างนี้ในหน้าเพิ่มสถานที่ มีปุ่ม \"ค้นใน " + nn + "\" ที่เปิดแอป " + nn + " ค้นให้"); }
   g("am-local").onclick = () => { show("days"); placeForm(null); };
   g("tk-find").onclick = () => {
     const txt = g("tk-t").value.trim(); if (!txt) return toast("วางข้อความรีวิวก่อน");
@@ -132,7 +133,7 @@ document.addEventListener("click", e => {
   const i = +b.dataset.navin, s = SHEETS[i]; if (!s || !s.prev || !s.prev.ll || !s.p.ll) return;
   const d = km(s.prev.ll, s.p.ll), walk = Math.round(d * 1.3 / 4.5 * 60), car = Math.round(d * 1.3 / 25 * 60 + 5);
   DLG_NEXT = () => openSheet(i);
-  soonDialog("🧭 นำทางในแอป", `จาก <b>${esc(String(s.prev.name).split(" · ")[0])}</b> ไป <b>${esc(String(s.p.name).split(" · ")[0])}</b><br>ระยะเส้นตรง ${d.toFixed(1)} กม. · เดินราว ${walk} นาที · รถยนต์ราว ${car} นาที (ประมาณ)<br><br>นำทางตามถนนจริงในแอปสำหรับสมาชิกจะเปิดใช้หลังเชื่อมต่อ Amap ระหว่างนี้กด "พาไปเลย" เพื่อเปิดแอป Amap`);
+  soonDialog("🧭 นำทางในแอป", `จาก <b>${esc(String(s.prev.name).split(" · ")[0])}</b> ไป <b>${esc(String(s.p.name).split(" · ")[0])}</b><br>ระยะเส้นตรง ${d.toFixed(1)} กม. · เดินราว ${walk} นาที · รถยนต์ราว ${car} นาที (ประมาณ)<br><br>นำทางตามถนนจริงในแอปสำหรับสมาชิกจะเปิดใช้หลังเชื่อมต่อ ${navName(tripCountry())} ระหว่างนี้กด "พาไปเลย" เพื่อเปิดแอป ${navName(tripCountry())}`);
 });
 
 /* ===== AI ของ Wanla (ไม่เสียค่า API) =====

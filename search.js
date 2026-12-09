@@ -191,7 +191,7 @@ async function findPlaces(q, anchor) {
     const nameHit = byName(s.name) || byName(s.zh) || byName(s.en) || kwHit(s) || nm(s.name, s.zh, s.en, s.kw);
     if (word && city && c !== city && !nameHit) return;
     if (nameHit || (word && (hitZh(s.zh) || (word.photo && s.photo) || (word.tag === s.tag && !word.zh.length && !word.kinds && !word.photo))))
-      add({ star: true, sameCity: !city || c === city, nameHit, name: s.name, zh: s.zh, en: s.en, sub: s.desc + (suggestLL(s) ? "" : " · พิกัด: Amap จะหาให้ตอนกดนำทาง"), type: (s.photo ? "📸 จุดถ่ายรูปฮิต · " : "⭐ ที่เที่ยวแนะนำ · ") + (trHasBadge(s) ? trBadgeText(s) + " · " : "") + TAG[s.tag], tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
+      add({ star: true, sameCity: !city || c === city, nameHit, name: s.name, zh: s.zh, en: s.en, sub: s.desc + (suggestLL(s) ? "" : " · พิกัด: " + navName(tripCountry()) + " จะหาให้ตอนกดนำทาง"), type: (s.photo ? "📸 จุดถ่ายรูปฮิต · " : "⭐ ที่เที่ยวแนะนำ · ") + (trHasBadge(s) ? trBadgeText(s) + " · " : "") + TAG[s.tag], tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
   }));
   if (city) {
     (POI[city] || []).forEach(r => {
@@ -307,7 +307,7 @@ const amapNear = (kw, ll) => NAV.near(kw, ll, ll ? countryOfLL(ll) : tripCountry
 function findBoxHTML() {
   const an = findAnchors();
   return `<div class="fd">
-    <div class="fd-in"><span aria-hidden="true">🔎</span><input id="fd-q" type="search" placeholder="ค้นชื่อ ไทย / English / 中文 หรือวางข้อความจาก Amap" autocomplete="off" enterkeyhint="search"></div>
+    <div class="fd-in"><span aria-hidden="true">🔎</span><input id="fd-q" type="search" placeholder="${tripCountry() === "jp" ? "ค้นชื่อ ไทย / English / 日本語 หรือวางข้อความจาก Google Maps" : "ค้นชื่อ ไทย / English / 中文 หรือวางข้อความจาก Amap"}" autocomplete="off" enterkeyhint="search"></div>
     ${an.length ? `<label class="fd-near">ค้นใกล้ <select id="fd-a">${an.map((a, i) => `<option value="${i}">${esc(a.label)}</option>`).join("")}</select></label>` : ""}
     <div id="fd-res"></div></div>`;
 }
@@ -332,11 +332,11 @@ function bindFindBox(onPick, onAdd, onToggle) {
       ? `<div class="fd-hint">ตัดข้อความแชร์เหลือชื่อ: <b>${esc(parsed.cleanQ)}</b></div>` : "";
     const statusLine = loadingWeb
       ? `<p class="mut" style="margin:6px 2px">⏳ กำลังค้นออนไลน์…</p>`
-      : (!all.length ? `<p class="mut" style="margin:6px 2px">ไม่พบในแอปและแผนที่ออนไลน์ ลองค้นชื่อจีน หรือกดปุ่มด้านบน/ด้านล่างเพื่อตรวจใน Amap</p>` : "");
+      : (!all.length ? `<p class="mut" style="margin:6px 2px">ไม่พบในแอปและแผนที่ออนไลน์ ลองค้นชื่อ${tripCountry() === "jp" ? "ญี่ปุ่น" : "จีน"} หรือกดปุ่มด้านบน/ด้านล่างเพื่อตรวจใน ${navName(tripCountry())}</p>` : "");
     res.innerHTML = `${shortNote}${cleanNote}${r.word && a.ll ? `<div class="fd-hint">หา <b>${esc(r.word.th)}</b> ใกล้${esc(a.label.replace(/^\d+\. /, ""))} · เรียงจากใกล้ไปไกล</div>` : ""}
       ${all.length ? `<div class="sg-list">${all.map(row).join("")}</div>` : ""}${statusLine}
       <a class="btn fd-amap" href="${esc(amapNear(kw, a.ll))}" target="_blank" rel="noopener">🔎 ค้น "${esc(kw)}" ใน ${navName(a.ll ? countryOfLL(a.ll) : tripCountry())}${a.ll ? " รอบจุดนี้" : ""} (มีรีวิว/คะแนน)</a>
-      <p class="mut" style="margin:6px 2px 0;font-size:13px">ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ "ดูหมุด" เพื่อตรวจตำแหน่งก่อน หรือก๊อปชื่อ/ลิงก์เต็มจาก Amap มาวาง · รูปที่เที่ยวจาก Wikimedia Commons ร้านอาหารยังไม่มีรูป</p>`;
+      <p class="mut" style="margin:6px 2px 0;font-size:13px">ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ "ดูหมุด" เพื่อตรวจตำแหน่งก่อน หรือก๊อปชื่อ/ลิงก์เต็มจาก ${navName(tripCountry())} มาวาง · รูปที่เที่ยวจาก Wikimedia Commons ร้านอาหารยังไม่มีรูป</p>`;
   };
   const run = async () => {
     const my = ++seq, raw = inp.value.trim(), a = anchor();

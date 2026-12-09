@@ -27,7 +27,8 @@ const AIRPORTS = {
   KUL: [101.70046, 2.74317, "กัวลาลัมเปอร์", "Kuala Lumpur Airport"], ICN: [126.43938, 37.46376, "โซล อินชอน", "Incheon Airport"],
   NRT: [140.38354, 35.77589, "โตเกียว นาริตะ", "Narita Airport"], HND: [139.78986, 35.54571, "โตเกียว ฮาเนดะ", "Haneda Airport"],
   KIX: [135.23308, 34.43441, "โอซาก้า คันไซ", "Kansai Airport"], SGN: [106.65574, 10.81812, "โฮจิมินห์", "Tan Son Nhat Airport"],
-  HAN: [105.80226, 21.21932, "ฮานอย", "Noi Bai Airport"]
+  HAN: [105.80226, 21.21932, "ฮานอย", "Noi Bai Airport"],
+  SDJ: [140.9169, 38.1397, "เซนได", "Sendai Airport"]
 };
 /* ชื่อสนามบินที่มักเขียนแทนรหัส (อังกฤษ/ไทย/จีน) */
 const AP_ALIAS = [
@@ -38,7 +39,7 @@ const AP_ALIAS = [
   ["Xiaoshan|萧山", "HGH"], ["Lukou|禄口", "NKG"], ["Tianhe|天河国际|天河机场", "WUH"], ["Huanghua|黄花", "CSX"], ["Gaoqi|高崎", "XMN"],
   ["Jiaodong|胶东", "TAO"], ["Sanya Phoenix|凤凰国际", "SYX"], ["Meilan|美兰", "HAK"], ["Binhai|滨海国际", "TSN"], ["Zhoushuizi|周水子", "DLC"],
   ["Taoxian|桃仙", "SHE"], ["Xinzheng|新郑", "CGO"], ["Liangjiang|两江", "KWL"], ["Changi|樟宜", "SIN"], ["Incheon|仁川", "ICN"],
-  ["Narita|成田", "NRT"], ["Haneda|羽田", "HND"], ["Kansai|关西", "KIX"], ["Tan Son Nhat|新山一", "SGN"], ["Noi Bai|内排", "HAN"]
+  ["Narita|成田", "NRT"], ["Haneda|羽田", "HND"], ["Kansai|关西", "KIX"], ["Sendai|仙台", "SDJ"], ["Tan Son Nhat|新山一", "SGN"], ["Noi Bai|内排", "HAN"]
 ].map(([s, c]) => [new RegExp(s, "g"), c]);
 /* รหัสสายการบิน IATA -> ICAO (FlightAware ใช้รหัส ICAO จึงเปิดหน้าเที่ยวบินได้ตรง) */
 const ICAO = { CZ: "CSN", MU: "CES", CA: "CCA", "3U": "CSC", HU: "CHH", ZH: "CSZ", MF: "CXA", FM: "CSH", HO: "DKH", "9C": "CQH", SC: "CDG", GS: "GCR", G5: "HXA", KN: "CUA", PN: "CHB", JD: "CBJ", "8L": "LKE", EU: "UEA", TV: "TBA", GJ: "CDC", TG: "THA", FD: "AIQ", SL: "TLM", WE: "THD", DD: "NOK", PG: "BKP", VZ: "TVJ", XJ: "TAX", CX: "CPA", HX: "CRK", UO: "HKE", NX: "AMU", JL: "JAL", NH: "ANA", KE: "KAL", OZ: "AAR", SQ: "SIA", TR: "TGW", MH: "MAS", AK: "AXM", VN: "HVN", VJ: "VJC", BR: "EVA", CI: "CAL" };
@@ -46,6 +47,8 @@ const NOT_AIRLINE = new Set(["AM", "PM", "NO", "ID", "TO", "AT", "ON", "IN", "BY
 
 const apInfo = c => AIRPORTS[c] || null;
 const apName = c => apInfo(c) ? apInfo(c)[2] : c || "";
+const AP_JP = ["NRT", "HND", "KIX", "SDJ"];
+function apCountry(c) { const a = apInfo(c); return !a ? null : a[4] ? "cn" : AP_JP.includes(c) ? "jp" : "other"; }
 function apLL(c) { const a = apInfo(c); if (!a) return null; return a[4] ? GEO.wgs2gcj([a[0], a[1]]) : [a[0], a[1]]; }
 const flUrlFA = no => { const m = String(no).toUpperCase().match(/^([A-Z0-9]{2})(\d+)$/); return "https://www.flightaware.com/live/flight/" + (m && ICAO[m[1]] ? ICAO[m[1]] + m[2] : no); };
 const flUrlFR = no => "https://www.flightradar24.com/data/flights/" + String(no).toLowerCase();
@@ -252,7 +255,13 @@ function addFlightsToDays(list) {
     if (chain) { if (f.dep) last.desc = (last.desc ? last.desc + " · " : "") + "ต่อเครื่อง " + f.dep; }
     else pts.push(mk(f.from, { desc: f.dep ? "ออก " + f.dep : "" }));
     pts.push(mk(f.to, { desc: f.arr ? "ถึง " + f.arr : "", leg: "flight", legText }));
-    if (chain || !(f.dep && f.dep < "12:00") || !day.points.length) day.points.push(...pts); else day.points.unshift(...pts);   // บินเช้า = ต้นวัน บินบ่าย/เย็น = ท้ายวัน
+    const tc = tripCountry(), inbound = apCountry(f.from) !== tc && apCountry(f.to) === tc, outbound = apCountry(f.from) === tc && apCountry(f.to) !== tc;
+    let lead = 0; while (lead < day.points.length && day.points[lead].kind === "air") lead++;
+    if (inbound) {   // v115: ขาเข้าจากนอกประเทศของทริป = ต้นวันเสมอ (ไม่ต่อท้ายที่เที่ยว ไม่งั้นระบบคิดว่าต้องขับกลับต้นทาง)
+      if (lead && day.points[lead - 1].code === f.from) { if (f.dep) day.points[lead - 1].desc = (day.points[lead - 1].desc ? day.points[lead - 1].desc + " · " : "") + "ต่อเครื่อง " + f.dep; day.points.splice(lead, 0, pts[pts.length - 1]); }
+      else day.points.unshift(...pts);
+    }
+    else if (outbound || chain || !(f.dep && f.dep < "12:00") || !day.points.length) day.points.push(...pts); else day.points.unshift(...pts);   // ขาออกนอกประเทศ = ท้ายวัน · อื่นๆ บินเช้า = ต้นวัน บินบ่าย/เย็น = ท้ายวัน
     if (/^วันที่ \d+$/.test(day.title || "")) day.title = "✈ " + apName(f.from).split(" ")[0] + " → " + apName(f.to).split(" ")[0];
     changed++;
   });
@@ -282,7 +291,8 @@ document.addEventListener("click", e => {
 /* v113 ข้อมูลเข้า-ออกสนามบิน (ใช้ในการ์ดสนามบิน) */
 const AP_INFO = {
   CTU: { how: "รถไฟฟ้าสาย 10 (ถึงเทอร์มินัล 1 และ 2) · แท็กซี่", time: "เข้าเมืองโดยรถไฟฟ้า ประมาณ 35-45 นาที (ไม่ยืนยัน แหล่งให้เวลาต่างกัน)", src: "Trip.com, TravelChinaGuide" },
-  TFU: { how: "รถไฟฟ้าสาย 18 · แท็กซี่", time: "ไปสถานีรถไฟใต้ด้วยสาย 18 ด่วน ประมาณ 35 นาที (ไม่ยืนยัน)", src: "Trip.com" },
+  TFU: { how: "รถไฟฟ้าสาย 18 · แท็กซี่", time: "ไปสถานีเฉิงตูใต้ด้วยรถไฟฟ้าสาย 18 ด่วน ประมาณ 35 นาที (ไม่ยืนยัน)", src: "Trip.com" },
   NRT: { how: "Keisei Skyliner · รถไฟ Keisei · รถบัสสนามบิน", time: "Skyliner ไปสถานี Keisei-Ueno ประมาณ 41 นาที", src: "Keisei Electric Railway, Trip.com" },
-  HND: { how: "รถไฟ Keikyu · Tokyo Monorail · รถบัสสนามบิน", time: "Keikyu เข้าใจกลางเมือง ประมาณ 13-20 นาที (ไม่ยืนยัน แหล่งทางการไม่ระบุตัวเลข)", src: "tokyo-haneda.com, Wego" }
+  HND: { how: "รถไฟ Keikyu · Tokyo Monorail · รถบัสสนามบิน", time: "Keikyu เข้าใจกลางเมือง ประมาณ 13-20 นาที (ไม่ยืนยัน แหล่งทางการไม่ระบุตัวเลข)", src: "tokyo-haneda.com, Wego" },
+  SDJ: { how: "รถไฟ Sendai Airport Access Line (ตรงถึงสถานีเซนได) · แท็กซี่", time: "รถไฟตรงถึงสถานีเซนได ประมาณ 25 นาที (บัตร IC ¥672 · ตั๋วกระดาษ ¥680)", src: "Sendai Airport Transit (senat.co.jp)" },
 };

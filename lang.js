@@ -59,6 +59,10 @@ const LT = (function () {
       const parts = t.split(" · "), r = parts.map(p => tr(p));
       if (r.some((x, i) => x !== parts[i])) out = r.join(" · ");
     }
+    if (out == null && t.includes(" / ")) {   // v115: ชื่อหลายชื่อคั่นด้วย " / " เช่น ชื่อสนามบินในแถบสนามบินขามา (แปลทุกชิ้นได้ครบเท่านั้น)
+      const parts = t.split(" / "), r = parts.map(p => tr(p));
+      if (r.every((x, i) => x !== parts[i] || !TH.test(parts[i]))) out = r.join(" / ");
+    }
     if (out == null && t.includes(", ")) {   // รายการคั่นด้วยจุลภาค เช่น "อาหารจีน, หม้อไฟ"
       const parts = t.split(", "), r = parts.map(p => tr(p));
       if (r.every((x, i) => x !== parts[i] || !TH.test(parts[i]))) out = r.join(", ");

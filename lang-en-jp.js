@@ -171,3 +171,15 @@
   };
   for (const k of Object.keys(P)) if (!LANG_EN_ZH[k]) LANG_EN_ZH[k] = P[k];
 })();
+
+/* v115: ข้อความที่ทริปญี่ปุ่นสร้างโดยแทนคำ Amap/ชื่อจีน → Google Maps/ชื่อญี่ปุ่น: สร้างคำแปลคู่กันจากข้อความจีนที่แปลไว้แล้ว (ไม่ทับคีย์ที่มีอยู่) */
+(function () {
+  const sw = s => s.replace(/Amap/g, "Google Maps").replace(/ชื่อภาษาจีน/g, "ชื่อภาษาญี่ปุ่น").replace(/ชื่อจีน/g, "ชื่อญี่ปุ่น").replace(/ภาษาจีน/g, "ภาษาญี่ปุ่น").replace(/小红书/g, "Instagram").replace(/Chinese/g, "Japanese").replace(/Xiaohongshu|RedNote/g, "Instagram");
+  const add = {};
+  for (const k of Object.keys(LANG_EN)) {
+    if (!/Amap|小红书/.test(k)) continue;
+    const nk = sw(k);
+    if (nk !== k && !(nk in LANG_EN)) add[nk] = sw(LANG_EN[k]);
+  }
+  Object.assign(LANG_EN, add);
+})();
