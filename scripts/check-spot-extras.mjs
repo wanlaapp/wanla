@@ -1,0 +1,55 @@
+// ตรวจข้อมูลเสริมที่เที่ยวจีน (spot-extras.js): คีย์ตรงกับที่เที่ยวจริง, ความยาว, https, รูปมีไฟล์/ขนาด/ผู้ถ่าย/สัญญาอนุญาต/หน้า Commons ครบ,
+// รูปทุกรูปมีในหน้าเครดิต (ไทย+อังกฤษ), ห้ามลิงก์ 小红书 รายโพสต์/ฝังเนื้อหาโซเชียลในข้อมูล
+import fs from "node:fs";
+import path from "node:path";
+import { loadSX, rd, root, creditsBlock } from "./sx-lib.mjs";
+let bad = 0; const fail = m => { console.error("✗ " + m); bad++; };
+const { SX_DATA, SX_LICENSES, sxFromResearch } = loadSX();
+const keys = Object.keys(SX_DATA);
+if (!keys.length) fail("ไม่มีข้อมูล");
+const src = rd("suggest.js") + rd("spots.js") + rd("data.js");
+const zhIn = z => src.includes(`zh: "${z}"`) || src.includes(`zh:"${z}"`);
+const len = s => [...String(s)].length;
+const https = u => typeof u === "string" && /^https:\/\/[^\s]+$/.test(u);
+const SOCIAL = /xiaohongshu|xhslink|weibo|douyin|tiktok|instagram|facebook/i;
+const seen = new Set();
+for (const k of keys) {
+  const e = SX_DATA[k];
+  for (const z of [k, ...(e.alias || [])]) { if (!zhIn(z)) fail(`${k}: ไม่พบ zh "${z}" ใน suggest.js/spots.js/data.js`); if (seen.has(z)) fail(`${k}: zh ซ้ำ "${z}"`); seen.add(z); }
+  if (e.best !== undefined && (typeof e.best !== "string" || !e.best.trim() || len(e.best) > 120)) fail(`${k}: best ว่าง/เกิน 120 ตัวอักษร (${len(e.best)})`);
+  if (e.angle !== undefined && (typeof e.angle !== "string" || !e.angle.trim() || len(e.angle) > 140)) fail(`${k}: angle ว่าง/เกิน 140 ตัวอักษร (${len(e.angle)})`);
+  if (e.rn !== undefined && (typeof e.rn !== "string" || !e.rn.trim() || len(e.rn) > 40)) fail(`${k}: rn ไม่ถูกต้อง`);
+  const srcs = e.src === undefined ? [] : [].concat(e.src);
+  if ((e.best || e.angle) && !srcs.length) fail(`${k}: มี best/angle แต่ไม่มี src (ต้องมีแหล่งที่ตรวจได้)`);
+  for (const u of srcs) if (!https(u) || SOCIAL.test(u)) fail(`${k}: src ต้องเป็น https และไม่ใช่โซเชียล: ${u}`);
+  if (e.official !== undefined && (!https(e.official) || SOCIAL.test(e.official))) fail(`${k}: official ต้องเป็น https และไม่ใช่โซเชียล`);
+  const i = e.img;
+  if (i) {
+    for (const f of ["file", "author", "license", "page", "alt"]) if (!i[f] || typeof i[f] !== "string" || !i[f].trim()) fail(`${k}: img.${f} ว่าง (ต้องมีผู้ถ่าย/สัญญาอนุญาต/หน้า Commons ครบ)`);
+    if (!SX_LICENSES.includes(i.license)) fail(`${k}: สัญญาอนุญาต "${i.license}" ไม่อยู่ในรายการที่ใช้ได้ (${SX_LICENSES.join(", ")})`);
+    if (!/^https:\/\/commons\.wikimedia\.org\/wiki\/File:\S+$/.test(i.page || "")) fail(`${k}: img.page ต้องเป็นหน้าไฟล์บน commons.wikimedia.org`);
+    if (!Number.isInteger(i.w) || !Number.isInteger(i.h) || i.w < 1 || i.h < 1 || Math.max(i.w, i.h) > 640) fail(`${k}: img.w/h ต้องเป็นจำนวนเต็ม ด้านยาวไม่เกิน 640`);
+    if (!/^[\w-]+\.webp$/.test(i.file || "")) fail(`${k}: img.file ต้องเป็น .webp ในโฟลเดอร์ img/spots`);
+    else {
+      const p = path.join(root, "img/spots", i.file);
+      if (!fs.existsSync(p)) fail(`${k}: ไม่พบไฟล์ img/spots/${i.file}`);
+      else {
+        const b = fs.readFileSync(p);
+        if (b.length > 60 * 1024) fail(`${k}: ${i.file} ใหญ่เกิน 60KB (${b.length})`);
+        if (b.slice(0, 4).toString() !== "RIFF" || b.slice(8, 12).toString() !== "WEBP") fail(`${k}: ${i.file} ไม่ใช่ WebP`);
+      }
+    }
+  }
+}
+const files = fs.existsSync(path.join(root, "img/spots")) ? fs.readdirSync(path.join(root, "img/spots")) : [];
+const used = new Set(keys.map(k => SX_DATA[k].img && SX_DATA[k].img.file).filter(Boolean));
+for (const f of files) if (!used.has(f)) fail(`img/spots/${f} ไม่มีเจ้าของในข้อมูล (ไม่มีผู้ถ่าย/สัญญาอนุญาต)`);
+// เครดิตรวมต้องตรงกับที่สร้างจากข้อมูล (ถ้าไม่ตรง ให้รัน node scripts/gen-spot-credits.mjs)
+for (const [f, lang] of [["credits.html", "th"], ["credits-en.html", "en"]]) {
+  if (!rd(f).includes(creditsBlock(SX_DATA, lang))) fail(`${f}: รายการเครดิตรูปไม่ตรงกับข้อมูล (รัน node scripts/gen-spot-credits.mjs)`);
+}
+// ตัวแปลงจากไฟล์งานวิจัย: ข้ามช่องที่ไม่มีแหล่งอ้างอิง
+const t = sxFromResearch([{ zh: "测试", best_time: "x", best_time_src: "https://example.org/a", angle: "y" }, { zh: "无", best_time: "z" }]);
+if (!t["测试"] || t["测试"].best !== "x" || t["测试"].angle !== undefined || t["无"]) fail("sxFromResearch ทำงานผิด");
+if (bad) { console.error(`\nspot-extras: ${bad} ข้อผิดพลาด`); process.exit(1); }
+console.log(`spot-extras ✓ ${keys.length} ที่เที่ยว · ${used.size} รูป`);

@@ -28,6 +28,8 @@ function enName(p) { const n = String(p.name || "").split(" · ")[0]; return enO
 /* รูปจริงของสถานที่ (Wikimedia Commons) แทนไอคอน: แตะรูป = เปิดหน้าไฟล์ (ผู้ถ่าย/สัญญาอนุญาต)
    ถ้าโหลดรูปไม่ได้ (ออฟไลน์/ถูกบล็อกในจีน) กลับเป็นไอคอนเดิม */
 function placeThumb(zh, icon) {
+  const sx = typeof sxImg === "function" && sxImg(zh);   // v117: รูปที่ย่อเก็บในแอป (ใช้ได้ในจีน)
+  if (sx) return `<a class="sg-ph" data-icon="${esc(icon)}" href="${esc(sx.page)}" target="_blank" rel="noopener" aria-label="ดูรูปเต็มและผู้ถ่าย"><img class="ph-img" loading="lazy" alt="" src="img/spots/${esc(sx.file)}"></a>`;
   const f = typeof PLACE_IMG !== "undefined" && PLACE_IMG[zh];
   if (!f) return `<span class="sg-i">${icon}</span>`;
   const enc = encodeURIComponent(f.replace(/ /g, "_"));
@@ -78,7 +80,7 @@ function nearbyDialog(ll, label, insertAt) {
         <span style="flex:0 0 8px"></span>${[1, 2, 5].map(r => `<button class="sg-tag ${r === R ? "on" : ""}" data-nbr="${r}">${r} กม.</button>`).join("")}</div>
       <div class="sg-list">${rows.length ? rows.map((x, i) => {
         const w = inDay(x.zh) ? "today" : inTrip(x.zh);
-        return `<div class="sg-row">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}<span class="sg-z">${esc(x.zh)}${w && w !== "today" ? " · มีใน " + w : ""}</span><span class="sg-d">${esc(x.sub)}</span><span class="nb-m">${fmtDist(x.d)} · เดิน ~${walkMin(x.d)} นาที · <a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">รีวิว</a></span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-nb="${list.indexOf(x)}" aria-label="เพิ่ม ${esc(x.name)}">+</button>`}</div>`;
+        return `<div class="sg-row${typeof sxHas === "function" && sxHas(x.zh) ? " sx-has" : ""}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}<span class="sg-z">${esc(x.zh)}${w && w !== "today" ? " · มีใน " + w : ""}</span><span class="sg-d">${esc(x.sub)}</span><span class="nb-m">${fmtDist(x.d)} · เดิน ~${walkMin(x.d)} นาที · <a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">รีวิว</a></span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-nb="${list.indexOf(x)}" aria-label="เพิ่ม ${esc(x.name)}">+</button>`}${typeof sxHas === "function" && sxHas(x.zh) ? `<details class="sx-det"><summary>🧳 ก่อนไป</summary>${sxHTML(x.zh, true, true)}</details>` : ""}</div>`;
       }).join("") : `<p class="mut" style="margin:8px 2px">ไม่พบในระยะ ${R} กม. ลองขยายระยะ</p>`}</div>`;
     $("#nb").onclick = e => {
       const b = e.target.closest("button"); if (!b) return; e.stopPropagation();

@@ -956,3 +956,21 @@ body.v-community .hero,body.v-community .minibar{display:none}
 .cm-rm{position:absolute;top:-6px;right:-6px;min-width:44px;min-height:44px;padding:0}
 .cm-addph{width:96px;height:96px;display:flex;align-items:center;justify-content:center;text-align:center;border-style:dashed;cursor:pointer}
 #cm-f-cap{width:100%;box-sizing:border-box;padding:10px 12px;font:inherit;font-size:16px;line-height:1.5;background:var(--surface-2);color:var(--fg);resize:vertical}
+
+/* v117: ข้อมูลเสริมที่เที่ยวในจีน "ก่อนไป" (spot-extras.js) */
+.sx{margin:0 0 10px}
+.sx-fig{margin:0 0 8px;border:2px solid var(--ink);border-radius:var(--r);overflow:hidden;background:var(--surface-2);box-shadow:var(--shadow)}
+.sx-fig[hidden]{display:none}
+.sx-img{display:block;width:100%;height:auto;background:var(--surface-2)}
+.sx-fig figcaption{padding:6px 8px;font-size:15px;line-height:1.35;color:var(--muted)}
+.sx-fig figcaption a{color:var(--accent-ink);text-decoration:underline}
+.sx-r{display:flex;flex-direction:column;margin:0 4px 8px;font-size:15px;line-height:1.4}
+.sx-r b{font-weight:600}
+.sx-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 2px 4px}
+.sx-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:2px solid var(--ink);border-radius:var(--rb);background:var(--surface);color:var(--fg);font-size:15px;line-height:1.2;text-decoration:none;box-shadow:2px 2px 0 var(--shc)}
+.sx-chip i{font-style:normal}
+.sx-chip.xhs{background:var(--accent-2);color:var(--accent-ink)}
+.sx-w{margin:6px 4px 0;font-size:15px;line-height:1.4;color:var(--muted)}
+.sx-has{flex-wrap:wrap}
+.sx-det{flex:0 0 100%}
+.sx-det summary{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:var(--accent-ink);cursor:pointer}

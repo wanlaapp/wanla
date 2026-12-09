@@ -33,6 +33,8 @@ jobs:
         run: node scripts/check-shared-trips.mjs
       - name: ชุมชนที่เที่ยวปักหมุด (ตัด EXIF, ย่อรูป, กรองคำหยาบ, ปิดแฟล็กแล้วไม่กระทบ)
         run: node scripts/check-community.mjs
+      - name: ข้อมูลเสริมที่เที่ยวจีน (รูป Commons + เครดิต + แหล่งอ้างอิง)
+        run: node scripts/check-spot-extras.mjs
       - name: ไฟล์ใน sw.js ครบ (build-www)
         run: node scripts/build-www.mjs
       - name: ติดตั้ง Chromium

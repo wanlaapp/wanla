@@ -56,6 +56,22 @@ for (const scheme of ["light", "dark"]) {
   // v116: แฟล็กทดลองปิดอยู่ (ค่าเริ่มต้น) = ไม่มีแท็บชุมชน ไม่มีปุ่มชวนเพื่อน แอปเดิมเหมือนเดิม
   const extra = await page.evaluate(() => ({ tab: !!document.querySelector('[data-v="community"],#v-community'), st: !!document.querySelector('[data-st]'), tabs: document.querySelectorAll('.tabbar .tab').length }));
   if (extra.tab || extra.st || extra.tabs !== 3) { errors.push("แฟล็กทดลองปิดอยู่แต่พบแท็บชุมชน/ปุ่มชวนเพื่อน: " + JSON.stringify(extra)); }
+  // v117: กล่อง "ก่อนไป" ของที่เที่ยวจีน: มีเฉพาะที่มีข้อมูล + เป็นจีน, ปุ่ม 小红书 เป็นลิงก์ค้นหาเท่านั้น, ไม่ล้นจอ
+  const sxr = await page.evaluate(async () => {
+    const open = (zh, ll) => { SHEETS = [{ p: { name: "ทดสอบ", zh, ll }, prev: null, i: 0, k: "stop", isExtra: true }]; openSheet(0); return document.querySelector("#dlg .sx"); };
+    const out = {};
+    const b = open("故宫博物院", [116.3908, 39.9164]);
+    out.has = !!b; out.chips = b ? [...b.querySelectorAll(".sx-chip.xhs")].map(a => a.href) : [];
+    out.warn = b ? b.querySelectorAll(".sx-w").length : 0; out.img = b ? !!b.querySelector("img.sx-img[width][height][alt]") : false;
+    out.over = document.documentElement.scrollWidth > innerWidth + 1;
+    $("#dlg").close();
+    out.none = !open("锦里古街", [104.0469, 30.6488]); $("#dlg").close();
+    out.jp = !open("故宫博物院", [139.7671, 35.6812]); $("#dlg").close();
+    return out;
+  });
+  if (!sxr.has || sxr.chips.length !== 3 || sxr.chips.some(u => !u.startsWith("https://www.xiaohongshu.com/search_result?keyword="))) errors.push("กล่องก่อนไปผิด: " + JSON.stringify(sxr));
+  if (!sxr.img || sxr.warn < 2 || sxr.over) errors.push("กล่องก่อนไปไม่ครบ/ล้นจอ: " + JSON.stringify(sxr));
+  if (!sxr.none || !sxr.jp) errors.push("กล่องก่อนไปโผล่ในที่ที่ไม่ควรมี: " + JSON.stringify(sxr));
   for (const w of warnings) console.log(`  ::warning::[${scheme}] console: ${w}`);
   for (const e of errors) console.log(`  ::error::[${scheme}] ${e}`);
   crashes += errors.length;

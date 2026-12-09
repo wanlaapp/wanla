@@ -376,3 +376,27 @@ Object.assign(LANG_EN, {
  "เพื่อนดูอย่างเดียว · ใช้ได้ไม่เกิน {n} คน · หมดอายุใน {n} วัน": "Friends can view only · up to {1} people · expires in {2} days",
  "ทำรายการไม่สำเร็จ ลองใหม่อีกครั้ง": "That did not work. Try again"
 });
+
+/* v117: ข้อมูลเสริมที่เที่ยวในจีน (spot-extras.js) · ข้อความไทยต้องตรงกับในข้อมูลทุกตัวอักษร */
+Object.assign(LANG_EN, {
+  "🧳 ก่อนไป": "🧳 Before you go",
+  "ก่อนไป": "Before you go",
+  "🕒 ช่วงเวลาแนะนำ": "🕒 Suggested timing",
+  "📸 มุมที่แนะนำ": "📸 Suggested photo angle",
+  "มุมถ่ายรูป": "Photo angles",
+  "ช่วงเวลา": "Best time",
+  "เว็บทางการ": "Official site",
+  "แหล่งข้อมูล": "Source",
+  "แหล่งข้อมูล 1": "Source 1",
+  "แหล่งข้อมูล 2": "Source 2",
+  "ภาพ": "Photo",
+  "รีวิวบน 小红书 เป็นของผู้ใช้ภายนอก แอปนี้ไม่ได้ดึงหรือรับรอง": "Reviews on 小红书 (RedNote) are by outside users. This app does not fetch or endorse them",
+  "ช่วงเวลา/มุมเป็นคำแนะนำทั่วไป ตรวจเวลาเปิดจริงก่อนไป": "Timing and angles are general tips. Check the real opening hours before you go",
+  "เปิดอังคาร–อาทิตย์ (ปิดจันทร์) 08:30–17:00 เม.ย.–ต.ค. / 08:30–16:30 พ.ย.–มี.ค. จองตั๋วล่วงหน้า 7 วัน": "Open Tue–Sun (closed Mon) 08:30–17:00 Apr–Oct / 08:30–16:30 Nov–Mar. Book tickets up to 7 days ahead",
+  "ขึ้นเขาจิ่งซาน (景山 ตั๋ว ¥2) ที่ประตูเหนือ มองลงมาเห็นพระราชวังทั้งหมด วิวชัดเมื่ออากาศโปร่ง": "Climb Jingshan Hill (景山, ¥2 ticket) by the north gate for a view over the whole palace. Clearest in good air",
+  "ลานด้านนอกและท้องพระโรงไท่เหอ พระราชวังต้องห้าม ปักกิ่ง": "Outer court and the Hall of Supreme Harmony, Forbidden City, Beijing",
+  "ตอนเย็นอาคารริมแม่น้ำและฝั่งผู่ตงเปิดไฟส่องสว่างทุกคืน ส่วนกลางวันนักท่องเที่ยวแน่นมาก": "The riverside buildings and Pudong are lit up every evening. By day it is packed with tourists",
+  "ยืนริมแม่น้ำฝั่งตะวันตก (ฝั่งเดอะบันด์) มองข้ามไปเห็นตึกระฟ้าผู่ตงทั้งแนว": "Stand on the west bank (the Bund side) and look across to the Pudong skyline",
+  "แถวอาคารสไตล์ยุโรปริมถนนเดอะบันด์ เซี่ยงไฮ้": "Row of European-style buildings on the Bund, Shanghai",
+  "ทางเดินปูหินในตรอกกว้างแคบ เฉิงตู มีบ้านไม้ทรงเก่าสองข้างทาง": "Stone-paved lane in the Wide and Narrow Alleys, Chengdu, with old-style buildings on both sides"
+});
