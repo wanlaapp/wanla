@@ -49,6 +49,20 @@ rej("badge ผิด", { ...p, places: { tokyo: [{ zh: "x", badge: "zzz" }] } })
   }
   run("applyTrending(null)");
 }
+// payload ผิดรูปที่ส่งตรงเข้า trValidate และ applyTrending ต้องไม่ throw และไม่ทำให้ SUGGEST เพี้ยนจากฐาน
+{
+  const bads = [["hide:[null]", { places: {}, hide: [null] }], ["hide:'bad'", { places: {}, hide: "bad" }], ["places:null", { places: null }], ["places:[]", { places: [] }],
+    ["tokyo:[null,'bad',[]]", { places: { tokyo: [null, "bad", []] } }], ["hide:['bad',[],1]", { places: {}, hide: ["bad", [], 1] }], ["string", "bad"], ["number", 123], ["array", []], ["null", null]];
+  for (const [n, o] of bads) {
+    sb.__o = o; let r, t1 = false, t2 = false;
+    try { r = run("trValidate(__o)"); } catch (e) { t1 = true; }
+    ok("trValidate ไม่ throw: " + n, !t1); ok("trValidate ปฏิเสธ: " + n, !t1 && r !== null);
+    try { run("applyTrending(__o, '2026-12-09')"); } catch (e) { t2 = true; console.log(n + ": " + e.message); }
+    ok("applyTrending ไม่ throw: " + n, !t2);
+    ok("SUGGEST เท่าฐาน TR_BASE: " + n, run("JSON.stringify(SUGGEST)") === run("JSON.stringify(TR_BASE)"));
+  }
+}
+run("applyTrending(__p, '2026-12-09')");   // ซ้อนทับจริงก่อนตรวจ c:'jp'
 for (const c of Object.keys(p.places)) {
   const jp = run(`trIsJp(${JSON.stringify(c)})`);
   for (const t of p.places[c]) { if (jp) { sb.__c = c; sb.__z = t.zh; ok("jp ถูกบังคับ c:jp " + t.zh, run("(SUGGEST[__c].find(s => s.zh === __z) || {}).c === 'jp'")); } }

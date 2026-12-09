@@ -57,7 +57,7 @@ function trValidate(p) {
   }
   if (p.hide !== undefined) {
     if (!Array.isArray(p.hide) || p.hide.length > 200) return "hide ไม่ถูก";
-    for (const h of p.hide) if (!h || !trKnownCity(h.city) || !trStrOK(h.zh, 80) || (h.reason !== undefined && !trStrOK(h.reason, 120))) return "hide ไม่ถูก";
+    for (const h of p.hide) if (!h || typeof h !== "object" || Array.isArray(h) || !trKnownCity(h.city) || !trStrOK(h.zh, 80) || (h.reason !== undefined && !trStrOK(h.reason, 120))) return "hide ไม่ถูก";
   }
   return null;
 }
@@ -68,13 +68,15 @@ function applyTrending(p, today) {
   const st = { added: 0, changed: 0, hidden: 0 };
   for (const c of Object.keys(SUGGEST)) if (!trOwn(TR_BASE, c)) delete SUGGEST[c];
   for (const c of Object.keys(TR_BASE)) { const a = SUGGEST[c] || (SUGGEST[c] = []); a.length = 0; TR_BASE[c].forEach(s => a.push(Object.assign({}, s))); }
-  if (!p) return st;
+  if (!p || typeof p !== "object" || Array.isArray(p)) return st;
   const enDesc = [];
-  for (const h of p.hide || []) {
+  if (Array.isArray(p.hide)) for (const h of p.hide) {
+    if (!h || typeof h !== "object" || Array.isArray(h) || typeof h.zh !== "string") continue;
     const a = trKnownCity(h.city) && trOwn(SUGGEST, h.city) ? SUGGEST[h.city] : null, i = a ? a.findIndex(s => s.zh === h.zh) : -1;
     if (i >= 0) { a.splice(i, 1); st.hidden++; }
   }
-  for (const c of Object.keys(p.places)) for (const t of trKnownCity(c) && Array.isArray(p.places[c]) ? p.places[c] : []) {
+  if (p.places && typeof p.places === "object" && !Array.isArray(p.places)) for (const c of Object.keys(p.places)) for (const t of trKnownCity(c) && Array.isArray(p.places[c]) ? p.places[c] : []) {
+    if (!t || typeof t !== "object" || Array.isArray(t) || typeof t.zh !== "string") continue;
     if (t.valid_until && t.valid_until < today) continue;   // หมดอายุ: ปล่อยตามฐานเดิม
     const a = trOwn(SUGGEST, c) ? SUGGEST[c] : (SUGGEST[c] = []);
     const i = a.findIndex(s => s.zh === t.zh);
@@ -99,7 +101,7 @@ function applyTrending(p, today) {
     }
     if (t.en_desc) enDesc.push([t.zh, t.en_desc]);
   }
-  try { for (const [zh, d] of enDesc) LANG_EN_ZH[zh] = [(LANG_EN_ZH[zh] || [""])[0] || "", d]; } catch (e) { /* LANG_EN_ZH ยังไม่พร้อม: เติมอีกรอบหลังโหลดหน้า */ }
+  try { for (const [zh, d] of enDesc) { if (TR_BAD_KEYS.includes(zh)) continue; LANG_EN_ZH[zh] = [((trOwn(LANG_EN_ZH, zh) ? LANG_EN_ZH[zh] : [""]) || [""])[0] || "", d]; } } catch (e) { /* LANG_EN_ZH ยังไม่พร้อม: เติมอีกรอบหลังโหลดหน้า */ }
   return st;
 }
 
