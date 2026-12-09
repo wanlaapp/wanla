@@ -115,7 +115,8 @@ const i18nMiss = () => LT.miss();
     if (v === "ที่พัก" && n.parentElement && n.parentElement.classList.contains("stat")) { n.nodeValue = "hotels"; return; }   // ป้ายสถิติ "2 ที่พัก" (คำเดียวกับป้ายประเภทที่พัก แต่ต้องเป็นพหูพจน์)
     if (v && TH.test(v) && !skip(n.parentElement)) { const o = LT.tr(v); if (o !== v) n.nodeValue = o; } }
   const DOCS = { "privacy.html": "privacy-en.html", "credits.html": "credits-en.html" };   // หน้านโยบายและเครดิตฉบับภาษาอังกฤษ
-  function attrs(el) { if (el.nodeType !== 1 || skip(el)) return; if (el.tagName === "A") { const h = el.getAttribute("href"); if (h && DOCS[h]) el.setAttribute("href", DOCS[h]); } for (const a of ATTRS) { const v = el.getAttribute(a); if (v && TH.test(v)) { const o = LT.tr(v); if (o !== v) el.setAttribute(a, o); } } }
+  function attrs(el) { if (el.nodeType !== 1 || (skip(el) && !(el.tagName === "TEXTAREA" && !skip(el.parentElement)))) return;   /* v119: placeholder ของ textarea ต้องแปลด้วย (ข้อความข้างในยังไม่แปล) */
+    if (el.tagName === "A") { const h = el.getAttribute("href"); if (h && DOCS[h]) el.setAttribute("href", DOCS[h]); } for (const a of ATTRS) { const v = el.getAttribute(a); if (v && TH.test(v)) { const o = LT.tr(v); if (o !== v) el.setAttribute(a, o); } } }
   function walk(root) {
     if (root.nodeType === 3) return text(root);
     if (root.nodeType !== 1 || skip(root)) return;

@@ -12,17 +12,11 @@
 const SX_LICENSES = ["CC0", "Public domain", "CC BY 2.0", "CC BY 3.0", "CC BY 4.0", "CC BY-SA 2.0", "CC BY-SA 3.0", "CC BY-SA 4.0"];
 const SX_DATA = {
   "故宫博物院": {
-    best: "เปิดอังคาร–อาทิตย์ (ปิดจันทร์) 08:30–17:00 เม.ย.–ต.ค. / 08:30–16:30 พ.ย.–มี.ค. จองตั๋วล่วงหน้า 7 วัน",
+    best: "ปิดจันทร์ (เว้นวันหยุดจีน) · เม.ย.–ต.ค. 08:30–17:00 เข้าถึง 16:10 · พ.ย.–มี.ค. –16:30 เข้าถึง 15:30 · จองตั๋วก่อน",
     angle: "ขึ้นเขาจิ่งซาน (景山 ตั๋ว ¥2) ที่ประตูเหนือ มองลงมาเห็นพระราชวังทั้งหมด วิวชัดเมื่ออากาศโปร่ง",
     official: "https://www.dpm.org.cn/",
     src: "https://en.wikivoyage.org/wiki/Beijing/Forbidden_City",
-    img: {
-      file: "forbidden-city.webp", w: 640, h: 425,
-      author: "Güldem Üstün", license: "CC BY 2.0",
-      page: "https://commons.wikimedia.org/wiki/File:China_(Beijing,_Forbidden_City)_Outer_court_and_the_Hall_of_Supreme_Harmony1_(38940482985).jpg",
-      alt: "ลานด้านนอกและท้องพระโรงไท่เหอ พระราชวังต้องห้าม ปักกิ่ง",
-      why: "เห็นอาคารหลักและขนาดลานชัด"
-    }
+    img: {file: "forbidden-city.webp", w: 640, h: 360, author: "Daniel Case", license: "CC BY-SA 3.0", page: "https://commons.wikimedia.org/wiki/File:Hall_of_Supreme_Harmony,_Forbidden_City,_from_southeast.jpg", alt: "ลานด้านนอกและท้องพระโรงไท่เหอ พระราชวังต้องห้าม ปักกิ่ง", why: "เห็นท้องพระโรงไท่เหอบนฐานหินอ่อนสามชั้นชัด ไม่มีใบหน้าคนในภาพ"}
   },
   "外滩": {
     best: "ตอนเย็นอาคารริมแม่น้ำและฝั่งผู่ตงเปิดไฟส่องสว่างทุกคืน ส่วนกลางวันนักท่องเที่ยวแน่นมาก",
@@ -99,11 +93,11 @@ const SX_DATA = {
     img: { file: "beijing-08.webp", w: 480, h: 640, author: "Charlie fong", license: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:West_Zone_of_Taikoo_Li_Sanlitun_Beijing.jpg", alt: "ซานลี่ถุน ไท่กู่หลี่", why: "บรรยากาศอาคารและทางเดินสไตล์โมเดิร์นในโซนตะวันตกของย่านซานลี่ถุน ไท่กู่หลี่" }
   },
   "国家大剧院": {
-    best: "เปิดเข้าชมภายใน อ.-อา. 09:00-17:00 (ปิดจันทร์, เข้าถึง 16:30, ตั๋ว ¥40)",
+    best: "เปิดเข้าชมภายใน อ.-อา. 09:00-17:00 (ปิดจันทร์, เข้าถึง 16:30)",
     angle: "ถ่ายจากลานริมสระน้ำด้านนอก เห็นโดมไทเทเนียมทรงไข่ครึ่งซีกสะท้อนผิวน้ำเต็มใบ",
     official: "https://www.chncpa.org/",
     src: ["https://www.chncpa.org/cgylx/", "https://www.chncpa.org/", "https://commons.wikimedia.org/wiki/File:National_Centre_for_the_Performing_Arts,_Beijing,_Jan_1_2024.jpg", "https://en.wikipedia.org/wiki/National_Centre_for_the_Performing_Arts_(China)"],
-    img: { file: "beijing-09.webp", w: 640, h: 480, author: "P. K. Koo", license: "CC0", page: "https://commons.wikimedia.org/wiki/File:National_Centre_for_the_Performing_Arts,_Beijing,_Jan_1_2024.jpg", alt: "โรงละครแห่งชาติ (ไข่ยักษ์)", why: "มุมระดับสายตาจากขอบสระน้ำด้านนอก เห็นโดมกระจกและไทเทเนียมสะท้อนบนผิวน้ำชัดเจน" }
+    img: {file: "beijing-09.webp", w: 640, h: 480, author: "P. K. Koo", license: "CC0", page: "https://commons.wikimedia.org/wiki/File:National_Centre_for_the_Performing_Arts,_Beijing,_Jan_1_2024.jpg", alt: "โรงละครแห่งชาติ (ไข่ยักษ์)", why: "มุมตรงด้านหน้า เห็นโดมกระจกและไทเทเนียมเหนือป้ายชื่อโรงละคร ยามเย็นฤดูหนาว"}
   },
   "香山公园": {
     best: "ใบไม้แดงเด่นช่วงฤดูใบไม้ร่วง (ต.ค.-พ.ย.); เปิด 06:00-19:30 (เม.ย.-15 พ.ย.) / ถึง 19:00 (16 พ.ย.-มี.ค.)",
@@ -120,8 +114,8 @@ const SX_DATA = {
   "望江楼公园": {
     best: "โซนป่าไผ่เปิดฟรีทุกวัน 06:00-21:00; โซนหอโบราณสถานเปิด 08:00-18:00 (ตั๋ว ¥20)",
     angle: "ถ่ายจากสวนริมแม่น้ำจิ่นเจียง เห็นหอฉงลี่เก๋อ (หวางเจียงโหลว) 4 ชั้นหลังแนวป่าไผ่",
-    src: ["https://www.travelchinaguide.com/attraction/sichuan/chengdu/wangjiang_tower.htm", "https://commons.wikimedia.org/wiki/File:Wangjiang_Tower_-_Wangjianglou_Park_-_Chengdu,_China_-_DSC06036.jpg", "https://zh.wikipedia.org/wiki/%E6%9C%9B%E6%B1%9F%E6%A5%BC"],
-    img: { file: "chengdu-12.webp", w: 640, h: 427, author: "Daderot", license: "CC0", page: "https://commons.wikimedia.org/wiki/File:Wangjiang_Tower_-_Wangjianglou_Park_-_Chengdu,_China_-_DSC06036.jpg", alt: "สวนหวางเจียงโหลว (หอริมแม่น้ำ ป่าไผ่)", why: "หอฉงลี่เก๋อ 4 ชั้นซ้อนยอดแปดเหลี่ยมท่ามกลางสวนและต้นไผ่ในสวนหวางเจียงโหลว" }
+    src: ["https://www.travelchinaguide.com/attraction/sichuan/chengdu/wangjiang_tower.htm","https://zh.wikipedia.org/wiki/%E6%9C%9B%E6%B1%9F%E6%A5%BC","https://commons.wikimedia.org/wiki/File:Wangjiang_Tower_-_Wangjianglou_Park_-_Chengdu,_China_-_DSC06101.jpg"],
+    img: {file: "chengdu-12.webp", w: 373, h: 560, author: "Daderot", license: "CC0", page: "https://commons.wikimedia.org/wiki/File:Wangjiang_Tower_-_Wangjianglou_Park_-_Chengdu,_China_-_DSC06101.jpg", alt: "สวนหวางเจียงโหลว (หอริมแม่น้ำ ป่าไผ่)", why: "เห็นตัวหอฉงลี่เก๋อสี่ชั้นหลังคาซ้อนครบทั้งหลัง กลางสวน"}
   },
   "都江堰景区": {
     best: "เปิด 08:00-18:00 (มี.ค.-พ.ย.) / ถึง 17:30 (ธ.ค.-ก.พ.); เนินเขาอวี้เหล่ยวิวเย็นสวย",
@@ -132,8 +126,8 @@ const SX_DATA = {
   "乐山大佛": {
     best: "ฤดูใบไม้ผลิ-ร่วงฝนน้อยสุด (ก.ค.-ส.ค. ฝนชุก); เปิด 07:30-18:30 (เม.ย.-7 ต.ค.) / 08:00-17:30",
     angle: "นั่งเรือล่องแม่น้ำหน้าผาหรือมองจากฝั่งตรงข้ามแม่น้ำหมิ่น เห็นพระพุทธรูปแกะสลักสูง 71 ม. เต็มองค์",
-    src: ["https://en.wikivoyage.org/wiki/Leshan", "https://www.travelchinaguide.com/attraction/sichuan/leshan/buddha_statue.htm", "https://commons.wikimedia.org/wiki/File:Leshan_Giant_Buddha,_March_2000_02.jpg", "https://en.wikipedia.org/wiki/Leshan_Giant_Buddha"],
-    img: { file: "chengdu-14.webp", w: 640, h: 415, author: "Calistemon", license: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Leshan_Giant_Buddha,_March_2000_02.jpg", alt: "พระใหญ่เล่อซาน", why: "ภาพเต็มองค์พระใหญ่เล่อซานแกะสลักบนหน้าผาริมจุดบรรจบแม่น้ำหมิ่น-ชิงอี-ต้าตู้" }
+    src: ["https://en.wikivoyage.org/wiki/Leshan","https://www.travelchinaguide.com/attraction/sichuan/leshan/buddha_statue.htm","https://en.wikipedia.org/wiki/Leshan_Giant_Buddha","https://commons.wikimedia.org/wiki/File:Leshan_Giant_Buddha_View_from_below.jpg"],
+    img: {file: "chengdu-14.webp", w: 560, h: 373, author: "Blarandion", license: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Leshan_Giant_Buddha_View_from_below.jpg", alt: "พระใหญ่เล่อซาน", why: "มองจากด้านล่างเห็นพระพักตร์และพระบาทของพระใหญ่เล่อซานแกะสลักบนผาสีแดง"}
   },
   "千厮门大桥": {
     best: "ช่วงค่ำหลังเปิดไฟริมแม่น้ำ มองวิวหงหยาตงสว่างไสวจากทางเดินบนสะพาน",
@@ -142,7 +136,7 @@ const SX_DATA = {
     img: { file: "chongqing-15.webp", w: 640, h: 480, author: "Bill Thompson from Cambridge, United Kingdom", license: "CC BY-SA 2.0", page: "https://commons.wikimedia.org/wiki/File:Qiansimen_Bridge_(18084953558).jpg", alt: "สะพานเชียนซือเหมิน (วิวหงหยาตงยามค่ำ)", why: "สะพานขึงเชียนซือเหมินทอดข้ามแม่น้ำเจียหลิง เชื่อมฝั่งย่านหงหยาตงและเจียงเป่ย" }
   },
   "大足石刻": {
-    best: "โซนเป่าติ่งซานเปิด 09:00-18:00 (หยุดขายตั๋ว 16:00-16:30); ควรไปเช้าเพื่อต่อรถชัตเทิล",
+    best: "โซนเป่าติ่งซานเปิด 08:30-16:30 (หยุดขายตั๋ว 16:10); ควรไปเช้าเพื่อต่อรถชัตเทิล",
     angle: "เดินตามทางชมหน้าผาที่เขาเป่าติ่งซาน ถ่ายภาพนูนต่ำพระพุทธรูปและวงล้อแห่งชีวิต",
     official: "https://www.dzshike.com/",
     src: ["https://en.wikivoyage.org/wiki/Dazu", "https://www.travelchinaguide.com/attraction/chongqing/dazu.htm", "https://commons.wikimedia.org/wiki/File:Dazu_rock_carvings_1.JPG"],
@@ -182,8 +176,8 @@ const SX_DATA = {
   "三潭印月": {
     best: "เด่นช่วงค่ำคืนจันทร์เต็มดวง โดยเฉพาะเทศกาลไหว้พระจันทร์ (ก.ย.-ต.ค.)",
     angle: "ถ่ายจากริมเกาะหรือบนเรือหันออกสู่ผิวน้ำ เห็นเจดีย์หินทรงน้ำเต้า 3 องค์เรียงกลางน้ำ",
-    src: ["https://zh.wikipedia.org/wiki/%E4%B8%89%E6%BD%AD%E5%8D%B0%E6%9C%88", "https://commons.wikimedia.org/wiki/File:2014.11.21.110937_Three_Pools_Mirroring_the_Moon_Xihu_Hangzhou.jpg"],
-    img: { file: "hangzhou-22.webp", w: 640, h: 427, author: "Hermann Luyken", license: "CC0", page: "https://commons.wikimedia.org/wiki/File:2014.11.21.110937_Three_Pools_Mirroring_the_Moon_Xihu_Hangzhou.jpg", alt: "สามสระฉายจันทร์", why: "เจดีย์หินสามสระฉายจันทร์กลางทะเลสาบซีหู มุมเดียวกับลายบนธนบัตร 1 หยวน" }
+    src: ["https://zh.wikipedia.org/wiki/%E4%B8%89%E6%BD%AD%E5%8D%B0%E6%9C%88","https://commons.wikimedia.org/wiki/File:Three_Pools_Mirroring_the_Moon_01_2020-04.jpg"],
+    img: {file: "hangzhou-22.webp", w: 640, h: 425, author: "猫猫的日记本", license: "CC BY-SA 4.0", page: "https://commons.wikimedia.org/wiki/File:Three_Pools_Mirroring_the_Moon_01_2020-04.jpg", alt: "สามสระฉายจันทร์", why: "เห็นเจดีย์หินสามสระฉายจันทร์กลางผิวน้ำทะเลสาบซีหูและเทือกเขาไกล ๆ"}
   },
   "良渚古城遗址公园": {
     best: "เปิด 09:00-17:00 (เข้าถึง 16:00, ตั๋ว ¥55) ต้องจองชื่อจริงล่วงหน้า 1-7 วัน (จำกัด 5,000 คน/วัน)",
@@ -201,8 +195,8 @@ const SX_DATA = {
     best: "เดินชมภายนอกได้ตลอด; รอบการแสดงมักเริ่มราว 20:00 (ควรมาถึงก่อน 30 นาที)",
     angle: "ถ่ายจากลานจูเจียงนิวทาวน์ เห็นอาคารทรงก้อนกรวดคู่ของซาฮา ฮาดิด คู่กับแคนตันทาวเวอร์",
     official: "https://www.gzdjy.org/",
-    src: ["https://zh.wikivoyage.org/wiki/%E5%B9%BF%E5%B7%9E", "https://www.gzdjy.org/", "https://commons.wikimedia.org/wiki/File:Guangzhou_Opera_House_and_Canton_Tower.JPG", "https://en.wikipedia.org/wiki/Guangzhou_Opera_House"],
-    img: { file: "guangzhou-25.webp", w: 640, h: 480, author: "Ecow", license: "CC0", page: "https://commons.wikimedia.org/wiki/File:Guangzhou_Opera_House_and_Canton_Tower.JPG", alt: "โรงละครกวางโจว (ซาฮา ฮาดิด)", why: "อาคารโรงละครกวางโจวดีไซน์หินกรวดเฉียงมุมโมเดิร์น โดยมีแคนตันทาวเวอร์เป็นฉากหลัง" }
+    src: ["https://zh.wikivoyage.org/wiki/%E5%B9%BF%E5%B7%9E","https://www.gzdjy.org/","https://en.wikipedia.org/wiki/Guangzhou_Opera_House","https://commons.wikimedia.org/wiki/File:Guangzhou_Opera_House(Near).JPG"],
+    img: {file: "guangzhou-25.webp", w: 640, h: 360, author: "Mr a", license: "CC BY 3.0", page: "https://commons.wikimedia.org/wiki/File:Guangzhou_Opera_House(Near).JPG", alt: "โรงละครกวางโจว (ซาฮา ฮาดิด)", why: "อาคารทรงก้อนกรวดเหลี่ยมมุมของซาฮา ฮาดิด สะท้อนผิวน้ำด้านหน้า"}
   },
   "猎德大桥": {
     angle: "ถ่ายจากทางเดินริมแม่น้ำจูเจียงหรือทางเท้าบนสะพาน เห็นเสาสะพานทรงเปลือกหอยคู่แคนตันทาวเวอร์",
@@ -275,7 +269,7 @@ function sxHTML(zh, cn, noHead) {
   if (!e || cn === false) return "";
   const A = (cls, ic, t, href) => `<a class="sx-chip ${cls}" href="${esc(href)}" target="_blank" rel="noopener"><i>${ic}</i><span>${t}</span></a>`;
   const im = e.img;
-  const fig = im ? `<figure class="sx-fig"><img class="sx-img" src="img/spots/${esc(im.file)}" width="${im.w}" height="${im.h}" loading="lazy" alt="${esc(im.alt)}"><figcaption><span>ภาพ</span>: ${esc(im.author)} · ${esc(im.license)} · <a href="${esc(im.page)}" target="_blank" rel="noopener">Wikimedia Commons</a></figcaption></figure>` : "";
+  const fig = im ? `<figure class="sx-fig"><img class="sx-img" src="img/spots/${esc(im.file)}" width="${im.w}" height="${im.h}" loading="lazy" alt="${esc(im.alt)}"><figcaption><span>ภาพ</span>: ${esc(im.author)} · ${esc(im.license)} · <a class="nw" href="${esc(im.page)}" target="_blank" rel="noopener">Wikimedia Commons</a></figcaption></figure>` : "";
   const row = (ic, t, v) => v ? `<div class="sx-r"><b>${ic} ${t}</b><span>${esc(v)}</span></div>` : "";
   const srcs = e.src ? [].concat(e.src) : [];
   const chips = [

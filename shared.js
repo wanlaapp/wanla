@@ -11,7 +11,7 @@ const stUuid = () => { if (crypto.randomUUID) return crypto.randomUUID(); const 
 const stErr = e => e && e.net ? "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่" : /version conflict/i.test(String(e && e.message)) ? "มีคนแก้ทริปนี้พร้อมกัน ลองอีกครั้ง" : "ทำรายการไม่สำเร็จ (" + String(e && e.message || "").slice(0, 60) + ")";
 /* สมาชิกที่ไม่ใช่เจ้าของไม่รู้ว่าเจ้าของเปิดแชร์หมวดไหน ดูจากข้อมูลที่ได้รับ */
 const stShareFromRemote = rem => { const s = stShareOf(null); Object.keys(ST_CAT_FIELD).forEach(c => { s[c] = rem[ST_CAT_FIELD[c]] !== undefined; }); s.hotels = (rem.days || []).some(d => stIsHotel(d.start) || stIsHotel(d.end) || (d.after || []).some(stIsHotel)); return s; };
-let ST_SAVING = false, ST_TIMER = 0;
+let ST_SAVING = false, ST_TIMER = 0, ST_DIRTY = false;
 
 /* ---------- ซิงก์ ---------- */
 function stApply(t, merged) {
@@ -27,7 +27,7 @@ function stApply(t, merged) {
 function stLose(t, conflicts, localDays) {
   const sh = t.shared; sh.lost = sh.lost || [];
   conflicts.forEach(c => { const d = c.lost; sh.lost.unshift({ at: Date.now(), dayId: c.id, no: d.no, title: d.title || "", day: stClone(d), from: c.lostFrom }); });
-  sh.lost = sh.lost.slice(0, 10);
+  if (sh.lost.length > 300) sh.lost = sh.lost.slice(0, 300);   // v119: ไม่ตัดที่ 10 อีก (เก็บให้ครบทุกวันที่ชนกัน; 300 เป็นเพดานกันข้อมูลบวมในเครื่อง เกินกว่าทริปใด ๆ จะมีได้)
 }
 async function stPush(t, payload, ver, round) {
   const sh = t.shared, rows = await stReq("/rest/v1/shared_trips?id=eq." + sh.id + "&version=eq." + ver, { method: "PATCH", headers: { Prefer: "return=representation" }, body: { data: payload, title: String(payload.meta.name || t.name || "ทริป").slice(0, 120), version: ver + 1 } });
@@ -62,16 +62,38 @@ async function stSyncTrip(t, round) {
     }
     sh.err = ""; sh.checkedAt = Date.now();
   } catch (e) { sh.err = e.net ? "offline" : stErr(e); }
-  finally { sh.busy = false; save(); ST_SAVING = false; if (note) toast(note); if (view === "trips") renderTrips(); }
+  finally {
+    /* v119: ปล่อยธง ST_SAVING ก่อน save() เพื่อให้ stOnSave ตรวจว่าระหว่างซิงก์ผู้ใช้แก้อะไรไว้ไหม (ที่ผ่านมาถูกข้ามจนไม่ได้บันทึกเวลาแก้/ไม่ได้ส่งขึ้น แล้วรอบถัดไปเวอร์ชันระยะไกลอาจทับ) */
+    sh.busy = false; ST_SAVING = false; ST_DIRTY = false; save(); if (note) toast(note); if (view === "trips") renderTrips();
+  }
 }
 const stSyncAll = () => { if (stOn()) ALL.trips.filter(t => t.shared).forEach(t => stSyncTrip(t)); };
 /* เรียกจาก save() ทุกครั้ง: ถ้าทริปร่วมที่เปิดอยู่ถูกแก้ ตั้งเวลาส่งขึ้นเซิร์ฟเวอร์ (หน่วง 4 วินาที) */
 function stOnSave() {
-  if (ST_SAVING || !stFlag()) return;
+  if (!stFlag()) return;
   const t = ALL.trips.find(x => x.id === ALL.active); if (!t || !t.shared || t.shared.role === "viewer") return;
+  if (ST_SAVING) { ST_DIRTY = true; return; }   // v119: แก้ระหว่างซิงก์ → จำไว้ แล้ว stSyncTrip ตรวจซ้ำตอนจบ
   if (stSame(stPayload(t, t.shared.share), t.shared.base)) { t.shared.localAt = 0; return; }
-  t.shared.localAt = Date.now();
+  if (!t.shared.localAt) t.shared.localAt = Date.now();
   clearTimeout(ST_TIMER); ST_TIMER = setTimeout(() => { if (navigator.onLine !== false) stSyncTrip(t); }, 4000);
+}
+
+/* v119: ลบ/ออกจากทริปร่วมให้ตรงความจริง: เจ้าของ = ลบบนเซิร์ฟเวอร์ (ข้อมูล+ลิงก์เชิญ) ด้วยสิทธิ์ "st delete" · สมาชิก = ออกจากรายชื่อ · ลบฝั่งเซิร์ฟเวอร์ไม่สำเร็จ = ไม่ลบในเครื่อง */
+async function stDeleteTrip(t) {
+  const sh = t.shared, owner = sh.role === "owner";
+  if (!stOn()) {
+    if (!(await askYes("ทริปนี้เป็นทริปร่วม แต่ตอนนี้ยังไม่ได้เข้าสู่ระบบ จึงลบบนเซิร์ฟเวอร์ไม่ได้ ลบเฉพาะสำเนาในเครื่องนี้ไหม? (ข้อมูลบนเซิร์ฟเวอร์และลิงก์เชิญยังอยู่ ลบจริงได้เมื่อเข้าสู่ระบบ)", "ลบเฉพาะในเครื่อง", "ยกเลิก", true))) return;
+    return dropTrip(t.id);
+  }
+  const msg = owner
+    ? "ลบทริปร่วม ‘" + t.name + "’ ถาวรสำหรับทุกคน? ข้อมูลบนเซิร์ฟเวอร์และลิงก์เชิญจะถูกลบ เพื่อนที่ซิงก์ไว้แล้วจะเหลือสำเนาในเครื่องตัวเองเป็นทริปธรรมดา ย้อนกลับไม่ได้"
+    : "ออกจากทริปร่วม ‘" + t.name + "’ และลบสำเนาในเครื่องของคุณ? ทริปยังอยู่กับเพื่อน ต้องขอลิงก์ใหม่ถ้าอยากกลับเข้ามา";
+  if (!(await askYes(msg, owner ? "ลบทริปร่วม" : "ออกและลบ", "ยกเลิก", true))) return;
+  try {
+    if (owner) await stReq("/rest/v1/shared_trips?id=eq." + sh.id, { method: "DELETE" });
+    else await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&user_id=eq." + ACCT.id, { method: "DELETE" });
+  } catch (e) { return toast(stErr(e) + " · ยังไม่ได้ลบทริป"); }
+  dropTrip(t.id);
 }
 
 /* ---------- ป้ายและปุ่มในการ์ดทริป ---------- */

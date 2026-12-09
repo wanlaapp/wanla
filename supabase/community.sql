@@ -38,7 +38,9 @@ alter table public.community_posts enable row level security;
 alter table public.community_likes enable row level security;
 alter table public.community_reports enable row level security;
 revoke all on public.community_posts, public.community_likes, public.community_reports from anon;
-grant select, insert, delete on public.community_posts, public.community_likes to authenticated;
+grant select, insert, delete on public.community_posts to authenticated;
+-- v119: ตารางถูกใจไม่เปิดให้ผู้ใช้อ่าน/เขียนตรง (กันเห็น user_id ของผู้กดถูกใจ) · ใช้ community_feed (ยอดรวม + สถานะของตัวเอง) กับ cm_set_like() เท่านั้น
+revoke all on public.community_likes from authenticated;
 grant insert on public.community_reports to authenticated;
 
 drop policy if exists "cp read" on public.community_posts;
@@ -51,9 +53,20 @@ create policy "cp delete" on public.community_posts for delete to authenticated 
 drop policy if exists "cl read" on public.community_likes;
 drop policy if exists "cl insert" on public.community_likes;
 drop policy if exists "cl delete" on public.community_likes;
-create policy "cl read"   on public.community_likes for select to authenticated using (true);
-create policy "cl insert" on public.community_likes for insert to authenticated with check (user_id = auth.uid());
-create policy "cl delete" on public.community_likes for delete to authenticated using (user_id = auth.uid());
+-- (ไม่มี policy ใดบนตารางนี้สำหรับ authenticated: RLS เปิดอยู่ = ปิดตายทุกแถว · ฟังก์ชัน security definer ด้านล่างเป็นทางเดียว)
+create or replace function public.cm_set_like(p_post uuid, p_liked boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  if not exists (select 1 from public.community_posts p where p.id = p_post and (not p.hidden or p.author_id = auth.uid())) then raise exception 'post not found'; end if;
+  if p_liked then
+    insert into public.community_likes(post_id, user_id) values (p_post, auth.uid()) on conflict do nothing;
+  else
+    delete from public.community_likes where post_id = p_post and user_id = auth.uid();
+  end if;
+end; $$;
+revoke all on function public.cm_set_like(uuid, boolean) from public, anon;
+grant execute on function public.cm_set_like(uuid, boolean) to authenticated;
 
 -- รายงาน: เขียนได้อย่างเดียว (ผู้ใช้ทั่วไปอ่านรายงานไม่ได้) เจ้าของโพสต์รายงานโพสต์ตัวเองไม่ได้
 drop policy if exists "cr insert" on public.community_reports;
@@ -72,12 +85,13 @@ end; $$;
 drop trigger if exists cm_report_hide on public.community_reports;
 create trigger cm_report_hide after insert on public.community_reports for each row execute function public.cm_auto_hide();
 
--- มุมมองฟีด: จำนวนถูกใจ + ตัวเองกดถูกใจแล้วหรือยัง (ใช้สิทธิ์ของผู้เรียก จึงเคารพ RLS)
-create or replace view public.community_feed with (security_invoker = true) as
+-- มุมมองฟีด: จำนวนถูกใจ + ตัวเองกดถูกใจแล้วหรือยัง · รันด้วยสิทธิ์เจ้าของวิว (อ่านตารางถูกใจได้) จึงต้องกรองโพสต์ที่ซ่อนเองให้ตรงกับ policy "cp read" ด้านบน
+create or replace view public.community_feed with (security_invoker = false) as
 select p.id, p.author_id, p.author_name, p.city, p.category, p.place_name, p.lat, p.lng, p.caption, p.photos, p.created_at, p.hidden,
   (select count(*) from public.community_likes l where l.post_id = p.id)::int as like_count,
   exists (select 1 from public.community_likes l where l.post_id = p.id and l.user_id = auth.uid()) as liked_by_me
-from public.community_posts p;
+from public.community_posts p
+where not p.hidden or p.author_id = auth.uid();
 grant select on public.community_feed to authenticated;
 revoke all on public.community_feed from anon;
 

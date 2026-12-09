@@ -107,7 +107,7 @@ Object.assign(LANG_EN, {
 });
 
 Object.assign(LANG_EN, {
-  "ค้นชื่อ ไทย / English / 中文 หรือวางข้อความจาก Amap": "Search Thai / English / 中文 or paste text from Amap",
+  "ค้นชื่อ ไทย / English / 中文 หรือวางข้อความจาก Amap": "Search or paste from Amap",
   "⏳ กำลังค้นออนไลน์…": "⏳ Searching online…",
   "ไม่พบในแอปและแผนที่ออนไลน์ ลองค้นชื่อจีน หรือกดปุ่มด้านบน/ด้านล่างเพื่อตรวจใน Amap": "Not found in app or online map. Try Chinese name, or use the button above/below to check in Amap",
   "ตัดข้อความแชร์เหลือชื่อ:": "Extracted place name:",
@@ -139,7 +139,7 @@ Object.assign(LANG_EN, {
   "ไปสถานีเฉิงตูใต้ด้วยรถไฟฟ้าสาย 18 ด่วน ประมาณ 35 นาที (ไม่ยืนยัน)": "To Chengdu South Railway Station on Metro Line 18 express about 35 min (unconfirmed)",
   "รถไฟ Sendai Airport Access Line (ตรงถึงสถานีเซนได) · แท็กซี่": "Sendai Airport Access Line train (direct to Sendai Station) · taxi",
   "รถไฟตรงถึงสถานีเซนได ประมาณ 25 นาที (บัตร IC ¥672 · ตั๋วกระดาษ ¥680)": "Direct train to Sendai Station about 25 min (IC card ¥672 · paper ticket ¥680)",
-  "ค้นชื่อ ไทย / English / 日本語 หรือวางข้อความจาก Google Maps": "Search by Thai / English / 日本語 name or paste text from Google Maps",
+  "ค้นชื่อ ไทย / English / 日本語 หรือวางข้อความจาก Google Maps": "Search or paste Google Maps",
   "รถไฟ / เดินทาง ~{n} นาที · {*} (ดูสายใน Google Maps)": "Train / transit ~{1} min · {2} (check lines in Google Maps)",
   "แผนที่ยังโหลดไม่เสร็จ ปิดแล้วเปิดใหม่อีกครั้งเพื่อปักหมุด หรือวางลิงก์/พิกัดแทน": "The map is still loading. Close and reopen to drop a pin, or paste a link / coordinates instead",
   "ค้นชื่อญี่ปุ่น": "Search by Japanese name"
@@ -390,7 +390,7 @@ Object.assign(LANG_EN, {
   "ภาพ": "Photo",
   "รีวิวบน 小红书 เป็นของผู้ใช้ภายนอก แอปนี้ไม่ได้ดึงหรือรับรอง": "Reviews on 小红书 (RedNote) are by outside users. This app does not fetch or endorse them",
   "ช่วงเวลา/มุมเป็นคำแนะนำทั่วไป ตรวจเวลาเปิดจริงก่อนไป": "Timing and angles are general tips. Check the real opening hours before you go",
-  "เปิดอังคาร–อาทิตย์ (ปิดจันทร์) 08:30–17:00 เม.ย.–ต.ค. / 08:30–16:30 พ.ย.–มี.ค. จองตั๋วล่วงหน้า 7 วัน": "Open Tue–Sun (closed Mon) 08:30–17:00 Apr–Oct / 08:30–16:30 Nov–Mar. Book tickets up to 7 days ahead",
+  "ปิดจันทร์ (เว้นวันหยุดจีน) · เม.ย.–ต.ค. 08:30–17:00 เข้าถึง 16:10 · พ.ย.–มี.ค. –16:30 เข้าถึง 15:30 · จองตั๋วก่อน": "Closed Mon (except Chinese holidays) · Apr–Oct 08:30–17:00, last entry 16:10 · Nov–Mar to 16:30, last entry 15:30 · book tickets first",
   "ขึ้นเขาจิ่งซาน (景山 ตั๋ว ¥2) ที่ประตูเหนือ มองลงมาเห็นพระราชวังทั้งหมด วิวชัดเมื่ออากาศโปร่ง": "Climb Jingshan Hill (景山, ¥2 ticket) by the north gate for a view over the whole palace. Clearest in good air",
   "ลานด้านนอกและท้องพระโรงไท่เหอ พระราชวังต้องห้าม ปักกิ่ง": "Outer court and the Hall of Supreme Harmony, Forbidden City, Beijing",
   "ตอนเย็นอาคารริมแม่น้ำและฝั่งผู่ตงเปิดไฟส่องสว่างทุกคืน ส่วนกลางวันนักท่องเที่ยวแน่นมาก": "The riverside buildings and Pudong are lit up every evening. By day it is packed with tourists",
@@ -425,7 +425,7 @@ Object.assign(LANG_EN, {
   "เปิดทุกวัน 10:00-22:00 ช่วงเย็นถึงค่ำบรรยากาศคึกคักและไฟร้านสวย": "Open daily 10:00-22:00; evening to night is lively and the shop lights look great",
   "เดินถ่ายโซนกลางแจ้งฝั่งใต้และฝั่งตะวันตก เห็นงานสถาปัตยกรรมกระจกและทางเดินเปิดโล่ง": "Walk the open-air areas on the south and west sides to see the glass architecture and open walkways",
   "ซานลี่ถุน ไท่กู่หลี่": "Sanlitun Taikoo Li",
-  "เปิดเข้าชมภายใน อ.-อา. 09:00-17:00 (ปิดจันทร์, เข้าถึง 16:30, ตั๋ว ¥40)": "Interior open Tue-Sun 09:00-17:00 (closed Mon, last entry 16:30, ticket ¥40)",
+  "เปิดเข้าชมภายใน อ.-อา. 09:00-17:00 (ปิดจันทร์, เข้าถึง 16:30)": "Interior open Tue-Sun 09:00-17:00 (closed Mon, last entry 16:30)",
   "ถ่ายจากลานริมสระน้ำด้านนอก เห็นโดมไทเทเนียมทรงไข่ครึ่งซีกสะท้อนผิวน้ำเต็มใบ": "Shoot from the pool-side plaza outside to see the half-egg titanium dome reflected in the water",
   "โรงละครแห่งชาติ (ไข่ยักษ์)": "National Centre for the Performing Arts (the Giant Egg)",
   "ใบไม้แดงเด่นช่วงฤดูใบไม้ร่วง (ต.ค.-พ.ย.); เปิด 06:00-19:30 (เม.ย.-15 พ.ย.) / ถึง 19:00 (16 พ.ย.-มี.ค.)": "Red leaves peak in autumn (Oct-Nov); open 06:00-19:30 (Apr-15 Nov) / until 19:00 (16 Nov-Mar)",
@@ -443,9 +443,9 @@ Object.assign(LANG_EN, {
   "นั่งเรือล่องแม่น้ำหน้าผาหรือมองจากฝั่งตรงข้ามแม่น้ำหมิ่น เห็นพระพุทธรูปแกะสลักสูง 71 ม. เต็มองค์": "Take a boat along the cliff or look from across the Min River to see the 71 m carved Buddha in full",
   "พระใหญ่เล่อซาน": "Leshan Giant Buddha",
   "ช่วงค่ำหลังเปิดไฟริมแม่น้ำ มองวิวหงหยาตงสว่างไสวจากทางเดินบนสะพาน": "After dark, once the riverside lights are on, look at the bright Hongyadong view from the bridge walkway",
-  "เดินบนทางเท้าสะพานเชียนซือเหมินหรือถ่ายจากฝั่งแม่น้ำเจียหลิง เก็บสะพานขึงคู่หงหยาตง": "Walk the Qiansimen Bridge footpath or shoot from the Jialing River bank to capture the twin cable-stayed bridges with Hongyadong",
+  "เดินบนทางเท้าสะพานเชียนซือเหมินหรือถ่ายจากฝั่งแม่น้ำเจียหลิง เก็บสะพานขึงคู่หงหยาตง": "Walk the Qiansimen Bridge footpath or shoot from the Jialing River bank to capture the cable-stayed bridge with Hongyadong",
   "สะพานเชียนซือเหมิน (วิวหงหยาตงยามค่ำ)": "Qiansimen Bridge (Hongyadong at night)",
-  "โซนเป่าติ่งซานเปิด 09:00-18:00 (หยุดขายตั๋ว 16:00-16:30); ควรไปเช้าเพื่อต่อรถชัตเทิล": "Baodingshan area open 09:00-18:00 (ticket sales stop 16:00-16:30); go early to catch the shuttle bus",
+  "โซนเป่าติ่งซานเปิด 08:30-16:30 (หยุดขายตั๋ว 16:10); ควรไปเช้าเพื่อต่อรถชัตเทิล": "Baodingshan area open 08:30-16:30 (ticket sales stop 16:10); go early to catch the shuttle",
   "เดินตามทางชมหน้าผาที่เขาเป่าติ่งซาน ถ่ายภาพนูนต่ำพระพุทธรูปและวงล้อแห่งชีวิต": "Follow the cliff path at Baodingshan to shoot the Buddha reliefs and the Wheel of Life",
   "ถ้ำแกะสลักต้าจู๋": "Dazu Rock Carvings",
   "เปิด 08:30-16:30; ไฮซีซัน เม.ย.-ต.ค. ¥155 / โลว์ซีซัน พ.ย.-มี.ค. ¥95 (รวมรถและลิฟต์)": "Open 08:30-16:30; high season Apr-Oct ¥155 / low season Nov-Mar ¥95 (includes bus and lift)",
@@ -486,5 +486,8 @@ Object.assign(LANG_EN, {
   "ฟอลกาแมเนอร์ (หมู่บ้านรัสเซีย)": "Volga Manor (Russian village)",
   "เปิด 08:30-16:30 เข้าฟรี (ปิดทุกวันพุธ)": "Open 08:30-16:30, free entry (closed every Wednesday)",
   "ถ่ายจากลานหินหน้าวิหารต้าเฉิงเตี้ยน เห็นบันไดหินแกะสลักและหลังคากระเบื้องเคลือบสีเหลือง": "Shoot from the stone plaza in front of Dacheng Hall to see the carved stone staircase and the yellow glazed-tile roof",
-  "วิหารขงจื๊อฮาร์บิน": "Harbin Confucian Temple"
+  "วิหารขงจื๊อฮาร์บิน": "Harbin Confucian Temple",
+  "เช่น ซอยกว้างแคบ": "e.g. Kuanzhai Alley",
+  "← ปิด": "← Close",
+  "ปิดฟอร์ม": "Close form"
 });

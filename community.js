@@ -118,8 +118,7 @@ async function cmLike(id) {
   if (!cmUser()) return cmLoginNeeded("เข้าสู่ระบบก่อนถึงจะกดถูกใจได้");
   const was = !!p.liked_by_me; p.liked_by_me = !was; p.like_count = Math.max(0, (p.like_count || 0) + (was ? -1 : 1)); cmPaint(); if ($("#cm-dt")) cmDetail(id, true);
   try {
-    if (was) await cmReq("/rest/v1/community_likes?post_id=eq." + id + "&user_id=eq." + ACCT.id, { method: "DELETE" });
-    else await cmReq("/rest/v1/community_likes", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: { post_id: id, user_id: ACCT.id } });
+    await cmReq("/rest/v1/rpc/cm_set_like", { method: "POST", body: { p_post: id, p_liked: !was } });   // v119: ตารางถูกใจอ่าน/เขียนตรงไม่ได้แล้ว (ไม่เปิดเผย user_id) ผ่าน RPC เท่านั้น
   } catch (e) { p.liked_by_me = was; p.like_count = Math.max(0, (p.like_count || 0) + (was ? 1 : -1)); cmPaint(); toast(cmErr(e)); }
 }
 function cmSave(id) {
@@ -148,8 +147,8 @@ async function cmDelete(id) {
   const p = cmFind(id); if (!p || !cmUser() || p.author_id !== ACCT.id) return;
   if (!(await askYes("ลบโพสต์นี้ถาวร? รูปในโพสต์จะถูกลบด้วย", "ลบโพสต์", "ยกเลิก", true))) return;
   try {
+    await cmRemoveFiles((p.photos || []).filter(x => cmPathOK(ACCT.id, x)));   // v119: ลบรูปให้สำเร็จก่อน (ล้มเหลว = ยังไม่ลบโพสต์ ผู้ใช้ลองใหม่ได้ ไม่ปล่อยรูปค้างใน bucket สาธารณะ)
     await cmReq("/rest/v1/community_posts?id=eq." + id, { method: "DELETE" });
-    await cmRemoveFiles((p.photos || []).filter(x => cmPathOK(ACCT.id, x))).catch(() => { });
     CM.posts = CM.posts.filter(x => x.id !== id); cmStore(CM_CACHE, cmLoad(CM_CACHE, []).filter(x => x.id !== id)); cmStore(CM_SAVED, cmSavedList().filter(x => x.id !== id));
     $("#dlg").open && $("#dlg").close(); cmPaint(); toast("ลบโพสต์แล้ว");
   } catch (e) { toast(cmErr(e)); }
@@ -158,9 +157,19 @@ const cmRemoveFiles = async paths => { if (paths.length) await cmReq("/storage/v
 /* ลบบัญชี: ลบไฟล์รูปของฉันออกจาก Storage ก่อน (การลบแถวโพสต์ตามบัญชีทำโดยฐานข้อมูล แต่ไฟล์ต้องลบผ่าน API) · ล้มเหลว = ไม่ลบบัญชี ให้ลองใหม่ */
 async function cmPurgeMine() {
   if (!cmFlag() || !cmUser()) return;
-  const rows = await cmReq("/rest/v1/community_posts?author_id=eq." + ACCT.id + "&select=photos&limit=1000");
-  const paths = [].concat(...(rows || []).map(r => r.photos || [])).filter(x => cmPathOK(ACCT.id, x));
-  for (let i = 0; i < paths.length; i += 50) await cmRemoveFiles(paths.slice(i, i + 50));
+  const paths = new Set();
+  for (let off = 0; ; off += 500) {   // v119: แบ่งหน้าอ่านโพสต์ทั้งหมด (เดิมอ่านแค่ 1,000 แรก)
+    const rows = await cmReq("/rest/v1/community_posts?author_id=eq." + ACCT.id + "&select=photos&order=created_at&limit=500&offset=" + off) || [];
+    rows.forEach(r => (r.photos || []).forEach(x => { if (cmPathOK(ACCT.id, x)) paths.add(x); }));
+    if (rows.length < 500) break;
+  }
+  for (let off = 0; ; off += 100) {   // และไฟล์ที่ค้างในโฟลเดอร์ของฉันจริง ๆ (เช่น โพสต์ที่ลบไปแล้วแต่รูปค้าง)
+    const fl = await cmReq("/storage/v1/object/list/community-photos", { method: "POST", body: { prefix: ACCT.id, limit: 100, offset: off, sortBy: { column: "name", order: "asc" } } }) || [];
+    fl.forEach(f => { if (f && f.name && f.id) { const p = ACCT.id + "/" + f.name; if (cmPathOK(ACCT.id, p)) paths.add(p); } });
+    if (fl.length < 100) break;
+  }
+  const all = [...paths];
+  for (let i = 0; i < all.length; i += 50) await cmRemoveFiles(all.slice(i, i + 50));
 }
 
 /* ---------- รายละเอียดโพสต์ ---------- */
@@ -208,11 +217,11 @@ function cmFormPaint() {
   const f = CMF, ll = f.ll, y = $("#dlg") && $("#cm-f") ? $("#dlg").scrollTop : 0;
   const sub = f.src === "trip" ? `<div class="cm-sub" role="listbox" aria-label="สถานที่ในทริปของฉัน">${cmMyPlaces().map((p, i) => `<button class="btn sm" data-cm="pickplace" data-i="${i}">${esc(p.name || p.zh)}</button>`).join("") || `<p class="mut" style="margin:0">ยังไม่มีสถานที่ที่มีพิกัดในทริปของคุณ</p>`}</div>`
     : f.src === "paste" ? `<div class="cm-sub"><input class="fld" id="cm-f-raw" value="${esc(f.raw)}" placeholder="วางลิงก์แผนที่ หรือพิกัด ลองจิจูด,ละติจูด" aria-label="ลิงก์หรือพิกัด"><button class="btn sm" data-cm="useraw" style="margin-top:6px">ใช้ตำแหน่งนี้</button></div>` : "";
-  dlg(`<div id="cm-f"><h3 style="margin-top:0">โพสต์ที่เที่ยว</h3>
+  dlg(`<div id="cm-f"><div class="cm-fh"><button class="btn sm cm-fx" data-cm="fcancel" type="button" aria-label="ปิดฟอร์ม">← ปิด</button><h3>โพสต์ที่เที่ยว</h3></div>
     <label class="flab">ตำแหน่งสถานที่</label>
     <div class="cm-place ${ll ? "ok" : ""}" role="status">${ll ? "📍 ปักหมุดแล้ว · " + esc(fmtLL(GEO.toWgs(ll, countryOfLL(ll))).replace(",", ", ")) : "ยังไม่ได้เลือกตำแหน่ง เลือกวิธีด้านล่าง"}</div>
     <div class="cm-srcs"><button class="btn sm${f.src === "trip" ? " on" : ""}" data-cm="src" data-k="trip">จากทริปของฉัน</button><button class="btn sm${f.src === "paste" ? " on" : ""}" data-cm="src" data-k="paste">วางลิงก์/พิกัด</button><button class="btn sm" data-cm="here">📍 ตำแหน่งตอนนี้</button><button class="btn sm" data-cm="pinmap">ปักหมุดบนแผนที่</button></div>${sub}
-    <label class="flab" for="cm-f-name">ชื่อสถานที่</label><input class="fld" id="cm-f-name" maxlength="${CM_NAME_MAX}" value="${esc(f.name)}" placeholder="เช่น ซอยกว้างแคบ มุมถ่ายรูปยามเย็น">
+    <label class="flab" for="cm-f-name">ชื่อสถานที่</label><input class="fld" id="cm-f-name" maxlength="${CM_NAME_MAX}" value="${esc(f.name)}" placeholder="เช่น ซอยกว้างแคบ">
     <label class="flab">ประเภท</label><div class="seg cm-fcats" role="group" aria-label="ประเภทโพสต์">${CM_CATS.map(c => `<button type="button" class="${f.cat === c.k ? "on" : ""}" data-cm="fcat" data-k="${c.k}">${c.ico} ${c.th}</button>`).join("")}</div>
     <label class="flab" for="cm-f-cap">คำบรรยาย <span class="mut" id="cm-cnt">${f.caption.length}/${CM_CAP_MAX}</span></label><textarea class="fld" id="cm-f-cap" rows="4" maxlength="${CM_CAP_MAX}" placeholder="ไปช่วงไหนดี ถ่ายตรงไหนสวย กินอะไรอร่อย">${esc(f.caption)}</textarea>
     <label class="flab">รูปภาพ (ไม่เกิน ${CM_PHOTO_MAX} รูป)</label>

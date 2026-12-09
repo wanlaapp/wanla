@@ -62,11 +62,11 @@ function legInfo(a, b, force) {
   }
   // อัตโนมัติ: ใกล้ = เดิน, ไกลมาก = รถ, ที่เหลือ = รถไฟฟ้าถ้ามี ไม่งั้นรถยนต์
   if (d < 1.2) return Object.assign(walkInfo(), { auto: true });
-  if (d >= 15) return Object.assign(carInfo(), { auto: true });
+  if (d >= 15 && placeCountry(b) !== "jp") return Object.assign(carInfo(), { auto: true });   // v119: ญี่ปุ่นไปต่อที่เงื่อนไขรถไฟ ไม่ตกเป็นรถยนต์ตั้งแต่ 15 กม.
   const pl = metroPlan(a, b);
   if (pl && pl.legs) return Object.assign(legInfo(a, b, "metro"), { auto: true });
   if (placeCountry(b) === "jp") {   // v115: ญี่ปุ่นในเมืองยังไม่มีข้อมูลสายรถไฟในแอป → ไม่ขึ้นเป็นรถยนต์ บอกว่าไปรถไฟ/เดินทางสาธารณะ ให้ดูสายใน Google Maps (จีนไม่เปลี่ยน)
-    const road = d * 1.3, min = Math.round(road / 20 * 60 + 10);
+    const road = d * 1.3, min = Math.round(road >= 30 ? road + 20 : road / 20 * 60 + 10);
     return { mode: "transit", km: road, min, icon: "🚇", text: `รถไฟ / เดินทาง ~${min} นาที · ${fmtM(road)} (ดูสายใน Google Maps)`, geo: [{ k: "car", coords: straight }], auto: true };
   }
   return Object.assign(carInfo(), { auto: true });

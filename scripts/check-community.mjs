@@ -62,5 +62,14 @@ const sw = read("sw.js"); ok(["community-core.js", "community.js", "terms.html"]
 ok(fs.existsSync(path.join(root, "terms.html")) && /ฉบับร่าง/.test(read("terms.html")), "terms.html มีอยู่ และระบุชัดว่าเป็นฉบับร่าง");
 ok(/cmPurgeMine/.test(read("accounts.js")), "ลบบัญชีเรียก cmPurgeMine ก่อน (ลบไฟล์รูปใน Storage)");
 
+// v119: ตารางถูกใจต้องไม่เปิดให้ผู้ใช้อ่านตรง (กัน user_id รั่ว) · ลบรูปก่อนลบโพสต์ · ลบบัญชีแบ่งหน้า
+ok(!/create policy "cl read"/.test(sql) && /revoke all on public\.community_likes from authenticated/.test(sql), "SQL: ไม่มี policy อ่านตารางถูกใจ + ถอนสิทธิ์ authenticated");
+ok(/function public\.cm_set_like/.test(sql) && /security definer/.test(sql.split("cm_set_like")[1] || ""), "SQL: มี RPC cm_set_like (security definer)");
+ok(/community_feed with \(security_invoker = false\)/.test(sql) && /where not p\.hidden or p\.author_id = auth\.uid\(\)/.test(sql), "SQL: community_feed กรองโพสต์ที่ซ่อนเอง");
+const cjs = read("community.js");
+ok(!/rest\/v1\/community_likes/.test(cjs) && /rpc\/cm_set_like/.test(cjs), "community.js: กดถูกใจผ่าน RPC ไม่แตะตารางตรง");
+ok(cjs.indexOf("await cmRemoveFiles((p.photos") > -1 && cjs.indexOf("await cmRemoveFiles((p.photos") < cjs.indexOf('community_posts?id=eq." + id, { method: "DELETE"'), "ลบโพสต์: ลบรูปสำเร็จก่อนค่อยลบแถวโพสต์");
+ok(/offset=" \+ off/.test(cjs) && /object\/list\/community-photos/.test(cjs), "ลบบัญชี: แบ่งหน้าอ่านโพสต์ + ไล่ลบไฟล์ในโฟลเดอร์ของฉัน");
+
 if (bad) { console.error(bad + " check(s) failed"); process.exit(1); }
 console.log("community checks passed");

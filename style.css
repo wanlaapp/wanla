@@ -978,3 +978,12 @@ body.v-community .hero,body.v-community .minibar{display:none}
 .sx-src{margin:2px 2px 0}
 .sx-src summary{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:var(--accent-ink);cursor:pointer}
 .sx-src a{display:flex;align-items:center;min-height:44px;padding:0 4px;font-size:15px;color:var(--accent-ink);text-decoration:underline;word-break:break-all}
+
+/* v119: แก้ UI ตามรีวิว: ฟอร์มโพสต์มีปุ่มปิดหัวฟอร์ม · แถบหมวดมีเงาจางบอกว่าเลื่อนต่อได้ · ปุ่มในการ์ดไม่ล้นแถวตอนเป็นภาษาอังกฤษ · เครดิตรูปไม่ตัดคำ · ปุ่ม + ไม่ทับแถว/ปุ่มแผนที่ */
+.cm-fh{display:flex;align-items:center;gap:12px;margin:0 0 8px}.cm-fh h3{margin:0;font-size:18px}
+.cm-fx{flex:none;min-height:44px}
+.cm-cats{padding-right:28px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 32px),transparent)}
+.cm-acts{align-items:stretch}.cm-acts .cm-b{flex:0 1 auto;max-width:100%;min-width:44px;white-space:normal;text-align:left;line-height:1.25;padding-top:6px;padding-bottom:6px}
+.sx-fig figcaption .nw{white-space:nowrap}
+#v-days .stop{padding-right:60px}
+#v-days .mapbox{padding-right:64px!important}
