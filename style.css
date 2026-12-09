@@ -1094,3 +1094,63 @@ body.v-community .hero,body.v-community .minibar{display:none}
 #v-community .flab,#v-community .cm-note,#v-community .cm-note .btn,#v-community .cm-center .mut,#v-community .cm-center p,#cm-dt .mut,#cm-dt .cm-meta,#cm-dt .cm-by,#cm-dt .cm-b{font-size:15px}
 #v-community .cm-note .btn{min-height:44px}
 .dlg-back{min-height:44px}
+
+/* ===== v126: โทนสบายตา (อ่านได้ทั้งวัน) =====
+   จุดเดียวที่กำหนดสี: ตัวแปรด้านล่าง (สว่าง/มืด) · ส้ม = ปุ่มหลัก + สถานะที่เลือกเท่านั้น
+   กรอบ = เส้นบาง 1px สีเทาอุ่น (--ink/--edge) · ช่องกรอก = --field (ผ่าน 3:1) · เงานุ่มเบา ไม่มีเงาแข็ง/ขอบหนา
+   พื้นหลัง = กระดาษอุ่น ไม่ขาวจ้า / มืดแบบถ่านอุ่น ไม่ดำสนิท */
+:root{
+  --bg:#F7F3EC;--surface:#FFFDFA;--surface-2:#EFE9DF;--fg:#2E2A25;--muted:#62574B;--line:#E4DBCD;
+  --accent:#C2410C;--accent-2:#F6E8DC;--accent-ink:#9A3412;--ink:#E4DBCD;--edge:#D3C8B8;--field:#8F8272;
+  --ink-s:#C2410C;--shc-s:transparent;--shc:rgba(60,45,30,.10);
+  --shadow:0 1px 2px rgba(60,45,30,.07),0 3px 10px rgba(60,45,30,.05);
+  --map:#EFE8DB;--map-2:#E6DECE;--land:#F3EDE2;
+  --cm-acc:var(--accent);--cm-sh:0 1px 2px rgba(60,45,30,.07),0 6px 18px rgba(60,45,30,.07);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1B1815;--surface:#25211D;--surface-2:#2E2924;--fg:#EBE4DA;--muted:#B3A797;--line:#3E372F;
+  --accent:#E8804F;--accent-2:#3A2A20;--accent-ink:#F3C6A8;--ink:#3A332B;--edge:#4D443A;--field:#7C705F;
+  --ink-s:#E8804F;--shc-s:transparent;--shc:rgba(0,0,0,.4);
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 3px 10px rgba(0,0,0,.18);
+  --map:#26211C;--map-2:#201C18;--halo:#25211D;--land:#2A241F;
+  --cm-acc:var(--accent);--cm-sh:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.25);
+}}
+:root[data-theme="dark"]{
+  --bg:#1B1815;--surface:#25211D;--surface-2:#2E2924;--fg:#EBE4DA;--muted:#B3A797;--line:#3E372F;
+  --accent:#E8804F;--accent-2:#3A2A20;--accent-ink:#F3C6A8;--ink:#3A332B;--edge:#4D443A;--field:#7C705F;
+  --ink-s:#E8804F;--shc-s:transparent;--shc:rgba(0,0,0,.4);
+  --shadow:0 1px 2px rgba(0,0,0,.35),0 3px 10px rgba(0,0,0,.18);
+  --map:#26211C;--map-2:#201C18;--halo:#25211D;--land:#2A241F;
+  --cm-acc:var(--accent);--cm-sh:0 1px 2px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.25);
+}
+body{line-height:1.6}
+/* ปุ่มหลัก/ที่เลือก: เรียบ ไม่มีกรอบเข้ม ไม่มีเงาแข็ง */
+.btn.primary{border:0;box-shadow:none}
+.btn.primary:active{transform:scale(.98)}
+.chip.on,.subnav button.on,.seg button.on{border:1px solid var(--accent);box-shadow:none}
+.tab.on svg{border:0}
+.fab{border:0;box-shadow:0 2px 10px rgba(60,45,30,.28)}
+.fab:active{box-shadow:0 1px 5px rgba(60,45,30,.28)}
+.tab{border-top:1px solid var(--ink)}
+.hero .sub{background:var(--surface-2);color:var(--muted)}
+.hero-btn,.minibar button{border:1px solid var(--edge)}
+.fld,input.fld,select.fld,textarea.fld{border:1px solid var(--field)}
+.fd-in{border:1px solid var(--field)}
+/* ส้มลดลง: ตัวเลข/เวลา/หัวข้อทั่วไปใช้สีตัวอักษร (ลิงก์ยังเป็นส้มมีขีดเส้นใต้) */
+.fl-t,.map-stats b,.st-tm,.wx-b b,.dayclock b{color:var(--fg)}
+.nx{background:var(--surface-2)}
+.rc-row.best{background:var(--surface-2)}
+.sg-opt.on,.leg-opt.on{background:var(--surface-2)}
+.tr-b.tr-new,.tr-b.tr-hot{border-width:1px}
+/* กรอบซ้อนกรอบ: กล่องย่อยในการ์ดใช้เส้นบางสีอ่อน */
+.rv-priv,.rv-soon,.pt-note,.sx-fig,.sx-chip,.sx-close,.rv-chip,.int-chip,.br-card{border:1px solid var(--ink)}
+.rv-soon{background:var(--surface-2);color:var(--fg)}
+.sx-fig{box-shadow:none}
+.sx-chip.gm,.sx-chip.ig,.sx-chip.xhs{background:var(--surface-2);color:var(--fg)}
+.int-chip.on,.rv-chip.on,.cm-cats button.on,.cm-b.on{background:var(--accent-2);border-color:var(--accent);color:var(--fg)}
+.nb-b.mine{background:var(--surface-2);border-color:var(--edge);color:var(--fg)}
+.cm-big,.cm-th img{border:1px solid var(--ink)}
+dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
+.sx-det[open]>summary{background:transparent}
+.sx-det summary{color:var(--fg)}
+.tab.on{color:var(--accent-ink)}
