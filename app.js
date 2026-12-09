@@ -409,7 +409,7 @@ function dayMapUpdate() {
     m.getSource("dw").setData({ type: "FeatureCollection", features: walkF });
     if (!coords.length) { const ci = CITIES[o.city] || CITIES.chengdu; m.jumpTo({ center: ci.center, zoom: ci.zoom }); return; }   // วันว่าง: แสดงใจกลางเมือง
     const xs = coords.map(c => c[0]), ys = coords.map(c => c[1]);
-    m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 44, bottom: 92, left: 30, right: 30 }, maxZoom: 15.5, duration: 0 });
+    m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 64, bottom: 132, left: 32, right: 32 }, maxZoom: 15.5, duration: 0 });
   } catch (err) { console.warn("day map", err); } });
 }
 
@@ -662,11 +662,15 @@ if ("serviceWorker" in navigator && location.protocol !== "file:" && !isNative) 
   navigator.serviceWorker.register("sw.js").catch(() => {});
   // มีเวอร์ชันใหม่ติดตั้งเสร็จ: บอกผู้ใช้ให้แตะโหลดใหม่ (แทนการต้องเปิดแอป 2 ครั้ง)
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadSW || document.getElementById("updbar")) return;
+    if (!hadSW || window.__cdReloading || document.getElementById("updbar")) return;
     const b = document.createElement("div"); b.id = "updbar"; b.className = "pickbar";
     b.innerHTML = `<span>มีเวอร์ชันใหม่ของแอปแล้ว</span><button onclick="location.reload()">โหลดใหม่</button>`;
     document.body.appendChild(b);
   });
+}
+{   // v115: เลื่อนลง = ซ่อนปุ่ม + ชั่วคราว เลื่อนขึ้น/หยุดนิ่ง = แสดง (ไม่บังการ์ดสถานที่)
+  let y0 = window.scrollY, tm = 0; const fab = document.getElementById("fab-add");
+  addEventListener("scroll", () => { const y = window.scrollY, f = fab; if (!f) return; if (y > y0 + 6 && y > 120) f.classList.add("fab-away"); else if (y < y0 - 6) f.classList.remove("fab-away"); y0 = y; clearTimeout(tm); tm = setTimeout(() => f.classList.remove("fab-away"), 900); }, { passive: true });
 }
 // ขอให้เบราว์เซอร์เก็บข้อมูลถาวร (ลดโอกาสถูกล้างเมื่อพื้นที่เครื่องเหลือน้อย)
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}

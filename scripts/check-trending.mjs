@@ -51,8 +51,10 @@ rej("badge ผิด", { ...p, places: { tokyo: [{ zh: "x", badge: "zzz" }] } })
 }
 // payload ผิดรูปที่ส่งตรงเข้า trValidate และ applyTrending ต้องไม่ throw และไม่ทำให้ SUGGEST เพี้ยนจากฐาน
 {
-  const bads = [["hide:[null]", { places: {}, hide: [null] }], ["hide:'bad'", { places: {}, hide: "bad" }], ["places:null", { places: null }], ["places:[]", { places: [] }],
-    ["tokyo:[null,'bad',[]]", { places: { tokyo: [null, "bad", []] } }], ["hide:['bad',[],1]", { places: {}, hide: ["bad", [], 1] }], ["string", "bad"], ["number", 123], ["array", []], ["null", null]];
+  // เคสออบเจ็กต์สร้างจาก payload ที่ถูกต้องแล้วทับเฉพาะ hide/places เพื่อให้ผ่านด่าน schema/version/updated_at และไปถึงด่าน hide/places จริง
+  const V = o => Object.assign({}, p, o);
+  const bads = [["hide:[null]", V({ places: {}, hide: [null] })], ["hide:'bad'", V({ places: {}, hide: "bad" })], ["places:null", V({ places: null })], ["places:[]", V({ places: [] })],
+    ["tokyo:[null,'bad',[]]", V({ places: { tokyo: [null, "bad", []] } })], ["hide:['bad',[],1]", V({ places: {}, hide: ["bad", [], 1] })], ["string", "bad"], ["number", 123], ["array", []], ["null", null]];
   for (const [n, o] of bads) {
     sb.__o = o; let r, t1 = false, t2 = false;
     try { r = run("trValidate(__o)"); } catch (e) { t1 = true; }

@@ -10,7 +10,7 @@
   --accent:#E8622C; --accent-2:#FFE2C7; --accent-ink:#8A3C12; --warn-bg:#FFF1C9; --warn-ink:#6B4A00; --warn-line:#C98A1B;
   --jade:#0F7A70; --sky:#3F5FA8; --gold:#C98A1B;
   --map:#F3E6D2; --map-2:#EADBC3; --grid:rgba(140,90,50,.12); --halo:#fff;
-  --sea:#D7E8EE; --land:#F6EEE2; --land-line:#D8C4A8; --land-th:#CFE0F4; --land-cn:#F9D3C2; --land-jp:#E3EDD2;
+  --sea:#D7E8EE; --land:#F6EEE2; --land-line:#D8C4A8; --land-th:#CFE0F4; --land-cn:#F9D3C2; --land-jp:#E3EDD2;--en-link:#2F4E94;
   --ink:#3B1D0E; --shc:#3B1D0E; --shadow:3px 3px 0 var(--shc); --r:4px; --rb:3px; --rp:3px; --tab-h:66px;
   --font:"Kanit",-apple-system,"Thonburi","Sarabun",system-ui,sans-serif;
 }
@@ -19,14 +19,14 @@
     --bg:#1E1712; --surface:#2A211A; --surface-2:#33281F; --fg:#F6E9DA; --muted:#C2A68C; --line:#85705A;
     --accent:#F07A45; --accent-2:#4A2A18; --accent-ink:#FFC9A8; --warn-bg:#3D2F0F; --warn-ink:#FFE08A; --warn-line:#C98A1B;
     --map:#2C231B; --map-2:#241C15; --grid:rgba(255,220,180,.08); --halo:#2A211A; --ink:#CDB394; --shc:#0A0604; --shadow:3px 3px 0 var(--shc);
-    --sea:#1A2328; --land:#2E261F; --land-line:#4A3D31; --land-th:#233752; --land-cn:#4A2A20; --land-jp:#2B3A22;
+    --sea:#1A2328; --land:#2E261F; --land-line:#4A3D31; --land-th:#233752; --land-cn:#4A2A20; --land-jp:#2B3A22;--en-link:#9DB8F2;
   }
 }
 :root[data-theme="dark"]{
   --bg:#1E1712; --surface:#2A211A; --surface-2:#33281F; --fg:#F6E9DA; --muted:#C2A68C; --line:#85705A;
   --accent:#F07A45; --accent-2:#4A2A18; --accent-ink:#FFC9A8; --warn-bg:#3D2F0F; --warn-ink:#FFE08A; --warn-line:#C98A1B;
   --map:#2C231B; --map-2:#241C15; --grid:rgba(255,220,180,.08); --halo:#2A211A; --ink:#CDB394; --shc:#0A0604; --shadow:3px 3px 0 var(--shc);
-  --sea:#1A2328; --land:#2E261F; --land-line:#4A3D31; --land-th:#233752; --land-cn:#4A2A20; --land-jp:#2B3A22;
+  --sea:#1A2328; --land:#2E261F; --land-line:#4A3D31; --land-th:#233752; --land-cn:#4A2A20; --land-jp:#2B3A22;--en-link:#9DB8F2;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.55;font-weight:400}
@@ -279,11 +279,11 @@ dialog{max-height:88vh;overflow-y:auto}
 .sg-f::-webkit-scrollbar{display:none}
 .sg-tag{flex:0 0 auto;min-height:44px;padding:0 12px;border-radius:var(--rp);border:1.5px solid var(--line);background:var(--surface);color:var(--fg);font-size:13px}
 .sg-tag.on{background:var(--accent);border-color:var(--accent);color:#fff}
-.sg-list{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow-y:auto;padding-right:2px}
+.sg-list{display:flex;flex-direction:column;gap:6px;padding-right:2px}
 .sg-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--rb);background:var(--surface-2)}
 .sg-i{flex:0 0 auto;width:38px;height:38px;border-radius:var(--rb);background:var(--surface);display:grid;place-items:center;font-size:19px}
 .sg-b{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
-.sg-b b{font-size:15px}.sg-z{font-size:13px;color:var(--muted)}.sg-en{font-size:13px;color:var(--sky);font-weight:500}.sg-d{font-size:13px;color:var(--fg);opacity:.85}
+.sg-b b{font-size:15px}.sg-z{font-size:13px;color:var(--muted)}.sg-en{font-size:13px;color:var(--en-link);font-weight:500}.sg-d{font-size:13px;color:var(--fg);opacity:.85}
 .sg-add{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#fff;font-size:22px;line-height:1}
 .sg-ok{flex:0 0 auto;width:40px;text-align:center;color:var(--jade);font-weight:500;font-size:18px}
 .tr-badges{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:3px}
@@ -908,3 +908,7 @@ body{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 120px)}
 .br-f{margin:0 0 8px}.br-q{color:#b45309;font-size:12px;font-weight:500}
 .br-miss .fld{border-color:#f59e0b}
 .br-big{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:14px;margin:0 0 10px}
+/* v115: ชื่อทริปยาวไม่ชนปุ่ม "ทริปทั้งหมด"; ปุ่ม + ซ่อนตอนเลื่อนลงเพื่อไม่บังการ์ดสถานที่/ปุ่มเปลี่ยน */
+.hero h1{padding-right:96px;overflow-wrap:anywhere}
+.fab{transition:transform .2s,opacity .2s}
+.fab.fab-away{transform:translateY(90px);opacity:0;pointer-events:none}

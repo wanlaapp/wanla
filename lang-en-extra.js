@@ -144,3 +144,23 @@ Object.assign(LANG_EN, {
   "แผนที่ยังโหลดไม่เสร็จ ปิดแล้วเปิดใหม่อีกครั้งเพื่อปักหมุด หรือวางลิงก์/พิกัดแทน": "The map is still loading. Close and reopen to drop a pin, or paste a link / coordinates instead",
   "ค้นชื่อญี่ปุ่น": "Search by Japanese name"
 });
+
+/* v115: ข้อความที่ยังขาดในโหมด English (กล่องเมืองที่รองรับ, ช่องโน้ต, 1 stop / N stops, ชื่อหน้าเว็บ) */
+Object.assign(LANG_EN, {
+  "แต่ละทริปมีวัน สถานที่ โน้ต ค่าใช้จ่าย และเช็กลิสต์เป็นของตัวเอง ข้อมูลเก็บในเครื่อง รถไฟฟ้าในแอปมีของ {*} แผนที่ถนนออฟไลน์มีของ {*} ทริปที่ไปเมืองอื่นยังใส่สถานที่ได้ แต่จะแสดงเป็นผังเส้นตรงแบบย่อ":
+    "Each trip keeps its own days, places, notes, expenses and checklist, stored on this device. In-app metro maps cover: {1}. Offline road maps cover: {2}. Trips to other cities can still hold places, shown as a simplified straight-line chart.",
+  "จดอะไรไว้ก็ได้ เช่น ร้านที่อยากแวะ เวลานัด": "Write anything, e.g. shops to stop by, meeting times",
+  "1 จุด": "1 stop",
+  "ไปแล้ว 0/1 จุด": "0/1 stop visited",
+  "ไปแล้ว 1/1 จุด": "1/1 stop visited",
+  "Wanla · เที่ยวต่างประเทศภาษาไทย": "Wanla · Trip planner for Thai travellers"
+});
+/* รายชื่อเมืองในกล่อง "เมืองที่รองรับ" ต่อกันด้วยช่องว่าง: สร้างคำแปลทั้งชุดจากชื่อเมืองทีละเมือง */
+(function () {
+  try {
+    const en1 = th => LANG_EN[th] || th;
+    for (const f of [metroCityNames, offlineCityNames]) {
+      const j = f(); if (j && !LANG_EN[j]) LANG_EN[j] = j.split(" ").map(en1).join(", ");
+    }
+  } catch (e) { }
+})();

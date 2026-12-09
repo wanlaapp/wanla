@@ -1,4 +1,4 @@
-const CACHE = "cd-trip-v114";
+const CACHE = "cd-trip-v115";
 const FILES = ["./","index.html","style.css","data.js","cities.js","config.js","datefield.js","accounts.js","trips.js","geo.js","countries.js","metro-chengdu.js","metro-beijing.js","metro-shanghai.js","metro-harbin.js","metro-chongqing.js","metro-guangzhou.js","metro-shenzhen.js","metro-xian.js","metro-hangzhou.js","basemap.js","metro-ui.js","phrases.js","phrase-audio.js","suggest.js","spots.js","japan.js","trending.js","season.js","season-ui.js","poi.js","place-img.js","nearby.js","search.js","placeform.js","world.js","flightmap.js","flights.js","platform.js","native.js","account-ui.js","timeline.js","holidays.js","legs.js","promos.js","subs.js","start.js","booking.js","members.js","calendar.js","lang-en.js","lang-en-1.js","lang-en-2.js","lang-en-3.js","lang-en-4.js","lang-en-5.js","lang-en-6.js","lang-en-7.js","lang-en-8.js","lang-en-9.js","lang-en-places.js","lang-en-extra.js","lang-en-jp.js","lang.js","acct.js","weather.js","app.js","onboarding.js","bookread.js","manifest.webmanifest","privacy.html","credits.html","privacy-en.html","credits-en.html","doc.css","icon.svg","icon-180.png","icon-192.png","icon-512.png","brand/Wanla-logo.png","brand/Wanla-logo-dark.png","fonts/kanit-400-thai.woff2","fonts/kanit-400-latin.woff2","fonts/kanit-500-thai.woff2","fonts/kanit-500-latin.woff2","fonts/kanit-600-thai.woff2","fonts/kanit-600-latin.woff2","vendor/maplibre-gl.js","vendor/maplibre-gl.css","vendor/pmtiles.js","empty-trip-light.png","empty-trip-dark.png"];
 // เสียงอ่านประโยคจีน (audio/zh/*.mp3 จาก phrase-audio.js) เก็บไว้ใช้ออฟไลน์ด้วย
 try { importScripts("phrase-audio.js"); } catch (e) { }
@@ -20,10 +20,17 @@ self.addEventListener("fetch", e => {
     e.respondWith(caches.open("cd-map-food-v2").then(c => c.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }))));
     return;
   }
+  // แคชก่อน แล้วอัปเดตเงียบ ๆ จากเน็ต: ไม่ส่ง undefined กลับเมื่อทั้งเน็ตและแคชพลาด และไม่เก็บไฟล์ที่ไม่ครบ/ว่าง (ต้นเหตุ ERR_CACHE_MISS ของฟอนต์/CSS)
+  if (req.cache === "only-if-cached" && req.mode !== "same-origin") return;   // เบราว์เซอร์ขอแคชอย่างเดียวจากต่างโหมด: ปล่อยผ่าน (กัน ERR_CACHE_MISS)
+  const okRes = r => r && r.ok && r.status === 200 && r.type === "basic" && r.headers.get("content-length") !== "0";
+  const fresh = () => fetch(req).then(r => {
+    if (okRes(r)) { const cp = r.clone(); cp.blob().then(b => { if (b.size > 0) caches.open(CACHE).then(c => c.put(req, new Response(b, { status: 200, headers: cp.headers }))).catch(() => { }); }).catch(() => { }); }
+    return r;
+  });
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(hit => {
-      const net = fetch(req).then(r => { if (r.ok && r.status === 200) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; }).catch(() => hit);
-      return hit || net;
+      if (hit && hit.ok) { e.waitUntil(fresh().catch(() => { })); return hit; }
+      return fresh().catch(() => hit || caches.match("index.html").then(i => (req.mode === "navigate" && i) || new Response("", { status: 504, statusText: "Offline" })));
     })
   );
 });

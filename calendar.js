@@ -1,3 +1,4 @@
+const calYear = y => typeof LANG !== "undefined" && LANG === "en" ? y : y + 543;   // v115: English = ค.ศ. (CE), ไทย = พ.ศ.
 /* ===== แท็บ "ปฏิทิน": ทั้งปี · แนะนำวันลา · รายการวันหยุด (ใช้ข้อมูลและฟังก์ชันจาก holidays.js) ===== */
 const CALP = { tab: "year", max: 4, mode: "max" };
 let _MK = null;   // วันที่แนะนำทั้งปี (ใช้วาดบนปฏิทินในหน้าแนะนำวันลา)
@@ -16,7 +17,7 @@ function leaveMarks() {
 const CAL_TABS = [["year", "📅 ทั้งปี"], ["leave", "💡 แนะนำวันลา"], ["list", "📋 รายการ"]];
 function calLegendHTML() {
   const v = holView(), cl = v.map(c => { const H = HOLIDAYS[c]; return `<div class="cal-lc"><b>${H.flag} ${H.th}</b> <span class="li"><i class="${c}"></i>${H.legHol}</span>` + (H.peaks.length ? ` <span class="li"><i class="${c}p"></i>${H.legPeak}</span>` : "") + (H.work.length ? ` <span class="li"><i class="${c}w"></i>ทำงานชดเชย (คนน้อย)</span>` : "") + `</div>`; }).join("");
-  const nd = holNoDataFor(CAL.y).map(c => `<p class="mut" style="font-size:13px;margin:6px 0 0">ยังไม่มีข้อมูลวันหยุด${HOLIDAYS[c].th}ปี ${CAL.y + 543} (${HOLIDAYS[c].noData})</p>`).join("");
+  const nd = holNoDataFor(CAL.y).map(c => `<p class="mut" style="font-size:13px;margin:6px 0 0">ยังไม่มีข้อมูลวันหยุด${HOLIDAYS[c].th}ปี ${calYear(CAL.y)} (${HOLIDAYS[c].noData})</p>`).join("");
   return `<div class="cal-leg"><span class="li"><i class="th"></i>วันหยุดไทย</span> <span class="li"><i class="my"></i>ของฉัน</span> <span class="li"><i class="lv"></i>วันที่ควรลา</span> <span class="li"><i class="win"></i>ช่วงหยุดยาว</span> <span class="li"><i class="trip"></i>ทริปนี้</span> <span class="li"><i class="today"></i>วันนี้</span>${cl}</div>${nd}`;
 }
 
@@ -42,7 +43,7 @@ function calInfoHTML() {
   if (t) parts.push("🇹🇭 " + t); cs.forEach(c => parts.push(c.txt)); holView().filter(c => !holCovered(c, i)).forEach(c => parts.push(HOLIDAYS[c].flag + " ไม่มีข้อมูลวันหยุด" + HOLIDAYS[c].th + "ของวันนี้")); if (my) parts.push("⭐ " + my); if (x.leaveSet.has(i)) parts.push("🟡 ควรลาวันนี้");
   return `<div class="cal-info"><b>${esc(thaiDate(i))}</b> ${parts.length ? esc(parts.join(" · ")) : "ไม่มีวันหยุด"}</div>`;
 }
-const yearNav = () => `<div class="cal-head"><button class="btn sm" data-cy="-1" aria-label="ปีก่อน">‹</button><b>ปี ${CAL.y + 543}</b><button class="btn sm" data-cy="1" aria-label="ปีถัดไป">›</button></div>`;
+const yearNav = () => `<div class="cal-head"><button class="btn sm" data-cy="-1" aria-label="ปีก่อน">‹</button><b>ปี ${calYear(CAL.y)}</b><button class="btn sm" data-cy="1" aria-label="ปีถัดไป">›</button></div>`;
 const monthGrid = (m, big) => { const x = calCtx(); return `<div class="cal-grid${big ? "" : " mini"}">${CAL_DOW.map((w, i) => `<span class="cw${i === 0 || i === 6 ? " wk" : ""}">${w}</span>`).join("")}${calCells(CAL.y, m, x.today, x.ta, x.tb, x.sel, x.leaveSet)}</div>`; };
 
 function calYearHTML() {
@@ -50,7 +51,7 @@ function calYearHTML() {
 }
 function calMonthPageHTML() {
   return `<button class="btn sm" data-back="1" style="margin-bottom:8px">← ทั้งปี</button>
-    <div class="cal-head"><button class="btn sm" data-cm="-1" aria-label="เดือนก่อน">‹</button><b>${CAL_MONTH[CAL.m]} ${CAL.y + 543}</b><button class="btn sm" data-cm="1" aria-label="เดือนถัดไป">›</button></div>
+    <div class="cal-head"><button class="btn sm" data-cm="-1" aria-label="เดือนก่อน">‹</button><b>${CAL_MONTH[CAL.m]} ${calYear(CAL.y)}</b><button class="btn sm" data-cm="1" aria-label="เดือนถัดไป">›</button></div>
     ${monthGrid(CAL.m, true)}${calInfoHTML()}${calLegendHTML()}`;
 }
 function calLeaveHTML() {

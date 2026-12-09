@@ -17,7 +17,7 @@ function setLang(l) {
   if (!LANGS[l]) return;
   const same = l === LANG;
   try { localStorage.setItem(LANG_KEY, l); } catch (e) { }
-  if (!same) { try { sessionStorage.setItem("cd-lang-back", "1"); } catch (e) { } location.reload(); }
+  if (!same) { try { sessionStorage.setItem("cd-lang-back", "1"); } catch (e) { } window.__cdReloading = true; location.reload(); }
 }
 
 const LT = (function () {
@@ -143,13 +143,13 @@ function langFirstRun(next) {
   const el = document.createElement("div");
   el.id = "lang-pick"; el.className = "lp"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Choose language");
   el.innerHTML = `<img class="lp-logo" src="icon-512.png" alt="Wanla"><h1 data-notr>Wanla · 玩啦</h1><p data-notr>เลือกภาษา · Choose your language</p>
-    <div class="lp-btns">${["th", "en"].map(k => `<button type="button" data-notr data-pick="${k}" class="btn ${k === guess ? "primary" : ""}" style="--c:var(--accent)">${k === "th" ? "ภาษาไทย" : "English"}</button>`).join("")}</div>
+    <div class="lp-btns">${["th", "en"].map(k => `<button type="button" data-notr data-pick="${k}" class="btn ${k === "th" ? "primary" : ""}" style="--c:var(--accent)">${k === "th" ? "ภาษาไทย" : "English"}</button>`).join("")}</div>
     <p class="mut" data-notr style="font-size:13px;margin:0">เปลี่ยนได้ภายหลังที่แท็บบัญชี · You can change this later in the Account tab</p>`;
   document.body.appendChild(el); document.body.classList.add("ob-open");
   el.addEventListener("click", e => {
     const b = e.target.closest("[data-pick]"); if (!b) return;
     try { localStorage.setItem(LANG_KEY, b.dataset.pick); } catch (err) { }
-    if (b.dataset.pick !== LANG) return location.reload();   // เปลี่ยนเป็น English: โหลดใหม่ แล้วหน้าสอนใช้งานจะขึ้นเป็นภาษาอังกฤษ
+    if (b.dataset.pick !== LANG) { window.__cdReloading = true; return location.reload(); }   // เปลี่ยนเป็น English: โหลดใหม่ แล้วหน้าสอนใช้งานจะขึ้นเป็นภาษาอังกฤษ
     el.remove(); document.body.classList.remove("ob-open"); next();
   });
 }
