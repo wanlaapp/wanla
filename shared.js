@@ -5,19 +5,19 @@ const stFlag = () => !!(CFG.sharedTripsOn && cloudOn());
 const stOn = () => stFlag() && !!ACCT && !ACCT.demo;
 const stCanRemote = () => cloudOn() && !!ACCT && !ACCT.demo;   // v122: ลบ/ออกจากทริปร่วมบนเซิร์ฟเวอร์ได้แม้แฟล็กปิด ขอแค่เข้าสู่ระบบอยู่
 const ST_WEB = "https://wanlaapp.github.io/wanla/", ST_POLL = 20000, ST_JOIN_KEY = "cd-st-join-v1";
-const ST_LABEL = { bookings: "ใบจอง", flights: "เที่ยวบิน", hotels: "โรงแรม", expenses: "ค่าใช้จ่าย", notes: "โน้ตส่วนตัว" };
+const ST_LABEL = { expenses: "ค่าใช้จ่าย", notes: "โน้ตส่วนตัว" };
 const stReq = async (path, o) => sb(path, Object.assign({}, o, { token: await acctToken() }));
 const stTrip = sid => ALL.trips.find(t => t.shared && t.shared.id === sid);
 const stUuid = () => { if (crypto.randomUUID) return crypto.randomUUID(); const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = Array.from(b, x => x.toString(16).padStart(2, "0")).join(""); return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20); };
 const stErr = e => e && e.net ? "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่" : /version conflict/i.test(String(e && e.message)) ? "มีคนแก้ทริปนี้พร้อมกัน ลองอีกครั้ง" : "ทำรายการไม่สำเร็จ (" + String(e && e.message || "").slice(0, 60) + ")";
 /* สมาชิกที่ไม่ใช่เจ้าของไม่รู้ว่าเจ้าของเปิดแชร์หมวดไหน ดูจากข้อมูลที่ได้รับ */
-const stShareFromRemote = rem => { const s = stShareOf(null); Object.keys(ST_CAT_FIELD).forEach(c => { s[c] = rem[ST_CAT_FIELD[c]] !== undefined; }); s.hotels = (rem.days || []).some(d => stIsHotel(d.start) || stIsHotel(d.end) || (d.after || []).some(stIsHotel)); return s; };
+const stShareFromRemote = rem => { const s = stShareOf(null); Object.keys(ST_CAT_FIELD).forEach(c => { s[c] = rem[ST_CAT_FIELD[c]] !== undefined; }); return s; };
 let ST_SAVING = false, ST_TIMER = 0, ST_DIRTY = false;
 
 /* ---------- ซิงก์ ---------- */
 function stApply(t, merged) {
   const sh = t.shared, lm = new Map((t.data.days || []).map(d => [d.id, d]));
-  t.data.days = merged.days.map(md => { const x = stClone(md); if (!sh.share.hotels) stReinjectHotels(lm.get(md.id), x); return x; });
+  t.data.days = merged.days.map(md => { const x = stClone(md); stReinjectHotels(lm.get(md.id), x); return x; });
   ST_META.forEach(k => { if (merged.meta && merged.meta[k] !== undefined) t[k] = stClone(merged.meta[k]); });
   Object.values(ST_CAT_FIELD).forEach(f => { if (merged[f] !== undefined) t.data[f] = stClone(merged[f]); });
   if (t.id === ALL.active) {
@@ -52,7 +52,7 @@ async function stSyncTrip(t, round) {
       if (!Array.isArray(rows) || !rows.length) {   // ถูกลบออกจากทริป/เจ้าของหยุดแชร์: ทริปยังอยู่ในเครื่อง เป็นทริปธรรมดา
         delete t.shared; save(); toast("ทริปนี้หยุดแชร์แล้ว ทริปยังอยู่ในเครื่องของคุณ"); if (view === "trips") renderTrips(); return;
       }
-      const row = rows[0], rem = row.data || { days: [], meta: {} }; sh.owner = row.owner_name || sh.owner || "";
+      const row = rows[0], remRaw = row.data || { days: [], meta: {} }, rem = stCleanRemote(remRaw); sh.owner = row.owner_name || sh.owner || "";
       if (sh.role !== "owner") sh.share = stShareFromRemote(rem);
       const loc = stPayload(t, sh.share), remoteAt = Date.parse(row.updated_at) || 0;
       if (sh.role === "viewer") {   // ดูอย่างเดียว: เอาของเซิร์ฟเวอร์เสมอ
@@ -60,12 +60,13 @@ async function stSyncTrip(t, round) {
         sh.version = row.version; sh.base = stClone(rem); sh.localAt = 0; break;
       }
       if (row.version === sh.version) {
-        if (stSame(loc, sh.base)) break;                         // ตรงกันอยู่แล้ว
+        if (stSame(loc, sh.base) && stSame(loc, remRaw)) break;   // ตรงกันอยู่แล้ว (v127: ต้องตรงกับของจริงบนเซิร์ฟเวอร์ด้วย ไม่งั้นส่งทับล้างข้อมูลเก่า)
         if (await stPush(t, loc, row.version)) break; continue;   // ส่งขึ้น (ถ้าถูกแซงไปก่อน → วนใหม่)
       }
       const res = stMerge(sh.base, loc, rem, { role: sh.role, localAt: sh.localAt, remoteAt });
       if (res.conflicts.length && !stLose(t, res.conflicts)) { note = ""; break; }   // v123: เก็บสำรองไม่ได้ = ไม่รวม ไม่ส่งขึ้น ไม่ทับ (ลองใหม่รอบซิงก์หน้า)
       if (res.changedLocal) { stApply(t, res.merged); note = res.conflicts.length ? "มีคนแก้ทริปนี้พร้อมกับคุณ รวมให้แล้ว " + res.conflicts.length + " วัน" : "มีคนแก้ทริปนี้ อัปเดตให้แล้ว"; }
+      if (sh.role !== "viewer" && !stSame(res.merged, remRaw)) res.needPush = true;   // v127: บนเซิร์ฟเวอร์ยังมีใบจอง/เที่ยวบิน/โรงแรมค้างจากรุ่นเก่า ส่งทับให้สะอาด
       if (res.needPush) { if (await stPush(t, res.merged, row.version)) break; continue; }
       sh.version = row.version; sh.base = stClone(res.merged); sh.localAt = 0; break;
     }
@@ -92,12 +93,14 @@ async function stDeleteTrip(t) {
   const sh = t.shared, owner = sh.role === "owner";
   if (!stCanRemote()) {
     if (!(await askYes("ทริปนี้เป็นทริปร่วม แต่ตอนนี้ยังไม่ได้เข้าสู่ระบบ จึงลบบนเซิร์ฟเวอร์ไม่ได้ ลบเฉพาะสำเนาในเครื่องนี้ไหม? (ข้อมูลบนเซิร์ฟเวอร์และลิงก์เชิญยังอยู่ ลบจริงได้เมื่อเข้าสู่ระบบ)", "ลบเฉพาะในเครื่อง", "ยกเลิก", true))) return;
+    if (typeof rsvAskDrop === "function" && !(await rsvAskDrop(t.id))) return;
     return dropTrip(t.id);
   }
   const msg = owner
     ? "ลบทริปร่วม ‘" + t.name + "’ ถาวรสำหรับทุกคน? ข้อมูลบนเซิร์ฟเวอร์และลิงก์เชิญจะถูกลบ เพื่อนที่ซิงก์ไว้แล้วจะเหลือสำเนาในเครื่องตัวเองเป็นทริปธรรมดา ย้อนกลับไม่ได้"
     : "ออกจากทริปร่วม ‘" + t.name + "’ และลบสำเนาในเครื่องของคุณ? ทริปยังอยู่กับเพื่อน ต้องขอลิงก์ใหม่ถ้าอยากกลับเข้ามา";
   if (!(await askYes(msg, owner ? "ลบทริปร่วม" : "ออกและลบ", "ยกเลิก", true))) return;
+  if (typeof rsvAskDrop === "function" && !(await rsvAskDrop(t.id))) return;   // v127: มีรายการจองในเครื่อง = เตือนก่อน (ถามก่อนลบบนเซิร์ฟเวอร์)
   try {
     if (owner) await stReq("/rest/v1/shared_trips?id=eq." + sh.id, { method: "DELETE" });
     else await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&user_id=eq." + ACCT.id, { method: "DELETE" });
@@ -130,12 +133,12 @@ function stInviteSheet(id) {
   if (!ACCT || ACCT.demo) return stNeedLogin("ทริปร่วมใช้บัญชีจริงเพื่อให้เพื่อนเข้าทริปเดียวกันได้ เข้าสู่ระบบก่อนแล้วกลับมากด \"ชวนเพื่อน\"");
   if (t.shared && t.shared.role !== "owner") return toast("เฉพาะเจ้าของทริปเท่านั้นที่ชวนเพื่อนได้");
   const cur0 = stShareOf(t.shared && t.shared.share);
-  dlg(`<h3 style="margin-top:0">ชวนเพื่อนเข้าทริป</h3><p class="mut" style="margin:0 0 10px;font-size:14px">${esc(t.name)} · เพื่อนเห็นวันและสถานที่ ส่วนข้อมูลส่วนตัวไม่ส่งไปถ้าไม่เปิด</p>
+  dlg(`<h3 style="margin-top:0">ชวนเพื่อนเข้าทริป</h3><p class="mut" style="margin:0 0 10px;font-size:15px">${esc(t.name)} · เพื่อนเห็นวันและสถานที่ ส่วนข้อมูลส่วนตัวไม่ส่งไปถ้าไม่เปิด</p>
     <label class="flab">สิทธิ์ของเพื่อน</label><div class="seg" id="st-role" role="group" aria-label="สิทธิ์ของเพื่อน"><button type="button" class="on" data-r="editor">แก้ไขได้</button><button type="button" data-r="viewer">ดูอย่างเดียว</button></div>
     <label class="flab" style="margin-top:10px">ลิงก์หมดอายุใน</label><select class="fld" id="st-exp"><option value="1">1 วัน</option><option value="7" selected>7 วัน</option><option value="30">30 วัน</option></select>
     <div class="section-title" style="margin:12px 0 0">แชร์เพิ่ม (ค่าเริ่มต้น: ไม่แชร์)</div>
     ${ST_CATS.map(c => `<label class="chk"><input type="checkbox" data-cat="${c}" ${cur0[c] ? "checked" : ""}><span>${ST_LABEL[c]}</span></label>`).join("")}
-    <p class="mut" style="margin:6px 0 0;font-size:13px">เช็กลิสต์ เบอร์ฉุกเฉิน รายการโชว์ ไม่ส่งเลย · ข้อมูลหมวดที่เปิดเป็นของเจ้าของ เพื่อนเห็นแต่แก้ส่งกลับไม่ได้ (ยกเว้นโรงแรมที่อยู่ในวัน)</p>
+    <p class="mut" style="margin:6px 0 0;font-size:15px">ใบจอง เที่ยวบิน โรงแรม เช็กลิสต์ เบอร์ฉุกเฉิน รายการโชว์ ไม่ส่งเลย (เก็บในเครื่องคุณเท่านั้น) · ข้อมูลหมวดที่เปิดเป็นของเจ้าของ เพื่อนเห็นแต่แก้ส่งกลับไม่ได้</p>
     <div class="au-err" id="st-err" role="alert" aria-live="polite"></div>
     <div class="acts" style="margin-top:10px"><button class="btn primary" id="st-mk" style="--c:var(--accent)">สร้างลิงก์เชิญ</button><button class="btn" id="st-x">ยกเลิก</button></div>`);
   let role = "editor";
@@ -209,7 +212,7 @@ async function stJoin(code) {
   if (!row) throw new Error("trip not found");
   let role = row.owner_id === ACCT.id ? "owner" : "editor";
   if (role !== "owner") { const m = await stReq("/rest/v1/shared_trip_members?trip_id=eq." + tid + "&user_id=eq." + ACCT.id + "&select=role"); if (m && m[0]) role = m[0].role; }
-  const rem = row.data || { days: [], meta: {} }, meta = rem.meta || {};
+  const rem = stCleanRemote(row.data), meta = rem.meta || {};
   const data = normalize({ days: stClone(rem.days || []), notes: {}, expenses: [], checks: {}, emg: "", bookings: [], shows: [], flights: [] });
   Object.values(ST_CAT_FIELD).forEach(f => { if (rem[f] !== undefined) data[f] = stClone(rem[f]); });
   const t = { id: uid("t"), name: meta.name || row.title || "ทริปร่วม", start: meta.start || isoOf(new Date()), city: meta.city || "other", data, shared: { id: tid, role, version: row.version, share: role === "owner" ? stShareOf(null) : stShareFromRemote(rem), base: stClone(rem), owner: row.owner_name || "", localAt: 0, checkedAt: Date.now() } };

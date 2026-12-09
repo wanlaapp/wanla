@@ -1,9 +1,10 @@
 /* ===== ทริปร่วมหลายบัญชี (ทดลอง v116) · ส่วนคำนวณล้วน ไม่แตะหน้าจอ/เครือข่าย =====
    ตรวจด้วย scripts/check-shared-trips.mjs (โหลดไฟล์นี้ใน Node ได้) · ชื่อทุกตัวขึ้นต้น st/ST_ กันชนกับไฟล์อื่น
-   หมวดข้อมูลที่เจ้าของเปิดแชร์ได้ทีละหมวด (ค่าเริ่มต้นปิดหมด): ใบจอง · เที่ยวบิน · โรงแรม · ค่าใช้จ่าย · โน้ต
-   ไม่ส่งขึ้นเซิร์ฟเวอร์เลย: เช็กลิสต์ เบอร์ฉุกเฉิน รายการโชว์ */
-const ST_CATS = ["bookings", "flights", "hotels", "expenses", "notes"];
-const ST_CAT_FIELD = { bookings: "bookings", flights: "flights", expenses: "expenses", notes: "notes" };   // โรงแรมอยู่ในวัน (start/end/after) จึงไม่มีฟิลด์ของตัวเอง
+   หมวดข้อมูลที่เจ้าของเปิดแชร์ได้ทีละหมวด (ค่าเริ่มต้นปิดหมด): ค่าใช้จ่าย · โน้ต
+   v127: ใบจอง · เที่ยวบิน · โรงแรม ไม่ส่งขึ้นเซิร์ฟเวอร์เลย (มีรหัสจอง PNR เลขตั๋ว เบอร์โทร) ทั้งตอนส่งและตอนรับ
+   ไม่ส่งขึ้นเซิร์ฟเวอร์เลย: ใบจอง เที่ยวบิน โรงแรม เช็กลิสต์ เบอร์ฉุกเฉิน รายการโชว์ */
+const ST_CATS = ["expenses", "notes"];
+const ST_CAT_FIELD = { expenses: "expenses", notes: "notes" };
 const ST_META = ["name", "start", "city", "cities"];
 const stClone = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
 function stStable(v) {   // JSON ที่เรียงคีย์เสมอ ใช้เทียบค่าเท่ากัน
@@ -23,6 +24,22 @@ function stStripHotels(day) {
   if (Array.isArray(d.after)) d.after = d.after.filter(p => !stIsHotel(p));
   return d;
 }
+/* v127: ป้ายเที่ยวบินในจุดสนามบิน ("CA421 · PEK → PVG") ตัดเลขเที่ยวบินออก เหลือเส้นทาง (เลขเที่ยวบินผูกกับใบจอง) */
+const stRouteOnly = s => String(s).replace(/^[^·→]*·\s*/, "");
+const stPointLists = d => ["points", "after", "extra"].filter(k => Array.isArray(d[k])).map(k => d[k]).concat([d.start, d.end].filter(Boolean).map(p => [p]));
+/* วันที่ปลอดภัยต่อการส่ง: ไม่มีโรงแรม ไม่มีเลขเที่ยวบิน (ใช้ทั้งตอนส่งและตอนรับ) */
+function stSafeDay(day) {
+  const d = stStripHotels(day);
+  stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air" && p.legText) p.legText = stRouteOnly(p.legText); }));
+  return d;
+}
+/* ข้อมูลจากเซิร์ฟเวอร์: เก็บเฉพาะเมตา วัน (ปลอดภัย) และหมวดที่อนุญาต ทิ้งใบจอง/เที่ยวบิน/โรงแรมที่ค้างจากรุ่นเก่า */
+function stCleanRemote(rem) {
+  rem = rem || {};
+  const o = { meta: stClone(rem.meta || {}), days: (rem.days || []).map(stSafeDay) };
+  Object.values(ST_CAT_FIELD).forEach(f => { if (rem[f] !== undefined) o[f] = stClone(rem[f]); });
+  return o;
+}
 /* หลังรับวันจากเซิร์ฟเวอร์ (ที่ไม่มีโรงแรม) เอาโรงแรมของวันเดียวกันในเครื่องใส่คืน ไม่ให้โรงแรมในเครื่องหาย */
 function stReinjectHotels(localDay, d) {
   if (!localDay) return d;
@@ -30,6 +47,9 @@ function stReinjectHotels(localDay, d) {
   if (stIsHotel(localDay.end) && !d.end) d.end = stClone(localDay.end);
   const hs = (localDay.after || []).filter(stIsHotel);
   if (hs.length) { const have = new Set((d.after || []).filter(stIsHotel).map(p => p.zh || p.name)); d.after = (d.after || []).concat(stClone(hs.filter(p => !have.has(p.zh || p.name)))); }
+  /* v127: คืนเลขเที่ยวบินในป้ายจุดสนามบินของเครื่องนี้ (ที่ตัดออกตอนส่ง) */
+  const full = new Map(); stPointLists(localDay).forEach(l => l.forEach(p => { if (p && p.kind === "air" && p.legText) full.set((p.code || "") + "|" + stRouteOnly(p.legText), p.legText); }));
+  if (full.size) stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air" && p.legText) { const f = full.get((p.code || "") + "|" + p.legText); if (f) p.legText = f; } }));
   return d;
 }
 
@@ -37,7 +57,7 @@ function stReinjectHotels(localDay, d) {
 function stPayload(t, share) {
   const sh = stShareOf(share), data = t.data || {}, meta = {};
   ST_META.forEach(k => { if (t[k] !== undefined) meta[k] = stClone(t[k]); });
-  const days = (data.days || []).map(d => sh.hotels ? stClone(d) : stStripHotels(d));
+  const days = (data.days || []).map(stSafeDay);   // v127: โรงแรมและเลขเที่ยวบินไม่ถูกส่งเลย (ไม่มีสวิตช์)
   const p = { meta, days };
   Object.keys(ST_CAT_FIELD).forEach(c => { if (sh[c]) p[ST_CAT_FIELD[c]] = stClone(data[ST_CAT_FIELD[c]] !== undefined ? data[ST_CAT_FIELD[c]] : (c === "notes" ? {} : [])); });
   return p;

@@ -149,7 +149,7 @@ async function acctDelete() {
   const id = ACCT.id, t = await acctToken();
   if (!ACCT.demo && typeof cmPurgeMine === "function") await cmPurgeMine();   // v116: ลบไฟล์รูปในชุมชนของฉันก่อน (ถ้าล้มเหลวจะไม่ลบบัญชี ให้ลองใหม่)
   if (ACCT.demo) { const us = demoUsers(); delete us[ACCT.email]; demoSave(us); } else await sb("/rest/v1/rpc/delete_my_account", { method: "POST", token: t, body: {} });
-  try { localStorage.removeItem(GUEST_KEY + ":u:" + id); localStorage.removeItem(SYNC_KEY + ":" + id); localStorage.removeItem("cd-rsv-v1:u:" + id); localStorage.removeItem("cd-int-v1:u:" + id); localStorage.removeItem("cd-int-v1:u:" + id + ":asked"); } catch (e) { }
+  try { localStorage.removeItem(GUEST_KEY + ":u:" + id); localStorage.removeItem(SYNC_KEY + ":" + id); localStorage.removeItem("cd-rsv-v1:u:" + id); localStorage.removeItem("cd-ptundo-v1:u:" + id); localStorage.removeItem("cd-int-v1:u:" + id); localStorage.removeItem("cd-int-v1:u:" + id + ":asked"); } catch (e) { }
   ACCT = null; acctPersist(); location.reload();
 }
 

@@ -110,7 +110,7 @@ function weatherHTML(di) {
   return `<div class="wx">${rows.map(({ p, w }) => {
     const [ic, txt] = WX_CODE(w.code), tip = wxTip(w);
     return `<div class="wx-row"><span class="wx-ic">${ic}</span><div class="wx-b"><div><b>${r(w.lo)}° – ${r(w.hi)}°C</b> ${txt}${w.pop != null ? ` · ${w.k === "norm" ? "มีฝน" : "โอกาสฝน"} ${w.pop}%` : ""}${rows.length > 1 ? ` <span class="mut">· ${esc(p.name)}</span>` : ""}</div>${tip ? `<div class="wx-tip">👕 ${tip}</div>` : ""}</div></div>`;
-  }).join("")}<div class="wx-src">${norm ? "ค่าเฉลี่ยวันเดียวกันย้อนหลัง 5 ปี (ยังไกลเกินพยากรณ์ จะเปลี่ยนเป็นพยากรณ์จริงเมื่อเหลือไม่ถึง 16 วัน)" : "พยากรณ์จาก Open-Meteo อัปเดต " + new Date(rows[0].w.ts).toLocaleString("th-TH", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}</div></div>`;
+  }).join("")}<div class="wx-src">${norm ? "ค่าเฉลี่ยวันเดียวกันย้อนหลัง 5 ปี (ยังไกลเกินพยากรณ์ จะเปลี่ยนเป็นพยากรณ์จริงเมื่อเหลือไม่ถึง 16 วัน)" : "พยากรณ์จาก Open-Meteo อัปเดต " + new Date(rows[0].w.ts).toLocaleString(typeof LANG !== "undefined" && LANG === "en" ? "en-GB" : "th-TH", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}</div></div>`;
 }
 const wxIcon = di => { const p = wxPlaces(di)[0]; const w = p && WX[wxKey(p.ll, tripISO(di))]; return w ? WX_CODE(w.code)[0] + Math.round(w.hi) + "°" : ""; };
 

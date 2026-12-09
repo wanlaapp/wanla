@@ -120,6 +120,7 @@ function tripForm(id) {
   if (t) $("#t-del").onclick = async () => {
     if (t.shared && typeof stDeleteTrip === "function") { $("#dlg").close(); return stDeleteTrip(t); }   // v119: ทริปร่วม = ออก/เจ้าของลบจริงบนเซิร์ฟเวอร์
     if (!(await askYes("ลบทริป \"" + t.name + "\" และข้อมูลทั้งหมดของทริปนี้? ย้อนกลับไม่ได้", "ลบทริป", "ยกเลิก", true))) return;
+    if (typeof rsvAskDrop === "function" && !(await rsvAskDrop(t.id))) return;   // v127: มีรายการจอง = เตือนก่อนลบ
     $("#dlg").close(); dropTrip(t.id);
   };
   $("#t-ok").onclick = () => {
@@ -141,6 +142,8 @@ function tripForm(id) {
 function dropTrip(id) {
   const wasActive = id === ALL.active;   // v115: ลบทริปอื่นที่ไม่ได้เปิดอยู่ ต้องไม่เด้งวัน/โหมดแก้ไขของทริปที่เปิดอยู่
   ALL.trips = ALL.trips.filter(x => x.id !== id);
+  if (typeof rsvDropTrip === "function") rsvDropTrip(id);   // v127: ลบรายการจองและข้อมูลย้อนกลับของทริปที่ลบด้วย (เก็บแยกจากข้อมูลทริป)
+  if (typeof ptUndoDrop === "function") ptUndoDrop(id);
   if (!ALL.trips.some(x => x.id === ALL.active)) ALL.active = ALL.trips[0] ? ALL.trips[0].id : "";
   S = normalize(activeTrip().data); if (wasActive) { cur = 0; editing = false; }
   save(); renderAll(); if (hasTrips()) renderTrips(); else show("trips");
@@ -189,7 +192,7 @@ document.addEventListener("click", e => {
   if (b.id === "trip-new") return tripWizard();
   if (b.id === "trip-start") return startScreen();
   if (b.id === "trip-sample") return addSampleTrip();
-  if (b.dataset.t === "delsample") return (async () => { if (await askYes("ลบทริปตัวอย่าง? เปิดใหม่ได้จากหน้าเริ่มต้น", "ลบตัวอย่าง", "ยกเลิก", true)) dropTrip(b.dataset.id); })();
+  if (b.dataset.t === "delsample") return (async () => { if (await askYes("ลบทริปตัวอย่าง? เปิดใหม่ได้จากหน้าเริ่มต้น", "ลบตัวอย่าง", "ยกเลิก", true) && (typeof rsvAskDrop !== "function" || await rsvAskDrop(b.dataset.id))) dropTrip(b.dataset.id); })();
   if (b.dataset.t === "open") return openTrip(b.dataset.id);
   if (b.dataset.t === "edit") return tripForm(b.dataset.id);
   if (b.dataset.t === "dup") return dupTrip(b.dataset.id);

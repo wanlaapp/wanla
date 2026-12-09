@@ -1438,5 +1438,19 @@ Object.assign(LANG_EN, {
   "ย้อนกลับแล้ว": "Undone",
   "จัดแล้ว": "Done",
   "กด ↩ เพื่อย้อนกลับ": "tap ↩ to undo",
-  "จัดแล้ว · กด ↩ เพื่อย้อนกลับ": "Arranged · tap ↩ to undo"
+  "จัดแล้ว · กด ↩ เพื่อย้อนกลับ": "Arranged · tap ↩ to undo",
+  "จดรายละเอียดที่จองไว้ เพื่อเปิดเช็กได้ทุกที่ เรียงตามวันและเวลา": "Keep your booking details here and check them anywhere, sorted by date and time.",
+  "ย้อนกลับเฉพาะที่ย้ายไว้": "Undid only the stops that were moved",
+  "สิ่งที่คุณแก้ทีหลังยังอยู่": "your later edits are kept",
+  "ข้าม {n} จุดที่ถูกแก้/ลบไปแล้ว": "skipped {n} stops that were edited or deleted",
+  "ย้อนกลับไม่ได้ เพราะจุดที่ย้ายถูกแก้หรือลบไปแล้ว": "Cannot undo: the moved stops were edited or deleted",
+  "ทริปนี้มีรายการจอง {n} รายการที่จดไว้ในเครื่อง จะถูกลบไปพร้อมทริป ลบต่อไหม?": "This trip has {n} saved bookings on this device. They will be deleted with the trip. Continue?",
+  "ลบรวมรายการจอง": "Delete with bookings",
+  "ใบจอง เที่ยวบิน โรงแรม เช็กลิสต์ เบอร์ฉุกเฉิน รายการโชว์ ไม่ส่งเลย (เก็บในเครื่องคุณเท่านั้น) · ข้อมูลหมวดที่เปิดเป็นของเจ้าของ เพื่อนเห็นแต่แก้ส่งกลับไม่ได้": "Bookings, flights, hotels, checklists, emergency numbers and shows are never sent (they stay on your device) · Shared categories belong to the owner: friends can see them but cannot send edits back",
+  /* v127: ป้ายอ่านออกเสียง (aria-label) ของพยากรณ์อากาศ ที่เหลือจาก weather.js */
+  "อากาศ {*} {n} ถึง {n} องศา แตะดูรายละเอียด": "Weather: {1}, {2} to {3} degrees, tap for details",
+  "อากาศ {*}°": "Weather {1}°",
+  "แจ่มใส": "Clear", "มีเมฆบางส่วน": "Partly cloudy", "เมฆมาก": "Cloudy", "หมอก": "Fog", "ฝนปรอย": "Drizzle", "ฝน": "Rain", "ฝนเป็นช่วง": "Showers", "หิมะเป็นช่วง": "Snow showers", "พายุฝนฟ้าคะนอง": "Thunderstorm",
+  "โอกาสฝน {n}%": "Chance of rain {n}%", "มีฝน {n}%": "Rain {n}%", "อากาศวันนี้": "Today's weather", "พยากรณ์จาก Open-Meteo อัปเดต {*}": "Forecast from Open-Meteo, updated {1}",
+  "ค่าเฉลี่ยวันเดียวกันย้อนหลัง {n} ปี (ยังไกลเกินพยากรณ์ จะเปลี่ยนเป็นพยากรณ์จริงเมื่อเหลือไม่ถึง {n} วัน)": "Average for the same day over the past {1} years (still too far for a forecast; switches to the real forecast under {2} days out)",
 });

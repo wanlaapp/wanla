@@ -5,10 +5,10 @@
    ห้ามเดา: ที่ไหนไม่มีข้อความหรือไม่เจอคำ = "ไม่มีข้อมูล" ไม่ถูกจัดและไม่ถูกจับคู่ */
 
 /* ตัดวลีที่หน้าตาคล้ายแต่ไม่ได้หมายถึงเวลา (อากาศเย็น = ไม่ร้อน · "ก่อนไฟกลางคืนติด" = ให้มาก่อนช่วงค่ำ ไม่ใช่ช่วงค่ำ) */
-const PT_STRIP = /อากาศเย็น|ลมเย็น|น้ำเย็น|เย็นสบาย|อากาศหนาวเย็น|ก่อน\s?(?:ไฟ)?(?:กลางคืน|เปิดไฟ|ค่ำ)(?:ติด)?|มื้อเย็น|อาหารเย็น|ปิดแล้ว/g;
-const PT_EVE = /ช่วงเย็น|ตอนเย็น|ยามเย็น|แสงเย็น|วิวเย็น|เย็นสวย|เย็น-ค่ำ|เย็นถึง|เย็นก่อน|เย็นชม|เย็นรอ|เย็นอาทิตย์|ยามอัสดง|อัสดง|พระอาทิตย์ตก|อาทิตย์ตก|แสงตก|พลบค่ำ|บลูอาวร์|ทไวไลต์|ซันเซ็ต|บ่ายแก่|บ่ายถึงค่ำ|sunset|dusk|blue hour|twilight|黄昏|日落|夕日|夕陽|夕阳|夕焼け|夕暮れ/i;
+const PT_STRIP = /ตามเวลาพระอาทิตย์ขึ้น-?ตก|อากาศเย็น|ลมเย็น|น้ำเย็น|เย็นสบาย|อากาศหนาวเย็น|ก่อน\s?(?:ไฟ)?(?:กลางคืน|เปิดไฟ|ค่ำ)(?:ติด)?|มื้อเย็น|อาหารเย็น|ปิดแล้ว/g;
+const PT_EVE = /ช่วงเย็น|หรือเย็น|และเย็น|ตอนเย็น|ยามเย็น|แสงเย็น|วิวเย็น|เย็นสวย|เย็น-ค่ำ|เย็นถึง|เย็นก่อน|เย็นชม|เย็นรอ|เย็นอาทิตย์|ยามอัสดง|อัสดง|พระอาทิตย์ตก|อาทิตย์ตก|แสงตก|พลบค่ำ|บลูอาวร์|ทไวไลต์|ซันเซ็ต|บ่ายแก่|บ่ายถึงค่ำ|sunset|dusk|blue hour|twilight|黄昏|日落|夕日|夕陽|夕阳|夕焼け|夕暮れ/i;
 const PT_NIGHT = /ช่วงค่ำ|ตอนค่ำ|ยามค่ำ|ค่ำคืน|หลังค่ำ|เย็นถึงค่ำ|ตลาดค่ำ|กลางคืน|เปิดไฟ|ไฟประดับ|ไฟส่องสว่าง|ส่องสว่าง|แสงไฟ|แสงสี(?!ทอง|ส้ม|แดง)|นีออน|ไฟสวย|โคมไฟ|โคมแดง|night|夜景|夜|ライトアップ|イルミネーション/i;
-const PT_MORN = /ช่วงเช้า|ตอนเช้า|ยามเช้า|แสงเช้า|เช้าตรู่|รุ่งเช้า|พระอาทิตย์ขึ้น|อาทิตย์ขึ้น|ฟ้าสาง|sunrise|日の出|朝日|日出|早晨/i;
+const PT_MORN = /ช่วงเช้า|เช้ามืด|ตอนเช้า|ยามเช้า|แสงเช้า|เช้าตรู่|รุ่งเช้า|พระอาทิตย์ขึ้น|อาทิตย์ขึ้น|ฟ้าสาง|sunrise|日の出|朝日|日出|早晨/i;
 /* ข้อความที่พูดว่า "ไม่" / ข้อยกเว้น: ข้ามประโยคนั้น */
 const PT_NEG = /ไม่แนะนำ|ไม่สวย|ไม่ควร|หลีกเลี่ยง|ปิดช่วง|ปิดตอน|ยกเว้น|ไม่มี(?:ไฟ|โชว์)/;
 
@@ -93,4 +93,39 @@ function ptApply(days, s, noteText) {
     pts[s.a.di].splice(s.a.pi, 1); pts[s.a.di].push(mk(A, noteText), mk(B, noteText));
   }
   return pts;
+}
+
+/* ===== ย้อนกลับเฉพาะที่ข้อเสนอเปลี่ยน (v127) =====
+   เดิมคืน points ทั้งวันจากภาพจำ → ลบสิ่งที่ผู้ใช้แก้/เพิ่มทีหลัง · ตอนนี้บันทึกเฉพาะจุดที่ย้าย (ต้นทาง ตำแหน่งเดิม) แล้วย้อนเฉพาะจุดนั้น
+   days = [{id, points}] · ไม่แก้ของเดิม คืนชุด points ใหม่ต่อวัน */
+const ptJ = v => JSON.stringify(v);
+function ptUndoRecord(daysBefore, daysAfter, s, note) {
+  const idOf = (days, di) => (days[di] || {}).id;
+  const cp = v => JSON.parse(ptJ(v));
+  const items = [], touched = [];
+  const add = x => { const p = (daysBefore[x.di].points || [])[x.pi]; items.push({ fromId: idOf(daysBefore, x.di), idx: x.pi, zh: p.zh, point: cp(p) }); };
+  add(s.a); if (s.type === "pair") add(s.b);
+  const dis = s.type === "pair" ? [s.a.di, s.b.di] : [s.a.di];
+  dis.forEach(di => touched.push({ id: idOf(daysBefore, di), before: cp(daysBefore[di].points || []), after: cp(daysAfter[di].points || []) }));
+  return { note, items, touched, dest: idOf(daysBefore, s.a.di) };
+}
+/* คืน { pts: [points ใหม่ต่อวัน], mode: "exact"|"partial"|"none", restored, skipped } */
+function ptUndoApply(days, rec) {
+  const pts = days.map(d => (d.points || []).slice()), byId = new Map(days.map((d, i) => [d.id, i]));
+  const untouched = rec.touched.every(t => byId.has(t.id) && ptJ(days[byId.get(t.id)].points || []) === ptJ(t.after));
+  if (untouched) { rec.touched.forEach(t => { pts[byId.get(t.id)] = JSON.parse(ptJ(t.before)); }); return { pts, mode: "exact", restored: rec.items.length, skipped: 0 }; }
+  let restored = 0, skipped = 0;
+  const dest = byId.get(rec.dest);
+  /* หาจุดที่ถูกย้ายไป (มี ptNote ตรงกันและ zh เดียวกัน) แล้วคืนที่เดิม · จุดที่ผู้ใช้ลบ/แก้ชื่อไปแล้ว = ข้าม ไม่เดา */
+  const sorted = rec.items.slice().sort((a, b) => a.idx - b.idx);
+  sorted.forEach(it => {
+    const from = byId.get(it.fromId); let at = -1, inDay = -1;
+    if (dest !== undefined) { at = pts[dest].findIndex(p => p && p.ptNote === rec.note && p.zh === it.zh); inDay = at >= 0 ? dest : -1; }
+    if (at < 0) { for (let i = 0; i < pts.length && at < 0; i++) { const k = pts[i].findIndex(p => p && p.ptNote === rec.note && p.zh === it.zh); if (k >= 0) { at = k; inDay = i; } } }
+    if (at < 0 || from === undefined) { skipped++; return; }
+    pts[inDay].splice(at, 1);
+    pts[from].splice(Math.min(it.idx, pts[from].length), 0, JSON.parse(ptJ(it.point)));
+    restored++;
+  });
+  return { pts, mode: restored ? "partial" : "none", restored, skipped };
 }

@@ -117,7 +117,7 @@ function nearbyDialog(ll, label, insertAt) {
   dlg(`<h3 style="margin-top:0">🧭 ใกล้ ${esc(label)}</h3>
     <div id="nb"></div>
     ${mem ? (ints.length ? `<p class="mut nb-int">💖 เรียงตามที่คุณสนใจ: ${ints.map(i => (INT_CATS.find(c => c.id === i) || {}).ico).join(" ")} (แก้ที่หน้า บัญชี)</p>` : `<p class="mut nb-int">💖 ยังไม่ได้เลือกความสนใจ · เลือกที่หน้า บัญชี เพื่อให้ที่ชอบขึ้นก่อน</p>`) : (typeof paywallOn === "function" && paywallOn() ? `<p class="mut nb-int">💖 สมาชิกเลือกหมวดที่ชอบ (คาเฟ่ หมาล่า ช้อปปิ้ง…) แล้วรายการนี้จะเรียงตามที่ชอบ</p>` : "")}
-    <p class="mut" style="margin:10px 2px 0;font-size:13px">⭐ = ที่เที่ยวแนะนำที่คัดไว้ ที่เหลือมาจาก OpenStreetMap (ชื่อส่วนใหญ่เป็นอังกฤษ/จีน) แตะ "รีวิว" เพื่อดูคะแนนใน Trip.com ก่อนตัดสินใจ ระยะทางเป็นเส้นตรง</p>
+    <p class="mut" style="margin:10px 2px 0;font-size:15px">⭐ = ที่เที่ยวแนะนำที่คัดไว้ ที่เหลือมาจาก OpenStreetMap (ชื่อส่วนใหญ่เป็นอังกฤษ/จีน) แตะ "รีวิว" เพื่อดูคะแนนใน Trip.com ก่อนตัดสินใจ ระยะทางเป็นเส้นตรง</p>
     <div class="acts" style="margin-top:10px"><button class="btn" id="nb-x">ปิด</button></div>`);
   $("#nb-x").onclick = () => $("#dlg").close();
   draw();

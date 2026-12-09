@@ -56,7 +56,7 @@ const LT = (function () {
       out = fill(tpl, caps); break;
     }
     if (out == null && t.includes(" · ")) {
-      const parts = t.split(" · "), r = parts.map(p => tr(p));
+      const parts = t.split(" · "), r = parts.map(p => { const x = tr(p); return x !== p && /^[a-z]/.test(x) ? x[0].toUpperCase() + x.slice(1) : x; });   // v127: ตัวพิมพ์เล็กใหญ่ให้เหมือนกันทุกส่วน (Hotpot · Mala)
       if (r.some((x, i) => x !== parts[i])) out = r.join(" · ");
     }
     if (out == null && t.includes(" / ")) {   // v115: ชื่อหลายชื่อคั่นด้วย " / " เช่น ชื่อสนามบินในแถบสนามบินขามา (แปลทุกชิ้นได้ครบเท่านั้น)

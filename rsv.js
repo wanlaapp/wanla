@@ -11,6 +11,14 @@ function rsvSave(list) {
   const o = rsvAll(); o[rsvTripId()] = list;
   try { localStorage.setItem(acctKey(RSV_KEY), JSON.stringify(o)); return true; } catch (e) { toast("บันทึกไม่ได้ พื้นที่เครื่องเต็ม"); return false; }
 }
+/* v127: ลบทริป = ลบรายการจองของทริปนั้นในเครื่องด้วย (เก็บแยกจากข้อมูลทริป ถ้าไม่ลบจะค้างและเปิดดูไม่ได้) */
+function rsvDropTrip(tripId) { try { const o = rsvAll(); if (o[tripId] !== undefined) { delete o[tripId]; localStorage.setItem(acctKey(RSV_KEY), JSON.stringify(o)); } } catch (e) { } }
+const rsvCountOf = tripId => { try { return rsvClean(rsvAll()[tripId]).length; } catch (e) { return 0; } };
+/* ถามก่อนลบทริปที่มีรายการจอง (ไม่มีรายการ = ไม่ถามเพิ่ม) */
+async function rsvAskDrop(tripId) {
+  const n = rsvCountOf(tripId); if (!n) return true;
+  return askYes("ทริปนี้มีรายการจอง " + n + " รายการที่จดไว้ในเครื่อง จะถูกลบไปพร้อมทริป ลบต่อไหม?", "ลบรวมรายการจอง", "ยกเลิก", true);
+}
 const rsvDigits = s => String(s || "").replace(/[^\d+]/g, "");
 function rsvMapUrl(q) { return tripCountry() === "cn" ? "https://uri.amap.com/search?keyword=" + encodeURIComponent(q) : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q); }
 function rsvDateLabel(iso) { if (!iso) return "ยังไม่ใส่วันที่"; if (typeof LANG !== "undefined" && LANG === "en") { const p = iso.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); } try { return flDateLabel(iso); } catch (e) { return iso; } }
@@ -41,7 +49,7 @@ function renderRsv() {
   let body = "", lastDate = null;
   list.forEach(it => { const d = it.date || ""; if (d !== lastDate) { body += `<div class="section-title rv-d">${d ? esc(rsvDateLabel(d)) : "ยังไม่ใส่วันที่"}</div>`; lastDate = d; } body += rsvCardHTML(it); });
   const soonHTML = soon.length ? `<div class="rv-soon" role="status"><b>⏰ ใกล้ถึงแล้ว</b>${soon.map(s => `<div>${RSV_TYPES[s.it.type].ico} ${esc(rsvTitle(s.it))} · ${s.kind === "cancel" ? "ยกเลิกฟรีหมดเขต" : s.kind === "checkin" ? "เช็กอิน" : "ถึงวันจริง"} ${rsvLeftText(s.left)}</div>`).join("")}</div>` : "";
-  el.innerHTML = `<div class="page-h"><h1>🧾 การจอง</h1><p class="mut">จดรายละเอียดที่จองไว้ไว้เปิดเช็ก เรียงตามวันและเวลา</p></div>
+  el.innerHTML = `<div class="page-h"><h1>🧾 การจอง</h1><p class="mut">จดรายละเอียดที่จองไว้ เพื่อเปิดเช็กได้ทุกที่ เรียงตามวันและเวลา</p></div>
     <div class="rv-priv">🔒 เก็บในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ไม่ซิงก์ข้ามเครื่อง ไม่แชร์ในทริปร่วมหรือคอมมูนิตี้</div>
     ${soonHTML}
     <div class="acts rv-top"><button class="btn primary" id="rv-add" style="--c:var(--accent)">➕ เพิ่มการจอง</button>${all.length ? `<button class="btn" id="rv-copyall">📋 คัดลอกทั้งหมดเป็นข้อความ</button>` : ""}</div>

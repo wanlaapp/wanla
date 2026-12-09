@@ -5,7 +5,7 @@ import { loadSX, rd } from "./sx-lib.mjs";
 let bad = 0; const ok = (c, m) => { if (!c) { console.error("✗ " + m); bad++; } else console.log("✓ " + m); };
 const { SX_DATA } = loadSX();
 const ctx = vm.createContext({});
-vm.runInContext(rd("phototime-core.js") + "\n;globalThis.__pt = { ptAnalyze, ptInfo, ptCount, ptSuggest, ptApply, ptMovable, ptRoute };", ctx);
+vm.runInContext(rd("phototime-core.js") + "\n;globalThis.__pt = { ptAnalyze, ptInfo, ptCount, ptSuggest, ptApply, ptMovable, ptRoute, ptUndoRecord, ptUndoApply };", ctx);
 const P = ctx.__pt;
 const rad = x => x * Math.PI / 180, km = (a, b) => { const dLa = rad(b[1] - a[1]), dLo = rad(b[0] - a[0]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dLo / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
 
@@ -18,6 +18,11 @@ real("烟袋斜街", "nodata".replace("nodata", "none"));   // "แนะนำ 
 real("成都大熊猫繁育研究基地", "morning"); // "ช่วงเช้าตรู่แพนด้าตื่นตัว" = ช่วงเช้า; "ประตูตะวันตก" ต้องไม่ถูกอ่านเป็นพระอาทิตย์ตก (ไม่มี eve)
 real("西湖", "eve");                   // "ก่อนพระอาทิตย์ตก" ใน angle; "อากาศเย็นชมจันทร์" ใน best ต้องไม่นับเป็นเย็น
 real("武康大楼", "morning");           // "ถ่ายช่วงเช้าคนน้อย แสงนุ่ม"
+// v127: ช่วงกว้าง/ทั้งสองช่วงจากข้อมูลจริง (Gemini สุ่มพบพลาด 2 จาก 10) + เวลาเปิดตามพระอาทิตย์ขึ้น-ตกไม่ใช่ช่วงแสงถ่ายรูป
+real("大马弄", "eve+morning");        // "ตั้งแต่เช้ามืดถึงพลบค่ำ"
+real("较场尾", "eve+morning");        // "ช่วงเช้าหรือเย็น"
+real("明治神宮", "none");              // "ตามเวลาพระอาทิตย์ขึ้น-ตก" = เวลาเปิด-ปิด ไม่ใช่ช่วงที่แสงสวย
+ok(!P.ptAnalyze("อาหารเย็นร้านนี้อร่อย").eve && !P.ptAnalyze("กลางวันถึงเย็นร้านเปิดครบ").eve, "กฎ: อาหารเย็น / 'กลางวันถึงเย็น' (ช่วงเปิดร้าน) ไม่ใช่ช่วงเย็น");
 // 2) กับดักคำ (ข้อความสมมติเพื่อทดสอบกฎ ไม่ใช่ข้อมูลที่เที่ยว)
 const a = t => P.ptAnalyze(t);
 ok(!a("อากาศเย็นสบาย ลมเย็น").eve && !a("อากาศเย็นชมจันทร์").eve, "กฎ: อากาศเย็น/ลมเย็น ไม่ใช่ช่วงเย็น");
@@ -74,5 +79,45 @@ ok(P.ptSuggest([{ no: 1, points: [stop("X1"), stop("外滩")] }].map(d => ({ ...
 const lock = [{ no: 1, points: [stop("外滩", { at: "17:00" }), stop("F1", { ll: bund }), stop("F2", { ll: bund })] }];
 ok(P.ptSuggest(lock, { info, km }).length === 0, "จุดที่นัดเวลาไว้ (at) ไม่ถูกย้าย");
 ok(P.ptSuggest([{ no: 1, points: [stop("外滩", { kind: "air" }), stop("F1", { ll: bund }), stop("F2", { ll: bund })] }], { info, km }).length === 0, "สนามบิน/จุดพิเศษ (kind≠stop) ไม่ถูกย้าย");
+// 5) v127 ย้อนกลับเฉพาะที่ข้อเสนอย้าย (ไม่ลบสิ่งที่ผู้ใช้แก้/เพิ่มทีหลัง)
+{
+  const pt = (zh, extra) => Object.assign({ name: zh, zh, ll: bund, kind: "stop" }, extra);
+  const mkDays = () => [{ id: "d1", no: 1, points: [pt("外滩"), pt("F1"), pt("F2")] }, { id: "d2", no: 2, points: [pt("陆家嘴"), pt("G1")] }];
+  const jj = v => JSON.parse(JSON.stringify(v));
+  const d0 = mkDays(), sg = { type: "end", a: { di: 0, pi: 0, zh: "外滩" } }, NOTE = "ถ่ายตอนเย็นสวย";
+  const after = P.ptApply(d0, sg, NOTE), dAfter = d0.map((d, i) => ({ id: d.id, points: after[i] }));
+  const rec = P.ptUndoRecord(d0, dAfter, sg, NOTE);
+  // 5a) ไม่แก้อะไรต่อ → ย้อนได้เหมือนเดิมทุกอย่าง
+  let u = P.ptUndoApply(dAfter, jj(rec));
+  ok(u.mode === "exact" && JSON.stringify(u.pts) === JSON.stringify(d0.map(d => d.points)), "ย้อนกลับ: ยังไม่ได้แก้อะไรต่อ → คืนแผนเดิมเป๊ะ");
+  // 5b) ยอมรับ แล้วเพิ่มจุดใหม่ + แก้ชื่อจุดอื่น + เพิ่มจุดในวันอื่น แล้วย้อนกลับ → จุดใหม่ต้องไม่หาย
+  const cur = dAfter.map(d => ({ id: d.id, points: d.points.map(p => ({ ...p })) }));
+  cur[0].points.push(pt("ที่เพิ่มทีหลัง", { zh: "NEW1" })); cur[0].points[0].name = "F1 (แก้ชื่อแล้ว)"; cur[1].points.splice(1, 0, pt("NEW2"));
+  const before2 = JSON.stringify(cur);
+  u = P.ptUndoApply(cur, jj(rec));
+  const z0 = u.pts[0].map(p => p.zh).join(), z1 = u.pts[1].map(p => p.zh).join();
+  ok(u.mode === "partial" && u.restored === 1 && u.skipped === 0, "ย้อนกลับหลังแก้ต่อ: ย้อนเฉพาะ 外滩 (1 จุด) ไม่ใช่ทั้งวัน");
+  ok(z0 === "外滩,F1,F2,NEW1" && u.pts[0][1].name === "F1 (แก้ชื่อแล้ว)" && u.pts[0].every(p => !p.ptNote), "ย้อนกลับหลังแก้ต่อ: 外滩 กลับตำแหน่งแรก จุดที่เพิ่ม NEW1 และชื่อที่แก้ยังอยู่ ไม่มีหมายเหตุค้าง");
+  ok(z1 === "陆家嘴,NEW2,G1", "ย้อนกลับหลังแก้ต่อ: วันอื่นที่ผู้ใช้เพิ่ม NEW2 ไม่ถูกแตะ");
+  ok(JSON.stringify(cur) === before2, "ptUndoApply ไม่แก้แผนที่ส่งเข้า (คืนชุดใหม่)");
+  // 5c) ผู้ใช้ลบจุดที่ย้ายไปแล้ว → ย้อนไม่ได้ ไม่สร้างจุดคืน ไม่ลบอย่างอื่น
+  const del = dAfter.map(d => ({ id: d.id, points: d.points.filter(p => p.zh !== "外滩") }));
+  u = P.ptUndoApply(del, jj(rec));
+  ok(u.mode === "none" && u.restored === 0 && u.skipped === 1 && JSON.stringify(u.pts) === JSON.stringify(del.map(d => d.points)), "ผู้ใช้ลบจุดที่ย้ายแล้ว: ไม่ย้อน ไม่เปลี่ยนอะไร แจ้งข้าม 1 จุด");
+  // 5d) ข้ามวัน (pair): ย้ายสองจุดจากสองวัน แล้วผู้ใช้เพิ่มจุดท้ายวัน → ย้อนคืนทั้งสองจุดที่เดิม จุดที่เพิ่มอยู่
+  const pd = [{ id: "d1", no: 1, points: [pt("外滩"), pt("X1")] }, { id: "d2", no: 2, points: [pt("陆家嘴"), pt("Y1")] }];
+  const sp = { type: "pair", a: { di: 0, pi: 0, zh: "外滩" }, b: { di: 1, pi: 0, zh: "陆家嘴" } };
+  const pa = P.ptApply(pd, sp, "คู่"), pda = pd.map((d, i) => ({ id: d.id, points: pa[i] })), prec = P.ptUndoRecord(pd, pda, sp, "คู่");
+  const pc = pda.map(d => ({ id: d.id, points: d.points.map(p => ({ ...p })) })); pc[0].points.push(pt("NEW3")); pc[1].points.push(pt("NEW4"));
+  u = P.ptUndoApply(pc, jj(prec));
+  ok(u.mode === "partial" && u.pts[0].map(p => p.zh).join() === "外滩,X1,NEW3" && u.pts[1].map(p => p.zh).join() === "陆家嘴,Y1,NEW4", "ข้ามวัน: ย้อนทั้งสองจุดกลับวันเดิมตำแหน่งเดิม จุดที่เพิ่มทีหลังอยู่ครบ");
+  // 5e) เก็บข้ามการปิดแอป: บันทึกเป็น JSON ล้วน (localStorage) แล้วอ่านกลับใช้ได้ · ผู้ใช้ลบวันต้นทาง = ข้ามจุดนั้น
+  u = P.ptUndoApply(dAfter, JSON.parse(JSON.stringify(rec)));
+  ok(u.mode === "exact", "ข้อมูลย้อนกลับเป็น JSON ล้วน เก็บ/อ่านจาก localStorage แล้วยังย้อนได้");
+  u = P.ptUndoApply([dAfter[1]], jj(rec)); ok(u.restored === 0 && u.skipped === 1 && u.mode === "none", "วันต้นทางถูกลบไปแล้ว: ไม่เดา ไม่คืนจุด (ข้าม)");
+  const ptjs = rd("phototime.js");
+  ok(ptjs.includes('PT_KEY = "cd-ptundo-v1"') && ptjs.includes("localStorage.setItem(acctKey(PT_KEY)") && !/JSON\.parse\(PT_UNDO\)|d\.points = old\[i\]/.test(ptjs), "phototime.js: เก็บข้อมูลย้อนกลับใน localStorage แยกตามบัญชี/ทริป และไม่ใช้ภาพจำทั้งวันอีก");
+  ok(rd("trips.js").includes("ptUndoDrop(id)") && rd("accounts.js").includes("cd-ptundo-v1:u:"), "ลบทริป/ลบบัญชี: ลบข้อมูลย้อนกลับค้างด้วย");
+}
 if (bad) { console.error(bad + " check(s) failed"); process.exit(1); }
 console.log("phototime checks passed");
