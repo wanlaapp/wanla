@@ -13,8 +13,11 @@ let trBusy = false, trMsg = "", trLast = { added: 0, changed: 0, hidden: 0 }, tr
 const trDateOK = s => { if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false; const d = new Date(s + "T00:00:00Z"); return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s; };
 const trStrOK = (v, max) => typeof v === "string" && v.length > 0 && v.length <= max && !/[<>]/.test(v);
 function trToday() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
-function trKnownCity(c) { return (typeof CITIES !== "undefined" && !!CITIES[c]) || Object.prototype.hasOwnProperty.call(SUGGEST, c); }
-function trIsJp(c) { return typeof CITIES !== "undefined" && !!CITIES[c] && CITIES[c].country === "jp"; }
+const trOwn = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
+const TR_BAD_KEYS = ["__proto__", "constructor", "prototype", "toString", "valueOf", "hasOwnProperty"];
+/* รับเฉพาะคีย์เมืองที่เป็น own property ของ CITIES/SUGGEST (กัน __proto__/constructor/toString ที่สืบทอดมา) */
+function trKnownCity(c) { return typeof c === "string" && !TR_BAD_KEYS.includes(c) && ((typeof CITIES !== "undefined" && trOwn(CITIES, c)) || trOwn(SUGGEST, c)); }
+function trIsJp(c) { return typeof CITIES !== "undefined" && trOwn(CITIES, c) && CITIES[c].country === "jp"; }
 
 /* ตรวจไฟล์แบบเข้ม: คืน null = ผ่าน, ข้อความ = เหตุผลที่ไม่รับ */
 function trValidate(p) {
@@ -23,6 +26,7 @@ function trValidate(p) {
   if (typeof p.version !== "string" || !p.version || p.version.length > 32 || /[<>]/.test(p.version)) return "version ไม่ถูก";
   if (!trDateOK(p.updated_at)) return "updated_at ไม่ถูก";
   if (!p.places || typeof p.places !== "object" || Array.isArray(p.places)) return "places ไม่ถูก";
+  if (p.hide !== undefined && !Array.isArray(p.hide)) return "hide ไม่ถูก";
   let n = 0;
   for (const c of Object.keys(p.places)) {
     if (!trKnownCity(c)) return "ไม่รู้จักเมือง " + c;
@@ -62,17 +66,17 @@ function trValidate(p) {
 function applyTrending(p, today) {
   today = today || trToday();
   const st = { added: 0, changed: 0, hidden: 0 };
-  for (const c of Object.keys(SUGGEST)) if (!TR_BASE[c]) delete SUGGEST[c];
+  for (const c of Object.keys(SUGGEST)) if (!trOwn(TR_BASE, c)) delete SUGGEST[c];
   for (const c of Object.keys(TR_BASE)) { const a = SUGGEST[c] || (SUGGEST[c] = []); a.length = 0; TR_BASE[c].forEach(s => a.push(Object.assign({}, s))); }
   if (!p) return st;
   const enDesc = [];
   for (const h of p.hide || []) {
-    const a = SUGGEST[h.city], i = a ? a.findIndex(s => s.zh === h.zh) : -1;
+    const a = trKnownCity(h.city) && trOwn(SUGGEST, h.city) ? SUGGEST[h.city] : null, i = a ? a.findIndex(s => s.zh === h.zh) : -1;
     if (i >= 0) { a.splice(i, 1); st.hidden++; }
   }
-  for (const c of Object.keys(p.places)) for (const t of p.places[c]) {
+  for (const c of Object.keys(p.places)) for (const t of trKnownCity(c) && Array.isArray(p.places[c]) ? p.places[c] : []) {
     if (t.valid_until && t.valid_until < today) continue;   // หมดอายุ: ปล่อยตามฐานเดิม
-    const a = SUGGEST[c] || (SUGGEST[c] = []);
+    const a = trOwn(SUGGEST, c) ? SUGGEST[c] : (SUGGEST[c] = []);
     const i = a.findIndex(s => s.zh === t.zh);
     let status = t.status;
     if (t.valid_from && t.valid_from > today && (!status || status === "open")) status = "coming_soon";

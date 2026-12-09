@@ -31,6 +31,24 @@ rej("มีแท็ก HTML", { ...p, places: { tokyo: [{ zh: "<b>x</b>" }] } }
 rej("w เป็น null", { ...p, places: { tokyo: [{ zh: "x", w: null }] } });
 rej("วันที่ผิด", { ...p, places: { tokyo: [{ zh: "x", valid_until: "2026-13-40" }] } });
 rej("badge ผิด", { ...p, places: { tokyo: [{ zh: "x", badge: "zzz" }] } });
+// คีย์พิเศษของ prototype ต้องถูกปฏิเสธสะอาด ไม่ throw และไม่ทำให้ Object.prototype / SUGGEST เสีย
+{
+  const snap = run("JSON.stringify(SUGGEST)"), protoKeys = Object.getOwnPropertyNames(Object.prototype).sort().join(",");
+  const base = '"schema":1,"version":"bad","updated_at":"2026-12-09"', item = '[{"zh":"x","name":"x","tag":"see","desc":"x"}]';
+  for (const k of ["__proto__", "constructor", "toString", "prototype"]) {
+    const cases = { ["places." + k]: `{${base},"places":{"${k}":${item}}}`, ["hide." + k]: `{${base},"places":{},"hide":[{"city":"${k}","zh":"x"}]}` };
+    for (const [n, js] of Object.entries(cases)) {
+      let r, threw = false, ap = null;
+      sb.__o = JSON.parse(js);
+      try { r = run("trValidate(__o)"); } catch (e) { threw = true; }
+      ok("validator ไม่ throw: " + n, !threw); ok("ปฏิเสธ: " + n, !threw && r !== null);
+      try { run("applyTrending(__o, '2026-12-09')"); } catch (e) { ap = e; } ok("applyTrending ไม่พัง: " + n + (ap ? " " + ap.message : ""), !ap);
+      ok("SUGGEST ไม่เสีย: " + n, run("JSON.stringify(SUGGEST)") === snap || (run("applyTrending(null)"), run("JSON.stringify(SUGGEST)") === snap));
+      ok("Object.prototype ไม่เสีย: " + n, Object.getOwnPropertyNames(Object.prototype).sort().join(",") === protoKeys && run("({}).zh === undefined && ({}).x === undefined && Object.getOwnPropertyNames(Object.prototype).join(',')").length > 0);
+    }
+  }
+  run("applyTrending(null)");
+}
 for (const c of Object.keys(p.places)) {
   const jp = run(`trIsJp(${JSON.stringify(c)})`);
   for (const t of p.places[c]) { if (jp) { sb.__c = c; sb.__z = t.zh; ok("jp ถูกบังคับ c:jp " + t.zh, run("(SUGGEST[__c].find(s => s.zh === __z) || {}).c === 'jp'")); } }
