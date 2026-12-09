@@ -10,7 +10,7 @@ const TR_LABEL = { new: "ใหม่", hot: "ฮิต", seasonal: "ตาม�
 const TR_BASE = (() => { const o = {}; for (const c of Object.keys(SUGGEST)) o[c] = SUGGEST[c].map(s => Object.assign({}, s)); return o; })();
 let trBusy = false, trMsg = "", trLast = { added: 0, changed: 0, hidden: 0 }, trPayload = null, trMeta = null;
 
-const trDateOK = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
+const trDateOK = s => { if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false; const d = new Date(s + "T00:00:00Z"); return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s; };
 const trStrOK = (v, max) => typeof v === "string" && v.length > 0 && v.length <= max && !/[<>]/.test(v);
 function trToday() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function trKnownCity(c) { return (typeof CITIES !== "undefined" && !!CITIES[c]) || Object.prototype.hasOwnProperty.call(SUGGEST, c); }
