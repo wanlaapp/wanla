@@ -66,7 +66,7 @@ const tripCity = () => { try { const dd = S && S.days && S.days[cur]; if (dd && 
 const CITY_LABEL = Object.assign(Object.fromEntries(Object.entries(CITIES).map(([k, c]) => [k, c.th + (c.hasMetro ? " (มีแผนที่ถนนและรถไฟฟ้า)" : mapReady(c) ? " (มีแผนที่ถนนออฟไลน์)" : " (แผนที่ออนไลน์)")])), { other: "เมืองอื่น (ใส่สถานที่ด้วยลิงก์/พิกัด)" });
 let S = normalize(activeTrip().data);
 let storageOK = true;
-function save() { try { localStorage.setItem(KEY2, JSON.stringify(ALL)); } catch (e) { storageOK = false; toast("บันทึกในเครื่องไม่ได้"); } }
+function save() { try { localStorage.setItem(KEY2, JSON.stringify(ALL)); } catch (e) { storageOK = false; toast("บันทึกในเครื่องไม่ได้"); } if (typeof stOnSave === "function") stOnSave(); }   // ทริปร่วม (shared.js) ถ้าเปิดแฟล็กไว้
 function setActiveData(d) { activeTrip().data = d; S = normalize(d); }
 
 /* ที่พักของทริป (ดึงจาก start/end/after ของแต่ละวัน) */
@@ -88,9 +88,9 @@ function renderTrips() {
     const stops = t.data.days.reduce((a, d) => a + d.points.length, 0), on = t.id === ALL.active;
     const di = Math.round((new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) - parseISO(t.start)) / 86400000);
     const st = di < 0 ? `อีก ${-di} วันออกเดินทาง` : di < t.data.days.length ? `กำลังเดินทาง · DAY ${di + 1}` : "จบแล้ว";
-    return `<div class="card tripcard ${on ? "on" : ""}"><div class="panel"><div class="top-row"><span class="name" style="font-size:18px">${esc(t.name)}</span>${t.sample ? `<span class="tag sample">ตัวอย่าง</span>` : ""}${on ? `<span class="tag see">เปิดอยู่</span>` : ""}</div>
+    return `<div class="card tripcard ${on ? "on" : ""}"><div class="panel"><div class="top-row"><span class="name" style="font-size:18px">${esc(t.name)}</span>${t.sample ? `<span class="tag sample">ตัวอย่าง</span>` : ""}${typeof stTagHTML === "function" ? stTagHTML(t) : ""}${on ? `<span class="tag see">เปิดอยู่</span>` : ""}</div>
       <div class="mut" style="margin-top:2px">${esc(rangeText(t.start, t.data.days.length))} · ${t.data.days.length} วัน · ${stops} จุด</div><div class="mut">${esc(st)} · ${esc(tripCities(t).map(c => cityName(c.city)).filter((x, i, a) => a.indexOf(x) === i).join(" → "))}</div>
-      <div class="acts" style="margin-top:10px"><button class="btn${on ? "" : " primary"}" data-t="open" data-id="${t.id}"${on ? "" : ' style="--c:var(--accent)"'}>เปิดทริปนี้</button><button class="btn" data-t="edit" data-id="${t.id}">✏️ แก้ไข</button>${t.sample ? `<button class="btn ghost" data-t="delsample" data-id="${t.id}" style="color:#B8261D">ลบตัวอย่าง</button>` : `<button class="btn ghost" data-t="dup" data-id="${t.id}">ทำสำเนา</button>`}</div></div></div>`;
+      <div class="acts" style="margin-top:10px"><button class="btn${on ? "" : " primary"}" data-t="open" data-id="${t.id}"${on ? "" : ' style="--c:var(--accent)"'}>เปิดทริปนี้</button><button class="btn" data-t="edit" data-id="${t.id}">✏️ แก้ไข</button>${t.sample ? `<button class="btn ghost" data-t="delsample" data-id="${t.id}" style="color:#B8261D">ลบตัวอย่าง</button>` : `<button class="btn ghost" data-t="dup" data-id="${t.id}">ทำสำเนา</button>`}</div>${typeof stCardHTML === "function" ? stCardHTML(t) : ""}</div></div>`;
   }).join("");
   const empty = `<div class="card empty-hero"><div class="panel"><img class="eh-img l" src="empty-trip-light.png" alt="ภาพกระเป๋าเดินทาง แผนที่ และเครื่องบินกระดาษ" width="240" height="160"><img class="eh-img d" src="empty-trip-dark.png" alt="ภาพกระเป๋าเดินทาง แผนที่ และเครื่องบินกระดาษ" width="240" height="160"><h3 style="margin:0 0 6px">ยังไม่มีทริป</h3><p class="mut" style="margin:0 0 12px;font-size:15px">สร้างทริปแรกของคุณ หรือเปิดทริปตัวอย่างเพื่อดูว่าแอปช่วยวางแผนอะไรได้บ้าง</p><button class="btn primary" id="trip-new" style="--c:var(--accent);width:100%;justify-content:center">+ สร้างทริปใหม่</button><button class="btn" id="trip-sample" style="width:100%;justify-content:center;margin-top:8px">ดูทริปตัวอย่าง (เฉิงตู 3 วัน)</button></div></div>`;
   $("#v-trips").innerHTML = `<div class="section-title" style="margin-top:4px">ทริปของฉัน (${ALL.trips.length})</div>${ALL.trips.length ? cards : empty}

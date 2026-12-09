@@ -1,0 +1,245 @@
+/* ===== ทริปร่วมหลายบัญชี (ทดลอง v116) · หน้าจอ + ซิงก์ · ปิดเป็นค่าเริ่มต้น (config.js: sharedTripsOn:false) =====
+   ทริปยังอยู่ในเครื่องเป็นหลัก (offline-first) · ซิงก์ขึ้นตาราง shared_trips เมื่อมีเน็ต · ดึงใหม่ทุก ~20 วินาทีตอนเปิดทริปร่วมอยู่ และเมื่อกลับมาโฟกัสแอป
+   ส่วนคำนวณ (รวมรายวัน / หมวดส่วนตัว / รหัสเชิญ) อยู่ใน shared-core.js · SQL อยู่ใน supabase/shared-trips.sql (ยังไม่ได้รันกับ Supabase จริง) */
+const stFlag = () => !!(CFG.sharedTripsOn && cloudOn());
+const stOn = () => stFlag() && !!ACCT && !ACCT.demo;
+const ST_WEB = "https://wanlaapp.github.io/wanla/", ST_POLL = 20000, ST_JOIN_KEY = "cd-st-join-v1";
+const ST_LABEL = { bookings: "ใบจอง", flights: "เที่ยวบิน", hotels: "โรงแรม", expenses: "ค่าใช้จ่าย", notes: "โน้ตส่วนตัว" };
+const stReq = async (path, o) => sb(path, Object.assign({}, o, { token: await acctToken() }));
+const stTrip = sid => ALL.trips.find(t => t.shared && t.shared.id === sid);
+const stUuid = () => { if (crypto.randomUUID) return crypto.randomUUID(); const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = Array.from(b, x => x.toString(16).padStart(2, "0")).join(""); return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20); };
+const stErr = e => e && e.net ? "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่" : /version conflict/i.test(String(e && e.message)) ? "มีคนแก้ทริปนี้พร้อมกัน ลองอีกครั้ง" : "ทำรายการไม่สำเร็จ (" + String(e && e.message || "").slice(0, 60) + ")";
+/* สมาชิกที่ไม่ใช่เจ้าของไม่รู้ว่าเจ้าของเปิดแชร์หมวดไหน ดูจากข้อมูลที่ได้รับ */
+const stShareFromRemote = rem => { const s = stShareOf(null); Object.keys(ST_CAT_FIELD).forEach(c => { s[c] = rem[ST_CAT_FIELD[c]] !== undefined; }); s.hotels = (rem.days || []).some(d => stIsHotel(d.start) || stIsHotel(d.end) || (d.after || []).some(stIsHotel)); return s; };
+let ST_SAVING = false, ST_TIMER = 0;
+
+/* ---------- ซิงก์ ---------- */
+function stApply(t, merged) {
+  const sh = t.shared, lm = new Map((t.data.days || []).map(d => [d.id, d]));
+  t.data.days = merged.days.map(md => { const x = stClone(md); if (!sh.share.hotels) stReinjectHotels(lm.get(md.id), x); return x; });
+  ST_META.forEach(k => { if (merged.meta && merged.meta[k] !== undefined) t[k] = stClone(merged.meta[k]); });
+  Object.values(ST_CAT_FIELD).forEach(f => { if (merged[f] !== undefined) t.data[f] = stClone(merged[f]); });
+  if (t.id === ALL.active) {
+    S = normalize(t.data); if (cur >= S.days.length) cur = Math.max(0, S.days.length - 1);
+    try { if (view === "trips") renderTrips(); else renderAll(); } catch (e) { console.warn("st render", e); }
+  }
+}
+function stLose(t, conflicts, localDays) {
+  const sh = t.shared; sh.lost = sh.lost || [];
+  conflicts.forEach(c => { const d = c.lost; sh.lost.unshift({ at: Date.now(), dayId: c.id, no: d.no, title: d.title || "", day: stClone(d), from: c.lostFrom }); });
+  sh.lost = sh.lost.slice(0, 10);
+}
+async function stPush(t, payload, ver, round) {
+  const sh = t.shared, rows = await stReq("/rest/v1/shared_trips?id=eq." + sh.id + "&version=eq." + ver, { method: "PATCH", headers: { Prefer: "return=representation" }, body: { data: payload, title: String(payload.meta.name || t.name || "ทริป").slice(0, 120), version: ver + 1 } });
+  if (!Array.isArray(rows) || !rows.length) return false;   // ถูกแก้ไปก่อนแล้ว → ดึงใหม่แล้วรวม
+  sh.version = rows[0].version; sh.base = stClone(payload); sh.localAt = 0; return true;
+}
+async function stSyncTrip(t, round) {
+  const sh = t.shared; if (!sh || !stOn() || sh.busy) return;
+  sh.busy = true; ST_SAVING = true; let note = "";
+  try {
+    for (round = round || 0; round < 3; round++) {
+      const rows = await stReq("/rest/v1/shared_trips?id=eq." + sh.id + "&select=id,owner_id,owner_name,title,data,version,updated_at");
+      if (!Array.isArray(rows) || !rows.length) {   // ถูกลบออกจากทริป/เจ้าของหยุดแชร์: ทริปยังอยู่ในเครื่อง เป็นทริปธรรมดา
+        delete t.shared; save(); toast("ทริปนี้หยุดแชร์แล้ว ทริปยังอยู่ในเครื่องของคุณ"); if (view === "trips") renderTrips(); return;
+      }
+      const row = rows[0], rem = row.data || { days: [], meta: {} }; sh.owner = row.owner_name || sh.owner || "";
+      if (sh.role !== "owner") sh.share = stShareFromRemote(rem);
+      const loc = stPayload(t, sh.share), remoteAt = Date.parse(row.updated_at) || 0;
+      if (sh.role === "viewer") {   // ดูอย่างเดียว: เอาของเซิร์ฟเวอร์เสมอ
+        if (!stSame(loc, rem)) { stApply(t, rem); note = "มีคนแก้ทริปนี้ อัปเดตให้แล้ว"; }
+        sh.version = row.version; sh.base = stClone(rem); sh.localAt = 0; break;
+      }
+      if (row.version === sh.version) {
+        if (stSame(loc, sh.base)) break;                         // ตรงกันอยู่แล้ว
+        if (await stPush(t, loc, row.version)) break; continue;   // ส่งขึ้น (ถ้าถูกแซงไปก่อน → วนใหม่)
+      }
+      const res = stMerge(sh.base, loc, rem, { role: sh.role, localAt: sh.localAt, remoteAt });
+      if (res.conflicts.length) stLose(t, res.conflicts);
+      if (res.changedLocal) { stApply(t, res.merged); note = res.conflicts.length ? "มีคนแก้ทริปนี้พร้อมกับคุณ รวมให้แล้ว " + res.conflicts.length + " วัน" : "มีคนแก้ทริปนี้ อัปเดตให้แล้ว"; }
+      if (res.needPush) { if (await stPush(t, res.merged, row.version)) break; continue; }
+      sh.version = row.version; sh.base = stClone(res.merged); sh.localAt = 0; break;
+    }
+    sh.err = ""; sh.checkedAt = Date.now();
+  } catch (e) { sh.err = e.net ? "offline" : stErr(e); }
+  finally { sh.busy = false; save(); ST_SAVING = false; if (note) toast(note); if (view === "trips") renderTrips(); }
+}
+const stSyncAll = () => { if (stOn()) ALL.trips.filter(t => t.shared).forEach(t => stSyncTrip(t)); };
+/* เรียกจาก save() ทุกครั้ง: ถ้าทริปร่วมที่เปิดอยู่ถูกแก้ ตั้งเวลาส่งขึ้นเซิร์ฟเวอร์ (หน่วง 4 วินาที) */
+function stOnSave() {
+  if (ST_SAVING || !stFlag()) return;
+  const t = ALL.trips.find(x => x.id === ALL.active); if (!t || !t.shared || t.shared.role === "viewer") return;
+  if (stSame(stPayload(t, t.shared.share), t.shared.base)) { t.shared.localAt = 0; return; }
+  t.shared.localAt = Date.now();
+  clearTimeout(ST_TIMER); ST_TIMER = setTimeout(() => { if (navigator.onLine !== false) stSyncTrip(t); }, 4000);
+}
+
+/* ---------- ป้ายและปุ่มในการ์ดทริป ---------- */
+const stTagHTML = t => t.shared && stFlag() ? `<span class="tag st-tag">ทริปร่วม</span>${t.shared.role === "viewer" ? `<span class="tag">ดูอย่างเดียว</span>` : ""}` : "";
+function stStatusText(t) {
+  const s = t.shared; if (s.busy) return "กำลังซิงก์…";
+  if (s.err === "offline") return "ออฟไลน์ แก้ไขในเครื่องได้ จะซิงก์เมื่อมีเน็ต";
+  if (s.err) return "⚠️ " + s.err;
+  return s.checkedAt ? "ซิงก์แล้ว " + new Date(s.checkedAt).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }) : "ยังไม่ได้ซิงก์";
+}
+function stCardHTML(t) {
+  if (!stFlag()) return "";
+  if (t.shared) return `<div class="st-line mut">👥 เจ้าของ: ${esc(t.shared.owner || "—")} · ${esc(stStatusText(t))}</div><div class="acts"><button class="btn" data-st="members" data-id="${t.id}">👥 สมาชิก</button>${t.shared.role === "owner" ? `<button class="btn" data-st="invite" data-id="${t.id}">+ ชวนเพื่อน</button>` : ""}</div>`;
+  return `<div class="acts"><button class="btn" data-st="invite" data-id="${t.id}">👥 ชวนเพื่อน</button></div>`;
+}
+
+/* ---------- ชวนเพื่อน ---------- */
+const stLink = code => (typeof isNative !== "undefined" && isNative ? ST_WEB : location.origin + location.pathname) + "#join=" + code;
+function stNeedLogin(msg) {
+  dlg(`<h3 style="margin-top:0">ต้องเข้าสู่ระบบก่อน</h3><p class="mut" style="margin:0 0 12px">${esc(msg)}</p><div class="acts"><button class="btn primary" id="st-li" style="--c:var(--accent)">เข้าสู่ระบบ</button><button class="btn" id="st-su">สมัครสมาชิก</button></div><div class="acts"><button class="btn ghost" id="st-lx">ไว้ทีหลัง</button></div>`);
+  $("#st-li").onclick = () => authDialog("in"); $("#st-su").onclick = () => authDialog("up"); $("#st-lx").onclick = () => $("#dlg").close();
+}
+function stInviteSheet(id) {
+  const t = ALL.trips.find(x => x.id === id); if (!t) return;
+  if (!ACCT || ACCT.demo) return stNeedLogin("ทริปร่วมใช้บัญชีจริงเพื่อให้เพื่อนเข้าทริปเดียวกันได้ เข้าสู่ระบบก่อนแล้วกลับมากด \"ชวนเพื่อน\"");
+  if (t.shared && t.shared.role !== "owner") return toast("เฉพาะเจ้าของทริปเท่านั้นที่ชวนเพื่อนได้");
+  const cur0 = stShareOf(t.shared && t.shared.share);
+  dlg(`<h3 style="margin-top:0">ชวนเพื่อนเข้าทริป</h3><p class="mut" style="margin:0 0 10px;font-size:14px">${esc(t.name)} · เพื่อนเห็นวันและสถานที่ ส่วนข้อมูลส่วนตัวไม่ส่งไปถ้าไม่เปิด</p>
+    <label class="flab">สิทธิ์ของเพื่อน</label><div class="seg" id="st-role" role="group" aria-label="สิทธิ์ของเพื่อน"><button type="button" class="on" data-r="editor">แก้ไขได้</button><button type="button" data-r="viewer">ดูอย่างเดียว</button></div>
+    <label class="flab" style="margin-top:10px">ลิงก์หมดอายุใน</label><select class="fld" id="st-exp"><option value="1">1 วัน</option><option value="7" selected>7 วัน</option><option value="30">30 วัน</option></select>
+    <div class="section-title" style="margin:12px 0 0">แชร์เพิ่ม (ค่าเริ่มต้น: ไม่แชร์)</div>
+    ${ST_CATS.map(c => `<label class="chk"><input type="checkbox" data-cat="${c}" ${cur0[c] ? "checked" : ""}><span>${ST_LABEL[c]}</span></label>`).join("")}
+    <p class="mut" style="margin:6px 0 0;font-size:13px">เช็กลิสต์ เบอร์ฉุกเฉิน รายการโชว์ ไม่ส่งเลย · ข้อมูลหมวดที่เปิดเป็นของเจ้าของ เพื่อนเห็นแต่แก้ส่งกลับไม่ได้ (ยกเว้นโรงแรมที่อยู่ในวัน)</p>
+    <div class="au-err" id="st-err" role="alert" aria-live="polite"></div>
+    <div class="acts" style="margin-top:10px"><button class="btn primary" id="st-mk" style="--c:var(--accent)">สร้างลิงก์เชิญ</button><button class="btn" id="st-x">ยกเลิก</button></div>`);
+  let role = "editor";
+  $("#st-role").onclick = e => { const b = e.target.closest("button[data-r]"); if (!b) return; role = b.dataset.r; document.querySelectorAll("#st-role button").forEach(x => x.classList.toggle("on", x === b)); };
+  $("#st-x").onclick = () => $("#dlg").close();
+  $("#st-mk").onclick = async () => {
+    const btn = $("#st-mk"), err = $("#st-err"); btn.disabled = true; err.textContent = "";
+    const share = {}; document.querySelectorAll("[data-cat]").forEach(c => { share[c.dataset.cat] = c.checked; });
+    const days = +$("#st-exp").value;
+    try {
+      const payload = stPayload(t, share);
+      if (!t.shared) {
+        const sid = stUuid();
+        const rows = await stReq("/rest/v1/shared_trips", { method: "POST", headers: { Prefer: "return=representation" }, body: { id: sid, owner_id: ACCT.id, owner_name: String(ACCT.name || "").slice(0, 40), title: String(t.name || "ทริป").slice(0, 120), data: payload, version: 1 } });
+        t.shared = { id: sid, role: "owner", version: rows && rows[0] ? rows[0].version : 1, share: stShareOf(share), base: stClone(payload), owner: ACCT.name || "", localAt: 0, checkedAt: Date.now() };
+      } else {
+        t.shared.share = stShareOf(share); t.shared.localAt = Date.now(); save(); await stSyncTrip(t);
+        if (t.shared.err && t.shared.err !== "offline") throw new Error(t.shared.err); if (t.shared.err === "offline") { const e = new Error("net"); e.net = true; throw e; }
+      }
+      const code = stNewCode(crypto.getRandomValues(new Uint8Array(20)));
+      await stReq("/rest/v1/shared_trip_invites", { method: "POST", body: { code, trip_id: t.shared.id, role, expires_at: new Date(Date.now() + days * 86400000).toISOString(), max_uses: 10 } });
+      save(); if (view === "trips") renderTrips(); stLinkSheet(t, stLink(code), role, days);
+    } catch (e) { err.textContent = stErr(e); btn.disabled = false; }
+  };
+}
+function stLinkSheet(t, link, role, days) {
+  dlg(`<h3 style="margin-top:0">ลิงก์เชิญพร้อมแล้ว</h3><p class="mut" style="margin:0 0 8px;font-size:14px">${role === "viewer" ? "เพื่อนดูอย่างเดียว" : "เพื่อนแก้ไขได้"} · ใช้ได้ไม่เกิน 10 คน · หมดอายุใน ${days} วัน</p>
+    <input class="fld" id="st-lnk" readonly value="${esc(link)}" aria-label="ลิงก์เชิญ" style="font-size:15px">
+    <p class="mut" style="margin:8px 0 0;font-size:13px">ผู้รับต้องเข้าสู่ระบบก่อน แล้วกด \"เข้าร่วมทริป\" · ใครมีลิงก์นี้เข้าร่วมได้ ส่งให้เฉพาะคนที่ไว้ใจ</p>
+    <div class="acts" style="margin-top:12px"><button class="btn primary" id="st-sh" style="--c:var(--accent)">แชร์ลิงก์</button><button class="btn" id="st-cp">คัดลอกลิงก์</button></div>
+    <div class="acts"><button class="btn ghost" id="st-done">เสร็จแล้ว</button></div>`);
+  $("#st-done").onclick = () => $("#dlg").close();
+  $("#st-cp").onclick = () => { try { copy(link); } catch (e) { $("#st-lnk").select(); } };
+  $("#st-sh").onclick = async () => {
+    const text = "ชวนเข้าทริป \"" + t.name + "\" ใน Wanla\n" + link;
+    try { const Sh = plug("Share"); if (Sh) await Sh.share({ title: "ชวนเข้าทริป", text, dialogTitle: "ชวนเพื่อน" }); else if (navigator.share) await navigator.share({ title: "ชวนเข้าทริป", text }); else copy(link); }
+    catch (e) { if (!/abort|cancel/i.test(String(e && (e.name + e.message)))) copy(link); }
+  };
+}
+
+/* ---------- เข้าร่วมทริปจากลิงก์ ---------- */
+function stJoinFromHash() {
+  const c = stCodeFromHash(location.hash); if (!c) return;
+  try { localStorage.setItem(ST_JOIN_KEY, c); } catch (e) { }
+  history.replaceState(null, "", location.pathname + location.search);
+}
+async function stJoinFlow() {
+  let code = ""; try { code = localStorage.getItem(ST_JOIN_KEY) || ""; } catch (e) { }
+  if (!stCodeOK(code)) return;
+  const drop = () => { try { localStorage.removeItem(ST_JOIN_KEY); } catch (e) { } };
+  if (!ACCT || ACCT.demo) return stNeedLogin("มีเพื่อนชวนคุณเข้าทริปร่วม เข้าสู่ระบบก่อน แล้วเปิดลิงก์นี้ต่อให้อัตโนมัติ");
+  dlg(`<h3 style="margin-top:0">คำเชิญเข้าทริป</h3><p class="mut" id="st-pk">กำลังตรวจลิงก์…</p><div class="acts" id="st-pa"><button class="btn ghost" id="st-no">ไว้ทีหลัง</button></div>`, true);
+  $("#st-no").onclick = () => { drop(); $("#dlg").close(); };
+  try {
+    const r = await stReq("/rest/v1/rpc/peek_trip_invite", { method: "POST", body: { p_code: code } }), v = Array.isArray(r) ? r[0] : null;
+    if (!v || !v.valid) { drop(); $("#st-pk").textContent = "ลิงก์นี้หมดอายุหรือใช้ครบแล้ว ขอลิงก์ใหม่จากเจ้าของทริป"; return; }
+    $("#st-pk").innerHTML = `${esc(v.owner_name || "เพื่อน")} ชวนคุณเข้าทริป <b>${esc(v.title)}</b><br>สิทธิ์ของคุณ: ${v.role === "viewer" ? "ดูอย่างเดียว" : "แก้ไขได้"}`;
+    $("#st-pa").innerHTML = `<button class="btn primary" id="st-go" style="--c:var(--accent)">เข้าร่วมทริป</button><button class="btn" id="st-no2">ไว้ทีหลัง</button>`;
+    $("#st-no2").onclick = () => { drop(); $("#dlg").close(); };
+    $("#st-go").onclick = async () => {
+      const b = $("#st-go"); b.disabled = true;
+      try { const t = await stJoin(code); drop(); $("#dlg").close(); openTrip(t.id); toast("เข้าร่วมทริปแล้ว"); }
+      catch (e) { $("#st-pk").textContent = /invite invalid/.test(String(e.message)) ? "ลิงก์นี้หมดอายุหรือใช้ครบแล้ว ขอลิงก์ใหม่จากเจ้าของทริป" : stErr(e); b.disabled = false; }
+    };
+  } catch (e) { $("#st-pk").textContent = stErr(e); $("#st-pa").insertAdjacentHTML("afterbegin", `<button class="btn" id="st-rt">ลองอีกครั้ง</button>`); $("#st-rt").onclick = stJoinFlow; }
+}
+async function stJoin(code) {
+  const tid = await stReq("/rest/v1/rpc/join_shared_trip", { method: "POST", body: { p_code: code, p_name: String(ACCT.name || "").slice(0, 40) } });
+  const have = stTrip(tid); if (have) return have;
+  const rows = await stReq("/rest/v1/shared_trips?id=eq." + tid + "&select=id,owner_id,owner_name,title,data,version,updated_at"), row = rows && rows[0];
+  if (!row) throw new Error("trip not found");
+  let role = row.owner_id === ACCT.id ? "owner" : "editor";
+  if (role !== "owner") { const m = await stReq("/rest/v1/shared_trip_members?trip_id=eq." + tid + "&user_id=eq." + ACCT.id + "&select=role"); if (m && m[0]) role = m[0].role; }
+  const rem = row.data || { days: [], meta: {} }, meta = rem.meta || {};
+  const data = normalize({ days: stClone(rem.days || []), notes: {}, expenses: [], checks: {}, emg: "", bookings: [], shows: [], flights: [] });
+  Object.values(ST_CAT_FIELD).forEach(f => { if (rem[f] !== undefined) data[f] = stClone(rem[f]); });
+  const t = { id: uid("t"), name: meta.name || row.title || "ทริปร่วม", start: meta.start || isoOf(new Date()), city: meta.city || "other", data, shared: { id: tid, role, version: row.version, share: role === "owner" ? stShareOf(null) : stShareFromRemote(rem), base: stClone(rem), owner: row.owner_name || "", localAt: 0, checkedAt: Date.now() } };
+  if (meta.cities) t.cities = stClone(meta.cities);
+  ALL.trips.push(t); save(); return t;
+}
+
+/* ---------- สมาชิกของทริป ---------- */
+async function stMembersDialog(id) {
+  const t = ALL.trips.find(x => x.id === id); if (!t || !t.shared) return;
+  const sh = t.shared, owner = sh.role === "owner";
+  dlg(`<div id="st-mw"><h3 style="margin-top:0">สมาชิกทริป</h3><p class="mut" style="margin:0 0 8px;font-size:14px">${esc(t.name)}</p><div id="st-ml" aria-live="polite"><p class="mut">กำลังโหลดรายชื่อ…</p></div><div id="st-lost"></div><div class="acts" id="st-ma" style="margin-top:10px"></div></div>`);
+  const paintLost = () => {
+    const L = sh.lost || [];
+    $("#st-lost").innerHTML = L.length ? `<div class="section-title" style="margin:12px 0 4px">วันที่ถูกแทนที่ตอนรวมทริป (${L.length})</div><p class="mut" style="font-size:13px;margin:0 0 4px">เก็บไว้ให้ ไม่หาย กดนำกลับเป็นวันใหม่ได้</p>${L.map((x, i) => `<div class="st-mem"><span><b>DAY ${esc(x.no || "")}</b> ${esc(x.title || "")}<br><span class="mut" style="font-size:13px">${esc(new Date(x.at).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span></span><span class="st-act"><button class="btn sm" data-lr="${i}">นำกลับ</button><button class="btn sm ghost" data-ld="${i}">ทิ้ง</button></span></div>`).join("")}` : "";
+  };
+  const paint = rows => {
+    const me = ACCT.id;
+    $("#st-ml").innerHTML = `<div class="st-mem"><span><b>${esc(sh.owner || "เจ้าของ")}</b>${owner ? " (คุณ)" : ""}</span><span class="tag">เจ้าของ</span></div>` + rows.map(m => `<div class="st-mem"><span><b>${esc(m.display_name || "สมาชิก")}</b>${m.user_id === me ? " (คุณ)" : ""}</span><span class="st-act"><span class="tag">${m.role === "viewer" ? "ดูอย่างเดียว" : "แก้ไขได้"}</span>${owner ? `<button class="btn sm ghost" data-rm="${esc(m.user_id)}" style="color:#B8261D" aria-label="ลบ ${esc(m.display_name || "สมาชิก")} ออกจากทริป">ลบ</button>` : ""}</span></div>`).join("") + (rows.length ? "" : `<p class="mut" style="margin:8px 0 0">ยังไม่มีเพื่อนเข้าร่วม กด \"+ ชวนเพื่อน\" แล้วส่งลิงก์ให้เพื่อน</p>`);
+    $("#st-ma").innerHTML = owner ? `<button class="btn" id="st-inv">+ ชวนเพื่อน</button><button class="btn ghost" id="st-stop" style="color:#B8261D">หยุดแชร์ทริปนี้</button>` : `<button class="btn ghost" id="st-leave" style="color:#B8261D">ออกจากทริป</button>`;
+    const g = i => document.getElementById(i);
+    if (g("st-inv")) g("st-inv").onclick = () => stInviteSheet(id);
+    if (g("st-stop")) g("st-stop").onclick = async () => {
+      if (!(await askYes("หยุดแชร์ทริปนี้? เพื่อนจะไม่เห็นทริปนี้อีก แต่ทริปยังอยู่ในเครื่องของทุกคนที่เคยซิงก์", "หยุดแชร์", "ยกเลิก", true))) return;
+      try { await stReq("/rest/v1/shared_trips?id=eq." + sh.id, { method: "DELETE" }); delete t.shared; save(); toast("หยุดแชร์แล้ว"); renderTrips(); } catch (e) { toast(stErr(e)); }
+    };
+    if (g("st-leave")) g("st-leave").onclick = async () => {
+      if (!(await askYes("ออกจากทริปนี้? ทริปยังอยู่ในเครื่องของคุณ แต่จะไม่ซิงก์กับเพื่อนอีก", "ออกจากทริป", "ยกเลิก", true))) return;
+      try { await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&user_id=eq." + ACCT.id, { method: "DELETE" }); delete t.shared; save(); toast("ออกจากทริปแล้ว"); renderTrips(); } catch (e) { toast(stErr(e)); }
+    };
+    paintLost();
+  };
+  try { paint(await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&select=user_id,role,display_name,joined_at&order=joined_at")); }
+  catch (e) { $("#st-ml").innerHTML = `<p class="au-err">${esc(stErr(e))}</p>`; $("#st-ma").innerHTML = `<button class="btn" id="st-rt">ลองอีกครั้ง</button>`; $("#st-rt").onclick = () => stMembersDialog(id); paintLost(); }
+  $("#st-mw").onclick = async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.rm) {
+      if (!(await askYes("ลบสมาชิกคนนี้ออกจากทริป? เขายังมีสำเนาในเครื่องของเขา", "ลบสมาชิก", "ยกเลิก", true))) return stMembersDialog(id);
+      try { await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&user_id=eq." + b.dataset.rm, { method: "DELETE" }); toast("ลบสมาชิกแล้ว"); } catch (er) { toast(stErr(er)); }
+      return stMembersDialog(id);
+    }
+    if (b.dataset.lr !== undefined) {
+      const x = (sh.lost || [])[+b.dataset.lr]; if (!x) return;
+      const d = stClone(x.day); d.id = uid("d"); t.data.days.push(d); t.data.days.forEach((y, i) => { y.no = String(i + 1); Object.assign(y, dayLabels(t.start, i)); });
+      sh.lost.splice(+b.dataset.lr, 1); sh.localAt = Date.now(); save(); if (t.id === ALL.active) { S = normalize(t.data); renderAll(); } toast("นำกลับเป็นวันใหม่แล้ว"); return paintLost();
+    }
+    if (b.dataset.ld !== undefined) { sh.lost.splice(+b.dataset.ld, 1); save(); paintLost(); }
+  };
+}
+
+/* ---------- เริ่มทำงาน (เฉพาะเมื่อเปิดแฟล็ก) ---------- */
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("button[data-st]"); if (!b || !stFlag()) return;
+  if (b.dataset.st === "invite") stInviteSheet(b.dataset.id);
+  if (b.dataset.st === "members") stMembersDialog(b.dataset.id);
+});
+document.addEventListener("DOMContentLoaded", () => {
+  if (!stFlag()) return;
+  stJoinFromHash(); stJoinFlow();
+  setTimeout(stSyncAll, 1500);
+  setInterval(() => { if (document.visibilityState === "visible" && stOn()) { const t = ALL.trips.find(x => x.id === ALL.active); if (t && t.shared && view !== "acct") stSyncTrip(t); } }, ST_POLL);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") stSyncAll(); });
+  window.addEventListener("online", stSyncAll);
+});

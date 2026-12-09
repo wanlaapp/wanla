@@ -1,0 +1,94 @@
+/* ===== ทริปร่วมหลายบัญชี (ทดลอง v116) · ส่วนคำนวณล้วน ไม่แตะหน้าจอ/เครือข่าย =====
+   ตรวจด้วย scripts/check-shared-trips.mjs (โหลดไฟล์นี้ใน Node ได้) · ชื่อทุกตัวขึ้นต้น st/ST_ กันชนกับไฟล์อื่น
+   หมวดข้อมูลที่เจ้าของเปิดแชร์ได้ทีละหมวด (ค่าเริ่มต้นปิดหมด): ใบจอง · เที่ยวบิน · โรงแรม · ค่าใช้จ่าย · โน้ต
+   ไม่ส่งขึ้นเซิร์ฟเวอร์เลย: เช็กลิสต์ เบอร์ฉุกเฉิน รายการโชว์ */
+const ST_CATS = ["bookings", "flights", "hotels", "expenses", "notes"];
+const ST_CAT_FIELD = { bookings: "bookings", flights: "flights", expenses: "expenses", notes: "notes" };   // โรงแรมอยู่ในวัน (start/end/after) จึงไม่มีฟิลด์ของตัวเอง
+const ST_META = ["name", "start", "city", "cities"];
+const stClone = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
+function stStable(v) {   // JSON ที่เรียงคีย์เสมอ ใช้เทียบค่าเท่ากัน
+  if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(stStable).join(",") + "]";
+  return "{" + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ":" + stStable(v[k])).join(",") + "}";
+}
+const stSame = (a, b) => stStable(a) === stStable(b);
+const stShareOf = s => { const o = {}; ST_CATS.forEach(k => { o[k] = !!(s && s[k]); }); return o; };
+
+/* โรงแรมในวัน = จุด kind:"hotel" ใน start / end / after */
+const stIsHotel = p => !!p && p.kind === "hotel";
+function stStripHotels(day) {
+  const d = stClone(day);
+  if (stIsHotel(d.start)) delete d.start;
+  if (stIsHotel(d.end)) delete d.end;
+  if (Array.isArray(d.after)) d.after = d.after.filter(p => !stIsHotel(p));
+  return d;
+}
+/* หลังรับวันจากเซิร์ฟเวอร์ (ที่ไม่มีโรงแรม) เอาโรงแรมของวันเดียวกันในเครื่องใส่คืน ไม่ให้โรงแรมในเครื่องหาย */
+function stReinjectHotels(localDay, d) {
+  if (!localDay) return d;
+  if (stIsHotel(localDay.start) && !d.start) d.start = stClone(localDay.start);
+  if (stIsHotel(localDay.end) && !d.end) d.end = stClone(localDay.end);
+  const hs = (localDay.after || []).filter(stIsHotel);
+  if (hs.length) { const have = new Set((d.after || []).filter(stIsHotel).map(p => p.zh || p.name)); d.after = (d.after || []).concat(stClone(hs.filter(p => !have.has(p.zh || p.name)))); }
+  return d;
+}
+
+/* สิ่งที่ส่งขึ้นเซิร์ฟเวอร์: เมตาทริป + วัน + เฉพาะหมวดที่เปิดแชร์ */
+function stPayload(t, share) {
+  const sh = stShareOf(share), data = t.data || {}, meta = {};
+  ST_META.forEach(k => { if (t[k] !== undefined) meta[k] = stClone(t[k]); });
+  const days = (data.days || []).map(d => sh.hotels ? stClone(d) : stStripHotels(d));
+  const p = { meta, days };
+  Object.keys(ST_CAT_FIELD).forEach(c => { if (sh[c]) p[ST_CAT_FIELD[c]] = stClone(data[ST_CAT_FIELD[c]] !== undefined ? data[ST_CAT_FIELD[c]] : (c === "notes" ? {} : [])); });
+  return p;
+}
+
+/* รวมแบบ 3 ทาง (base = ครั้งล่าสุดที่ซิงก์ตรงกัน, loc = ในเครื่อง, rem = บนเซิร์ฟเวอร์)
+   - วันที่แก้ฝั่งเดียว: ใช้ฝั่งที่แก้ · แก้ทั้งสองฝั่ง: ฝั่งที่แก้ทีหลัง (localAt เทียบ remoteAt) ชนะ แล้วเก็บวันที่แพ้ไว้ใน conflicts
+   - วันที่ถูกลบฝั่งหนึ่งแต่อีกฝั่งแก้ไว้: เก็บวันนั้น (ไม่ลบข้อมูลที่มีคนแก้) · วันที่เพิ่มใหม่ฝั่งไหนก็อยู่ครบ
+   - หมวดข้อมูลส่วนตัว: เป็นของเจ้าของ (role:"owner" ใช้ฝั่งในเครื่อง ไม่ใช่ owner ใช้ของเซิร์ฟเวอร์) */
+function stMerge(base, loc, rem, o) {
+  o = o || {}; base = base || { days: [], meta: {} };
+  const lat = +o.localAt || 0, rat = +o.remoteAt || 0, localWins = lat >= rat;
+  const idx = a => new Map((a || []).map(d => [d.id, d]));
+  const B = idx(base.days), L = idx(loc.days), R = idx(rem.days);
+  const out = new Map(), conflicts = [];
+  for (const id of new Set([...L.keys(), ...R.keys()])) {
+    const l = L.get(id), r = R.get(id), b = B.get(id); let pick = null;
+    if (l && r) {
+      if (stSame(l, r)) pick = l;
+      else if (b && stSame(l, b)) { pick = r; }
+      else if (b && stSame(r, b)) pick = l;
+      else { pick = localWins ? l : r; conflicts.push({ id, lost: localWins ? r : l, lostFrom: localWins ? "remote" : "local" }); }
+    } else if (l) {
+      if (!b || !stSame(l, b)) pick = l;       // เพิ่มใหม่ในเครื่อง หรือ (เซิร์ฟเวอร์ลบแต่ในเครื่องแก้ไว้) เก็บไว้
+      /* else: เซิร์ฟเวอร์ลบ และในเครื่องไม่ได้แก้ → ลบตาม */
+    } else {
+      if (!b) { pick = r; }                      // อีกคนเพิ่มวันใหม่
+      else if (!stSame(r, b)) { pick = r; }      // ในเครื่องลบแต่อีกคนแก้ไว้ → เก็บ
+    }
+    if (pick) out.set(id, pick);
+  }
+  const orderOf = a => (a || []).map(d => d.id), ordB = orderOf(base.days), ordL = orderOf(loc.days), ordR = orderOf(rem.days);
+  const prefer = stSame(ordL, ordB) ? ordR : ordL;                         // ลำดับ: ถ้าในเครื่องไม่ได้สลับ ใช้ของเซิร์ฟเวอร์
+  const ids = prefer.filter(id => out.has(id)); [...ordL, ...ordR].forEach(id => { if (out.has(id) && !ids.includes(id)) ids.push(id); });
+  const meta = {}, bm = base.meta || {}, lm = loc.meta || {}, rm = rem.meta || {};
+  ST_META.forEach(k => {
+    let v;
+    if (stSame(lm[k], rm[k])) v = lm[k]; else if (stSame(lm[k], bm[k])) { v = rm[k]; } else if (stSame(rm[k], bm[k])) v = lm[k]; else { v = localWins ? lm[k] : rm[k]; }
+    if (v !== undefined) meta[k] = stClone(v);
+  });
+  const merged = { meta, days: ids.map(id => stClone(out.get(id))) };
+  Object.values(ST_CAT_FIELD).forEach(f => {
+    const src = o.role === "owner" ? loc : rem;
+    if (src[f] !== undefined) merged[f] = stClone(src[f]);
+  });
+  const needPush = o.role !== "viewer" && !stSame(merged, rem);
+  return { merged, conflicts, needPush, changedLocal: !stSame(merged, loc) };
+}
+
+/* ลิงก์เชิญ: รหัสสุ่ม 20 ตัวอักษร (ไม่มี 0/O/1/I สับสน) · randomBytes ส่งเข้ามาเพื่อให้ทดสอบได้ */
+const ST_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function stNewCode(bytes) { let s = ""; for (let i = 0; i < 20; i++) s += ST_ALPHABET[bytes[i] % ST_ALPHABET.length]; return s; }
+const stCodeOK = c => typeof c === "string" && /^[A-Z2-9]{20}$/.test(c) && !/[OI01]/.test(c);
+function stCodeFromHash(h) { const m = /^#?join=([A-Za-z0-9]{20})$/.exec(String(h || "")); return m && stCodeOK(m[1].toUpperCase()) ? m[1].toUpperCase() : ""; }
