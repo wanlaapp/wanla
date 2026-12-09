@@ -536,9 +536,9 @@ function dlg(html, noBack) { const d = $("#dlg"), nx = DLG_NEXT; DLG_NEXT = null
 
 
 /* วาดเฉพาะหน้าที่เปิดอยู่ (หน้าอื่นวาดตอนเปิด) — เดิมวาดหน้ารถไฟฟ้าทุกครั้ง ทำให้มีแผนที่ซ่อนอยู่อีกอันและแอปหน่วงบนมือถือ */
-function renderAll() { renderSubnav(view); renderHero(); renderChips(); renderDays(); if (view === "metro") renderMetro(); if (view === "lang") renderLang(); if (view === "notes") renderNotes(); if (typeof renderAcct === "function") { if (view === "acct") renderAcct(); if (view === "cal") renderCal(); } }
+function renderAll() { renderSubnav(view); renderHero(); renderChips(); renderDays(); if (view === "metro") renderMetro(); if (view === "lang") renderLang(); if (view === "rsv" && typeof renderRsv === "function") renderRsv(); if (view === "notes") renderNotes(); if (typeof renderAcct === "function") { if (view === "acct") renderAcct(); if (view === "cal") renderCal(); } }
 /* แถบหมวดในแท็บทริป */
-const SUBNAV = [["days", "📅 แผนรายวัน"], ["notes", "🧳 กระเป๋า"], ["lang", "🗣️ พูดจีน"], ["ai", "✨ AI & สมาชิก"]];
+const SUBNAV = [["days", "📅 แผนรายวัน"], ["notes", "🧳 กระเป๋า"], ["rsv", "🧾 การจอง"], ["lang", "🗣️ พูดจีน"], ["ai", "✨ AI & สมาชิก"]];
 const subnavLabel = (k, l) => tripCountry() === "jp" ? (k === "lang" ? "🗣️ พูดญี่ปุ่น" : l) : l;   // ญี่ปุ่น: ปุ่มรถไฟ/ภาษาเปลี่ยนชื่อ (จีนเหมือนเดิม)
 const subnavHint = el => railHint(el);   // ขอบจางด้านขวา = ยังเลื่อนดูปุ่มต่อได้
 function renderSubnav(v) {
@@ -565,6 +565,7 @@ function show(v) {
   if (v === "ai" && typeof renderAI === "function") renderAI();
   if (v === "lang") renderLang();
   if (v === "notes") renderNotes();
+  if (v === "rsv" && typeof renderRsv === "function") renderRsv();
   if (v === "metro") renderMetro();   // ให้วันในหน้ารถไฟฟ้าตามวันที่เปิดอยู่ในแท็บทริป
   if (typeof BM !== "undefined") BM.resizeAll();
   $("#fab-add").classList.toggle("hide", v !== "days");
@@ -647,6 +648,7 @@ document.addEventListener("click", e => {
   if (t.dataset.bkread !== undefined) return bookReadDialog();
   if (t.dataset.flimp !== undefined) return flightImport();
   if (t.dataset.fladd !== undefined) return flightForm(null);
+  if (t.dataset.addap !== undefined) return addAirportDlg(+t.dataset.addap);
   if (t.dataset.bkdel) { S.bookings.splice(+t.dataset.bkdel, 1); save(); renderNotes(); return; }
   if (t.dataset.ask) return showPhrase(fillPhrase(phrasesNow()[0].items[0], t.dataset.ask));
   if (t.dataset.pg) return showPhrase(fillPhrase(phrasesNow()[+t.dataset.pg].items[+t.dataset.pi], langPlace));
@@ -713,26 +715,28 @@ document.addEventListener("click", e => {
 /* v113: การ์ดสนามบิน (วันแรก = มาถึง · วันสุดท้าย = ขากลับ) ข้อมูลเฉพาะที่ตรวจแหล่งได้ · ตัวเลขที่แหล่งไม่ตรงกันใส่ "ไม่ยืนยัน" */
 function airportCodesForDay(di) {
   const last = di === S.days.length - 1, out = [];
-  flightsForDay(di).forEach(x => { const c = last ? x.f.from : x.f.to; if (c && AP_INFO[c] && !out.includes(c)) out.push(c); });
+  flightsForDay(di).forEach(x => { const c = last ? x.f.from : x.f.to; if (c && AIRPORTS[c] && !out.includes(c)) out.push(c); });
   const d = S.days[di];
-  (d.points || []).concat(d.end ? [d.end] : []).forEach(p => { if (p.kind === "air" && AP_INFO[p.code] && !out.includes(p.code)) out.push(p.code); });
+  (d.points || []).concat(d.end ? [d.end] : []).forEach(p => { if (p.kind === "air" && AIRPORTS[p.code] && !out.includes(p.code)) out.push(p.code); });
   if (!out.length) { const city = d.city || cityOf(activeTrip()); if (city === "chengdu") out.push("CTU", "TFU"); else if (city === "tokyo") out.push("NRT", "HND"); else if (city === "sendai") out.push("SDJ"); }
   return out;
 }
 function airportCardHTML(di) {
   const n = S.days.length; if (di !== 0 && di !== n - 1) return "";
-  const codes = airportCodesForDay(di); if (!codes.length) return "";
+  const codes = airportCodesForDay(di), arrive0 = di === 0;
+  const addBtn = `<button class="btn apc-add" data-addap="${di}">➕ ${arrive0 ? "เพิ่มสนามบินที่ขึ้นเครื่อง/ลงเครื่อง" : "เพิ่มสนามบินขากลับ"}</button>`;
+  if (!codes.length) return `<div class="apc apc-empty"><b>✈️ ${arrive0 ? "สนามบินวันแรก" : "สนามบินวันสุดท้าย"}</b><span class="mut">ยังไม่มีสนามบินในวันนี้ เพิ่มเพื่อให้ขึ้นการ์ดและแผนที่</span>${addBtn}</div>`;
   const arrive = di === 0, c = dayCountryOf(di), isCN = c === "cn";
   const one = code => {
-    const a = AIRPORTS[code], I = AP_INFO[code], ll = apLL(code), p = { zh: a[3], ll };
+    const a = AIRPORTS[code], I = AP_INFO[code] || null, ll = apLL(code), p = { zh: a[3], ll };
     return `<div class="apc-a"><div class="apc-n"><b>${esc(a[2])}</b> <span class="mut">${code}</span></div>
-      <div class="apc-r"><span>วิธีไป</span>${esc(I.how)}</div>
-      <div class="apc-r"><span>เวลา</span>${esc(I.time)}</div>
+      ${I ? `<div class="apc-r"><span>วิธีไป</span>${esc(I.how)}</div>
+      <div class="apc-r"><span>เวลา</span>${esc(I.time)}</div>` : `<div class="apc-r mut">ยังไม่มีข้อมูลวิธีไป/เวลาของสนามบินนี้ เปิดแผนที่ดูเส้นทางได้</div>`}
       <a class="lnk" href="${esc(NAV.pin(p, c))}" target="_blank" rel="noopener">เปิดใน ${isCN ? "Amap" : "Google Maps"}</a></div>`;
   };
   return `<details class="apc"><summary><b>✈️ ${arrive ? "สนามบินขามา" : "สนามบินขากลับ"}</b><span class="mut">${codes.map(k => AIRPORTS[k][2]).join(" / ")}</span></summary>
     ${codes.map(one).join("")}
     ${arrive ? "" : `<div class="apc-r"><span>ถึงสนามบิน</span>ก่อนเครื่องออกกี่ชั่วโมง ไม่ยืนยัน เช็กกับสายการบิน</div>`}
     <div class="apc-r"><span>เช็กก่อนไป</span>${arrive ? "พาสปอร์ต · วีซ่า/ยกเว้นวีซ่า · eSIM หรือซิม · ที่อยู่ที่พักไว้โชว์ตม." : "พาสปอร์ต · บอร์ดดิ้งพาส · ของเหลวในกระเป๋าขึ้นเครื่อง · ใบเสร็จขอคืนภาษี (ถ้ามี)"}</div>
-    <div class="mut apc-s">ที่มา: ${[...new Set(codes.flatMap(k => AP_INFO[k].src.split(", ")))].join(", ")} · ตัวเลขเป็นค่าประมาณ ตรวจซ้ำก่อนเดินทาง</div></details>`;
+    <div class="mut apc-s">${(srcs => srcs.length ? `ที่มา: ${srcs.join(", ")} · ตัวเลขเป็นค่าประมาณ ตรวจซ้ำก่อนเดินทาง` : "ตรวจข้อมูลกับสนามบิน/สายการบินก่อนเดินทาง")([...new Set(codes.flatMap(k => AP_INFO[k] ? AP_INFO[k].src.split(", ") : []))])}</div>${addBtn}</details>`;
 }

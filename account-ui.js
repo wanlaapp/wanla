@@ -1,3 +1,5 @@
+/* v124: ปุ่ม "ซิงก์ตอนนี้" ซ่อนจากผู้ใช้จริง (แอปซิงก์เองอัตโนมัติ) · เปิดดูได้เฉพาะโหมดนักพัฒนา: localStorage cd-dev = 1 */
+const acctDev = () => { try { return localStorage.getItem("cd-dev") === "1"; } catch (e) { return false; } };
 /* ===== หน้าบัญชี: การ์ดในแท็บกระเป๋า + หน้าเข้าสู่ระบบ / สมัคร / ลืมรหัสผ่าน / ลบบัญชี ===== */
 const PROV_TH = { email: "อีเมล", google: "Google", apple: "Apple" };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -19,7 +21,7 @@ function accountCardHTML() {
     return `<div class="section-title">บัญชีของฉัน</div><div class="card"><div class="panel">
       <div class="acct-row"><div class="acct-av" aria-hidden="true">${esc(ini)}</div><div style="min-width:0"><b>${esc(ACCT.name || "")}</b><div class="mut" style="font-size:13px;overflow-wrap:anywhere">${esc(ACCT.email || "")} · เข้าด้วย ${esc(PROV_TH[ACCT.provider] || ACCT.provider)}${ACCT.demo ? " · <b>เดโม่</b>" : ""}</div></div></div>
       <p class="mut" id="acct-sync" style="margin:10px 0;font-size:13px">${esc(syncText())}</p>
-      <div class="acts"><button class="btn" id="ac-sync">🔄 ซิงก์ตอนนี้</button><button class="btn" id="ac-name">✏️ เปลี่ยนชื่อ</button><button class="btn ghost" id="ac-out">ออกจากระบบ</button></div>
+      <div class="acts">${acctDev() ? `<button class="btn" id="ac-sync">🔄 ซิงก์ตอนนี้ (โหมดนักพัฒนา)</button>` : ""}<button class="btn" id="ac-name">✏️ เปลี่ยนชื่อ</button><button class="btn ghost" id="ac-out">ออกจากระบบ</button></div>
       <div class="acts" style="margin-top:4px"><button class="btn ghost" id="ac-del" style="color:#B8261D">ลบบัญชีและข้อมูลของฉัน</button></div></div></div>`;
   }
   return `<div class="section-title">บัญชีของฉัน</div><div class="card"><div class="panel">

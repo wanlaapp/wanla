@@ -83,5 +83,39 @@ ok(!/sh\.lost\s*=\s*sh\.lost\.slice/.test(sjs) && sjs.includes("data-lx") && sjs
   ok(sjs.includes("res.conflicts.length && !stLose(t, res.conflicts)") && sjs.indexOf("!stLose(t, res.conflicts)") < sjs.indexOf("stApply(t, res.merged)"), "stSyncTrip: เก็บสำรองไม่ได้ = หยุดก่อน stApply/stPush");
 }
 
+/* 6 (v124) รายการจอง: ข้อมูลส่วนตัว ต้องไม่ออกจากเครื่อง — ไม่เข้าทริปร่วม ไม่เข้าซิงก์บัญชี ไม่เข้าคอมมูนิตี้ */
+{
+  const R = load(["rsv-core.js"], {});
+  const Y = vm.runInContext("({RSV_TYPES,RSV_TYPE_ORDER,rsvSort,rsvSoon,rsvText,rsvTextAll,rsvTitle,rsvValid,rsvClean,rsvDaysTo})", R);
+  const SECRET = "PNR-SECRET-9Z", PHONE = "+86 138 0000 0000";
+  const items = [
+    { id: "3", type: "hotel", title: "โรงแรม X", date: "2027-01-02", time: "14:00", code: SECRET, phone: PHONE, freeCancel: "2027-01-01", status: "ok" },
+    { id: "1", type: "flight", no: "TG614", from: "BKK", to: "CTU", date: "2027-01-01", time: "09:40", endTime: "13:55", code: SECRET, bag: "20 กก.", status: "ok" },
+    { id: "2", type: "transfer", title: "รถรับ", pickup: "สนามบิน", date: "2027-01-01", time: "15:00", driver: "คุณ A", phone: PHONE, status: "wait" },
+    { id: "4", type: "ticket", title: "ตั๋ว", status: "ok" },
+    { id: "5", type: "doc", kind: "eSIM", date: "2027-01-01", status: "cancel" }
+  ];
+  ok(Y.RSV_TYPE_ORDER.length === 7 && Y.RSV_TYPE_ORDER.every(t => Y.RSV_TYPES[t]), "รายการจอง: ครบ 7 ประเภท (ไฟลต์ ที่พัก รถรับส่ง รถไฟ/บัส ตั๋ว ประกัน/วีซ่า/eSIM บันทึกอื่น)");
+  ok(Y.rsvSort(items).map(i => i.id).join() === "1,2,5,3,4", "รายการจอง: เรียงตามวัน+เวลา (ไม่มีเวลาไว้ท้ายวัน ไม่มีวันที่ไว้ท้ายสุด)");
+  const soon = Y.rsvSoon(items, "2027-01-01", 3);
+  ok(soon.some(s => s.it.id === "1" && s.kind === "day" && s.left === 0) && soon.some(s => s.it.id === "3" && s.kind === "checkin" && s.left === 1) && soon.some(s => s.it.id === "3" && s.kind === "cancel" && s.left === 0), "รายการจอง: เตือนใกล้ถึง/เช็กอิน/ยกเลิกฟรีใกล้หมดเขต");
+  ok(!soon.some(s => s.it.id === "5"), "รายการจอง: รายการที่ยกเลิกแล้วไม่เตือน");
+  ok(Y.rsvDaysTo("2027-03-01", "2027-02-27") === 2 && Y.rsvDaysTo("2027-01-01", "2026-12-31") === 1, "รายการจอง: นับจำนวนวันข้ามเดือน/ปีถูก");
+  ok(Y.rsvText(items[1]).includes("TG614 · BKK → CTU") && Y.rsvText(items[1]).includes(SECRET) && Y.rsvTextAll(items).split("\n\n").length === 5, "รายการจอง: คัดลอกเป็นข้อความได้ครบ (ผู้ใช้วางเอง)");
+  ok(!Y.rsvValid({ type: "hotel" }) && Y.rsvValid({ type: "flight", no: "TG1" }) && !Y.rsvValid({ type: "zzz", title: "x" }), "รายการจอง: ตรวจว่ากรอกพอบันทึก");
+  ok(Y.rsvClean([{ type: "hotel", title: "ok", evil: "x", code: 5 }, { type: "bad" }, null]).length === 1 && !("evil" in Y.rsvClean([{ type: "hotel", title: "a", evil: 1 }])[0]), "รายการจอง: อ่านกลับจากเครื่องแล้วตัดฟิลด์แปลก/ชนิดไม่รู้จัก");
+  /* ต่อให้มีใครเผลอเอารายการจองไปไว้ในข้อมูลทริป ก็ไม่เข้า payload ทริปร่วม (ไม่อยู่ใน ST_CAT_FIELD) */
+  const trip = { id: "t", name: "T", start: "2027-01-01", city: "chengdu", data: { days: [day("a", "A")], bookings: [], flights: [], expenses: [], notes: {}, rsv: items, reservations: items } };
+  const all = { bookings: true, flights: true, hotels: true, expenses: true, notes: true };
+  const pj = JSON.stringify(X.stPayload(trip, all));
+  ok(!pj.includes(SECRET) && !pj.includes(PHONE) && !Object.keys(X.ST_CAT_FIELD).concat(Object.values(X.ST_CAT_FIELD)).some(k => /rsv|reserv/i.test(k)), "รายการจอง: ไม่เข้าข้อมูลทริปร่วม (เปิดแชร์ทุกหมวดแล้วก็ไม่ติดไป)");
+  /* ที่เก็บ: คนละคีย์กับทริป และไฟล์ไม่มีโค้ดส่งข้อมูลออก/ไม่เขียนลงข้อมูลทริป */
+  const rs = fs.readFileSync(path.join(root, "rsv.js"), "utf8") + fs.readFileSync(path.join(root, "rsv-core.js"), "utf8");
+  ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|\bsb\s*\(|cloudSync|\bsave\s*\(\)|\bALL\b|\bS\.\w+\s*=/.test(rs.replace(/\/\*[\s\S]*?\*\//g, "")), "รายการจอง: โค้ดไม่มี fetch/ซิงก์/เขียนลง ALL หรือ S");
+  ok(/RSV_KEY = "cd-rsv-v1"/.test(rs) && !/cd-trips-v1/.test(rs), "รายการจอง: เก็บใน localStorage คีย์แยก cd-rsv-v1 (ไม่ใช่ที่เก็บทริป)");
+  const acc = fs.readFileSync(path.join(root, "accounts.js"), "utf8"); ok(acc.includes('"cd-rsv-v1:u:"'), "รายการจอง: ลบบัญชีแล้วลบรายการจองในเครื่องด้วย");
+  ok(!/rsv|reserv/i.test(fs.readFileSync(path.join(root, "shared-core.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")) && !/rsv|cd-rsv/i.test(fs.readFileSync(path.join(root, "community-core.js"), "utf8")), "รายการจอง: ไม่มีโค้ดทริปร่วม/คอมมูนิตี้อ้างถึงรายการจอง");
+}
+
 if (bad) { console.error(bad + " check(s) failed"); process.exit(1); }
 console.log("shared-trips checks passed");

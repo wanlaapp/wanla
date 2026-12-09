@@ -69,9 +69,37 @@ for (const scheme of ["light", "dark"]) {
     out.jp = !open("故宫博物院", [139.7671, 35.6812]); $("#dlg").close();
     return out;
   });
-  if (!sxr.has || sxr.chips.length !== 3 || sxr.chips.some(u => !u.startsWith("https://www.xiaohongshu.com/search_result?keyword="))) errors.push("กล่องก่อนไปผิด: " + JSON.stringify(sxr));
-  if (!sxr.img || sxr.warn < 2 || sxr.over) errors.push("กล่องก่อนไปไม่ครบ/ล้นจอ: " + JSON.stringify(sxr));
-  if (!sxr.none || !sxr.jp) errors.push("กล่องก่อนไปโผล่ในที่ที่ไม่ควรมี: " + JSON.stringify(sxr));
+  if (!sxr.has || sxr.chips.length !== 3 || sxr.chips.some(u => !u.startsWith("https://www.xiaohongshu.com/search_result?keyword="))) errors.push("กล่องข้อมูลน่ารู้ผิด: " + JSON.stringify(sxr));
+  if (!sxr.img || sxr.warn < 2 || sxr.over) errors.push("กล่องข้อมูลน่ารู้ไม่ครบ/ล้นจอ: " + JSON.stringify(sxr));
+  if (!sxr.none || !sxr.jp) errors.push("กล่องข้อมูลน่ารู้โผล่ในที่ที่ไม่ควรมี: " + JSON.stringify(sxr));
+  // v124: กล่อง "ข้อมูลน่ารู้" เปิด/ปิดได้ไม่จำกัด (เดิมผู้ใช้แจ้งว่าแตะรอบสองแล้วค้าง) + ปุ่มปิดท้ายกล่อง + ไม่มีคำเดิม "ก่อนไป" เป็นหัวกล่อง
+  const tg = await page.evaluate(async () => {
+    const o = { bad: 0, n: 0 }; try {
+      if (!hasTrips()) addSampleTrip();
+      show("days"); addPlaceDialog(); await new Promise(r => setTimeout(r, 1500));
+      const d = document.querySelector("#dlg .sx-det"); if (!d) return { none: true };
+      const sm = d.querySelector("summary"); o.label = sm.textContent;
+      for (let i = 0; i < 40; i++) { sm.click(); o.n++; if (d.open !== (i % 2 === 0)) o.bad++; }
+      d.open = true; d.querySelector(".sx-close").click(); if (d.open) o.bad++;
+      o.oldLabel = [...document.querySelectorAll("#dlg .sx-det summary")].some(x => /ก่อนไป/.test(x.textContent));
+    } finally { const dl = document.getElementById("dlg"); if (dl.open) dl.close(); }
+    return o;
+  });
+  if (tg.none || tg.err || (tg.bad || tg.oldLabel || !/ข้อมูลน่ารู้/.test(tg.label || ""))) errors.push("กล่องข้อมูลน่ารู้เปิด/ปิดไม่ครบ: " + JSON.stringify(tg));
+  // v124: หน้าการจอง: เปิดได้ เพิ่ม/ลบได้ และเก็บแยกจากข้อมูลทริปที่ซิงก์ (ไม่อยู่ใน ALL / localStorage ของทริป)
+  const rv = await page.evaluate(() => {
+    const o = {}; try {
+      show("rsv"); o.page = !!document.querySelector("#v-rsv .rv-priv");
+      const before = JSON.stringify(ALL);
+      rsvSave([{ id: "t1", type: "hotel", status: "ok", title: "SMOKE-RSV", code: "SECRET-CODE-123", phone: "+86 1", date: "2099-01-01" }]); renderRsv();
+      o.card = !!document.querySelector('#v-rsv [data-rid="t1"]');
+      o.notInTrips = JSON.stringify(ALL) === before && !JSON.stringify(ALL).includes("SECRET-CODE-123") && !localStorage.getItem(acctKey("cd-trips-v1")).includes("SECRET-CODE-123");
+      o.notInPayload = typeof stPayload !== "function" || !JSON.stringify(stPayload(activeTrip(), { bookings: true, flights: true, hotels: true, expenses: true, notes: true }) || "").includes("SECRET-CODE-123");
+      rsvSave([]); renderRsv(); o.gone = !document.querySelector('#v-rsv [data-rid="t1"]');
+    } catch (e) { o.err = String(e); } return o;
+  });
+  if (!rv.page || !rv.card || !rv.notInTrips || !rv.notInPayload || !rv.gone || rv.err) errors.push("หน้าการจองผิด/รั่วออกนอกเครื่อง: " + JSON.stringify(rv));
+  await page.evaluate(() => show("days"));
   for (const w of warnings) console.log(`  ::warning::[${scheme}] console: ${w}`);
   for (const e of errors) console.log(`  ::error::[${scheme}] ${e}`);
   crashes += errors.length;

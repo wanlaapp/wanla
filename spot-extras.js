@@ -1,4 +1,4 @@
-/* ข้อมูลเสริมที่เที่ยวในจีน "ก่อนไป" (v117): รูปตัวอย่าง + ช่วงเวลาแนะนำ + มุมที่แนะนำ + ลิงก์ค้นหา 小红书
+/* ข้อมูลเสริมที่เที่ยวในจีน "ข้อมูลน่ารู้" (v117; v124 เปลี่ยนชื่อจาก "ก่อนไป"): รูปตัวอย่าง + ช่วงเวลาแนะนำ + มุมที่แนะนำ + ลิงก์ค้นหา 小红书
    กติกา (ห้ามฝ่า):
    - 小红书 = ลิงก์ค้นหาที่ผู้ใช้กดเองเท่านั้น (xhsUrl) ไม่ฝัง ไม่ดึง ไม่เก็บ ไม่แคชเนื้อหา/รูป/รีวิวใด ๆ ของแพลตฟอร์มโซเชียล
    - รูป: เฉพาะ Wikimedia Commons ที่เป็น CC0 / สาธารณสมบัติ / CC BY / CC BY-SA ย่อเก็บไว้ในแอป (img/spots/ ไม่ใส่ใน sw.js FILES
@@ -538,7 +538,14 @@ function sxHTML(zh, cn, noHead) {
     srcs.length === 1 ? A("src", "🔎", "แหล่งข้อมูล", srcs[0]) : ""
   ]).join("");
   const srcList = srcs.length > 1 ? `<details class="sx-src"><summary>🔎 แหล่งข้อมูล</summary>${srcs.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a>`).join("")}</details>` : "";
-  return `<div class="sx">${noHead ? "" : `<div class="sh-gh">🧳 ก่อนไป</div>`}${fig}${row("🕒", "ช่วงเวลาแนะนำ", e.best)}${row("📸", "มุมที่แนะนำ", e.angle)}<div class="sx-chips">${chips}</div>${srcList}<p class="sx-w">${jp ? "รีวิว Google Maps และแท็ก Instagram เป็นของผู้ใช้ภายนอก เปิดเมื่อกดเท่านั้น แอปนี้ไม่ได้ดึงหรือรับรอง" : "รีวิวบน 小红书 เป็นของผู้ใช้ภายนอก แอปนี้ไม่ได้ดึงหรือรับรอง"}</p>${e.best || e.angle ? `<p class="sx-w">ช่วงเวลา/มุมเป็นคำแนะนำทั่วไป ตรวจเวลาเปิดจริงก่อนไป</p>` : ""}</div>`;
+  return `<div class="sx">${noHead ? "" : `<div class="sh-gh">🧳 ข้อมูลน่ารู้</div>`}${fig}${row("🕒", "ช่วงเวลาแนะนำ", e.best)}${row("📸", "มุมที่แนะนำ", e.angle)}<div class="sx-chips">${chips}</div>${srcList}<p class="sx-w">${jp ? "รีวิว Google Maps และแท็ก Instagram เป็นของผู้ใช้ภายนอก เปิดเมื่อกดเท่านั้น แอปนี้ไม่ได้ดึงหรือรับรอง" : "รีวิวบน 小红书 เป็นของผู้ใช้ภายนอก แอปนี้ไม่ได้ดึงหรือรับรอง"}</p>${e.best || e.angle ? `<p class="sx-w">ช่วงเวลา/มุมเป็นคำแนะนำทั่วไป ตรวจเวลาเปิดจริงก่อนไป</p>` : ""}</div>`;
 }
 /* รูปเสีย/ออฟไลน์ที่ยังไม่เคยแคช: ซ่อนรูป+เครดิต เหลือแต่ข้อความ */
 document.addEventListener("error", ev => { const t = ev.target; if (t && t.classList && t.classList.contains("sx-img")) { const f = t.closest(".sx-fig"); if (f) f.hidden = true; } }, true);
+
+/* v124: ปุ่ม "ปิด" ท้ายกล่อง + เลื่อนกลับหัวกล่องเมื่อปิด (กล่องที่เปิดสูงดันหัวกล่องพ้นจอ ทำให้ดูเหมือนปิดไม่ได้) */
+document.addEventListener("click", ev => {
+  const b = ev.target && ev.target.closest ? ev.target.closest("[data-sxclose]") : null; if (!b) return;
+  ev.stopPropagation(); const d = b.closest("details"); if (!d) return;
+  d.open = false; const s = d.querySelector("summary"); if (s && s.scrollIntoView) s.scrollIntoView({ block: "nearest" });
+}, true);

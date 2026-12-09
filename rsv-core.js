@@ -1,0 +1,60 @@
+/* ===== รายการจอง (v124): ส่วนคำนวณล้วน ไม่แตะหน้าจอ/เครือข่าย (ทดสอบใน scripts/check-shared-trips.mjs) =====
+   ข้อมูลการจองเป็นข้อมูลส่วนตัว (รหัสจอง เลขโทรศัพท์ ที่อยู่ ชื่อคนขับ) เก็บในเครื่องนี้เท่านั้น
+   คนละที่กับข้อมูลทริป (ALL) จึงไม่ถูกซิงก์ขึ้นบัญชี ไม่เข้าทริปร่วม และไม่เข้าคอมมูนิตี้ */
+const RSV_STATUS = { ok: ["✅", "ยืนยันแล้ว"], wait: ["⏳", "รอยืนยัน"], cancel: ["✖️", "ยกเลิกแล้ว"] };
+const RSV_DOC_KINDS = ["ประกันเดินทาง", "วีซ่า", "eSIM", "ซิมการ์ด", "แลกเงิน", "อื่นๆ"];
+/* ช่อง: [key, ป้ายชื่อ, ชนิดช่อง, ตัวอย่าง] · ชนิด: text date time tel num area kind */
+const RSV_TYPES = {
+  flight: { ico: "✈️", th: "เที่ยวบิน", f: [["airline", "สายการบิน", "text", "เช่น Thai Airways"], ["no", "เลขไฟลต์", "text", "เช่น TG614"], ["from", "ต้นทาง", "text", "เช่น BKK"], ["to", "ปลายทาง", "text", "เช่น CTU"], ["date", "วันที่บิน", "date"], ["time", "เวลาออก", "time"], ["endTime", "เวลาถึง", "time"], ["code", "รหัสจอง (PNR)", "text"], ["bag", "สัมภาระ", "text", "เช่น 20 กก."]] },
+  hotel: { ico: "🏨", th: "ที่พัก", f: [["title", "ชื่อที่พัก", "text"], ["address", "ที่อยู่", "text"], ["date", "เช็กอิน (วันที่)", "date"], ["time", "เช็กอิน (เวลา)", "time"], ["endDate", "เช็กเอาต์ (วันที่)", "date"], ["endTime", "เช็กเอาต์ (เวลา)", "time"], ["code", "รหัสจอง", "text"], ["phone", "โทรศัพท์", "tel"], ["price", "ราคา", "text", "เช่น 3,200 บาท"], ["freeCancel", "ยกเลิกฟรีถึงวันที่", "date"]] },
+  transfer: { ico: "🚕", th: "รถรับส่ง/แท็กซี่/เช่ารถ", f: [["title", "ผู้ให้บริการ", "text"], ["pickup", "จุดรับ", "text"], ["dropoff", "จุดส่ง", "text"], ["date", "วันที่", "date"], ["time", "เวลา", "time"], ["driver", "ชื่อคนขับ", "text"], ["phone", "โทรศัพท์", "tel"], ["code", "รหัสจอง", "text"], ["price", "ราคา", "text"]] },
+  rail: { ico: "🚆", th: "รถไฟ/รถบัส", f: [["title", "ขบวน/บริษัท", "text", "เช่น G8501"], ["from", "จาก", "text"], ["to", "ไป", "text"], ["date", "วันที่", "date"], ["time", "เวลาออก", "time"], ["endTime", "เวลาถึง", "time"], ["seat", "ที่นั่ง", "text", "เช่น ตู้ 5 ที่นั่ง 12A"], ["code", "เลขตั๋ว/รหัส", "text"]] },
+  ticket: { ico: "🎟️", th: "ตั๋ว/ทัวร์/กิจกรรม", f: [["title", "ชื่อกิจกรรม", "text"], ["place", "สถานที่", "text"], ["date", "วันที่", "date"], ["time", "เวลา", "time"], ["session", "รอบ", "text", "เช่น รอบเช้า"], ["code", "รหัส/QR", "text"], ["phone", "โทรศัพท์", "tel"]] },
+  doc: { ico: "📑", th: "ประกัน/วีซ่า/eSIM/แลกเงิน", f: [["kind", "ประเภท", "kind"], ["title", "ชื่อ/ผู้ให้บริการ", "text"], ["date", "วันที่เริ่ม/นัด", "date"], ["endDate", "วันสิ้นสุด", "date"], ["code", "เลขกรมธรรม์/รหัส", "text"], ["phone", "โทรศัพท์", "tel"]] },
+  note: { ico: "📝", th: "บันทึกอื่นๆ", f: [["title", "หัวข้อ", "text"], ["date", "วันที่", "date"], ["time", "เวลา", "time"]] }
+};
+const RSV_TYPE_ORDER = ["flight", "hotel", "transfer", "rail", "ticket", "doc", "note"];
+
+const rsvStr = v => (v == null ? "" : String(v)).trim();
+function rsvTitle(it) {
+  if (it.type === "flight") { const r = [rsvStr(it.from), rsvStr(it.to)].filter(Boolean).join(" → "); return [rsvStr(it.no), r].filter(Boolean).join(" · ") || rsvStr(it.airline) || "เที่ยวบิน"; }
+  if (it.type === "rail" && !rsvStr(it.title)) return [rsvStr(it.from), rsvStr(it.to)].filter(Boolean).join(" → ") || "รถไฟ/รถบัส";
+  if (it.type === "doc") return [rsvStr(it.kind), rsvStr(it.title)].filter(Boolean).join(" · ") || "เอกสาร";
+  return rsvStr(it.title) || (RSV_TYPES[it.type] ? RSV_TYPES[it.type].th : "การจอง");
+}
+/* ใส่ครบพอจะบันทึกไหม */
+const rsvValid = it => !!it && !!RSV_TYPES[it.type] && (it.type === "flight" ? !!(rsvStr(it.no) || rsvStr(it.from) || rsvStr(it.to)) : !!(rsvStr(it.title) || (it.type === "rail" && (rsvStr(it.from) || rsvStr(it.to))) || (it.type === "doc" && rsvStr(it.kind))));
+const rsvKey = it => (it.date || "9999-99-99") + " " + (it.time || "99:99");
+const rsvSort = list => list.slice().sort((a, b) => rsvKey(a).localeCompare(rsvKey(b)) || rsvTitle(a).localeCompare(rsvTitle(b)));
+const rsvISO = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+function rsvDaysTo(iso, todayISO) { if (!iso || !todayISO) return null; const a = Date.UTC(...iso.split("-").map((x, i) => i === 1 ? +x - 1 : +x)), b = Date.UTC(...todayISO.split("-").map((x, i) => i === 1 ? +x - 1 : +x)); return Math.round((a - b) / 864e5); }
+/* เตือนล่วงหน้า: รายการที่ไม่ยกเลิก และถึงภายใน `win` วัน · ที่พักยกเลิกฟรีใกล้หมดเขต (ภายใน 2 วัน) */
+function rsvSoon(list, todayISO, win) {
+  const w = win == null ? 3 : win, out = [];
+  list.forEach(it => {
+    if (it.status === "cancel") return;
+    const n = rsvDaysTo(it.date, todayISO);
+    if (n != null && n >= 0 && n <= w) out.push({ it, kind: it.type === "hotel" ? "checkin" : "day", left: n });
+    const c = it.type === "hotel" ? rsvDaysTo(it.freeCancel, todayISO) : null;
+    if (c != null && c >= 0 && c <= 2) out.push({ it, kind: "cancel", left: c });
+  });
+  return out.sort((a, b) => a.left - b.left);
+}
+/* ข้อความสำหรับคัดลอก (ไม่มีข้อมูลส่งออกไปไหน ผู้ใช้เป็นคนวางเอง) */
+function rsvText(it) {
+  const T = RSV_TYPES[it.type]; if (!T) return "";
+  const lines = [T.ico + " " + rsvTitle(it) + " [" + (RSV_STATUS[it.status] || RSV_STATUS.ok)[1] + "]"];
+  T.f.forEach(([k, l]) => { const v = rsvStr(it[k]); if (v && k !== "title" && !(it.type === "flight" && (k === "no" || k === "from" || k === "to"))) lines.push(l + ": " + v); });
+  if (rsvStr(it.note)) lines.push("โน้ต: " + rsvStr(it.note));
+  return lines.join("\n");
+}
+const rsvTextAll = list => rsvSort(list).map(rsvText).join("\n\n");
+/* ข้อมูลที่อ่านกลับจากเครื่อง: ตัดทุกอย่างที่ไม่ใช่ข้อความ/ชนิดที่รู้จัก */
+function rsvClean(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.filter(x => x && typeof x === "object" && RSV_TYPES[x.type]).map(x => {
+    const o = { id: rsvStr(x.id) || "r" + Math.random().toString(36).slice(2, 9), type: x.type, status: RSV_STATUS[x.status] ? x.status : "ok", note: rsvStr(x.note).slice(0, 2000) };
+    RSV_TYPES[x.type].f.forEach(([k]) => { o[k] = rsvStr(x[k]).slice(0, 500); });
+    return o;
+  });
+}

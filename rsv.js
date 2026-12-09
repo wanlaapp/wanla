@@ -1,0 +1,90 @@
+/* ===== หน้า "การจอง" (v124): จดรายละเอียดที่จองไว้ (ที่พัก ไฟลต์ รถรับส่ง ตั๋ว ฯลฯ) เพื่อเปิดเช็ก =====
+   ส่วนตัว 100%: เก็บใน localStorage ของเครื่องนี้ ผูกกับทริปและบัญชี แยกจากข้อมูลทริป (ALL/S)
+   จึงไม่ถูกซิงก์ขึ้นบัญชี ไม่เข้าทริปร่วม ไม่เข้าคอมมูนิตี้ · ไฟล์นี้ไม่มี fetch/ส่งข้อมูลออก (ตรวจใน check-shared-trips.mjs)
+   การคำนวณอยู่ใน rsv-core.js */
+const RSV_KEY = "cd-rsv-v1";
+let RSV_FILTER = "all";
+function rsvTripId() { try { return (activeTrip() || {}).id || "_"; } catch (e) { return "_"; } }
+function rsvAll() { try { const o = JSON.parse(localStorage.getItem(acctKey(RSV_KEY))); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+const rsvLoad = () => rsvClean(rsvAll()[rsvTripId()]);
+function rsvSave(list) {
+  const o = rsvAll(); o[rsvTripId()] = list;
+  try { localStorage.setItem(acctKey(RSV_KEY), JSON.stringify(o)); return true; } catch (e) { toast("บันทึกไม่ได้ พื้นที่เครื่องเต็ม"); return false; }
+}
+const rsvDigits = s => String(s || "").replace(/[^\d+]/g, "");
+function rsvMapUrl(q) { return tripCountry() === "cn" ? "https://uri.amap.com/search?keyword=" + encodeURIComponent(q) : "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q); }
+function rsvDateLabel(iso) { if (!iso) return "ยังไม่ใส่วันที่"; if (typeof LANG !== "undefined" && LANG === "en") { const p = iso.split("-").map(Number); return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); } try { return flDateLabel(iso); } catch (e) { return iso; } }
+const rsvLeftText = n => n === 0 ? "วันนี้" : n === 1 ? "พรุ่งนี้" : "อีก " + n + " วัน";
+
+function rsvCardHTML(it, k) {
+  const T = RSV_TYPES[it.type], st = RSV_STATUS[it.status] || RSV_STATUS.ok;
+  const rows = [];
+  T.f.forEach(([key, label]) => {
+    const v = rsvStr(it[key]); if (!v || key === "title" || key === "date" || key === "time" || key === "endDate" || key === "endTime") return;
+    if (it.type === "flight" && (key === "no" || key === "from" || key === "to")) return;
+    rows.push(`<div class="rv-r"><span>${label}</span><b>${esc(v)}</b></div>`);
+  });
+  const when = [it.date ? rsvDateLabel(it.date) : "", it.time || ""].filter(Boolean).join(" · ") + (it.endDate || it.endTime ? " → " + [it.endDate ? rsvDateLabel(it.endDate) : "", it.endTime || ""].filter(Boolean).join(" · ") : "");
+  const q = it.address || it.dropoff || it.pickup || it.place || "";
+  const links = (it.phone ? `<a class="btn" href="tel:${esc(rsvDigits(it.phone))}">📞 โทร</a>` : "") + (q ? `<a class="btn" href="${esc(rsvMapUrl(q))}" target="_blank" rel="noopener">🗺️ แผนที่</a>` : "");
+  return `<div class="card rv-card rv-${it.status}" data-rid="${esc(it.id)}"><div class="panel">
+    <div class="rv-h"><span class="rv-i" aria-hidden="true">${T.ico}</span><div class="rv-t"><b>${esc(rsvTitle(it))}</b><span class="mut">${T.th}</span></div><span class="rv-st">${st[0]} ${st[1]}</span></div>
+    ${when ? `<div class="rv-w">🗓️ ${esc(when)}</div>` : ""}${rows.join("")}${it.note ? `<div class="rv-n">${esc(it.note)}</div>` : ""}
+    <div class="acts rv-a">${links}<button class="btn" data-rv-copy="${esc(it.id)}">📋 คัดลอก</button><button class="btn" data-rv-edit="${esc(it.id)}">✏️ แก้ไข</button><button class="btn ghost" data-rv-del="${esc(it.id)}" style="color:#B8261D">ลบ</button></div></div></div>`;
+}
+
+function renderRsv() {
+  const el = document.getElementById("v-rsv"); if (!el) return;
+  const all = rsvLoad(), today = rsvISO(new Date()), soon = rsvSoon(all, today, 3);
+  const list = rsvSort(all).filter(x => RSV_FILTER === "all" || x.type === RSV_FILTER);
+  const chips = [["all", "ทั้งหมด"]].concat(RSV_TYPE_ORDER.filter(t => all.some(x => x.type === t)).map(t => [t, RSV_TYPES[t].ico + " " + RSV_TYPES[t].th])).map(([k, l]) => `<button class="rv-chip${RSV_FILTER === k ? " on" : ""}" data-rv-f="${k}">${l}</button>`).join("");
+  let body = "", lastDate = null;
+  list.forEach(it => { const d = it.date || ""; if (d !== lastDate) { body += `<div class="section-title rv-d">${d ? esc(rsvDateLabel(d)) : "ยังไม่ใส่วันที่"}</div>`; lastDate = d; } body += rsvCardHTML(it); });
+  const soonHTML = soon.length ? `<div class="rv-soon" role="status"><b>⏰ ใกล้ถึงแล้ว</b>${soon.map(s => `<div>${RSV_TYPES[s.it.type].ico} ${esc(rsvTitle(s.it))} · ${s.kind === "cancel" ? "ยกเลิกฟรีหมดเขต" : s.kind === "checkin" ? "เช็กอิน" : "ถึงวันจริง"} ${rsvLeftText(s.left)}</div>`).join("")}</div>` : "";
+  el.innerHTML = `<div class="page-h"><h1>🧾 การจอง</h1><p class="mut">จดรายละเอียดที่จองไว้ไว้เปิดเช็ก เรียงตามวันและเวลา</p></div>
+    <div class="rv-priv">🔒 เก็บในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ไม่ซิงก์ข้ามเครื่อง ไม่แชร์ในทริปร่วมหรือคอมมูนิตี้</div>
+    ${soonHTML}
+    <div class="acts rv-top"><button class="btn primary" id="rv-add" style="--c:var(--accent)">➕ เพิ่มการจอง</button>${all.length ? `<button class="btn" id="rv-copyall">📋 คัดลอกทั้งหมดเป็นข้อความ</button>` : ""}</div>
+    ${all.length ? `<div class="rv-chips" role="group" aria-label="กรองตามประเภท">${chips}</div>${body || `<p class="mut" style="margin:14px">ไม่มีรายการในประเภทนี้</p>`}`
+      : `<div class="card"><div class="panel rv-empty"><b>ยังไม่มีการจอง</b><p class="mut">จดไว้ที่นี่ เช่น ที่พัก ไฟลต์ รถรับส่ง ตั๋ว ประกัน eSIM จะได้เปิดเช็กรหัสจองและเบอร์โทรได้ในที่เดียว แม้ไม่มีเน็ต</p></div></div>`}`;
+}
+
+/* ---------- ฟอร์ม ---------- */
+function rsvFieldHTML([k, l, ty, ph], v) {
+  if (ty === "kind") return `<label><span>${l}</span><select class="fld" data-k="${k}">${RSV_DOC_KINDS.map(x => `<option${x === v ? " selected" : ""}>${x}</option>`).join("")}</select></label>`;
+  return `<label><span>${l}</span><input class="fld" data-k="${k}" type="${ty === "num" ? "text" : ty}" value="${esc(v || "")}" ${ph ? `placeholder="${esc(ph)}"` : ""} autocomplete="off"${ty === "tel" ? ' inputmode="tel"' : ""}></label>`;
+}
+function rsvPickType() {
+  dlg(`<h3 style="margin-top:0">เพิ่มการจอง: เลือกประเภท</h3><div class="rv-types">${RSV_TYPE_ORDER.map(t => `<button class="btn" data-rv-type="${t}"><span aria-hidden="true">${RSV_TYPES[t].ico}</span> ${RSV_TYPES[t].th}</button>`).join("")}</div>
+    <div class="acts" style="margin-top:12px"><button class="btn" id="rv-x">ยกเลิก</button></div>`);
+  $("#rv-x").onclick = () => $("#dlg").close();
+  document.querySelectorAll("#dlg [data-rv-type]").forEach(b => { b.onclick = () => rsvForm(null, b.dataset.rvType); });
+}
+function rsvForm(id, type) {
+  const all = rsvLoad(), cur = id ? all.find(x => x.id === id) : null; if (id && !cur) return;
+  const ty = cur ? cur.type : type, T = RSV_TYPES[ty], v = cur || { type: ty, status: "ok" };
+  dlg(`<h3 style="margin-top:0">${cur ? "แก้ไข" : "เพิ่ม"} ${T.ico} ${T.th}</h3><div id="rv-form" class="fl-grid">${T.f.map(f => rsvFieldHTML(f, f[2] === "kind" && !v[f[0]] ? RSV_DOC_KINDS[0] : v[f[0]])).join("")}
+    <label><span>สถานะ</span><select class="fld" data-k="status">${Object.entries(RSV_STATUS).map(([k, s]) => `<option value="${k}"${v.status === k ? " selected" : ""}>${s[0]} ${s[1]}</option>`).join("")}</select></label>
+    <label style="grid-column:1/-1"><span>โน้ต</span><textarea class="fld" data-k="note" rows="3">${esc(v.note || "")}</textarea></label></div>
+    <div class="acts" style="margin-top:12px"><button class="btn primary" id="rv-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="rv-x">ยกเลิก</button></div>`);
+  $("#rv-x").onclick = () => $("#dlg").close();
+  $("#rv-ok").onclick = () => {
+    const o = { id: cur ? cur.id : "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: ty };
+    document.querySelectorAll("#rv-form [data-k]").forEach(x => { o[x.dataset.k] = x.value.trim(); });
+    if (!rsvValid(o)) return toast(ty === "flight" ? "ใส่เลขไฟลต์หรือต้นทาง/ปลายทาง" : "ใส่ชื่อหรือหัวข้อก่อนบันทึก");
+    const c = rsvClean([o])[0], next = cur ? all.map(x => x.id === cur.id ? c : x) : all.concat(c);
+    if (!rsvSave(next)) return;
+    $("#dlg").close(); renderRsv(); toast("บันทึกแล้ว");
+  };
+}
+
+document.addEventListener("click", ev => {
+  const t = ev.target && ev.target.closest ? ev.target.closest("[data-rv-f],[data-rv-copy],[data-rv-edit],[data-rv-del],#rv-add,#rv-copyall") : null; if (!t) return;
+  if (t.dataset.rvF) { RSV_FILTER = t.dataset.rvF; return renderRsv(); }
+  if (t.id === "rv-add") return rsvPickType();
+  if (t.id === "rv-copyall") return copy(rsvTextAll(rsvLoad()));
+  const id = t.dataset.rvCopy || t.dataset.rvEdit || t.dataset.rvDel, it = rsvLoad().find(x => x.id === id); if (!it) return;
+  if (t.dataset.rvCopy) return copy(rsvText(it));
+  if (t.dataset.rvEdit) return rsvForm(id);
+  confirmDlg("ลบรายการ " + rsvTitle(it) + "?", () => { rsvSave(rsvLoad().filter(x => x.id !== id)); renderRsv(); toast("ลบแล้ว"); });
+});

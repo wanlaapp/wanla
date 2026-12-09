@@ -4,17 +4,13 @@ const trendCardHTML = () => `<div class="section-title">ข้อมูลที
 function renderAcct() {
   const el = document.getElementById("v-acct"); if (!el) return;
   const y = window.scrollY;
+  const G = (ico, t, body) => `<section class="acct-g"><h2 class="acct-h"><span aria-hidden="true">${ico}</span>${t}</h2>${body}</section>`;
   el.innerHTML = `<div class="page-h"><h1>บัญชี</h1><p class="mut">บัญชี · สมาชิก · การตั้งค่า</p></div>
-    ${accountCardHTML().replace('<div class="section-title">บัญชีของฉัน</div>', "")}
-    ${typeof subCardHTML === "function" ? subCardHTML() : ""}
-    ${typeof langCardHTML === "function" ? langCardHTML() : ""}
-    <button class="btn howto-btn" id="ac-ai">✨ ฟีเจอร์สมาชิก (AI · นำทาง · รีวิว)</button>
-    ${notiCardHTML()}
-    ${isNative ? "" : installCardHTML()}
-    <button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button>
-    <button class="btn howto-btn" id="ac-start" style="margin-top:8px">🏠 หน้าเริ่มต้น</button>
-    ${trendCardHTML()}
-    ${aboutCardHTML()}`;
+    ${G("👤", "บัญชีของฉัน", accountCardHTML().replace('<div class="section-title">บัญชีของฉัน</div>', ""))}
+    ${G("⭐", "สมาชิก", (typeof subCardHTML === "function" ? subCardHTML() : "") + (typeof interestCardHTML === "function" ? interestCardHTML() : "") + `<button class="btn howto-btn" id="ac-ai">✨ ฟีเจอร์สมาชิก (AI · นำทาง · รีวิว)</button>`)}
+    ${G("⚙️", "ตั้งค่า", (typeof langCardHTML === "function" ? langCardHTML() : "") + notiCardHTML() + (isNative ? "" : installCardHTML()))}
+    ${G("💡", "ช่วยเหลือ", `<div class="acct-btns"><button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button><button class="btn howto-btn" id="ac-start">🏠 หน้าเริ่มต้น</button></div>`)}
+    ${G("📈", "ข้อมูลและเกี่ยวกับแอป", trendCardHTML().replace('<div class="section-title">ข้อมูลที่เที่ยวตามเทรนด์</div>', '<h3 class="acct-h3">ข้อมูลที่เที่ยวตามเทรนด์</h3>') + aboutCardHTML().replace('<div class="section-title">เกี่ยวกับแอป</div>', '<h3 class="acct-h3">เกี่ยวกับแอป</h3>'))}`;
   if (!isNative) refreshInstallCard();
   bindAccountCard(); if (typeof bindSubCard === "function") bindSubCard();
   const nt = document.getElementById("noti-on"); if (nt) nt.onchange = () => setNoti(nt.checked);

@@ -1,4 +1,4 @@
-// สร้างรายการเครดิตรูปของ "ก่อนไป" ใส่ใน credits.html / credits-en.html (ระหว่างเครื่องหมาย sx-credits) จาก spot-extras.js
+// สร้างรายการเครดิตรูปของ "ข้อมูลน่ารู้" ใส่ใน credits.html / credits-en.html (ระหว่างเครื่องหมาย sx-credits) จาก spot-extras.js
 // ใช้: node scripts/gen-spot-credits.mjs
 import fs from "node:fs";
 import path from "node:path";

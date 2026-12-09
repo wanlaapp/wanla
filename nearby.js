@@ -80,7 +80,7 @@ function nearbyDialog(ll, label, insertAt) {
         <span style="flex:0 0 8px"></span>${[1, 2, 5].map(r => `<button class="sg-tag ${r === R ? "on" : ""}" data-nbr="${r}">${r} กม.</button>`).join("")}</div>
       <div class="sg-list">${rows.length ? rows.map((x, i) => {
         const w = inDay(x.zh) ? "today" : inTrip(x.zh);
-        return `<div class="sg-row${typeof sxHas === "function" && sxHas(x.zh) ? " sx-has" : ""}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}<span class="sg-z">${esc(x.zh)}${w && w !== "today" ? " · มีใน " + w : ""}</span><span class="sg-d">${esc(x.sub)}</span><span class="nb-m">${fmtDist(x.d)} · เดิน ~${walkMin(x.d)} นาที · <a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">รีวิว</a></span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-nb="${list.indexOf(x)}" aria-label="เพิ่ม ${esc(x.name)}">+</button>`}${typeof sxHas === "function" && sxHas(x.zh) ? `<details class="sx-det"><summary>🧳 ก่อนไป</summary>${sxHTML(x.zh, true, true)}</details>` : ""}</div>`;
+        return `<div class="sg-row${typeof sxHas === "function" && sxHas(x.zh) ? " sx-has" : ""}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}<span class="sg-z">${esc(x.zh)}${w && w !== "today" ? " · มีใน " + w : ""}</span><span class="sg-d">${esc(x.sub)}</span><span class="nb-m">${fmtDist(x.d)} · เดิน ~${walkMin(x.d)} นาที · <a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">รีวิว</a></span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-nb="${list.indexOf(x)}" aria-label="เพิ่ม ${esc(x.name)}">+</button>`}${typeof sxHas === "function" && sxHas(x.zh) ? `<details class="sx-det"><summary>🧳 ข้อมูลน่ารู้</summary>${sxHTML(x.zh, true, true)}<button type="button" class="sx-close" data-sxclose="1">ปิด ▲</button></details>` : ""}</div>`;
       }).join("") : `<p class="mut" style="margin:8px 2px">ไม่พบในระยะ ${R} กม. ลองขยายระยะ</p>`}</div>`;
     $("#nb").onclick = e => {
       const b = e.target.closest("button"); if (!b) return; e.stopPropagation();
@@ -102,7 +102,16 @@ function nearbyDialog(ll, label, insertAt) {
 }
 /* จุดอ้างอิงของวันนี้สำหรับปุ่มในหน้าต่างเพิ่มสถานที่: จุดล่าสุดที่มีพิกัด หรือที่พักต้นวัน */
 function nearbyAnchor() {
-  const day = S.days[cur], pts = day.points.filter(p => p.ll && p.kind !== "air");
-  const p = pts[pts.length - 1] || (day.start && day.start.ll ? day.start : null);
-  return p ? { ll: p.ll, label: String(p.name).split(" · ")[0] } : null;
+  /* v124: เดิมใช้เฉพาะจุดของ "วันนี้" ถ้าวันนั้นยังว่าง (ทุกวันนอกจากวันที่มีสถานที่) ปุ่มใกล้เคียงหาย
+     ตอนนี้ไล่หา: จุดล่าสุดของวันนี้ → ที่พักต้นวัน → จุดท้ายของวันก่อนหน้า → จุดแรกของวันถัดไป → ใจกลางเมืองของทริป */
+  const pick = d => { const pts = (d.points || []).filter(p => p.ll && p.kind !== "air"); return pts[pts.length - 1] || null; };
+  const first = d => (d.points || []).find(p => p.ll && p.kind !== "air") || null;
+  const day = S.days[cur];
+  let p = pick(day) || (day.start && day.start.ll ? day.start : null), why = "";
+  for (let i = cur - 1; !p && i >= 0; i--) { p = pick(S.days[i]) || (S.days[i].start && S.days[i].start.ll ? S.days[i].start : null); if (p) why = "near-prev"; }
+  for (let i = cur + 1; !p && i < S.days.length; i++) { p = first(S.days[i]); if (p) why = "near-next"; }
+  if (p) return { ll: p.ll, label: String(p.name).split(" · ")[0] + (why === "near-prev" ? " (จุดท้ายของวันก่อนหน้า)" : why === "near-next" ? " (จุดแรกของวันถัดไป)" : ""), why };
+  const city = typeof tripCity === "function" ? tripCity() : null, ci = city && CITIES[city];
+  if (ci && ci.center) { const w = ci.center; return { ll: tripCountry() === "cn" ? GEO.wgs2gcj(w) : w, label: ci.th + " (ใจกลางเมือง)", why: "center" }; }
+  return null;
 }

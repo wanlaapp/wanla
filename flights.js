@@ -8,6 +8,11 @@ const AIRPORTS = {
   HKT: [98.31775, 8.11001, "ภูเก็ต", "Phuket Airport"], KBV: [98.98569, 8.09593, "กระบี่", "Krabi Airport"],
   USM: [100.06259, 9.54881, "สมุย", "Samui Airport"], HDY: [100.39484, 6.93004, "หาดใหญ่", "Hat Yai Airport"],
   UTH: [102.78758, 17.38567, "อุดรธานี", "Udon Thani Airport"], KKC: [102.78342, 16.46622, "ขอนแก่น", "Khon Kaen Airport"],
+  /* v124: สนามบินไทยเพิ่ม · พิกัด WGS-84 จาก Wikidata (P625) ของสนามบินแต่ละแห่ง ตรวจเทียบ OSM แล้ว */
+  UBP: [104.87023, 15.25128, "อุบลราชธานี", "Ubon Ratchathani Airport"], URT: [99.13917, 9.13611, "สุราษฎร์ธานี", "Surat Thani Airport"],
+  UTP: [101.00492, 12.67961, "อู่ตะเภา (พัทยา/ระยอง)", "U-Tapao Airport"], NST: [99.94472, 8.53944, "นครศรีธรรมราช", "Nakhon Si Thammarat Airport"],
+  TST: [99.61658, 7.50874, "ตรัง", "Trang Airport"], PHS: [100.28222, 16.77306, "พิษณุโลก", "Phitsanulok Airport"],
+  HHQ: [99.95333, 12.63028, "หัวหิน", "Hua Hin Airport"], KOP: [104.64306, 17.38389, "นครพนม", "Nakhon Phanom Airport"],
   CAN: [113.3017, 23.38622, "กว่างโจว ไป๋หยุน", "广州白云国际机场", 1], SZX: [113.80454, 22.63769, "เซินเจิ้น เป่าอัน", "深圳宝安国际机场", 1],
   CTU: [103.94633, 30.55468, "เฉิงตู ซวงหลิว", "成都双流国际机场", 1], TFU: [104.45778, 30.30355, "เฉิงตู เทียนฝู่", "成都天府国际机场", 1],
   PEK: [116.59383, 40.08033, "ปักกิ่ง โส่วตู", "北京首都国际机场", 1], PKX: [116.43136, 39.49727, "ปักกิ่ง ต้าซิง", "北京大兴国际机场", 1],
@@ -38,7 +43,7 @@ const AP_ALIAS = [
   ["Taiping|太平国际|太平机场", "HRB"], ["Jiangbei|江北国际|江北机场", "CKG"], ["Changshui|长水", "KMG"], ["Xianyang|咸阳", "XIY"],
   ["Xiaoshan|萧山", "HGH"], ["Lukou|禄口", "NKG"], ["Tianhe|天河国际|天河机场", "WUH"], ["Huanghua|黄花", "CSX"], ["Gaoqi|高崎", "XMN"],
   ["Jiaodong|胶东", "TAO"], ["Sanya Phoenix|凤凰国际", "SYX"], ["Meilan|美兰", "HAK"], ["Binhai|滨海国际", "TSN"], ["Zhoushuizi|周水子", "DLC"],
-  ["Taoxian|桃仙", "SHE"], ["Xinzheng|新郑", "CGO"], ["Liangjiang|两江", "KWL"], ["Changi|樟宜", "SIN"], ["Incheon|仁川", "ICN"],
+  ["Taoxian|桃仙", "SHE"], ["Xinzheng|新郑", "CGO"], ["Liangjiang|两江", "KWL"], ["U-?Tapao|อู่ตะเภา", "UTP"], ["Ubon Ratchathani|อุบลราชธานี|อุบล", "UBP"], ["Surat Thani|สุราษฎร์ธานี", "URT"], ["Changi|樟宜", "SIN"], ["Incheon|仁川", "ICN"],
   ["Narita|成田", "NRT"], ["Haneda|羽田", "HND"], ["Kansai|关西", "KIX"], ["Sendai|仙台", "SDJ"], ["Tan Son Nhat|新山一", "SGN"], ["Noi Bai|内排", "HAN"]
 ].map(([s, c]) => [new RegExp(s, "g"), c]);
 /* รหัสสายการบิน IATA -> ICAO (FlightAware ใช้รหัส ICAO จึงเปิดหน้าเที่ยวบินได้ตรง) */
@@ -296,3 +301,23 @@ const AP_INFO = {
   HND: { how: "รถไฟ Keikyu · Tokyo Monorail · รถบัสสนามบิน", time: "Keikyu เข้าใจกลางเมือง ประมาณ 13-20 นาที (ไม่ยืนยัน แหล่งทางการไม่ระบุตัวเลข)", src: "tokyo-haneda.com, Wego" },
   SDJ: { how: "รถไฟ Sendai Airport Access Line (ตรงถึงสถานีเซนได) · แท็กซี่", time: "รถไฟตรงถึงสถานีเซนได ประมาณ 25 นาที (บัตร IC ¥672 · ตั๋วกระดาษ ¥680)", src: "Sendai Airport Transit (senat.co.jp)" },
 };
+
+/* v124: เพิ่มสนามบินลงวันแรก/วันสุดท้ายเอง (ไม่ต้องมีไฟลต์) · วันแรก = ขึ้นต้นวัน · วันสุดท้าย = ท้ายวัน */
+const AP_THAI = ["BKK", "DMK", "CNX", "HKT", "HDY", "CEI", "KKC", "UTH", "UBP", "KBV", "USM", "URT", "UTP", "NST", "TST", "PHS", "HHQ", "KOP"];
+function addAirportDlg(di) {
+  const first = di === 0, opt = c => `<option value="${c}">${esc(AIRPORTS[c][2])} (${c})</option>`;
+  const others = Object.keys(AIRPORTS).filter(c => !AP_THAI.includes(c));
+  dlg(`<h3 style="margin-top:0">${first ? "เพิ่มสนามบินวันแรก" : "เพิ่มสนามบินวันสุดท้าย"}</h3>
+    <label class="chk" style="display:block"><span>เลือกสนามบิน</span>
+    <select class="fld" id="ap-sel" style="width:100%;min-height:44px"><optgroup label="สนามบินในไทย">${AP_THAI.map(opt).join("")}</optgroup><optgroup label="ที่อื่น">${others.map(opt).join("")}</optgroup></select></label>
+    <div class="acts" style="margin-top:12px"><button class="btn primary" id="ap-ok" style="--c:var(--accent)">เพิ่มลงแผน</button><button class="btn" id="ap-x">ยกเลิก</button></div>`);
+  $("#ap-x").onclick = () => $("#dlg").close();
+  $("#ap-ok").onclick = () => {
+    const c = $("#ap-sel").value, a = apInfo(c), day = S.days[di], ll = apLL(c);
+    if (!a || !day) return;
+    if (day.points.some(p => p.kind === "air" && p.code === c)) { $("#dlg").close(); return toast("มีสนามบินนี้ในวันนี้แล้ว"); }
+    const p = { kind: "air", code: c, name: a[2], zh: a[3], desc: first ? "ขามา" : "ขากลับ" }; if (ll) p.ll = ll;
+    if (first) day.points.unshift(p); else day.points.push(p);
+    save(); $("#dlg").close(); renderAll(); toast("เพิ่มสนามบินแล้ว");
+  };
+}

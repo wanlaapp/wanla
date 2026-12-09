@@ -957,7 +957,7 @@ body.v-community .hero,body.v-community .minibar{display:none}
 .cm-addph{width:96px;height:96px;display:flex;align-items:center;justify-content:center;text-align:center;border-style:dashed;cursor:pointer}
 #cm-f-cap{width:100%;box-sizing:border-box;padding:10px 12px;font:inherit;font-size:16px;line-height:1.5;background:var(--surface-2);color:var(--fg);resize:vertical}
 
-/* v117: ข้อมูลเสริมที่เที่ยวในจีน "ก่อนไป" (spot-extras.js) */
+/* v117: ข้อมูลเสริมที่เที่ยวในจีน "ข้อมูลน่ารู้" (spot-extras.js) */
 .sx{margin:0 0 10px}
 .sx-fig{margin:0 0 8px;border:2px solid var(--ink);border-radius:var(--r);overflow:hidden;background:var(--surface-2);box-shadow:var(--shadow)}
 .sx-fig[hidden]{display:none}
@@ -974,7 +974,12 @@ body.v-community .hero,body.v-community .minibar{display:none}
 .sx-w{margin:6px 4px 0;font-size:15px;line-height:1.4;color:var(--muted)}
 .sx-has{flex-wrap:wrap}
 .sx-det{flex:0 0 100%}
-.sx-det summary{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:var(--accent-ink);cursor:pointer}
+.sx-det summary{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:var(--accent-ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;list-style:none}
+.sx-det summary::-webkit-details-marker{display:none}
+.sx-det summary::after{content:"▼";margin-left:8px;font-size:12px}
+.sx-det[open] summary::after{content:"▲"}
+.sx-det[open]>summary{position:sticky;top:0;z-index:2;background:var(--surface)}
+.sx-close{display:block;width:100%;min-height:44px;margin:4px 0 6px;border:2px solid var(--ink);border-radius:var(--rb);background:var(--surface);color:var(--fg);font:inherit;font-size:15px;touch-action:manipulation}
 /* v118: รายการแหล่งข้อมูลหลายลิงก์ */
 .sx-src{margin:2px 2px 0}
 .sx-src summary{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:var(--accent-ink);cursor:pointer}
@@ -1002,3 +1007,31 @@ body.v-community .hero,body.v-community .minibar{display:none}
   .stop .stop-head>.acts{flex:0 0 auto;margin-left:auto;gap:6px}
   .stop .acts .go{padding:0 12px}
 }
+
+/* v124: การ์ดสนามบินที่ยังว่าง · หน้าบัญชีจัดเป็นกลุ่ม · หน้า "การจอง" */
+.apc-empty{display:flex;flex-direction:column;gap:6px}
+.apc-add{margin-top:10px;min-height:44px;width:100%;justify-content:center}
+.acct-g{margin:0 0 24px}
+.acct-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:0 4px 8px;border-bottom:2px solid var(--ink);font-size:18px;font-weight:600;color:var(--fg)}
+.acct-g .section-title{margin:12px 6px 8px}
+.acct-h3{margin:12px 6px 8px;font-size:15px;font-weight:500;color:var(--muted)}
+.acct-btns{display:flex;flex-direction:column;gap:8px}.acct-btns .howto-btn{margin:0}
+.rv-priv{margin:0 14px 12px;padding:10px 12px;border:2px solid var(--ink);border-radius:var(--r);background:var(--surface-2);font-size:15px;line-height:1.4}
+.rv-soon{margin:0 14px 12px;padding:10px 12px;border:2px solid var(--ink);border-radius:var(--r);background:var(--accent-2);color:var(--accent-ink);font-size:15px;line-height:1.5}
+.rv-top{margin:0 14px 12px}
+.rv-chips{display:flex;gap:8px;overflow-x:auto;padding:0 14px 8px;scrollbar-width:none}.rv-chips::-webkit-scrollbar{display:none}
+.rv-chip{flex:0 0 auto;min-height:44px;padding:0 14px;border:2px solid var(--ink);border-radius:var(--rb);background:var(--surface);color:var(--fg);font:inherit;font-size:15px;touch-action:manipulation}
+.rv-chip.on{background:var(--accent-2);color:var(--accent-ink);border-color:var(--accent-ink)}
+.rv-d{margin-top:16px}
+.rv-card .panel{display:flex;flex-direction:column;gap:6px}
+.rv-h{display:flex;align-items:center;gap:10px}.rv-i{font-size:24px;flex:none}
+.rv-t{flex:1;min-width:0;display:flex;flex-direction:column}.rv-t b{font-size:16px;overflow-wrap:anywhere}.rv-t .mut{font-size:15px}
+.rv-st{flex:none;font-size:15px}
+.rv-cancel{opacity:.7}.rv-cancel .rv-t b{text-decoration:line-through}
+.rv-w{font-size:15px}
+.rv-r{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:15px;line-height:1.4}.rv-r span{color:var(--muted);font-size:15px;min-width:96px}.rv-r b{font-weight:600;overflow-wrap:anywhere}
+.rv-n{font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 10px;border-radius:var(--r);background:var(--surface-2)}
+.rv-a{margin:6px 0 0;flex-wrap:wrap}.rv-a .btn,.rv-a a.btn{min-height:44px}
+.rv-empty{text-align:center}
+.rv-types{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rv-types .btn{min-height:56px;justify-content:flex-start;text-align:left}
+@media (max-width:360px){.rv-types{grid-template-columns:1fr}}
