@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { loadSX, rd, root, creditsBlock } from "./sx-lib.mjs";
 let bad = 0; const fail = m => { console.error("✗ " + m); bad++; };
-const { SX_DATA, SX_LICENSES, sxFromResearch } = loadSX();
+const { SX_DATA, SX_LICENSES, sxFromResearch, sxHTML, sxGm, sxIg } = loadSX();
 const keys = Object.keys(SX_DATA);
 if (!keys.length) fail("ไม่มีข้อมูล");
 const src = rd("suggest.js") + rd("spots.js") + rd("data.js");
@@ -53,5 +53,15 @@ const t = sxFromResearch([{ zh: "测试", best_time: "x", best_time_src: "https:
 if (!t["测试"] || t["测试"].best !== "x" || t["测试"].angle !== undefined || t["无"]) fail("sxFromResearch ทำงานผิด");
 const t2 = sxFromResearch([{ zh: "测试2", best_time: "x", best_time_src: [{ url: "https://example.org/a", title: "t" }, { url: "http://insecure.example/b" }], angle: "y", angle_src: [{ url: "https://example.org/c" }], official_url: "http://example.org/" }]);
 if (!t2["测试2"] || !Array.isArray(t2["测试2"].src) || t2["测试2"].src.length !== 2 || t2["测试2"].official) fail("sxFromResearch รูปแบบ {url,title} ทำงานผิด");
+// ญี่ปุ่น (กลไกเท่านั้น ข้อมูลมาใน v121): แถวที่มี ja แทน zh → ปุ่ม Google Maps/แท็ก Instagram ที่ผู้ใช้กดเอง ห้ามลิงก์โพสต์รายโพสต์
+const j = sxFromResearch([{ ja: "東京タワー", best_time: "x", best_time_src: "https://example.org/a" }]);
+if (!j["東京タワー"] || !j["東京タワー"].jp) fail("sxFromResearch ไม่รองรับแถวญี่ปุ่น (ja)");
+const gm = sxGm("東京 タワー"), ig = sxIg("東京 タワー・展望台");
+if (!/^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=[^\s&]+$/.test(gm)) fail("ลิงก์รีวิว Google Maps ไม่ถูกรูปแบบ: " + gm);
+if (!/^https:\/\/www\.instagram\.com\/explore\/tags\/[^\s/?#]+\/$/.test(ig) || /%20|%E3%80%80/.test(ig) || /\/(p|reel|reels|tv)\//.test(ig)) fail("ลิงก์แท็ก Instagram ไม่ถูกรูปแบบ: " + ig);
+{
+  const code = rd("spot-extras.js");
+  if (/instagram\.com\/(p|reel|reels|tv)\//.test(code) || /<iframe|<script|<embed/i.test(code)) fail("ห้ามฝัง/ลิงก์โพสต์โซเชียลใน spot-extras.js");
+}
 if (bad) { console.error(`\nspot-extras: ${bad} ข้อผิดพลาด`); process.exit(1); }
 console.log(`spot-extras ✓ ${keys.length} ที่เที่ยว · ${used.size} รูป`);

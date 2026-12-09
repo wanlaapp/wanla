@@ -65,7 +65,7 @@ for (const scheme of ["light", "dark"]) {
     out.warn = b ? b.querySelectorAll(".sx-w").length : 0; out.img = b ? !!b.querySelector("img.sx-img[width][height][alt]") : false;
     out.over = document.documentElement.scrollWidth > innerWidth + 1;
     $("#dlg").close();
-    out.none = !open("锦里古街", [104.0469, 30.6488]); $("#dlg").close();
+    out.none = !open("ที่ไม่มีข้อมูลเสริม", [104.0469, 30.6488]); $("#dlg").close();
     out.jp = !open("故宫博物院", [139.7671, 35.6812]); $("#dlg").close();
     return out;
   });

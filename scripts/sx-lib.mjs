@@ -5,8 +5,8 @@ import vm from "node:vm";
 export const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1")), "..");
 export const rd = f => fs.readFileSync(path.join(root, f), "utf8");
 export function loadSX() {
-  const ctx = vm.createContext({ document: { addEventListener() { } }, esc: x => x, xhsUrl: x => x });
-  vm.runInContext(rd("spot-extras.js") + "\n;globalThis.__sx = { SX_DATA, SX_LICENSES, sxFromResearch };", ctx);
+  const ctx = vm.createContext({ document: { addEventListener() { } }, esc: x => String(x), xhsUrl: x => "https://www.xiaohongshu.com/search_result?keyword=" + encodeURIComponent(x) });
+  vm.runInContext(rd("spot-extras.js") + "\n;globalThis.__sx = { SX_DATA, SX_LICENSES, sxFromResearch, sxHTML, sxGm, sxIg };", ctx);
   return ctx.__sx;
 }
 const h = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
