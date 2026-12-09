@@ -553,14 +553,15 @@ function show(v) {
   if (typeof pushViewState === "function") pushViewState(want === "days" ? "days" : v);   // ปุ่มย้อนกลับของ Android กลับมาแท็บทริปได้ (หน้ารายการทริปที่ว่างทำหน้าที่เป็นหน้าแรก: ไม่ push ไม่งั้นปุ่มย้อนวนอยู่ที่เดิม)
   view = v;
   document.querySelectorAll(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));
-  const tabOf = v === "cal" || v === "acct" ? v : "days";   // แถบล่างมี 3 ปุ่ม: ปฏิทิน · ทริป · บัญชี (รถไฟฟ้า/กระเป๋า/พูดจีนอยู่ในแท็บทริป)
+  const tabOf = v === "cal" || v === "acct" || v === "community" ? v : "days";   // แถบล่างมี 3 ปุ่ม: ปฏิทิน · ทริป · บัญชี (รถไฟฟ้า/กระเป๋า/พูดจีนอยู่ในแท็บทริป)
   document.querySelectorAll(".tab").forEach(e => e.classList.toggle("on", e.dataset.v === tabOf));
   $("#chips").classList.toggle("hide", v !== "days"); if (v === "days") railCenter($("#chips"), $("#chips .on"));
-  document.body.classList.toggle("v-trips", v === "trips"); document.body.classList.toggle("v-cal", v === "cal"); document.body.classList.toggle("v-acct", v === "acct");
+  document.body.classList.toggle("v-trips", v === "trips"); document.body.classList.toggle("v-cal", v === "cal"); document.body.classList.toggle("v-acct", v === "acct"); document.body.classList.toggle("v-community", v === "community");
   renderSubnav(v);
   if (v === "trips") renderTrips();
   if (v === "cal") renderCal();
   if (v === "acct") renderAcct();
+  if (v === "community" && typeof renderCommunity === "function") renderCommunity();   // v116 ทดลอง: เปิดด้วย communityOn
   if (v === "ai" && typeof renderAI === "function") renderAI();
   if (v === "lang") renderLang();
   if (v === "notes") renderNotes();

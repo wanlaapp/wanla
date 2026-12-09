@@ -146,6 +146,7 @@ async function acctRename(name) {
 /* ลบบัญชีถาวร (ต้องมีเน็ต): ลบบัญชีและข้อมูลบนคลาวด์ก่อน แล้วลบข้อมูลของบัญชีนี้ในเครื่อง */
 async function acctDelete() {
   const id = ACCT.id, t = await acctToken();
+  if (!ACCT.demo && typeof cmPurgeMine === "function") await cmPurgeMine();   // v116: ลบไฟล์รูปในชุมชนของฉันก่อน (ถ้าล้มเหลวจะไม่ลบบัญชี ให้ลองใหม่)
   if (ACCT.demo) { const us = demoUsers(); delete us[ACCT.email]; demoSave(us); } else await sb("/rest/v1/rpc/delete_my_account", { method: "POST", token: t, body: {} });
   try { localStorage.removeItem(GUEST_KEY + ":u:" + id); localStorage.removeItem(SYNC_KEY + ":" + id); } catch (e) { }
   ACCT = null; acctPersist(); location.reload();

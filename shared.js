@@ -75,7 +75,7 @@ function stOnSave() {
 }
 
 /* ---------- ป้ายและปุ่มในการ์ดทริป ---------- */
-const stTagHTML = t => t.shared && stFlag() ? `<span class="tag st-tag">ทริปร่วม</span>${t.shared.role === "viewer" ? `<span class="tag">ดูอย่างเดียว</span>` : ""}` : "";
+const stTagHTML = t => t.shared && stFlag() ? `<span class="tag st-badge">ทริปร่วม</span>${t.shared.role === "viewer" ? `<span class="tag">ดูอย่างเดียว</span>` : ""}` : "";
 function stStatusText(t) {
   const s = t.shared; if (s.busy) return "กำลังซิงก์…";
   if (s.err === "offline") return "ออฟไลน์ แก้ไขในเครื่องได้ จะซิงก์เมื่อมีเน็ต";
