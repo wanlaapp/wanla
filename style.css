@@ -974,3 +974,7 @@ body.v-community .hero,body.v-community .minibar{display:none}
 .sx-has{flex-wrap:wrap}
 .sx-det{flex:0 0 100%}
 .sx-det summary{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:var(--accent-ink);cursor:pointer}
+/* v118: รายการแหล่งข้อมูลหลายลิงก์ */
+.sx-src{margin:2px 2px 0}
+.sx-src summary{display:flex;align-items:center;min-height:44px;font-size:15px;font-weight:600;color:var(--accent-ink);cursor:pointer}
+.sx-src a{display:flex;align-items:center;min-height:44px;padding:0 4px;font-size:15px;color:var(--accent-ink);text-decoration:underline;word-break:break-all}

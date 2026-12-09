@@ -8,7 +8,7 @@ const { SX_DATA, SX_LICENSES, sxFromResearch } = loadSX();
 const keys = Object.keys(SX_DATA);
 if (!keys.length) fail("ไม่มีข้อมูล");
 const src = rd("suggest.js") + rd("spots.js") + rd("data.js");
-const zhIn = z => src.includes(`zh: "${z}"`) || src.includes(`zh:"${z}"`);
+const zhIn = z => src.includes(`zh: "${z}"`) || src.includes(`"zh": "${z}"`) || src.includes(`zh:"${z}"`);
 const len = s => [...String(s)].length;
 const https = u => typeof u === "string" && /^https:\/\/[^\s]+$/.test(u);
 const SOCIAL = /xiaohongshu|xhslink|weibo|douyin|tiktok|instagram|facebook/i;
@@ -51,5 +51,7 @@ for (const [f, lang] of [["credits.html", "th"], ["credits-en.html", "en"]]) {
 // ตัวแปลงจากไฟล์งานวิจัย: ข้ามช่องที่ไม่มีแหล่งอ้างอิง
 const t = sxFromResearch([{ zh: "测试", best_time: "x", best_time_src: "https://example.org/a", angle: "y" }, { zh: "无", best_time: "z" }]);
 if (!t["测试"] || t["测试"].best !== "x" || t["测试"].angle !== undefined || t["无"]) fail("sxFromResearch ทำงานผิด");
+const t2 = sxFromResearch([{ zh: "测试2", best_time: "x", best_time_src: [{ url: "https://example.org/a", title: "t" }, { url: "http://insecure.example/b" }], angle: "y", angle_src: [{ url: "https://example.org/c" }], official_url: "http://example.org/" }]);
+if (!t2["测试2"] || !Array.isArray(t2["测试2"].src) || t2["测试2"].src.length !== 2 || t2["测试2"].official) fail("sxFromResearch รูปแบบ {url,title} ทำงานผิด");
 if (bad) { console.error(`\nspot-extras: ${bad} ข้อผิดพลาด`); process.exit(1); }
 console.log(`spot-extras ✓ ${keys.length} ที่เที่ยว · ${used.size} รูป`);
