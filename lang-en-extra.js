@@ -1453,4 +1453,7 @@ Object.assign(LANG_EN, {
   "แจ่มใส": "Clear", "มีเมฆบางส่วน": "Partly cloudy", "เมฆมาก": "Cloudy", "หมอก": "Fog", "ฝนปรอย": "Drizzle", "ฝน": "Rain", "ฝนเป็นช่วง": "Showers", "หิมะเป็นช่วง": "Snow showers", "พายุฝนฟ้าคะนอง": "Thunderstorm",
   "โอกาสฝน {n}%": "Chance of rain {n}%", "มีฝน {n}%": "Rain {n}%", "อากาศวันนี้": "Today's weather", "พยากรณ์จาก Open-Meteo อัปเดต {*}": "Forecast from Open-Meteo, updated {1}",
   "ค่าเฉลี่ยวันเดียวกันย้อนหลัง {n} ปี (ยังไกลเกินพยากรณ์ จะเปลี่ยนเป็นพยากรณ์จริงเมื่อเหลือไม่ถึง {n} วัน)": "Average for the same day over the past {1} years (still too far for a forecast; switches to the real forecast under {2} days out)",
+  /* v128: ข้อความใหม่ (ไม่แก้คีย์เดิม) */
+  "มีข้อมูลช่วงแสงของ {n} จาก {n} แห่ง (เย็นหรือค่ำ {n} แห่ง เช้า {n} แห่ง)": "Photo-light data for {1} of {2} places (evening or night {3}, morning {4}).",
+  "ลบรายการจองของทริปนี้ไม่สำเร็จ (พื้นที่เครื่องอาจเต็ม) จึงยังไม่ลบทริป ลองใหม่หรือเคลียร์พื้นที่ก่อน": "Could not delete this trip's bookings (device storage may be full), so the trip was not deleted. Try again or free up space first.",
 });

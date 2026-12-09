@@ -253,7 +253,7 @@ function makeMT(CITY) {
     const ab = `<button class="btn sm primary" style="--c:var(--accent)" data-mt="from">A เริ่มที่นี่</button><button class="btn sm primary" style="--c:var(--sky)" data-mt="to">B ไปที่นี่</button>`;
     if (selP) {
       const n = nearest(selP), d = n ? (n.d < 1 ? Math.round(n.d * 100) * 10 + " ม." : n.d.toFixed(1) + " กม.") : "";
-      el.innerHTML = `<div class="sel"><div><b>${esc(selP.name)}</b> <span style="color:var(--muted)">${esc(selP.zh || "")}</span>${n ? `<div class="mut" style="font-size:13px">สถานีใกล้สุด ${esc(n.s.z)} ${n.s.l.map(lchip).join(" ")} · ${d}</div>` : ""}</div><div class="acts">${ab}</div></div>`;
+      el.innerHTML = `<div class="sel"><div><b>${esc(selP.name)}</b> <span style="color:var(--muted)">${esc(selP.zh || "")}</span>${n ? `<div class="mut" style="font-size:15px">สถานีใกล้สุด ${esc(n.s.z)} ${n.s.l.map(lchip).join(" ")} · ${d}</div>` : ""}</div><div class="acts">${ab}</div></div>`;
       return;
     }
     if (sel == null) { el.innerHTML = ""; return; }
@@ -274,7 +274,7 @@ function makeMT(CITY) {
     if (plan.walkOnly != null) return `<div class="res"><div class="res-h"><b>เดินได้เลย ~${walkMin(plan.walkOnly)} นาที</b> · ${fmtD(plan.walkOnly)} (เส้นตรง)</div><p class="mut" style="margin:4px 0 8px">${plan.alt ? `เดินเร็วกว่าหรือพอๆ กับนั่งรถไฟฟ้า (รถไฟฟ้ารวมเดินไป-กลับสถานี ~${plan.alt.tot} นาที)` : "สองจุดอยู่ใกล้กัน นั่งรถไฟฟ้าไม่คุ้ม"} ถ้าเหนื่อยหรือฝนตก เลือกไปด้วยรถระยะสั้นในแอปแผนที่ได้</p>${amap}</div>`;
     const { r, a, b, wa, wb, tot } = plan, far = Math.max(a.d, b.d) > 2;
     let h = `<div class="res"><div class="res-h"><b>ประมาณ ${tot} นาที</b> · ${r.legs.reduce((x, g) => x + g.stops.length - 1, 0)} สถานี · เปลี่ยนสาย ${Math.max(0, r.legs.length - 1)} ครั้ง${wa + wb ? ` · เดินรวม ~${wa + wb} นาที` : ""}</div>`;
-    if (plan.walkAll) h += `<p class="mut" style="margin:0 0 6px;font-size:13px">หรือเดินทั้งหมด ~${plan.walkAll} นาที</p>`;
+    if (plan.walkAll) h += `<p class="mut" style="margin:0 0 6px;font-size:15px">หรือเดินทั้งหมด ~${plan.walkAll} นาที</p>`;
     if (far) h += `<div class="warn" style="margin:6px 0">มีช่วงที่สถานีอยู่ไกล (${fmtD(Math.max(a.d, b.d))}) ไปด้วยรถอาจสะดวกกว่า (เปิดในแอปแผนที่)</div>`;
     if (A.p) h += `<div class="leg-row"><div class="walk-ic">🚶</div><div class="leg-b"><div><b>เดินจาก</b> ${esc(A.p.name)}</div><div class="mut">ไปสถานี ${esc(st[a.i].z)} ${esc(st[a.i].e || "")} · ${fmtD(a.d)} ~${wa} นาที</div></div></div>`;
     r.legs.forEach((g, i) => {
@@ -282,7 +282,7 @@ function makeMT(CITY) {
       h += `<div class="leg-row"><div>${lchip(g.l)}</div><div class="leg-b"><div><b>${i === 0 ? "ขึ้นที่" : "เปลี่ยนสายที่"}</b> ${esc(x.z)} <span class="mut">${esc(x.e || "")}</span></div><div class="mut">นั่ง ${g.stops.length - 1} สถานี (${lname(g.l)})</div><div><b>ลงที่</b> ${esc(y.z)} <span class="mut">${esc(y.e || "")}</span></div></div></div>`;
     });
     if (B.p) h += `<div class="leg-row"><div class="walk-ic">🚶</div><div class="leg-b"><div><b>เดินไป</b> ${esc(B.p.name)}</div><div class="mut">จากสถานี ${esc(st[b.i].z)} · ${fmtD(b.d)} ~${wb} นาที</div></div></div>`;
-    return h + `<div class="acts" style="margin-top:8px">${amap}</div><p class="mut" style="margin:8px 0 0;font-size:13px">เวลาเป็นค่าประมาณ (${HOP} นาที/สถานี + ${XFER} นาที/เปลี่ยนสาย + เดินจากระยะเส้นตรง) ไม่ใช่ตารางเดินรถ และไม่รวมทางออก ตรวจเวลาจริงใน Amap ก่อนใช้</p></div>`;
+    return h + `<div class="acts" style="margin-top:8px">${amap}</div><p class="mut" style="margin:8px 0 0;font-size:15px">เวลาเป็นค่าประมาณ (${HOP} นาที/สถานี + ${XFER} นาที/เปลี่ยนสาย + เดินจากระยะเส้นตรง) ไม่ใช่ตารางเดินรถ และไม่รวมทางออก ตรวจเวลาจริงใน Amap ก่อนใช้</p></div>`;
   }
   function abBar() {
     const el = document.getElementById("mt-ab"); if (!el) return;
@@ -338,7 +338,7 @@ function makeMT(CITY) {
       ${placesListHTML()}
       <div class="linechips" id="mtchips"><button class="lc ${hl == null ? "on" : ""}" data-hl="">ทุกสาย</button>${lines.map((L, i) => `<button class="lc ${hl === i ? "on" : ""}" data-hl="${i}" style="--lc:${L.c}">${esc(L.id)}</button>`).join("")}</div>
       <label class="chk" style="border:0;min-height:36px"><input type="checkbox" id="mt-trip" ${showTrip ? "checked" : ""}><span>แสดงสถานที่ในทริปบนแผนที่ (เลขตามลำดับของวัน, H = ที่พัก)</span></label>
-      <p class="mut" style="margin:6px 0 0;font-size:13px">ข้อมูลสถานีและเส้นทาง: © OpenStreetMap contributors (ODbL) ดึงเมื่อ ${esc(METRO.built)} สายหรือสถานีที่เปิดใหม่อาจยังไม่มี ไม่มีข้อมูลค่าโดยสาร ทางออก และตารางเวลา</p></div></div>`;
+      <p class="mut" style="margin:6px 0 0;font-size:15px">ข้อมูลสถานีและเส้นทาง: © OpenStreetMap contributors (ODbL) ดึงเมื่อ ${esc(METRO.built)} สายหรือสถานีที่เปิดใหม่อาจยังไม่มี ไม่มีข้อมูลค่าโดยสาร ทางออก และตารางเวลา</p></div></div>`;
     if (BM.ok()) { BM.attach("metro", document.getElementById("mtmap-ph"), { height: 420, city: CITY }, initGL); updateGL(); refreshOfflineBars(); }
     else { svgRedraw(); bindMap(); }
     renderSel(); abBar();

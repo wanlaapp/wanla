@@ -86,11 +86,10 @@ function renderCommunity() {
 }
 function cmShell(el) {
   const cities = [""].concat(Object.keys(CITIES)).concat("other");
-  el.innerHTML = `<div class="cm-hd"><div><h1>ชุมชน</h1><p>ที่เที่ยวปักหมุด · จุดถ่ายรูป · ร้านอาหาร · เคล็ดลับจากนักเดินทาง</p></div><button class="cm-rf" data-cm="refresh" aria-label="โหลดใหม่">↻</button></div>
+  el.innerHTML = `<div class="cm-hd"><div class="cm-hd-top"><h1>ชุมชน</h1><div class="cm-hd-acts"><button class="cm-fab" data-cm="post" aria-label="โพสต์ที่เที่ยว"><span aria-hidden="true">+</span> โพสต์ที่เที่ยว</button><button class="cm-rf" data-cm="refresh" aria-label="โหลดใหม่">↻</button></div></div><p>ที่เที่ยวปักหมุด · จุดถ่ายรูป · ร้านอาหาร · เคล็ดลับจากนักเดินทาง</p></div>
     <div class="cm-cats" id="cm-cats" role="group" aria-label="ประเภท"></div>
     <div class="cm-filter"><label class="flab" for="cm-city">เมือง</label><select class="fld" id="cm-city">${cities.map(k => `<option value="${k}">${k === "" ? "ทุกเมือง" : cmCityName(k)}</option>`).join("")}</select></div>
-    <div id="cm-st"></div><div id="cm-list"></div><div id="cm-more"></div>
-    <button class="cm-fab" data-cm="post" aria-label="โพสต์ที่เที่ยว"><span aria-hidden="true">+</span> โพสต์ที่เที่ยว</button>`;
+    <div id="cm-st"></div><div id="cm-list"></div><div id="cm-more"></div>`;
   $("#cm-city").onchange = e => { CM.city = e.target.value; cmFetch(); };
 }
 function cmPaint() {
@@ -131,9 +130,9 @@ function cmSave(id) {
 function cmMore(id) {
   const p = cmFind(id); if (!p) return; const mine = cmUser() && p.author_id === ACCT.id;
   dlg(`<h3 style="margin-top:0">${esc(p.place_name)}</h3><div class="cm-sheet">${mine
-    ? `<button class="btn" data-cm="del" data-id="${esc(id)}" style="color:#B8261D">🗑 ลบโพสต์ของฉัน</button>`
-    : `<button class="btn" data-cm="hide" data-id="${esc(id)}">🙈 ซ่อนโพสต์นี้ (เฉพาะในเครื่องฉัน)</button><button class="btn" data-cm="report" data-id="${esc(id)}" style="color:#B8261D">🚩 รายงานโพสต์นี้</button>`}
-    <button class="btn ghost" id="cm-mx">ปิด</button></div><p class="mut" style="font-size:13px;margin:8px 0 0">โพสต์ที่มีผู้รายงานครบ 3 คนจะถูกซ่อนอัตโนมัติ และทีมงานตรวจต่อ</p>`);
+    ? `<button class="btn" data-cm="del" data-id="${esc(id)}" style="color:var(--danger)">🗑 ลบโพสต์ของฉัน</button>`
+    : `<button class="btn" data-cm="hide" data-id="${esc(id)}">🙈 ซ่อนโพสต์นี้ (เฉพาะในเครื่องฉัน)</button><button class="btn" data-cm="report" data-id="${esc(id)}" style="color:var(--danger)">🚩 รายงานโพสต์นี้</button>`}
+    <button class="btn ghost" id="cm-mx">ปิด</button></div><p class="mut" style="font-size:15px;margin:8px 0 0">โพสต์ที่มีผู้รายงานครบ 3 คนจะถูกซ่อนอัตโนมัติ และทีมงานตรวจต่อ</p>`);
   $("#cm-mx").onclick = () => $("#dlg").close();
 }
 async function cmReport(id) {
@@ -228,8 +227,8 @@ function cmFormPaint() {
     <label class="flab" for="cm-f-cap">คำบรรยาย <span class="mut" id="cm-cnt">${f.caption.length}/${CM_CAP_MAX}</span></label><textarea class="fld" id="cm-f-cap" rows="4" maxlength="${CM_CAP_MAX}" placeholder="ไปช่วงไหนดี ถ่ายตรงไหนสวย กินอะไรอร่อย">${esc(f.caption)}</textarea>
     <label class="flab">รูปภาพ (ไม่เกิน ${CM_PHOTO_MAX} รูป)</label>
     <div class="cm-thumbs">${f.photos.map((x, i) => `<div class="cm-th"><img src="${esc(x.url)}" alt="รูปที่ ${i + 1}"><button class="btn sm cm-rm" data-cm="rmphoto" data-i="${i}" aria-label="เอารูปที่ ${i + 1} ออก">✕</button></div>`).join("")}${f.photos.length < CM_PHOTO_MAX ? `<label class="btn cm-addph" for="cm-f-file">+ เพิ่มรูป</label><input type="file" id="cm-f-file" accept="image/jpeg,image/png,image/webp" multiple hidden>` : ""}</div>
-    ${f.photos.length ? `<p class="mut" style="font-size:13px;margin:4px 0">ย่อรูปในเครื่องและลบตำแหน่ง GPS/ข้อมูลกล้องออกก่อนอัปโหลด</p><label class="chk"><input type="checkbox" id="cm-f-own" ${f.own ? "checked" : ""}><span>เป็นรูปที่ฉันถ่ายเอง</span></label>` : ""}
-    <p class="mut" style="font-size:13px;margin:8px 0 0">การโพสต์ถือว่ายอมรับ<a href="terms.html" target="_blank" rel="noopener">เงื่อนไขการใช้ชุมชน</a> · ห้ามโพสต์เนื้อหาที่ไม่ใช่ของตัวเอง</p>
+    ${f.photos.length ? `<p class="mut" style="font-size:15px;margin:4px 0">ย่อรูปในเครื่องและลบตำแหน่ง GPS/ข้อมูลกล้องออกก่อนอัปโหลด</p><label class="chk"><input type="checkbox" id="cm-f-own" ${f.own ? "checked" : ""}><span>เป็นรูปที่ฉันถ่ายเอง</span></label>` : ""}
+    <p class="mut" style="font-size:15px;margin:8px 0 0">การโพสต์ถือว่ายอมรับ<a href="terms.html" target="_blank" rel="noopener">เงื่อนไขการใช้ชุมชน</a> · ห้ามโพสต์เนื้อหาที่ไม่ใช่ของตัวเอง</p>
     <div class="au-err" id="cm-f-err" role="alert" aria-live="polite">${esc(f.err)}</div>
     <div class="acts" style="margin-top:8px"><button class="btn primary" data-cm="submit" style="--c:var(--accent)"${f.busy ? " disabled" : ""}>${f.busy ? "กำลังโพสต์…" : "โพสต์"}</button><button class="btn" data-cm="fcancel">ยกเลิก</button></div></div>`, true);
   $("#cm-f-cap").oninput = e => { $("#cm-cnt").textContent = e.target.value.length + "/" + CM_CAP_MAX; };

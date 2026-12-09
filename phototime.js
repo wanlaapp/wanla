@@ -34,7 +34,7 @@ function ptCardHTML() {
     <p class="mut" style="margin:0 0 8px;font-size:15px">อ่านจากเคล็ดลับของที่เที่ยวที่แอปมีข้อมูลจริง (ช่วงเย็น พระอาทิตย์ตก กลางคืน) แล้วเสนอให้ไปจบวันที่ที่สวยตอนเย็น หรือจับที่เที่ยวที่ใกล้กันและสวยตอนเย็นทั้งคู่ แม้อยู่คนละวัน มาต่อกัน ไม่ย้ายให้เองจนกว่าจะกดยอมรับ</p>
     <div id="pt-out">${rows || `<p class="mut" style="margin:0">ตอนนี้ไม่มีข้อเสนอ: ที่เที่ยวในแผนที่สวยตอนเย็นอยู่ท้ายวันอยู่แล้ว หรือไม่มีคู่ที่ใกล้กัน (ไม่เกิน 1.5 กม.)</p>`}</div>
     ${ptUndoGet() ? `<div class="acts" style="margin-top:8px"><button class="btn" id="pt-undo">↩ ย้อนกลับครั้งล่าสุด</button></div>` : ""}
-    <p class="mut" style="font-size:15px;margin:8px 0 0"><span>มีข้อมูลช่วงแสงของ ${c.any} จาก ${c.total} แห่ง</span> <span>(เย็นหรือค่ำ ${c.late} แห่ง เช้า ${c.morning} แห่ง)</span> <span>ที่ไม่มีข้อมูลแอปจะไม่เดาให้</span> <span>ระยะทางเป็นเส้นตรง</span></p>
+    <p class="mut" style="font-size:15px;margin:8px 0 0"><span>มีข้อมูลช่วงแสงของ ${c.any} จาก ${c.total} แห่ง (เย็นหรือค่ำ ${c.late} แห่ง เช้า ${c.morning} แห่ง)</span> <span>ที่ไม่มีข้อมูลแอปจะไม่เดาให้</span> <span>ระยะทางเป็นเส้นตรง</span></p>
   </div></div>`;
 }
 document.addEventListener("click", e => {

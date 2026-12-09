@@ -142,9 +142,9 @@ function calBoxHTML() {
   return `<div class="cal"><div class="cal-head"><button class="btn sm" data-cm="-1" aria-label="เดือนก่อน">‹</button><b>${CAL_MONTH[m]} ${y + 543}</b><button class="btn sm" data-cm="1" aria-label="เดือนถัดไป">›</button></div>
     <div class="cal-grid">${CAL_DOW.map((x, i) => `<span class="cw${i === 0 || i === 6 ? " wk" : ""}">${x}</span>`).join("")}${cells}</div>${info}
     <div class="cal-leg"><i class="th"></i>วันหยุดไทย <i class="cn"></i>วันหยุดจีน <i class="cnw"></i>จีนทำงานชดเชย <i class="my"></i>ของฉัน <i class="lv"></i>วันที่ควรลา <i class="trip"></i>ทริปนี้</div></div>
-    <h3>💡 ลาน้อย หยุดยาว <span style="font-weight:400;font-size:13px;color:var(--muted)">ปี ${y + 543} (ราชการไทย)</span></h3>
+    <h3>💡 ลาน้อย หยุดยาว <span style="font-weight:400;font-size:15px;color:var(--muted)">ปี ${y + 543} (ราชการไทย)</span></h3>
     ${sg.length ? sg.map((s, si) => `<div class="sg-card"><div class="sg-h"><b>${esc(s.name)}</b> <span class="mut">${esc(thaiDate(s.at))}</span></div>${s.opts.map((o, oi) => `<button class="sg-opt${sel && sel.a === o.a && sel.b === o.b ? " on" : ""}" data-sg="${si}.${oi}"><span class="sg-l">ลา ${o.L} วัน</span><span class="sg-t">หยุด <b>${o.total}</b> วัน · ${esc(thaiDate(o.a))} – ${esc(thaiDate(o.b))}</span><span class="sg-d">ลาวันที่ ${esc(o.leave.map(i => +i.slice(8)).join(", "))}</span></button>`).join("")}</div>`).join("") : `<p class="mut">ไม่พบช่วงที่ลาน้อยแล้วหยุดยาวในปีนี้</p>`}
-    <p class="mut" style="font-size:13px;margin:6px 0 0">นับเสาร์-อาทิตย์และวันหยุดราชการ (รวมวันชดเชย) ลาไม่เกิน 4 วัน แตะตัวเลือกเพื่อดูบนปฏิทิน วันพุทธและวันชดเชยอาจต่างจากประกาศจริงเล็กน้อย</p>`;
+    <p class="mut" style="font-size:15px;margin:6px 0 0">นับเสาร์-อาทิตย์และวันหยุดราชการ (รวมวันชดเชย) ลาไม่เกิน 4 วัน แตะตัวเลือกเพื่อดูบนปฏิทิน วันพุทธและวันชดเชยอาจต่างจากประกาศจริงเล็กน้อย</p>`;
 }
 function calBind() {
   const box = document.getElementById("cal-box"); if (!box) return;
@@ -208,12 +208,12 @@ function recommendDialog() {
     ${rcs.length > 1 ? `<label class="lbl" for="rc-c">ประเทศ</label><select class="fld" id="rc-c" style="margin-bottom:8px">${rcs.map(c => `<option value="${c}" ${c === rcc ? "selected" : ""}>${HOLIDAYS[c].flag} ${esc(HOLIDAYS[c].th)}</option>`).join("")}</select>` : ""}
     <div class="row2"><div><label class="lbl" for="rc-a">วันไป</label>${dateInputHTML("rc-a", a0, "วันไป")}</div><div><label class="lbl" for="rc-b">วันกลับ</label>${dateInputHTML("rc-b", b0, "วันกลับ")}</div></div>
     <div id="rc-out"></div>
-    <p class="mut" id="rc-note" style="font-size:13px;margin:10px 0">คะแนนจากภูมิอากาศทั่วไปและวันหยุด${esc(HOLIDAYS[rcc].th)}ที่ประกาศแล้ว เป็นแนวทางเท่านั้น ตรวจพยากรณ์อากาศจริงก่อนไปอีกครั้ง</p>
+    <p class="mut" id="rc-note" style="font-size:15px;margin:10px 0">คะแนนจากภูมิอากาศทั่วไปและวันหยุด${esc(HOLIDAYS[rcc].th)}ที่ประกาศแล้ว เป็นแนวทางเท่านั้น ตรวจพยากรณ์อากาศจริงก่อนไปอีกครั้ง</p>
     <div class="acts"><button class="btn" id="rc-x">ปิด</button></div>`);
   const draw = () => {
     const a = dmyToISO($("#rc-a").value), b = dmyToISO($("#rc-b").value); if (!a || !b) return;
     const L = recommendCities(a, b, rcc), top = L[0].score, H = HOLIDAYS[rcc]; $("#rc-note").textContent = "คะแนนจากภูมิอากาศทั่วไปและวันหยุด" + H.th + "ที่ประกาศแล้ว เป็นแนวทางเท่านั้น ตรวจพยากรณ์อากาศจริงก่อนไปอีกครั้ง";
-    $("#rc-out").innerHTML = L.map((c, i) => `<div class="rc-row${i === 0 ? " best" : ""}"><div><b>${i === 0 ? "👍 " : ""}${esc(c.name)}</b>${c.hol ? `<span class="hol-chip c3" style="display:inline-block;margin-left:6px">มีวันหยุด${esc(H.th)} ${c.hol} วัน</span>` : c.crowd ? `<span class="hol-chip c2" style="display:inline-block;margin-left:6px">คนเยอะ ${c.crowd} วัน</span>` : ""}</div><div class="mut" style="font-size:13px">${esc(c.note)}</div><div class="rc-bar"><i style="width:${Math.max(6, Math.round(Math.max(0, c.score) / 3 * 100))}%"></i></div></div>`).join("") + (L[0].nodata ? `<p class="mut" style="font-size:13px;margin:8px 0 0">ช่วงนี้ ${L[0].nodata} วันไม่มีข้อมูลวันหยุด${esc(H.th)} (${esc(H.noData)}) คะแนนส่วนนั้นใช้ภูมิอากาศอย่างเดียว</p>` : "");
+    $("#rc-out").innerHTML = L.map((c, i) => `<div class="rc-row${i === 0 ? " best" : ""}"><div><b>${i === 0 ? "👍 " : ""}${esc(c.name)}</b>${c.hol ? `<span class="hol-chip c3" style="display:inline-block;margin-left:6px">มีวันหยุด${esc(H.th)} ${c.hol} วัน</span>` : c.crowd ? `<span class="hol-chip c2" style="display:inline-block;margin-left:6px">คนเยอะ ${c.crowd} วัน</span>` : ""}</div><div class="mut" style="font-size:15px">${esc(c.note)}</div><div class="rc-bar"><i style="width:${Math.max(6, Math.round(Math.max(0, c.score) / 3 * 100))}%"></i></div></div>`).join("") + (L[0].nodata ? `<p class="mut" style="font-size:15px;margin:8px 0 0">ช่วงนี้ ${L[0].nodata} วันไม่มีข้อมูลวันหยุด${esc(H.th)} (${esc(H.noData)}) คะแนนส่วนนั้นใช้ภูมิอากาศอย่างเดียว</p>` : "");
   };
   if ($("#rc-c")) $("#rc-c").onchange = e => { rcc = e.target.value; draw(); };
   $("#rc-a").oninput = $("#rc-b").oninput = draw; draw();
@@ -231,15 +231,15 @@ function holidayCardHTML() {
   return `<div class="card"><div class="panel">
     <h3 style="margin-top:0">🇹🇭 วันหยุดไทยที่จะมาถึง</h3>
     ${upTh.map(h => `<div class="hol-row"><b>${esc(thaiDate(h.iso))} <span class="mut" style="font-weight:400">${wd(h.iso)}</span></b><div>${esc(h.t)}</div></div>`).join("")}
-    <p class="mut" style="font-size:13px;margin:6px 0 0">วันพุทธและวันชดเชยอาจต่างจากนี้เล็กน้อย ตรวจกับประกาศ ครม. อีกครั้ง</p>
+    <p class="mut" style="font-size:15px;margin:6px 0 0">วันพุทธและวันชดเชยอาจต่างจากนี้เล็กน้อย ตรวจกับประกาศ ครม. อีกครั้ง</p>
     <h3>⭐ วันหยุดประจำปีของฉัน</h3>
     ${mine.length ? mine.map((h, i) => `<div class="hol-row"><b>${esc(h.date ? thaiDate(h.date) : thaiDate("2027-" + h.md))}${h.date ? "" : " (ทุกปี)"}</b><div>${esc(h.name)} <button class="btn sm ghost" data-hdel="${i}" aria-label="ลบ">✕</button></div></div>`).join("") : `<p class="mut" style="margin:0 0 8px">เพิ่มวันสำคัญของคุณ เช่น วันเกิด วันครบรอบ วันลาพักร้อนประจำปี</p>`}
     <div class="row2" style="margin-top:8px">${dateInputHTML("mh-d", "", "วันที่")}<input class="fld" id="mh-n" maxlength="40" placeholder="ชื่อวัน เช่น วันเกิดแม่"></div>
     <label class="chk" style="border:0;min-height:0;padding:2px 0 8px"><input type="checkbox" id="mh-y" checked><span>ซ้ำทุกปี</span></label>
     <button class="btn" id="mh-add">+ เพิ่มวันหยุดของฉัน</button>
-    <h3>ในทริปนี้${a ? ` <span style="font-weight:400;font-size:14px;color:var(--muted)">${esc(thaiDate(a))} – ${esc(thaiDate(b))}</span>` : ""}</h3>
+    <h3>ในทริปนี้${a ? ` <span style="font-weight:400;font-size:15px;color:var(--muted)">${esc(thaiDate(a))} – ${esc(thaiDate(b))}</span>` : ""}</h3>
     ${hits.length ? hits.map(h => `<div class="hol-row"><b>${esc(thaiDate(h.iso))}</b><div>${h.th ? `<div class="hol-chip th">🇹🇭 ${esc(h.th)}</div>` : ""}${h.my ? `<div class="hol-chip my">⭐ ${esc(h.my)}</div>` : ""}${h.cs.map(c => `<div class="hol-chip c${c.lv}">👥 ${esc(c.txt)}</div>`).join("")}</div></div>`).join("") : `<p class="mut" style="margin:0 0 6px">ไม่มีวันหยุดไทย วันสำคัญของคุณ หรือวันที่${esc(holView().map(c => HOLIDAYS[c].th).join("/"))}คนเยอะในช่วงทริปนี้</p>`}
-    ${holView().filter(c => a && HOLIDAYS[c].cover && !(holCovered(c, a) && holCovered(c, b))).map(c => `<p class="mut" style="font-size:13px;margin:0 0 6px">ช่วงทริปมีวันที่ไม่มีข้อมูลวันหยุด${esc(HOLIDAYS[c].th)} (${esc(HOLIDAYS[c].noData)})</p>`).join("")}
+    ${holView().filter(c => a && HOLIDAYS[c].cover && !(holCovered(c, a) && holCovered(c, b))).map(c => `<p class="mut" style="font-size:15px;margin:0 0 6px">ช่วงทริปมีวันที่ไม่มีข้อมูลวันหยุด${esc(HOLIDAYS[c].th)} (${esc(HOLIDAYS[c].noData)})</p>`).join("")}
     <div class="acts" style="margin-top:10px"><button class="btn" id="hol-rec">🧭 ไปช่วงไหน ควรไปเมืองไหน</button></div>
     ${holView().map(c => holCountrySectionHTML(c, from)).join("")}
     </div></div>`;
@@ -247,11 +247,11 @@ function holidayCardHTML() {
 /* หัวข้อ "เทียบความหนาแน่น" ของประเทศ c (จีน: ข้อความเดิม) */
 function holCountrySectionHTML(c, from) {
   const H = HOLIDAYS[c], list = H.hols.map(h => Object.assign({ off: !!H.peaks.length }, h)).concat(H.peaks.map(h => Object.assign({ pk: true }, h))).filter(h => h.b >= from).sort((x, y) => x.a < y.a ? -1 : x.a > y.a ? 1 : 0);
-  const head = `<h3>👥 เทียบความหนาแน่น: วันหยุด${esc(H.th)}${H.srcNote ? ` <span style="font-weight:400;font-size:13px;color:var(--muted)">${esc(H.srcNote)}</span>` : ""}</h3>
-    <p class="mut" style="font-size:13px;margin:0 0 6px">ไว้เทียบว่าวันที่ไปจะเจอ${esc(H.people)}เที่ยวเยอะไหม ไม่ใช่วันหยุดของเรา</p>`;
+  const head = `<h3>👥 เทียบความหนาแน่น: วันหยุด${esc(H.th)}${H.srcNote ? ` <span style="font-weight:400;font-size:15px;color:var(--muted)">${esc(H.srcNote)}</span>` : ""}</h3>
+    <p class="mut" style="font-size:15px;margin:0 0 6px">ไว้เทียบว่าวันที่ไปจะเจอ${esc(H.people)}เที่ยวเยอะไหม ไม่ใช่วันหยุดของเรา</p>`;
   if (!H.hols.length) return head + `<p class="mut" style="margin:0 0 8px">ยังไม่มีข้อมูลวันหยุด${esc(H.th)}ในแอป (กำลังรวบรวมจากแหล่งทางการ)</p>`;
   const tag = h => h.pk ? ` <span class="mut" style="font-weight:400">(ช่วงคนแน่น ไม่ใช่วันหยุดราชการ)</span>` : h.off ? ` <span class="mut" style="font-weight:400">(วันหยุดราชการ)</span>` : "";
-  return head + (H.noData ? `<p class="mut" style="font-size:13px;margin:0 0 6px">${esc(H.noData)} ปีอื่นยังไม่มีข้อมูล</p>` : "") + (list.length ? list.map(h => `<div class="hol-row"><b>${esc(thaiDate(h.a))}${h.a !== h.b ? " – " + esc(thaiDate(h.b)) : ""}</b><div>${esc(h.n)}${tag(h)}<div class="hol-chip c${h.lv}">${esc(H.lv[h.lv])}</div></div></div>`).join("") + (H.work.length ? `<p class="mut" style="font-size:13px;margin:6px 0 0">วันเสาร์-อาทิตย์ที่${esc(H.people)}ต้องไปทำงานชดเชย (ที่เที่ยวโล่งกว่า): ${H.work.filter(d => d >= from).map(thaiDate).join(", ") || "-"}${H.nextYear ? "<br>" + esc(H.nextYear) : ""}</p>` : "") : `<p class="mut" style="margin:0">ไม่มีวันหยุด${esc(H.th)}ที่ประกาศไว้หลังจากนี้</p>`);
+  return head + (H.noData ? `<p class="mut" style="font-size:15px;margin:0 0 6px">${esc(H.noData)} ปีอื่นยังไม่มีข้อมูล</p>` : "") + (list.length ? list.map(h => `<div class="hol-row"><b>${esc(thaiDate(h.a))}${h.a !== h.b ? " – " + esc(thaiDate(h.b)) : ""}</b><div>${esc(h.n)}${tag(h)}<div class="hol-chip c${h.lv}">${esc(H.lv[h.lv])}</div></div></div>`).join("") + (H.work.length ? `<p class="mut" style="font-size:15px;margin:6px 0 0">วันเสาร์-อาทิตย์ที่${esc(H.people)}ต้องไปทำงานชดเชย (ที่เที่ยวโล่งกว่า): ${H.work.filter(d => d >= from).map(thaiDate).join(", ") || "-"}${H.nextYear ? "<br>" + esc(H.nextYear) : ""}</p>` : "") : `<p class="mut" style="margin:0">ไม่มีวันหยุด${esc(H.th)}ที่ประกาศไว้หลังจากนี้</p>`);
 }
 function bindHolidayCard() {
   const g = id => document.getElementById(id);

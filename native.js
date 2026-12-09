@@ -1,7 +1,7 @@
 /* ===== ความสามารถของเครื่อง: ใช้ได้ทั้งเว็บ (PWA) และแอปจริงที่ห่อด้วย Capacitor =====
    ในแอปจริงใช้ปลั๊กอินของเครื่อง (Geolocation, LocalNotifications, Share, Haptics, Preferences, AppLauncher)
    บนเว็บใช้ความสามารถของเบราว์เซอร์แทนเท่าที่มี */
-const APP_VERSION = "1.0.0-beta (v127)";
+const APP_VERSION = "1.0.0-beta (v128)";
 const CAP = window.Capacitor;
 const isNative = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 const plug = n => (isNative && CAP.Plugins && CAP.Plugins[n]) || null;
@@ -108,8 +108,8 @@ async function setNoti(on) {
 }
 function notiCardHTML() {
   return `<div class="card"><div class="panel"><h3 style="margin-top:0">🔔 แจ้งเตือนตามแผน</h3>
-    <p class="mut" style="margin:0 0 8px;font-size:14px">เตือนก่อนเริ่มวัน 30 นาที ก่อนเวลานัด 45 นาที และก่อนเครื่องออก 3 ชม. (ตามไทม์ไลน์ อัปเดตเองเมื่อแก้แผน)</p>
-    ${canNotify() ? `<label class="chk" style="border:0"><input type="checkbox" id="noti-on" ${notiOn() ? "checked" : ""}><span>เปิดการแจ้งเตือน</span></label>` : `<p class="mut" style="margin:0;font-size:13px">ใช้ได้ในแอปที่ติดตั้งจาก App Store / Google Play</p>`}</div></div>`;
+    <p class="mut" style="margin:0 0 8px;font-size:15px">เตือนก่อนเริ่มวัน 30 นาที ก่อนเวลานัด 45 นาที และก่อนเครื่องออก 3 ชม. (ตามไทม์ไลน์ อัปเดตเองเมื่อแก้แผน)</p>
+    ${canNotify() ? `<label class="chk" style="border:0"><input type="checkbox" id="noti-on" ${notiOn() ? "checked" : ""}><span>เปิดการแจ้งเตือน</span></label>` : `<p class="mut" style="margin:0;font-size:15px">ใช้ได้ในแอปที่ติดตั้งจาก App Store / Google Play</p>`}</div></div>`;
 }
 
 /* ---------- ในแอปจริง: สำรองข้อมูลทริปไว้ในที่เก็บของแอปด้วย (กันข้อมูลเว็บวิวหาย) + แจ้งเตือนตามแผนใหม่หลังแก้ ---------- */

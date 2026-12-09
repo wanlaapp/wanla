@@ -17,7 +17,7 @@ function leaveMarks() {
 const CAL_TABS = [["year", "📅 ทั้งปี"], ["leave", "💡 แนะนำวันลา"], ["list", "📋 รายการ"]];
 function calLegendHTML() {
   const v = holView(), cl = v.map(c => { const H = HOLIDAYS[c]; return `<div class="cal-lc"><b>${H.flag} ${H.th}</b> <span class="li"><i class="${c}"></i>${H.legHol}</span>` + (H.peaks.length ? ` <span class="li"><i class="${c}p"></i>${H.legPeak}</span>` : "") + (H.work.length ? ` <span class="li"><i class="${c}w"></i>ทำงานชดเชย (คนน้อย)</span>` : "") + `</div>`; }).join("");
-  const nd = holNoDataFor(CAL.y).map(c => `<p class="mut" style="font-size:13px;margin:6px 0 0">ยังไม่มีข้อมูลวันหยุด${HOLIDAYS[c].th}ปี ${calYear(CAL.y)} (${HOLIDAYS[c].noData})</p>`).join("");
+  const nd = holNoDataFor(CAL.y).map(c => `<p class="mut" style="font-size:15px;margin:6px 0 0">ยังไม่มีข้อมูลวันหยุด${HOLIDAYS[c].th}ปี ${calYear(CAL.y)} (${HOLIDAYS[c].noData})</p>`).join("");
   return `<div class="cal-leg"><span class="li"><i class="th"></i>วันหยุดไทย</span> <span class="li"><i class="my"></i>ของฉัน</span> <span class="li"><i class="lv"></i>วันที่ควรลา</span> <span class="li"><i class="win"></i>ช่วงหยุดยาว</span> <span class="li"><i class="trip"></i>ทริปนี้</span> <span class="li"><i class="today"></i>วันนี้</span>${cl}</div>${nd}`;
 }
 
@@ -61,9 +61,9 @@ function calLeaveHTML() {
     <div class="row2"><div><label class="flab" for="cl-max">ลาได้ไม่เกิน</label><select class="fld" id="cl-max">${[1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === CALP.max ? "selected" : ""}>${n} วัน</option>`).join("")}</select></div>
     <div><label class="flab" for="cl-mode">แสดงแบบ</label><select class="fld" id="cl-mode"><option value="max" ${CALP.mode === "max" ? "selected" : ""}>หยุดยาวสุด</option><option value="min" ${CALP.mode === "min" ? "selected" : ""}>ลาน้อย คุ้มสุด</option></select></div></div>
     ${calInfoHTML()}${calLegendHTML()}<div class="yr-grid">${CAL_MONTH.map((n, m) => `<div class="mm" data-m="${m}"><button class="mm-t" data-cmo="${m}">${n}</button>${monthGrid(m, false)}</div>`).join("")}</div>
-    <h3>รายละเอียดแต่ละช่วง <span style="font-weight:400;font-size:13px;color:var(--muted)">แตะเพื่อไฮไลต์บนปฏิทิน</span></h3>
+    <h3>รายละเอียดแต่ละช่วง <span style="font-weight:400;font-size:15px;color:var(--muted)">แตะเพื่อไฮไลต์บนปฏิทิน</span></h3>
     ${sg.length ? sg.map((s, si) => `<div class="sg-card"><div class="sg-h"><b>${esc(s.name)}</b> <span class="mut">${esc(thaiDate(s.at))}</span></div>${s.opts.map((o, oi) => `<button class="sg-opt${sel && sel.a === o.a && sel.b === o.b ? " on" : ""}" data-sg="${si}.${oi}"><span class="sg-l">ลา ${o.L} วัน</span><span class="sg-t">หยุด <b>${o.total}</b> วัน · ${esc(thaiDate(o.a))} – ${esc(thaiDate(o.b))}</span><span class="sg-d">ลาวันที่ ${esc(o.leave.map(i => +i.slice(8)).join(", "))}</span>${crowdNote(o)}</button>`).join("")}</div>`).join("") : `<p class="mut">ไม่พบช่วงที่ลาน้อยแล้วหยุดยาวในปีนี้</p>`}
-    <p class="mut" style="font-size:13px;margin:6px 0 0">วันพุทธและวันชดเชยอาจต่างจากประกาศจริงเล็กน้อย ตรวจกับประกาศ ครม. · ปี 2028 ยังไม่มีข้อมูลวันพุทธ</p>`;
+    <p class="mut" style="font-size:15px;margin:6px 0 0">วันพุทธและวันชดเชยอาจต่างจากประกาศจริงเล็กน้อย ตรวจกับประกาศ ครม. · ปี 2028 ยังไม่มีข้อมูลวันพุทธ</p>`;
 }
 /* เทียบคนเยอะ: ช่วงหยุดตรงวันหยุดจีนไหม (มีข้อมูลเฉพาะปีที่จีนประกาศแล้ว) */
 function crowdNote(o) {
@@ -83,7 +83,7 @@ function calCountryBarHTML() {
     <label class="flab" for="cv-mode">ดูวันหยุดของประเทศ</label>
     <select class="fld" id="cv-mode"><option value="auto" ${mode === "auto" ? "selected" : ""}>ตามทริปนี้ (${esc(HOLIDAYS[HOLIDAYS[t] ? t : "cn"].th)})</option><option value="one" ${mode === "one" ? "selected" : ""}>เลือกประเทศเอง</option><option value="cmp" ${mode === "cmp" ? "selected" : ""}>เทียบสองประเทศ</option></select>
     ${mode === "one" ? `<select class="fld" id="cv-one" aria-label="ประเทศ" style="margin-top:6px">${ks.map(k => opt(cur[0], k)).join("")}</select>` : ""}
-    ${mode === "cmp" ? `<div class="row2" style="margin-top:6px"><select class="fld" id="cv-a" aria-label="ประเทศแรก">${ks.map(k => opt(a, k)).join("")}</select><select class="fld" id="cv-b" aria-label="เทียบกับประเทศ">${ks.map(k => opt(b, k)).join("")}</select></div>${a === b ? `<p class="mut" style="font-size:13px;margin:6px 0 0">เลือกสองประเทศที่ต่างกัน</p>` : ""}` : ""}
+    ${mode === "cmp" ? `<div class="row2" style="margin-top:6px"><select class="fld" id="cv-a" aria-label="ประเทศแรก">${ks.map(k => opt(a, k)).join("")}</select><select class="fld" id="cv-b" aria-label="เทียบกับประเทศ">${ks.map(k => opt(b, k)).join("")}</select></div>${a === b ? `<p class="mut" style="font-size:15px;margin:6px 0 0">เลือกสองประเทศที่ต่างกัน</p>` : ""}` : ""}
   </div></div>`;
 }
 function calPageHTML() {

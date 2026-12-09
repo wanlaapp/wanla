@@ -79,7 +79,7 @@ function stayDialog(idx) {
     <input class="fld" id="st-min" type="number" inputmode="numeric" min="0" step="5" value="${cur0}">
     <label class="flab">เวลานัด / จองไว้ (ไม่บังคับ)</label>
     <input class="fld" id="st-at" type="time" value="${esc(p.at || "")}">
-    <p class="mut" style="margin:0 0 10px;font-size:13px">ถ้าใส่เวลานัด แอปจะถือว่าต้องถึงตอนนั้น (ไปถึงก่อนจะรอ ถ้าไปไม่ทันจะเตือน) ค่าเริ่มต้นของเวลาที่อยู่: เที่ยว 90 นาที กิน 60 คาเฟ่ 45 ช้อป 60</p>
+    <p class="mut" style="margin:0 0 10px;font-size:15px">ถ้าใส่เวลานัด แอปจะถือว่าต้องถึงตอนนั้น (ไปถึงก่อนจะรอ ถ้าไปไม่ทันจะเตือน) ค่าเริ่มต้นของเวลาที่อยู่: เที่ยว 90 นาที กิน 60 คาเฟ่ 45 ช้อป 60</p>
     <div class="acts"><button class="btn primary" id="st-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="st-x">ยกเลิก</button>${p.stay != null || p.at ? `<button class="btn ghost" id="st-rst">ใช้ค่าเริ่มต้น</button>` : ""}</div>`);
   $("#st-pre").onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; $("#st-min").value = b.dataset.m; document.querySelectorAll("#st-pre .on").forEach(x => x.classList.remove("on")); b.classList.add("on"); };
   $("#st-x").onclick = () => $("#dlg").close();

@@ -47,9 +47,9 @@ function stReinjectHotels(localDay, d) {
   if (stIsHotel(localDay.end) && !d.end) d.end = stClone(localDay.end);
   const hs = (localDay.after || []).filter(stIsHotel);
   if (hs.length) { const have = new Set((d.after || []).filter(stIsHotel).map(p => p.zh || p.name)); d.after = (d.after || []).concat(stClone(hs.filter(p => !have.has(p.zh || p.name)))); }
-  /* v127: คืนเลขเที่ยวบินในป้ายจุดสนามบินของเครื่องนี้ (ที่ตัดออกตอนส่ง) */
-  const full = new Map(); stPointLists(localDay).forEach(l => l.forEach(p => { if (p && p.kind === "air" && p.legText) full.set((p.code || "") + "|" + stRouteOnly(p.legText), p.legText); }));
-  if (full.size) stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air" && p.legText) { const f = full.get((p.code || "") + "|" + p.legText); if (f) p.legText = f; } }));
+  /* v128: คืนเลขเที่ยวบินในป้ายจุดสนามบินของเครื่องนี้ (เก็บเป็นคิวต่อคีย์ code|route กันหลายเที่ยวบินเส้นทางเดียวกันในวันเดียวเขียนทับกัน) */
+  const full = new Map(); stPointLists(localDay).forEach(l => l.forEach(p => { if (p && p.kind === "air" && p.legText) { const k = (p.code || "") + "|" + stRouteOnly(p.legText); if (!full.has(k)) full.set(k, []); full.get(k).push(p.legText); } }));
+  if (full.size) stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air" && p.legText) { const q = full.get((p.code || "") + "|" + stRouteOnly(p.legText)); if (q && q.length) p.legText = q.shift(); } }));
   return d;
 }
 

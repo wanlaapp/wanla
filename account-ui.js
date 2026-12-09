@@ -19,14 +19,14 @@ function accountCardHTML() {
   if (ACCT) {
     const ini = String(ACCT.name || ACCT.email || "?").trim().charAt(0).toUpperCase();
     return `<div class="section-title">บัญชีของฉัน</div><div class="card"><div class="panel">
-      <div class="acct-row"><div class="acct-av" aria-hidden="true">${esc(ini)}</div><div style="min-width:0"><b>${esc(ACCT.name || "")}</b><div class="mut" style="font-size:13px;overflow-wrap:anywhere">${esc(ACCT.email || "")} · เข้าด้วย ${esc(PROV_TH[ACCT.provider] || ACCT.provider)}${ACCT.demo ? " · <b>เดโม่</b>" : ""}</div></div></div>
-      <p class="mut" id="acct-sync" style="margin:10px 0;font-size:13px">${esc(syncText())}</p>
+      <div class="acct-row"><div class="acct-av" aria-hidden="true">${esc(ini)}</div><div style="min-width:0"><b>${esc(ACCT.name || "")}</b><div class="mut" style="font-size:15px;overflow-wrap:anywhere">${esc(ACCT.email || "")} · เข้าด้วย ${esc(PROV_TH[ACCT.provider] || ACCT.provider)}${ACCT.demo ? " · <b>เดโม่</b>" : ""}</div></div></div>
+      <p class="mut" id="acct-sync" style="margin:10px 0;font-size:15px">${esc(syncText())}</p>
       <div class="acts">${acctDev() ? `<button class="btn" id="ac-sync">🔄 ซิงก์ตอนนี้ (โหมดนักพัฒนา)</button>` : ""}<button class="btn" id="ac-name">✏️ เปลี่ยนชื่อ</button><button class="btn ghost" id="ac-out">ออกจากระบบ</button></div>
-      <div class="acts" style="margin-top:4px"><button class="btn ghost" id="ac-del" style="color:#B8261D">ลบบัญชีและข้อมูลของฉัน</button></div></div></div>`;
+      <div class="acts" style="margin-top:4px"><button class="btn ghost" id="ac-del" style="color:var(--danger)">ลบบัญชีและข้อมูลของฉัน</button></div></div></div>`;
   }
   return `<div class="section-title">บัญชีของฉัน</div><div class="card"><div class="panel">
-    <div class="acct-row"><div class="acct-av guest" aria-hidden="true">👤</div><div><b>ผู้เยี่ยมชม</b><div class="mut" style="font-size:13px">ข้อมูลทริปอยู่ในเครื่องนี้เท่านั้น</div></div></div>
-    <p class="mut" style="margin:10px 0;font-size:13px">สมัครบัญชีเพื่อแยกข้อมูลของแต่ละคน และซิงก์ทริปข้ามมือถือ/แท็บเล็ต (ไม่บังคับ ใช้แบบผู้เยี่ยมชมต่อได้)${cloudOn() ? "" : " · ตอนนี้เป็น <b>โหมดเดโม่</b> ลองสมัคร/ล็อกอินได้ แต่เป็นบัญชีจำลองในเครื่องนี้"}</p>
+    <div class="acct-row"><div class="acct-av guest" aria-hidden="true">👤</div><div><b>ผู้เยี่ยมชม</b><div class="mut" style="font-size:15px">ข้อมูลทริปอยู่ในเครื่องนี้เท่านั้น</div></div></div>
+    <p class="mut" style="margin:10px 0;font-size:15px">สมัครบัญชีเพื่อแยกข้อมูลของแต่ละคน และซิงก์ทริปข้ามมือถือ/แท็บเล็ต (ไม่บังคับ ใช้แบบผู้เยี่ยมชมต่อได้)${cloudOn() ? "" : " · ตอนนี้เป็น <b>โหมดเดโม่</b> ลองสมัคร/ล็อกอินได้ แต่เป็นบัญชีจำลองในเครื่องนี้"}</p>
     <div class="acts"><button class="btn primary" id="ac-in" style="--c:var(--accent)">เข้าสู่ระบบ</button><button class="btn" id="ac-up">สมัครสมาชิก</button></div></div></div>`;
 }
 
@@ -62,9 +62,9 @@ function authDialog(mode) {
       <div class="acts" style="margin-top:10px"><button class="btn primary" id="au-ok" type="submit" style="--c:var(--accent)">${reset ? "ส่งลิงก์ตั้งรหัสใหม่" : up ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}</button><button class="btn" id="au-x" type="button">ยกเลิก</button></div>
     </form>
     ${oauth.length ? `<div class="au-or">หรือ</div><div class="acts">${oauth.map(p => `<button class="btn" data-oauth="${p}">${p === "apple" ? "เข้าด้วย Apple" : "เข้าด้วย Google"}</button>`).join("")}</div>` : ""}
-    ${cfg && isNative && (CFG.oauth || []).length ? `<p class="mut" style="font-size:13px;margin:10px 0 0">การเข้าด้วย Google/Apple ในแอปมือถือจะเปิดให้ใช้ในรุ่นถัดไป ตอนนี้ใช้อีเมลได้เลย</p>` : ""}
+    ${cfg && isNative && (CFG.oauth || []).length ? `<p class="mut" style="font-size:15px;margin:10px 0 0">การเข้าด้วย Google/Apple ในแอปมือถือจะเปิดให้ใช้ในรุ่นถัดไป ตอนนี้ใช้อีเมลได้เลย</p>` : ""}
     <div class="au-links">${reset ? `<a href="#" id="au-b">← กลับไปเข้าสู่ระบบ</a>` : up ? `<a href="#" id="au-s">มีบัญชีแล้ว? เข้าสู่ระบบ</a>` : `<a href="#" id="au-r">ลืมรหัสผ่าน</a><a href="#" id="au-s">ยังไม่มีบัญชี? สมัครสมาชิก</a>`}</div>
-    <p class="mut" style="font-size:13px;margin:10px 0 0">ใช้ Google ไม่ได้ในจีนแผ่นดินใหญ่ ควรเข้าสู่ระบบก่อนเดินทาง แอปจำการเข้าสู่ระบบและทำงานออฟไลน์ได้ตามปกติ</p>`);
+    <p class="mut" style="font-size:15px;margin:10px 0 0">ใช้ Google ไม่ได้ในจีนแผ่นดินใหญ่ ควรเข้าสู่ระบบก่อนเดินทาง แอปจำการเข้าสู่ระบบและทำงานออฟไลน์ได้ตามปกติ</p>`);
   const g = id => document.getElementById(id), err = t => { g("au-err").textContent = t || ""; };
   g("au-x").onclick = () => $("#dlg").close();
   const go = (m, e) => { e.preventDefault(); authDialog(m); };
@@ -92,12 +92,12 @@ function authDialog(mode) {
 }
 
 function deleteDialog() {
-  dlg(`<h3 style="margin-top:0;color:#B8261D">ลบบัญชีและข้อมูลของฉัน</h3>
+  dlg(`<h3 style="margin-top:0;color:var(--danger)">ลบบัญชีและข้อมูลของฉัน</h3>
     <p style="margin:0 0 8px">จะลบบัญชี <b>${esc(ACCT.email || "")}</b> ถาวร พร้อมทริปทั้งหมดของบัญชีนี้ทั้งบนคลาวด์และในเครื่อง <b>ย้อนกลับไม่ได้</b></p>
-    <p class="mut" style="font-size:13px;margin:0 0 8px">ต้องต่ออินเทอร์เน็ตเพื่อลบข้อมูลบนคลาวด์ ถ้ายังอยากเก็บทริปไว้ กดยกเลิก แล้วใช้ "คัดลอกข้อมูลสำรอง" ก่อน</p>
+    <p class="mut" style="font-size:15px;margin:0 0 8px">ต้องต่ออินเทอร์เน็ตเพื่อลบข้อมูลบนคลาวด์ ถ้ายังอยากเก็บทริปไว้ กดยกเลิก แล้วใช้ "คัดลอกข้อมูลสำรอง" ก่อน</p>
     <label class="lbl" for="dl-t">พิมพ์ DELETE เพื่อยืนยัน</label><input class="fld" id="dl-t" autocomplete="off" autocapitalize="characters">
     <div class="au-err" id="dl-err" role="alert"></div>
-    <div class="acts" style="margin-top:12px"><button class="btn primary" id="dl-ok" style="--c:#B8261D">ลบถาวร</button><button class="btn" id="dl-x">ยกเลิก</button></div>`);
+    <div class="acts" style="margin-top:12px"><button class="btn danger" id="dl-ok">ลบถาวร</button><button class="btn" id="dl-x">ยกเลิก</button></div>`);
   document.getElementById("dl-x").onclick = () => $("#dlg").close();
   document.getElementById("dl-ok").onclick = async () => {
     const e = document.getElementById("dl-err");

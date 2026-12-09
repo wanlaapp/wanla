@@ -90,13 +90,13 @@ function renderTrips() {
     const st = di < 0 ? `อีก ${-di} วันออกเดินทาง` : di < t.data.days.length ? `กำลังเดินทาง · DAY ${di + 1}` : "จบแล้ว";
     return `<div class="card tripcard ${on ? "on" : ""}"><div class="panel"><div class="top-row"><span class="name" style="font-size:18px">${esc(t.name)}</span>${t.sample ? `<span class="tag sample">ตัวอย่าง</span>` : ""}${typeof stTagHTML === "function" ? stTagHTML(t) : ""}${on ? `<span class="tag see">เปิดอยู่</span>` : ""}</div>
       <div class="mut" style="margin-top:2px">${esc(rangeText(t.start, t.data.days.length))} · ${t.data.days.length} วัน · ${stops} จุด</div><div class="mut">${esc(st)} · ${esc(tripCities(t).map(c => cityName(c.city)).filter((x, i, a) => a.indexOf(x) === i).join(" → "))}</div>
-      <div class="acts" style="margin-top:10px"><button class="btn${on ? "" : " primary"}" data-t="open" data-id="${t.id}"${on ? "" : ' style="--c:var(--accent)"'}>เปิดทริปนี้</button><button class="btn" data-t="edit" data-id="${t.id}">✏️ แก้ไข</button>${t.sample ? `<button class="btn ghost" data-t="delsample" data-id="${t.id}" style="color:#B8261D">ลบตัวอย่าง</button>` : `<button class="btn ghost" data-t="dup" data-id="${t.id}">ทำสำเนา</button>`}</div>${typeof stCardHTML === "function" ? stCardHTML(t) : ""}</div></div>`;
+      <div class="acts" style="margin-top:10px"><button class="btn${on ? "" : " primary"}" data-t="open" data-id="${t.id}"${on ? "" : ' style="--c:var(--accent)"'}>เปิดทริปนี้</button><button class="btn" data-t="edit" data-id="${t.id}">✏️ แก้ไข</button>${t.sample ? `<button class="btn ghost" data-t="delsample" data-id="${t.id}" style="color:var(--danger)">ลบตัวอย่าง</button>` : `<button class="btn ghost" data-t="dup" data-id="${t.id}">ทำสำเนา</button>`}</div>${typeof stCardHTML === "function" ? stCardHTML(t) : ""}</div></div>`;
   }).join("");
   const empty = `<div class="card empty-hero"><div class="panel"><img class="eh-img l" src="empty-trip-light.png" alt="ภาพกระเป๋าเดินทาง แผนที่ และเครื่องบินกระดาษ" width="240" height="160"><img class="eh-img d" src="empty-trip-dark.png" alt="ภาพกระเป๋าเดินทาง แผนที่ และเครื่องบินกระดาษ" width="240" height="160"><h3 style="margin:0 0 6px">ยังไม่มีทริป</h3><p class="mut" style="margin:0 0 12px;font-size:15px">สร้างทริปแรกของคุณ หรือเปิดทริปตัวอย่างเพื่อดูว่าแอปช่วยวางแผนอะไรได้บ้าง</p><button class="btn primary" id="trip-new" style="--c:var(--accent);width:100%;justify-content:center">+ สร้างทริปใหม่</button><button class="btn" id="trip-sample" style="width:100%;justify-content:center;margin-top:8px">ดูทริปตัวอย่าง (เฉิงตู 3 วัน)</button></div></div>`;
   $("#v-trips").innerHTML = `<div class="section-title" style="margin-top:4px">ทริปของฉัน (${ALL.trips.length})</div>${ALL.trips.length ? cards : empty}
     ${ALL.trips.length ? `<button class="btn primary" id="trip-new" style="--c:var(--accent);width:100%;justify-content:center;margin-top:6px">+ สร้างทริปใหม่</button>` : ""}
     <button class="btn ghost" id="trip-start" style="width:100%;justify-content:center;margin-top:6px">🏠 หน้าเริ่มต้น</button>
-    <details class="trip-note"><summary>ข้อมูลที่แอปเก็บ และเมืองที่รองรับ</summary><p class="mut" style="margin:6px 4px 0;font-size:13px">แต่ละทริปมีวัน สถานที่ โน้ต ค่าใช้จ่าย และเช็กลิสต์เป็นของตัวเอง ข้อมูลเก็บในเครื่อง รถไฟฟ้าในแอปมีของ ${esc(metroCityNames())} แผนที่ถนนออฟไลน์มีของ ${esc(offlineCityNames())} ทริปที่ไปเมืองอื่นยังใส่สถานที่ได้ แต่จะแสดงเป็นผังเส้นตรงแบบย่อ</p></details>`;
+    <details class="trip-note"><summary>ข้อมูลที่แอปเก็บ และเมืองที่รองรับ</summary><p class="mut" style="margin:6px 4px 0;font-size:15px">แต่ละทริปมีวัน สถานที่ โน้ต ค่าใช้จ่าย และเช็กลิสต์เป็นของตัวเอง ข้อมูลเก็บในเครื่อง รถไฟฟ้าในแอปมีของ ${esc(metroCityNames())} แผนที่ถนนออฟไลน์มีของ ${esc(offlineCityNames())} ทริปที่ไปเมืองอื่นยังใส่สถานที่ได้ แต่จะแสดงเป็นผังเส้นตรงแบบย่อ</p></details>`;
 }
 function openTrip(id) {
   ALL.active = id; save(); setActiveData(activeTrip().data);
@@ -114,8 +114,8 @@ function tripForm(id) {
     <label class="flab">ชื่อทริป</label><input class="fld" id="t-n" value="${esc(t ? t.name : "")}" placeholder="เช่น ปักกิ่ง 5 วัน">
     <label class="flab">วันเริ่มเดินทาง</label>${dateInputHTML("t-s", t ? t.start : today, "วันเริ่มเดินทาง")}
     ${t ? "" : `<label class="flab">จำนวนวัน</label><input class="fld" id="t-d" type="number" inputmode="numeric" min="1" max="30" value="5">`}
-    ${t.cities && t.cities.length > 1 ? `<label class="flab">เมือง (หลายเมือง)</label><p class="mut" style="margin:0 0 10px;font-size:14px">${esc(t.cities.map(c => cityName(c.city) + " " + c.days + " วัน").join(" → "))}<br>เมืองของแต่ละวันตั้งตอนสร้างทริป หากต้องการเปลี่ยน ให้สร้างทริปใหม่</p>` : `<label class="flab">เมือง</label><select class="fld" id="t-c">${Object.keys(CITY_LABEL).map(k => `<option value="${k}" ${cityOf(t) === k ? "selected" : ""}>${CITY_LABEL[k]}</option>`).join("")}</select>`}
-    <div class="acts"><button class="btn primary" id="t-ok" style="--c:var(--accent)">${t ? "บันทึก" : "สร้างทริป"}</button><button class="btn" id="t-x">ยกเลิก</button>${t ? `<button class="btn ghost" id="t-del" style="color:#B8261D">ลบทริปนี้</button>` : ""}</div>`);
+    ${t.cities && t.cities.length > 1 ? `<label class="flab">เมือง (หลายเมือง)</label><p class="mut" style="margin:0 0 10px;font-size:15px">${esc(t.cities.map(c => cityName(c.city) + " " + c.days + " วัน").join(" → "))}<br>เมืองของแต่ละวันตั้งตอนสร้างทริป หากต้องการเปลี่ยน ให้สร้างทริปใหม่</p>` : `<label class="flab">เมือง</label><select class="fld" id="t-c">${Object.keys(CITY_LABEL).map(k => `<option value="${k}" ${cityOf(t) === k ? "selected" : ""}>${CITY_LABEL[k]}</option>`).join("")}</select>`}
+    <div class="acts"><button class="btn primary" id="t-ok" style="--c:var(--accent)">${t ? "บันทึก" : "สร้างทริป"}</button><button class="btn" id="t-x">ยกเลิก</button>${t ? `<button class="btn ghost" id="t-del" style="color:var(--danger)">ลบทริปนี้</button>` : ""}</div>`);
   $("#t-x").onclick = () => $("#dlg").close();
   if (t) $("#t-del").onclick = async () => {
     if (t.shared && typeof stDeleteTrip === "function") { $("#dlg").close(); return stDeleteTrip(t); }   // v119: ทริปร่วม = ออก/เจ้าของลบจริงบนเซิร์ฟเวอร์
@@ -140,14 +140,16 @@ function tripForm(id) {
 }
 /* ลบทริป (ลบได้จนไม่เหลือทริป แล้วกลับไปหน้ารายการทริปที่ว่าง) */
 function dropTrip(id) {
+  if (typeof rsvDropTrip === "function" && !rsvDropTrip(id)) { toast("ลบรายการจองของทริปนี้ไม่สำเร็จ (พื้นที่เครื่องอาจเต็ม) จึงยังไม่ลบทริป ลองใหม่หรือเคลียร์พื้นที่ก่อน"); return false; }   // v128: ลบจองก่อนและตรวจผล ลบไม่ได้ = ไม่ลบทริป (ไม่ทิ้งรหัสจองค้าง)
   const wasActive = id === ALL.active;   // v115: ลบทริปอื่นที่ไม่ได้เปิดอยู่ ต้องไม่เด้งวัน/โหมดแก้ไขของทริปที่เปิดอยู่
   ALL.trips = ALL.trips.filter(x => x.id !== id);
-  if (typeof rsvDropTrip === "function") rsvDropTrip(id);   // v127: ลบรายการจองและข้อมูลย้อนกลับของทริปที่ลบด้วย (เก็บแยกจากข้อมูลทริป)
+  // v127→v128: ลบรายการจองทำไปแล้วด้านบน (ก่อนลบทริป)
+  // v127: ลบรายการจองและข้อมูลย้อนกลับของทริปที่ลบด้วย (เก็บแยกจากข้อมูลทริป)
   if (typeof ptUndoDrop === "function") ptUndoDrop(id);
   if (!ALL.trips.some(x => x.id === ALL.active)) ALL.active = ALL.trips[0] ? ALL.trips[0].id : "";
   S = normalize(activeTrip().data); if (wasActive) { cur = 0; editing = false; }
   save(); renderAll(); if (hasTrips()) renderTrips(); else show("trips");
-  toast("ลบทริปแล้ว");
+  toast("ลบทริปแล้ว"); return true;
 }
 /* ทริปตัวอย่าง: สร้างเมื่อกด "ดูทริปตัวอย่าง" เริ่มอีก 14 วันนับจากวันนี้ · มีอยู่แล้วก็เปิดอันเดิม (เลยวันแล้วขยับวันให้) */
 function addSampleTrip() {
@@ -173,7 +175,7 @@ function dayForm() {
   dlg(`<h3 style="margin-top:0">แก้ไขวัน · DAY ${esc(d.no)}</h3>
     <label class="flab">ชื่อวัน</label><input class="fld" id="y-t" value="${esc(d.title)}">
     <label class="flab">สรุปสั้นๆ</label><input class="fld" id="y-s" value="${esc(d.sum || "")}" placeholder="เช่น เดินตลาด ช้อปปิ้ง">
-    <div class="acts"><button class="btn primary" id="y-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="y-x">ยกเลิก</button>${S.days.length > 1 ? `<button class="btn ghost" id="y-del" style="color:#B8261D">ลบวันนี้</button>` : ""}</div>`);
+    <div class="acts"><button class="btn primary" id="y-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="y-x">ยกเลิก</button>${S.days.length > 1 ? `<button class="btn ghost" id="y-del" style="color:var(--danger)">ลบวันนี้</button>` : ""}</div>`);
   $("#y-x").onclick = () => $("#dlg").close();
   $("#y-ok").onclick = () => { d.title = $("#y-t").value.trim() || d.title; d.sum = $("#y-s").value.trim(); save(); $("#dlg").close(); renderChips(); renderDays(); };
   const del = $("#y-del");

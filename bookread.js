@@ -77,11 +77,11 @@ function brSaveHotel(h, setDays) {
 }
 function bookReadDialog() {
   dlg(`<h3 style="margin-top:0">📥 อ่านใบจอง</h3>
-    <p class="mut" style="margin:0 0 10px;font-size:13px;line-height:1.55">ตั๋วเครื่องบิน รถไฟ โรงแรม: วางข้อความจากอีเมลยืนยัน หรือเลือกรูป/แคปหน้าจอ แอปจะอ่านให้ แล้วให้ตรวจก่อนบันทึก ช่องไหนอ่านไม่ได้จะขึ้น "ไม่แน่ใจ" ให้เติมเอง</p>
+    <p class="mut" style="margin:0 0 10px;font-size:15px;line-height:1.55">ตั๋วเครื่องบิน รถไฟ โรงแรม: วางข้อความจากอีเมลยืนยัน หรือเลือกรูป/แคปหน้าจอ แอปจะอ่านให้ แล้วให้ตรวจก่อนบันทึก ช่องไหนอ่านไม่ได้จะขึ้น "ไม่แน่ใจ" ให้เติมเอง</p>
     <textarea class="note-box" id="br-txt" placeholder="วางข้อความจากอีเมลจอง เช่น Booking.com, Agoda, Trip.com, 12306, ตั๋วสายการบิน"></textarea>
     <div class="acts" style="margin-top:10px"><button class="btn primary" id="br-go" style="--c:var(--accent)">อ่านข้อความ (ในเครื่อง)</button>
     <label class="btn">📷 อ่านจากรูป<input type="file" accept="image/*" id="br-img" hidden></label><button class="btn" id="br-x">ปิด</button></div>
-    <p class="mut" style="margin:8px 0 0;font-size:12px;line-height:1.5">รูปจะส่งให้ AI อ่าน (ต้องมีเน็ตและล็อกอิน) ผลขึ้นในหน้า AI แล้วกด "เพิ่มเข้าทริป" ส่วนข้อความอ่านในเครื่อง ไม่ส่งออกไปไหน</p>
+    <p class="mut" style="margin:8px 0 0;font-size:15px;line-height:1.5">รูปจะส่งให้ AI อ่าน (ต้องมีเน็ตและล็อกอิน) ผลขึ้นในหน้า AI แล้วกด "เพิ่มเข้าทริป" ส่วนข้อความอ่านในเครื่อง ไม่ส่งออกไปไหน</p>
     <div id="br-res"></div>`);
   const $$ = id => document.getElementById(id);
   $$("br-x").onclick = () => $$("dlg").close();
@@ -97,7 +97,7 @@ function bookReadDialog() {
     if (!items.length) { box.innerHTML = `<div class="warn" style="margin-top:12px">อ่านไม่เจอเที่ยวบิน รถไฟ หรือที่พักในข้อความนี้ ลองคัดลอกให้ครบทั้งอีเมล หรือใช้ปุ่ม "อ่านจากรูป"</div>`; return; }
     box.innerHTML = `<p style="margin:14px 0 6px;font-weight:500">พบ ${items.length} รายการ ตรวจและแก้ให้ถูกก่อนบันทึก</p>`
       + items.map((it, i) => it.type === "flight"
-        ? `<div class="br-card" data-i="${i}"><label class="chk" style="margin:0 0 8px"><input type="checkbox" class="br-use" checked><span><b>✈️ ${esc(it.no || "เที่ยวบิน")}</b> ${esc(it.from)} → ${esc(it.to)}${it.date ? " · " + dmyOf(it.date) : ` <span class="br-q">ไม่แน่ใจวันที่</span>`}${it.dep ? " · " + esc(it.dep) : ""}</span></label><div class="mut" style="font-size:12px">รายละเอียดอื่น (เกต ที่นั่ง รหัสจอง) แก้ได้ที่แท็บกระเป๋าหลังบันทึก</div></div>`
+        ? `<div class="br-card" data-i="${i}"><label class="chk" style="margin:0 0 8px"><input type="checkbox" class="br-use" checked><span><b>✈️ ${esc(it.no || "เที่ยวบิน")}</b> ${esc(it.from)} → ${esc(it.to)}${it.date ? " · " + dmyOf(it.date) : ` <span class="br-q">ไม่แน่ใจวันที่</span>`}${it.dep ? " · " + esc(it.dep) : ""}</span></label><div class="mut" style="font-size:15px">รายละเอียดอื่น (เกต ที่นั่ง รหัสจอง) แก้ได้ที่แท็บกระเป๋าหลังบันทึก</div></div>`
         : brCardHTML(it, i)).join("")
       + `<label class="chk" style="margin-top:8px"><input type="checkbox" id="br-days" checked><span>ใส่ลงแผนรายวัน (สนามบิน / ที่พักของคืนที่พัก)</span></label>
       <div class="acts" style="margin-top:12px"><button class="btn primary" id="br-save" style="--c:var(--accent)">บันทึกที่เลือก</button></div>`;

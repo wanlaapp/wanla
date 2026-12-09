@@ -327,7 +327,7 @@ function bindFindBox(onPick, onAdd, onToggle) {
     const searchQ = parsed && parsed.cleanQ ? parsed.cleanQ : raw;
     const kw = r.word ? (r.word.zh[0] || r.word.th) : searchQ;
     const shortNote = parsed && parsed.isShortLink && !parsed.cleanQ
-      ? `<p class="mut" style="margin:6px 2px;color:var(--accent)">ลิงก์ย่ออ่านชื่อ/พิกัดจากเบราว์เซอร์โดยตรงไม่ได้ กรุณาก๊อปเฉพาะ "ชื่อสถานที่" มาวางแทน หรือเปิดลิงก์แล้ววางที่อยู่เต็มในช่องตำแหน่งด้านล่าง</p>` : "";
+      ? `<p class="mut" style="margin:6px 2px;color:var(--accent-ink)">ลิงก์ย่ออ่านชื่อ/พิกัดจากเบราว์เซอร์โดยตรงไม่ได้ กรุณาก๊อปเฉพาะ "ชื่อสถานที่" มาวางแทน หรือเปิดลิงก์แล้ววางที่อยู่เต็มในช่องตำแหน่งด้านล่าง</p>` : "";
     const cleanNote = parsed && parsed.wasCleaned && parsed.cleanQ
       ? `<div class="fd-hint">ตัดข้อความแชร์เหลือชื่อ: <b>${esc(parsed.cleanQ)}</b></div>` : "";
     const statusLine = loadingWeb
@@ -336,7 +336,7 @@ function bindFindBox(onPick, onAdd, onToggle) {
     res.innerHTML = `${shortNote}${cleanNote}${r.word && a.ll ? `<div class="fd-hint">หา <b>${esc(r.word.th)}</b> ใกล้${esc(a.label.replace(/^\d+\. /, ""))} · เรียงจากใกล้ไปไกล</div>` : ""}
       ${all.length ? `<div class="sg-list">${all.map(row).join("")}</div>` : ""}${statusLine}
       <a class="btn fd-amap" href="${esc(amapNear(kw, a.ll))}" target="_blank" rel="noopener">🔎 ค้น "${esc(kw)}" ใน ${navName(a.ll ? countryOfLL(a.ll) : tripCountry())}${a.ll ? " รอบจุดนี้" : ""} (มีรีวิว/คะแนน)</a>
-      <p class="mut" style="margin:6px 2px 0;font-size:13px">ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ "ดูหมุด" เพื่อตรวจตำแหน่งก่อน หรือก๊อปชื่อ/ลิงก์เต็มจาก ${navName(tripCountry())} มาวาง · รูปที่เที่ยวจาก Wikimedia Commons ร้านอาหารยังไม่มีรูป</p>`;
+      <p class="mut" style="margin:6px 2px 0;font-size:15px">ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ "ดูหมุด" เพื่อตรวจตำแหน่งก่อน หรือก๊อปชื่อ/ลิงก์เต็มจาก ${navName(tripCountry())} มาวาง · รูปที่เที่ยวจาก Wikimedia Commons ร้านอาหารยังไม่มีรูป</p>`;
   };
   const run = async () => {
     const my = ++seq, raw = inp.value.trim(), a = anchor();

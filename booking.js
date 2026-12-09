@@ -24,7 +24,7 @@ function bookDialog(idx) {
   dlg(`<h3 style="margin-top:0">🍽 จองร้าน · ${esc(nm)}</h3><div class="cn" style="font-size:18px;margin:-4px 0 10px">${esc(zh)}</div>
     <div class="section-title" style="margin-top:0">1) ค้นร้านนี้ในแอปที่มีคูปองและจองโต๊ะ</div>
     <div class="acts"><button class="btn" data-bkapp="dp">大众点评</button><button class="btn" data-bkapp="mt">美团</button><a class="btn" href="${esc(tripcomUrl(zh))}" target="_blank" rel="noopener">Trip.com</a><a class="btn" href="${esc(xhsUrl(zh))}" target="_blank" rel="noopener">小红书 รีวิว</a></div>
-    <p class="mut" style="font-size:13px;margin:6px 0 12px">แตะแล้วแอปจะคัดลอกชื่อจีนให้ ไปวางที่ช่องค้นหา เทียบ "ราคาคูปอง (团购)" กับราคาหน้าร้าน และดูคิวหรือจองโต๊ะ ราคาแต่ละแอปไม่เท่ากันและเปลี่ยนตลอด แอปนี้ไม่การันตีว่าถูกที่สุด</p>
+    <p class="mut" style="font-size:15px;margin:6px 0 12px">แตะแล้วแอปจะคัดลอกชื่อจีนให้ ไปวางที่ช่องค้นหา เทียบ "ราคาคูปอง (团购)" กับราคาหน้าร้าน และดูคิวหรือจองโต๊ะ ราคาแต่ละแอปไม่เท่ากันและเปลี่ยนตลอด แอปนี้ไม่การันตีว่าถูกที่สุด</p>
     <div class="section-title">2) ข้อความขอจองโต๊ะ (ภาษาจีน)</div>
     <div class="row2"><div><label class="flab" for="rv-d">วัน</label>${dateInputHTML("rv-d", todayISO, "วันที่จอง")}</div><div><label class="flab" for="rv-t">เวลา</label><input class="fld" id="rv-t" type="time" value="18:30"></div></div>
     <div class="row2"><div><label class="flab" for="rv-n">กี่ท่าน</label><input class="fld" id="rv-n" type="number" inputmode="numeric" min="1" max="30" value="2"></div><div><label class="flab" for="rv-name">ชื่อ (อังกฤษ)</label><input class="fld" id="rv-name" maxlength="30" placeholder="เช่น Somchai" autocapitalize="words"></div></div>
@@ -44,7 +44,7 @@ function bookDialog(idx) {
     <li>เลี่ยงวันหยุดยาวของจีน ราคาและคิวมักพุ่ง (ดูในปฏิทินของแอป)</li>
     <li>อ่านรีวิวล่าสุดและรูปจริงก่อนซื้อคูปอง ถ่ายภาพหน้าจอคูปองและเงื่อนไขการคืนเงินไว้</li>
     <li>ซื้อคูปองแล้วใช้ได้เฉพาะสาขา วัน และช่วงเวลาที่ระบุ ตรวจก่อนจ่าย</li></ul>
-    <p class="mut" style="font-size:13px;margin:8px 0 0">ข้อมูลชุดนี้เป็นคำแนะนำทั่วไปจากแหล่งสาธารณะ ไม่ใช่ราคาหรือเงื่อนไขของร้านนี้โดยเฉพาะ</p>`);
+    <p class="mut" style="font-size:15px;margin:8px 0 0">ข้อมูลชุดนี้เป็นคำแนะนำทั่วไปจากแหล่งสาธารณะ ไม่ใช่ราคาหรือเงื่อนไขของร้านนี้โดยเฉพาะ</p>`);
   const g = id => document.getElementById(id);
   const msg = () => {
     const iso = dmyToISO(g("rv-d").value), t = g("rv-t").value || "18:30", n = Math.max(1, parseInt(g("rv-n").value, 10) || 2), who = g("rv-name").value.trim();
@@ -54,7 +54,7 @@ function bookDialog(idx) {
     const thT = `สวัสดี อยากจองวันที่ ${da}/${mo} เวลา ${t} จำนวน ${n} ท่าน${who ? " ชื่อ " + who : ""} (นักท่องเที่ยวต่างชาติ)${g("rv-k").checked ? " มีเด็ก" : ""}${g("rv-w").checked ? " ขอริมหน้าต่าง/ห้องส่วนตัวถ้ามี" : ""}${g("rv-s").checked ? " ไม่ทานเผ็ด" : ""} มีที่นั่งไหม`;
     return { zhT, thT, iso };
   };
-  const draw = () => { const m = msg(); g("rv-out").innerHTML = `<div class="cn" style="font-size:16px;line-height:1.6">${esc(m.zhT)}</div><div class="mut" style="font-size:13px;margin-top:4px">${esc(m.thT)}</div>`; const c = m.iso && typeof cnCrowd === "function" ? cnCrowd(m.iso) : null; g("rv-crowd").innerHTML = c && c.lv >= 1 ? `<div class="hol-chip c${c.lv}" style="margin-top:6px">👥 ${esc(c.txt)} · ควรจองล่วงหน้า</div>` : ""; };
+  const draw = () => { const m = msg(); g("rv-out").innerHTML = `<div class="cn" style="font-size:16px;line-height:1.6">${esc(m.zhT)}</div><div class="mut" style="font-size:15px;margin-top:4px">${esc(m.thT)}</div>`; const c = m.iso && typeof cnCrowd === "function" ? cnCrowd(m.iso) : null; g("rv-crowd").innerHTML = c && c.lv >= 1 ? `<div class="hol-chip c${c.lv}" style="margin-top:6px">👥 ${esc(c.txt)} · ควรจองล่วงหน้า</div>` : ""; };
   ["rv-d", "rv-t", "rv-n", "rv-name", "rv-k", "rv-w", "rv-s"].forEach(id => { g(id).oninput = draw; g(id).onchange = draw; });
   draw();
   g("rv-cp").onclick = () => copy(msg().zhT);

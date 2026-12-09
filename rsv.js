@@ -12,7 +12,17 @@ function rsvSave(list) {
   try { localStorage.setItem(acctKey(RSV_KEY), JSON.stringify(o)); return true; } catch (e) { toast("บันทึกไม่ได้ พื้นที่เครื่องเต็ม"); return false; }
 }
 /* v127: ลบทริป = ลบรายการจองของทริปนั้นในเครื่องด้วย (เก็บแยกจากข้อมูลทริป ถ้าไม่ลบจะค้างและเปิดดูไม่ได้) */
-function rsvDropTrip(tripId) { try { const o = rsvAll(); if (o[tripId] !== undefined) { delete o[tripId]; localStorage.setItem(acctKey(RSV_KEY), JSON.stringify(o)); } } catch (e) { } }
+/* v128: คืน true เมื่อรายการจองของทริปนี้ไม่เหลือในเครื่องแน่ๆ (อ่านกลับตรวจ) · false = ลบไม่สำเร็จ (พื้นที่เต็ม/เขียนไม่ได้) ผู้เรียกต้องยกเลิกการลบทริป ไม่งั้นรหัสจอง/เบอร์จะค้างโดยไม่มีทริปให้เปิดดู */
+function rsvDropTrip(tripId) {
+  try {
+    const raw = localStorage.getItem(acctKey(RSV_KEY)); if (raw == null) return true;
+    let o; try { o = JSON.parse(raw); } catch (e) { o = null; }
+    if (!o || typeof o !== "object" || Array.isArray(o)) return false;   // อ่านไม่ออก = ไม่รู้ว่ามีอะไรค้าง ไม่ถือว่าลบแล้ว
+    if (o[tripId] === undefined) return true;
+    delete o[tripId]; localStorage.setItem(acctKey(RSV_KEY), JSON.stringify(o));
+    const back = JSON.parse(localStorage.getItem(acctKey(RSV_KEY)) || "{}"); return !!back && back[tripId] === undefined;
+  } catch (e) { return false; }
+}
 const rsvCountOf = tripId => { try { return rsvClean(rsvAll()[tripId]).length; } catch (e) { return 0; } };
 /* ถามก่อนลบทริปที่มีรายการจอง (ไม่มีรายการ = ไม่ถามเพิ่ม) */
 async function rsvAskDrop(tripId) {
@@ -38,7 +48,7 @@ function rsvCardHTML(it, k) {
   return `<div class="card rv-card rv-${it.status}" data-rid="${esc(it.id)}"><div class="panel">
     <div class="rv-h"><span class="rv-i" aria-hidden="true">${T.ico}</span><div class="rv-t"><b>${esc(rsvTitle(it))}</b><span class="mut">${T.th}</span></div><span class="rv-st">${st[0]} ${st[1]}</span></div>
     ${when ? `<div class="rv-w">🗓️ ${esc(when)}</div>` : ""}${rows.join("")}${it.note ? `<div class="rv-n">${esc(it.note)}</div>` : ""}
-    <div class="acts rv-a">${links}<button class="btn" data-rv-copy="${esc(it.id)}">📋 คัดลอก</button><button class="btn" data-rv-edit="${esc(it.id)}">✏️ แก้ไข</button><button class="btn ghost" data-rv-del="${esc(it.id)}" style="color:#B8261D">ลบ</button></div></div></div>`;
+    <div class="acts rv-a">${links}<button class="btn" data-rv-copy="${esc(it.id)}">📋 คัดลอก</button><button class="btn" data-rv-edit="${esc(it.id)}">✏️ แก้ไข</button><button class="btn ghost" data-rv-del="${esc(it.id)}" style="color:var(--danger)">ลบ</button></div></div></div>`;
 }
 
 function renderRsv() {

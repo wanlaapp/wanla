@@ -37,40 +37,40 @@ function renderAI() {
   el.innerHTML = `<div class="page-h" style="padding-top:4px"><h1 style="font-size:22px">✨ AI & สมาชิก</h1><p class="mut">ไม่มีค่าใช้จ่ายเพิ่ม · ส่วนที่มี ⏳ กำลังเตรียมเปิดใช้</p></div>
   <div class="card"><div class="panel">
     <h3 style="margin-top:0">🤖 AI จัดเวลาและเส้นทาง</h3>
-    <p class="mut" style="margin:0 0 8px;font-size:14px">จัดลำดับสถานที่ของแต่ละวันให้เดินทางน้อยที่สุด วางร้านอาหารให้ตรงมื้อกลางวัน/เย็น เคารพเวลานัด บอกช่วงแสงเย็นสวยและวันคนเยอะ ดูแผนก่อนแล้วค่อยกดใช้ · คำนวณในเครื่อง ใช้ได้ทันทีแม้ไม่มีเน็ต</p>
+    <p class="mut" style="margin:0 0 8px;font-size:15px">จัดลำดับสถานที่ของแต่ละวันให้เดินทางน้อยที่สุด วางร้านอาหารให้ตรงมื้อกลางวัน/เย็น เคารพเวลานัด บอกช่วงแสงเย็นสวยและวันคนเยอะ ดูแผนก่อนแล้วค่อยกดใช้ · คำนวณในเครื่อง ใช้ได้ทันทีแม้ไม่มีเน็ต</p>
     <label class="flab">สไตล์ทริปของคุณ</label>
     <div class="ai-tags">${AI_PREFS.map(([k, l]) => `<button class="${p.tags.includes(k) ? "on" : ""}" data-aitag="${k}">${l}</button>`).join("")}</div>
     <label class="flab">จังหวะ</label><div class="ai-tags">${[["slow", "สบายๆ"], ["normal", "ปกติ"], ["fast", "แน่นๆ"]].map(([k, l]) => `<button class="${p.pace === k ? "on" : ""}" data-aipace="${k}">${l}</button>`).join("")}</div>
     <div class="acts" style="margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="ai-plan" style="--c:var(--accent)">🤖 จัดแผนทริปนี้อัตโนมัติ</button>${AI_UNDO ? `<button class="btn" id="ai-undo">↩ ย้อนเป็นแผนเดิม</button>` : ""}</div>
     <h3>✅ ข้อมูลที่ AI จะใช้ (ดูได้แล้วตอนนี้)</h3>
-    <p class="mut" style="font-size:13px;margin:0 0 6px">เวลาพระอาทิตย์คำนวณจากใจกลางเมือง เป็นค่าประมาณ ใช้วางแผนถ่ายรูปช่วงแสงเช้า-เย็นได้</p>
+    <p class="mut" style="font-size:15px;margin:0 0 6px">เวลาพระอาทิตย์คำนวณจากใจกลางเมือง เป็นค่าประมาณ ใช้วางแผนถ่ายรูปช่วงแสงเช้า-เย็นได้</p>
     ${days}</div></div>
   ${typeof ptCardHTML === "function" ? ptCardHTML() : ""}
   <div class="card"><div class="panel">
     <h3 style="margin-top:0">🎬 AI อ่านรีวิว คลิป และรูป</h3>
-    <p class="mut" style="margin:0 0 8px;font-size:14px">วางข้อความรีวิว (เช่น ใต้คลิป TikTok / ${JPM ? "Instagram" : "小红书"}) หรือลิงก์ TikTok (AI อ่านคำบรรยายใต้คลิปให้) หรืออัปโหลดคลิป แล้วเพิ่มสถานที่ที่เจอเข้าแผนได้</p>
+    <p class="mut" style="margin:0 0 8px;font-size:15px">วางข้อความรีวิว (เช่น ใต้คลิป TikTok / ${JPM ? "Instagram" : "小红书"}) หรือลิงก์ TikTok (AI อ่านคำบรรยายใต้คลิปให้) หรืออัปโหลดคลิป แล้วเพิ่มสถานที่ที่เจอเข้าแผนได้</p>
     <textarea class="note-box" id="tk-t" placeholder="วางข้อความรีวิว หรือลิงก์ TikTok เช่น ${JPM ? "東京おすすめ：浅草寺、渋谷スカイ…" : "成都必去：宽窄巷子、锦里…"} หรือ https://vt.tiktok.com/…"></textarea>
     <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button class="btn" id="tk-find" style="--c:var(--accent)">✅ หาชื่อทันที (ในเครื่อง)</button><button class="btn" id="tk-ai">🤖 ให้ AI อ่านละเอียด</button></div>
     <div id="tk-out"></div>
     <div class="aiq-up"><label class="btn" for="aiq-file">🎬 อัปโหลดคลิปให้ AI ดู</label><input type="file" id="aiq-file" accept="video/mp4,video/quicktime,video/webm" hidden></div>
-    <p class="mut" style="font-size:13px;margin:6px 0 0;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน เก็บแค่ชื่อสถานที่<br>AI ของ Wanla อ่านให้ตามคิว ปกติได้ผลในราว 1 นาที ถ้าระบบปิดพักอยู่จะได้ผลเมื่อเปิดอีกครั้ง (อาจหลายชั่วโมง) ผลจะขึ้นในรายการด้านล่าง</p>
+    <p class="mut" style="font-size:15px;margin:6px 0 0;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน เก็บแค่ชื่อสถานที่<br>AI ของ Wanla อ่านให้ตามคิว ปกติได้ผลในราว 1 นาที ถ้าระบบปิดพักอยู่จะได้ผลเมื่อเปิดอีกครั้ง (อาจหลายชั่วโมง) ผลจะขึ้นในรายการด้านล่าง</p>
     <div class="flab" style="margin-top:12px">📷 ถ่ายรูปให้ AI ช่วย</div>
     <div class="aiq-photo">
       <label><i>🍜</i>แปลเมนูอาหาร<input type="file" accept="image/*" data-aiqphoto="menu" hidden></label>
       <label><i>🎫</i>อ่านตั๋ว / ใบจอง<input type="file" accept="image/*" data-aiqphoto="ticket" hidden></label>
       <label><i>🔍</i>ป้ายนี้คืออะไร<input type="file" accept="image/*" data-aiqphoto="sign" hidden></label>
     </div>
-    <p class="mut" style="font-size:13px;margin:6px 0 0;line-height:1.55">ถ่ายใหม่หรือเลือกรูป/ภาพหน้าจอได้ · รูปถูกลบทันทีหลังอ่าน · ตั๋ว: AI ไม่เก็บชื่อผู้โดยสาร เลขบัตร หรือเบอร์โทร</p>
+    <p class="mut" style="font-size:15px;margin:6px 0 0;line-height:1.55">ถ่ายใหม่หรือเลือกรูป/ภาพหน้าจอได้ · รูปถูกลบทันทีหลังอ่าน · ตั๋ว: AI ไม่เก็บชื่อผู้โดยสาร เลขบัตร หรือเบอร์โทร</p>
     <div class="flab" style="margin-top:12px">งานที่ส่งให้ AI</div>
-    <div id="aiq-jobs"><p class="mut" style="font-size:13px;margin:6px 0 0">กำลังโหลด…</p></div></div></div>
+    <div id="aiq-jobs"><p class="mut" style="font-size:15px;margin:6px 0 0">กำลังโหลด…</p></div></div></div>
   <div class="card"><div class="panel">
     <h3 style="margin-top:0">🧭 นำทางในแอป <span class="ai-soon">⏳ รอเชื่อม ${NV}</span></h3>
-    <p class="mut" style="margin:0 0 8px;font-size:14px">ดูเส้นทางตามถนนจริง เดิน รถไฟฟ้า รถยนต์ ในแอปโดยไม่ต้องสลับไป ${NV} ตอนนี้แสดงระยะเส้นตรงและเวลาโดยประมาณของวันที่เปิดอยู่</p>
+    <p class="mut" style="margin:0 0 8px;font-size:15px">ดูเส้นทางตามถนนจริง เดิน รถไฟฟ้า รถยนต์ ในแอปโดยไม่ต้องสลับไป ${NV} ตอนนี้แสดงระยะเส้นตรงและเวลาโดยประมาณของวันที่เปิดอยู่</p>
     <div id="nv-out">${navEstimateHTML(cur)}</div>
     <div class="acts" style="margin-top:8px"><button class="btn" id="nv-soon">🧭 เปิดนำทางในแอป ⏳</button></div></div></div>
   <div class="card"><div class="panel">
     <h3 style="margin-top:0">🔎 ค้นจาก ${NV} (คะแนน รีวิว รูป) <span class="ai-soon">⏳ รอเชื่อม ${NV}</span></h3>
-    <p class="mut" style="margin:0 0 8px;font-size:14px">ค้นร้านและที่เที่ยวจากฐานข้อมูล ${NV} พร้อมคะแนนและรูป ตอนนี้ใช้การค้นในเครื่องและปุ่ม "ค้นใน ${NV}" ในหน้าเพิ่มสถานที่ได้</p>
+    <p class="mut" style="margin:0 0 8px;font-size:15px">ค้นร้านและที่เที่ยวจากฐานข้อมูล ${NV} พร้อมคะแนนและรูป ตอนนี้ใช้การค้นในเครื่องและปุ่ม "ค้นใน ${NV}" ในหน้าเพิ่มสถานที่ได้</p>
     <div class="acts"><button class="btn" id="am-soon">🔎 ค้นจาก ${NV} ⏳</button><button class="btn ghost" id="am-local">ใช้การค้นในเครื่อง</button></div></div></div>`;
   bindAI();
 }
@@ -83,7 +83,7 @@ function navEstimateHTML(di) {
     const walk = Math.round(d * 1.3 / 4.5 * 60), car = Math.round(d * 1.3 / 25 * 60 + 5);
     rows.push(`<div class="nv-row"><b>${esc(String(a.name).split(" · ")[0])} → ${esc(String(b.name).split(" · ")[0])}</b><span class="mut">${d.toFixed(1)} กม. (เส้นตรง) · 🚶 ~${walk} นาที · 🚗 ~${car} นาที</span></div>`);
   }
-  return `<div class="mut" style="font-size:13px;margin-bottom:4px">DAY ${esc(day.no)} · เวลาประมาณจากระยะเส้นตรง x1.3 ไม่ใช่เส้นทางจริง</div>${rows.join("")}`;
+  return `<div class="mut" style="font-size:15px;margin-bottom:4px">DAY ${esc(day.no)} · เวลาประมาณจากระยะเส้นตรง x1.3 ไม่ใช่เส้นทางจริง</div>${rows.join("")}`;
 }
 /* หาชื่อสถานที่ที่แอปรู้จักในข้อความที่วาง (ไม่ใช้ AI ไม่ส่งข้อมูลออกนอกเครื่อง) */
 function findPlacesInText(text) {
@@ -124,7 +124,7 @@ function bindAI() {
   g("tk-find").onclick = () => {
     const txt = g("tk-t").value.trim(); if (!txt) return toast("วางข้อความรีวิวก่อน");
     const list = findPlacesInText(txt), links = (txt.match(/https?:\/\/\S+/g) || []).length;
-    g("tk-out").innerHTML = `${links ? `<p class="mut" style="font-size:13px;margin:8px 0 4px">พบลิงก์ ${links} ลิงก์ (แอปไม่ได้เปิดอ่านลิงก์)</p>` : ""}${list.length ? list.map((x, i) => `<div class="nv-row"><b>${esc(String(x.name).split(" (")[0])}</b><span class="mut">${esc(x.zh)} · ${esc((CITIES[x.city] || {}).th || "")}${x.ll ? "" : " · ไม่มีพิกัด (Amap หาให้ตอนนำทาง)"}</span>${addDayHTML(x, "tk|" + i)}</div>`).join("") : `<p class="mut" style="margin:8px 0 0">ไม่พบชื่อสถานที่ที่แอปรู้จัก ลองวางชื่อภาษาจีนของสถานที่ (เช่น 宽窄巷子)</p>`}`;
+    g("tk-out").innerHTML = `${links ? `<p class="mut" style="font-size:15px;margin:8px 0 4px">พบลิงก์ ${links} ลิงก์ (แอปไม่ได้เปิดอ่านลิงก์)</p>` : ""}${list.length ? list.map((x, i) => `<div class="nv-row"><b>${esc(String(x.name).split(" (")[0])}</b><span class="mut">${esc(x.zh)} · ${esc((CITIES[x.city] || {}).th || "")}${x.ll ? "" : " · ไม่มีพิกัด (Amap หาให้ตอนนำทาง)"}</span>${addDayHTML(x, "tk|" + i)}</div>`).join("") : `<p class="mut" style="margin:8px 0 0">ไม่พบชื่อสถานที่ที่แอปรู้จัก ลองวางชื่อภาษาจีนของสถานที่ (เช่น 宽窄巷子)</p>`}`;
     g("tk-out").querySelectorAll("[data-tkadd]").forEach(b => b.onclick = () => { const x = list[+b.dataset.tkadd]; S.days[cur].points.push({ tag: x.tag, name: x.name, zh: x.zh, en: x.en, desc: x.desc, ll: x.ll || undefined }); save(); renderDays(); renderHero(); b.disabled = true; b.textContent = "✓ เพิ่มแล้ว"; toast("เพิ่ม " + String(x.name).split(" (")[0] + " แล้ว"); });
   };
 }
@@ -241,7 +241,7 @@ function aiPlanPreview(plan, ids) {
     return `<div class="ai-pd"><div class="ai-pd-h">DAY ${esc(S.days[di].no)} <span class="mut">${esc(S.days[di].title || "")}</span></div><ol>${rows}</ol>${d.tips.map(t => `<div class="ai-tip">💡 ${esc(t)}</div>`).join("")}</div>`;
   }).join("");
   dlg(`<h3 style="margin-top:0">🤖 แผนที่แนะนำ</h3>${plan.summary ? `<p style="margin:0 0 8px;line-height:1.6">${esc(plan.summary)}</p>` : ""}<div class="ai-prev">${body}</div>
-    <p class="mut" style="font-size:13px;margin:8px 0">เวลาเดินทางเป็นค่าประมาณ เวลาเปิด-ปิดตรวจกับสถานที่อีกครั้ง</p>
+    <p class="mut" style="font-size:15px;margin:8px 0">เวลาเดินทางเป็นค่าประมาณ เวลาเปิด-ปิดตรวจกับสถานที่อีกครั้ง</p>
     <div class="acts"><button class="btn primary" id="ai-ok" style="--c:var(--accent)">✅ ใช้แผนนี้</button><button class="btn" id="ai-x">ยังไม่ใช้</button></div>`);
   const d = document.getElementById("dlg");
   document.getElementById("ai-x").onclick = () => d.close();
@@ -353,19 +353,19 @@ const aiqPlaces = j => ((j.result && j.result.places) || []).filter((x, i, all) 
   return { tag: k ? k.tag : ["see", "eat", "shop", "cafe"].includes(x.tag) ? x.tag : "see", name: k ? k.name : x.zh + (x.en ? " · " + x.en : ""), zh: k ? k.zh : x.zh, en: k ? k.en : x.en || "", desc: k ? k.desc : "", ll: k ? k.ll : null, city: (k && k.city) || (j.result && j.result.city) || "", sure: !!k || x.sure !== false, as: String(x.as || "").slice(0, 60) };
 });
 function aiqJobsHTML(jobs) {
-  if (!jobs.length) return `<p class="mut" style="font-size:13px;margin:6px 0 0">ยังไม่มีงานที่ส่ง</p>`;
+  if (!jobs.length) return `<p class="mut" style="font-size:15px;margin:6px 0 0">ยังไม่มีงานที่ส่ง</p>`;
   const ST = { queued: ["⏳", "รอคิว"], processing: ["🔄", "กำลังอ่าน"], done: ["✅", "เสร็จแล้ว"], error: ["⚠️", "ไม่สำเร็จ"] };
   return jobs.map(j => {
     const s = ST[j.status] || ["•", j.status], when = new Date(j.created_at), kind = JOB_KIND[j.kind || "clip"] || j.kind;
     const pl = j.status === "done" ? aiqPlaces(j) : [];
-    const res = j.status === "done" && j.kind === "menu" ? aiqMenuHTML(j) : j.status === "done" && j.kind === "ticket" ? aiqTicketHTML(j) : j.status === "done" ? (j.kind === "sign" ? aiqSignHTML(j) : aiqLinksHTML(j)) + (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("") : j.kind === "sign" ? "" : `<p class="mut" style="margin:4px 0 0;font-size:13px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:13px">${esc(JOB_ERR(j.error))}</p>` : "";
+    const res = j.status === "done" && j.kind === "menu" ? aiqMenuHTML(j) : j.status === "done" && j.kind === "ticket" ? aiqTicketHTML(j) : j.status === "done" ? (j.kind === "sign" ? aiqSignHTML(j) : aiqLinksHTML(j)) + (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("") : j.kind === "sign" ? "" : `<p class="mut" style="margin:4px 0 0;font-size:15px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:15px">${esc(JOB_ERR(j.error))}</p>` : "";
     return `<div class="aiq-job"><div class="aiq-h"><span>${s[0]} ${kind} · ${s[1]}</span><span class="mut">${when.toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span><button class="aiq-del" data-aiqdel="${esc(j.id)}" aria-label="ลบงานนี้">✕</button></div>${res}</div>`;
   }).join("");
 }
 async function aiqRefresh() {
   const box = document.getElementById("aiq-jobs"); if (!box) return;
-  if (!cloudOn() || !ACCT || ACCT.demo) { box.innerHTML = `<p class="mut" style="font-size:13px;margin:6px 0 0">เข้าสู่ระบบบัญชีออนไลน์เพื่อส่งงานให้ AI</p>`; return; }
-  try { AIQ_JOBS = await aiqList(); } catch (e) { box.innerHTML = `<p class="mut" style="font-size:13px;margin:6px 0 0">${esc(AIQ_ERR[e.code] || AIQ_ERR.failed)}</p>`; return; }
+  if (!cloudOn() || !ACCT || ACCT.demo) { box.innerHTML = `<p class="mut" style="font-size:15px;margin:6px 0 0">เข้าสู่ระบบบัญชีออนไลน์เพื่อส่งงานให้ AI</p>`; return; }
+  try { AIQ_JOBS = await aiqList(); } catch (e) { box.innerHTML = `<p class="mut" style="font-size:15px;margin:6px 0 0">${esc(AIQ_ERR[e.code] || AIQ_ERR.failed)}</p>`; return; }
   if (TKV) tkvRender();
   if (!document.getElementById("aiq-jobs")) return;
   document.getElementById("aiq-jobs").innerHTML = aiqJobsHTML(AIQ_JOBS);
@@ -403,17 +403,17 @@ document.addEventListener("click", async e => {
 const aiqJob = id => (AIQ_JOBS || []).find(x => x.id === id);
 function aiqMenuHTML(j) {
   const it = ((j.result && j.result.items) || []).filter(x => x && (x.zh || x.th)).slice(0, 60);
-  if (!it.length) return `<p class="mut" style="margin:4px 0 0;font-size:13px">ไม่พบรายการอาหาร</p>`;
+  if (!it.length) return `<p class="mut" style="margin:4px 0 0;font-size:15px">ไม่พบรายการอาหาร</p>`;
   return it.map((x, i) => {
     const meat = (Array.isArray(x.meat) ? x.meat : []).map(m => MEAT[m]).filter(Boolean).map(tl).join(" · ");
     const sp = Math.max(0, Math.min(3, +x.spicy || 0));
-    return `<div class="aiq-pl"><span><b>${esc(LANG === "en" ? (x.en || x.th || x.zh) : (x.th || x.en || x.zh))}</b>${sp ? ` <span class="mn-sp" aria-label="เผ็ดระดับ ${sp}">${"🌶️".repeat(sp)}</span>` : ""}${x.price ? ` <span class="mut">¥${esc(String(x.price).replace(/^¥/, ""))}</span>` : ""}<br><span class="mut">${esc(x.zh || "")}${x.py ? " · " + esc(x.py) : ""}${LANG !== "en" && x.th && x.en ? " · " + esc(x.en) : ""}</span>${(LANG === "en" ? x.desc_en : x.desc) || meat ? `<br><span style="font-size:13px">${esc(LANG === "en" ? (x.desc_en || "") : (x.desc || ""))}${(LANG === "en" ? x.desc_en : x.desc) && meat ? " · " : ""}${meat ? (LANG === "en" ? "Contains " : "มี ") + esc(meat) : ""}</span>` : ""}</span>${x.zh ? `<button class="btn sm" data-mnshow="${esc(j.id)}|${i}">ชี้ให้ร้านดู</button>` : ""}</div>`;
+    return `<div class="aiq-pl"><span><b>${esc(LANG === "en" ? (x.en || x.th || x.zh) : (x.th || x.en || x.zh))}</b>${sp ? ` <span class="mn-sp" aria-label="เผ็ดระดับ ${sp}">${"🌶️".repeat(sp)}</span>` : ""}${x.price ? ` <span class="mut">¥${esc(String(x.price).replace(/^¥/, ""))}</span>` : ""}<br><span class="mut">${esc(x.zh || "")}${x.py ? " · " + esc(x.py) : ""}${LANG !== "en" && x.th && x.en ? " · " + esc(x.en) : ""}</span>${(LANG === "en" ? x.desc_en : x.desc) || meat ? `<br><span style="font-size:15px">${esc(LANG === "en" ? (x.desc_en || "") : (x.desc || ""))}${(LANG === "en" ? x.desc_en : x.desc) && meat ? " · " : ""}${meat ? (LANG === "en" ? "Contains " : "มี ") + esc(meat) : ""}</span>` : ""}</span>${x.zh ? `<button class="btn sm" data-mnshow="${esc(j.id)}|${i}">ชี้ให้ร้านดู</button>` : ""}</div>`;
   }).join("") + `<p class="aiq-warn" style="margin:6px 0 0">AI ประเมินจากสูตรทั่วไป ถามร้านก่อนถ้าแพ้อาหาร/ไม่ทานหมู-เนื้อ (ใช้ประโยคในหน้า "พูดจีน")</p>`;
 }
 const TK_TYPE = { flight: "✈️ เที่ยวบิน", train: "🚄 รถไฟ", hotel: "🏨 ที่พัก", attraction: "🎟️ บัตรเข้าชม", other: "🎫 การจอง" };
 function aiqTicketHTML(j) {
   const r = j.result || {};
-  if (!r.type && !r.date && !r.number && !r.place_zh) return `<p class="mut" style="margin:4px 0 0;font-size:13px">อ่านรายละเอียดไม่ได้</p>`;
+  if (!r.type && !r.date && !r.number && !r.place_zh) return `<p class="mut" style="margin:4px 0 0;font-size:15px">อ่านรายละเอียดไม่ได้</p>`;
   const row = (k, v) => v ? `<div class="tk-r"><span class="mut">${k}</span><span>${esc(v)}</span></div>` : "";
   return `<div class="tk-box"><b>${TK_TYPE[r.type] || TK_TYPE.other}${r.number ? " " + esc(r.number) : ""}</b>
     ${row("วันที่", [r.date ? dmyOf(r.date) : "", r.time].filter(Boolean).join(" "))}${row("ถึง/สิ้นสุด", [r.end_date ? dmyOf(r.end_date) : "", r.end_time].filter(Boolean).join(" "))}
@@ -429,7 +429,7 @@ function aiqLinksHTML(j) {
 const TIKTOK_RE = /https?:\/\/(www\.|vt\.|vm\.|m\.)?tiktok\.com\/\S+/i;
 function aiqSignHTML(j) {
   const r = j.result || {}, tx = (Array.isArray(r.texts) ? r.texts : []).slice(0, 8);
-  return `${(LANG === "en" && r.en ? r.en : r.th) ? `<p style="margin:4px 0 2px;font-size:14px"><b>แปล:</b> ${esc(LANG === "en" && r.en ? r.en : r.th)}</p>` : ""}${tx.length ? `<p class="mut" style="margin:0 0 4px;font-size:13px">${tx.map(esc).join(" · ")}</p>` : ""}`;
+  return `${(LANG === "en" && r.en ? r.en : r.th) ? `<p style="margin:4px 0 2px;font-size:15px"><b>แปล:</b> ${esc(LANG === "en" && r.en ? r.en : r.th)}</p>` : ""}${tx.length ? `<p class="mut" style="margin:0 0 4px;font-size:15px">${tx.map(esc).join(" · ")}</p>` : ""}`;
 }
 /* เพิ่มตั๋วเข้าทริป: เที่ยวบิน → รายการเที่ยวบิน (+สนามบินในวันบิน) อื่นๆ → รายการจอง */
 function aiqAddTicket(r) {
@@ -453,7 +453,7 @@ document.addEventListener("click", e => {
   const m = e.target.closest && e.target.closest("[data-mnshow]");
   if (m) {
     const [id, i] = m.dataset.mnshow.split("|"), j = aiqJob(id), x = j && j.result && j.result.items && j.result.items[+i]; if (!x) return;
-    dlg(`<div class="mn-big"><div class="mn-zh">我要这个：</div><div class="mn-dish">${esc(x.zh)}</div><div class="mut">${esc(x.py || "")}</div><div style="margin-top:10px;font-size:14px">ขอสั่งอันนี้: ${esc(x.th || x.en || "")}</div></div><div class="acts" style="margin-top:12px"><button class="btn" id="mn-x">ปิด</button></div>`);
+    dlg(`<div class="mn-big"><div class="mn-zh">我要这个：</div><div class="mn-dish">${esc(x.zh)}</div><div class="mut">${esc(x.py || "")}</div><div style="margin-top:10px;font-size:15px">ขอสั่งอันนี้: ${esc(x.th || x.en || "")}</div></div><div class="acts" style="margin-top:12px"><button class="btn" id="mn-x">ปิด</button></div>`);
     document.getElementById("mn-x").onclick = () => document.getElementById("dlg").close();
     return;
   }
@@ -464,7 +464,7 @@ document.addEventListener("click", e => {
    คลิป → ถามแล้วส่งให้ AI อ่าน · รูป → เลือกว่าเป็นเมนู/ตั๋ว/ป้าย · ข้อความ/ลิงก์ → วางในช่องรีวิว */
 function shareInConfirmClip(file) {
   const mb = (file.size / 1048576).toFixed(1);
-  dlg(`<h3 style="margin-top:0">🎬 ส่งคลิปนี้ให้ AI อ่าน?</h3><p style="margin:0 0 8px;line-height:1.6">${esc(file.name)} · ${mb} MB</p><p class="mut" style="font-size:13px;margin:0 0 12px;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน</p><div class="acts"><button class="btn primary" id="si-ok" style="--c:var(--accent)">ส่งให้ AI อ่าน</button><button class="btn" id="si-x">ยกเลิก</button></div>`);
+  dlg(`<h3 style="margin-top:0">🎬 ส่งคลิปนี้ให้ AI อ่าน?</h3><p style="margin:0 0 8px;line-height:1.6">${esc(file.name)} · ${mb} MB</p><p class="mut" style="font-size:15px;margin:0 0 12px;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน</p><div class="acts"><button class="btn primary" id="si-ok" style="--c:var(--accent)">ส่งให้ AI อ่าน</button><button class="btn" id="si-x">ยกเลิก</button></div>`);
   const d = document.getElementById("dlg");
   document.getElementById("si-x").onclick = () => d.close();
   document.getElementById("si-ok").onclick = () => aiqSend("clip", file);
@@ -489,7 +489,7 @@ async function shareInHandle(x) {
   }
   if (x.text && TIKTOK_RE.test(x.text)) {
     const link = x.text.match(TIKTOK_RE)[0];
-    dlg(`<h3 style="margin-top:0">🎬 ให้ AI อ่านคลิป TikTok นี้?</h3><p class="mut" style="margin:0 0 8px;font-size:13px;word-break:break-all">${esc(link)}</p><p style="margin:0 0 12px;line-height:1.6;font-size:14px">AI จะอ่านคำบรรยายใต้คลิปแล้วหาชื่อสถานที่ให้ (ไม่ได้ดูวิดีโอ) ถ้าอยากให้อ่านป้ายและเสียงในคลิปด้วย ให้บันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา</p><div class="acts"><button class="btn primary" id="si-ok" style="--c:var(--accent)">อ่านคำบรรยาย</button><button class="btn" id="si-x">ยกเลิก</button></div>`);
+    dlg(`<h3 style="margin-top:0">🎬 ให้ AI อ่านคลิป TikTok นี้?</h3><p class="mut" style="margin:0 0 8px;font-size:15px;word-break:break-all">${esc(link)}</p><p style="margin:0 0 12px;line-height:1.6;font-size:15px">AI จะอ่านคำบรรยายใต้คลิปแล้วหาชื่อสถานที่ให้ (ไม่ได้ดูวิดีโอ) ถ้าอยากให้อ่านป้ายและเสียงในคลิปด้วย ให้บันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา</p><div class="acts"><button class="btn primary" id="si-ok" style="--c:var(--accent)">อ่านคำบรรยาย</button><button class="btn" id="si-x">ยกเลิก</button></div>`);
     const d = document.getElementById("dlg");
     document.getElementById("si-x").onclick = () => d.close();
     document.getElementById("si-ok").onclick = () => aiqSend("text", String(x.text).slice(0, 6000));
@@ -519,7 +519,7 @@ function tkViewer(url, jobId) {
     <div class="tkv-shot"><label class="btn sm primary" style="--c:var(--accent)">📸 ส่งภาพแคปจากคลิปให้ AI อ่าน<input type="file" accept="image/*" id="tkv-file" hidden></label>
     <span class="mut">เห็นชื่อร้าน ป้าย หรือซับที่บอกสถานที่: แคปหน้าจอแล้วกดปุ่มนี้ ทำได้หลายรูป</span></div>
     <div class="flab" style="margin-top:10px">🤖 สถานที่ที่ AI เจอ</div><div id="tkv-places"></div>
-    <p class="mut" style="font-size:13px;margin:8px 0 0;line-height:1.55">วางคำบรรยาย: คัดลอกข้อความใต้คลิปมาวางในช่องรีวิวก่อน เร็วและแม่นที่สุด · อยากให้ AI ดูทั้งคลิป (ป้าย + เสียงพูด): บันทึกวิดีโอใน TikTok แล้วแชร์ไฟล์เข้า Wanla · ในจีนต้องใช้ VPN ถึงจะเล่นคลิป TikTok ได้</p>
+    <p class="mut" style="font-size:15px;margin:8px 0 0;line-height:1.55">วางคำบรรยาย: คัดลอกข้อความใต้คลิปมาวางในช่องรีวิวก่อน เร็วและแม่นที่สุด · อยากให้ AI ดูทั้งคลิป (ป้าย + เสียงพูด): บันทึกวิดีโอใน TikTok แล้วแชร์ไฟล์เข้า Wanla · ในจีนต้องใช้ VPN ถึงจะเล่นคลิป TikTok ได้</p>
     <div class="acts" style="margin-top:10px"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">เปิดใน TikTok</a><button class="btn" id="tkv-x">ปิด</button></div>`);
   document.getElementById("tkv-x").onclick = () => { TKV = null; document.getElementById("dlg").close(); };
   document.getElementById("tkv-file").onchange = async e => {
@@ -545,12 +545,12 @@ function tkvRender() {
   TKV.shots.slice().reverse().forEach((sid, n) => {
     const s = find(sid), lab = `<div class="tkv-lab">📸 ภาพแคป ${TKV.shots.length - n}</div>`;
     if (!s || s.status === "queued" || s.status === "processing") parts.push(lab + tkvWait("AI กำลังอ่านภาพแคป… (ราว 1 นาที)"));
-    else if (s.status === "error") parts.push(lab + `<p class="mut" style="margin:2px 0 0;font-size:13px">${esc(JOB_ERR(s.error))}</p>`);
-    else { const rows = aiqPlaceRows(s); parts.push(lab + aiqSignHTML(s) + (rows || `<p class="mut" style="margin:2px 0 0;font-size:13px">ไม่พบชื่อสถานที่ในภาพนี้</p>`)); }
+    else if (s.status === "error") parts.push(lab + `<p class="mut" style="margin:2px 0 0;font-size:15px">${esc(JOB_ERR(s.error))}</p>`);
+    else { const rows = aiqPlaceRows(s); parts.push(lab + aiqSignHTML(s) + (rows || `<p class="mut" style="margin:2px 0 0;font-size:15px">ไม่พบชื่อสถานที่ในภาพนี้</p>`)); }
   });
   if (j && j.status === "done") { const rows = aiqPlaceRows(j); if (rows) parts.push(`<div class="tkv-lab">📝 จากข้อความที่แชร์มา</div>` + rows); }
   else if (!done) parts.push(tkvWait("กำลังเตรียมคลิป…"));
-  box.innerHTML = parts.length ? parts.join("") : `<p class="mut" style="margin:4px 0 0;font-size:13px">ยังไม่มี · ดูคลิปแล้วแคปหน้าจอตอนเห็นชื่อสถานที่ แล้วกด "📸 ส่งภาพแคป" ด้านบน</p>`;
+  box.innerHTML = parts.length ? parts.join("") : `<p class="mut" style="margin:4px 0 0;font-size:15px">ยังไม่มี · ดูคลิปแล้วแคปหน้าจอตอนเห็นชื่อสถานที่ แล้วกด "📸 ส่งภาพแคป" ด้านบน</p>`;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-tkv]"); if (!b) return;

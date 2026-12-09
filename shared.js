@@ -100,11 +100,16 @@ async function stDeleteTrip(t) {
     ? "ลบทริปร่วม ‘" + t.name + "’ ถาวรสำหรับทุกคน? ข้อมูลบนเซิร์ฟเวอร์และลิงก์เชิญจะถูกลบ เพื่อนที่ซิงก์ไว้แล้วจะเหลือสำเนาในเครื่องตัวเองเป็นทริปธรรมดา ย้อนกลับไม่ได้"
     : "ออกจากทริปร่วม ‘" + t.name + "’ และลบสำเนาในเครื่องของคุณ? ทริปยังอยู่กับเพื่อน ต้องขอลิงก์ใหม่ถ้าอยากกลับเข้ามา";
   if (!(await askYes(msg, owner ? "ลบทริปร่วม" : "ออกและลบ", "ยกเลิก", true))) return;
-  if (typeof rsvAskDrop === "function" && !(await rsvAskDrop(t.id))) return;   // v127: มีรายการจองในเครื่อง = เตือนก่อน (ถามก่อนลบบนเซิร์ฟเวอร์)
+  if (typeof rsvAskDrop === "function" && !(await rsvAskDrop(t.id))) return;
+  const prevRsv = typeof rsvAll === "function" ? rsvAll()[t.id] : undefined;
+  if (typeof rsvDropTrip === "function" && !rsvDropTrip(t.id)) return toast("ลบรายการจองของทริปนี้ไม่สำเร็จ (พื้นที่เครื่องอาจเต็ม) จึงยังไม่ลบทริป ลองใหม่หรือเคลียร์พื้นที่ก่อน");   // v128: ลบจองก่อนยิงลบบนเซิร์ฟเวอร์ (ถ้าเซิร์ฟเวอร์ล้มเหลวจะคืนรายการจองกลับ)
   try {
     if (owner) await stReq("/rest/v1/shared_trips?id=eq." + sh.id, { method: "DELETE" });
     else await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&user_id=eq." + ACCT.id, { method: "DELETE" });
-  } catch (e) { return toast(stErr(e) + " · ยังไม่ได้ลบทริป"); }
+  } catch (e) {
+    if (prevRsv !== undefined && typeof rsvAll === "function") { try { const o = rsvAll(); o[t.id] = prevRsv; localStorage.setItem(acctKey(RSV_KEY), JSON.stringify(o)); } catch (_) { } }
+    return toast(stErr(e) + " · ยังไม่ได้ลบทริป");
+  }
   dropTrip(t.id);
 }
 
@@ -165,9 +170,9 @@ function stInviteSheet(id) {
   };
 }
 function stLinkSheet(t, link, role, days) {
-  dlg(`<h3 style="margin-top:0">ลิงก์เชิญพร้อมแล้ว</h3><p class="mut" style="margin:0 0 8px;font-size:14px">${role === "viewer" ? "เพื่อนดูอย่างเดียว" : "เพื่อนแก้ไขได้"} · ใช้ได้ไม่เกิน 10 คน · หมดอายุใน ${days} วัน</p>
+  dlg(`<h3 style="margin-top:0">ลิงก์เชิญพร้อมแล้ว</h3><p class="mut" style="margin:0 0 8px;font-size:15px">${role === "viewer" ? "เพื่อนดูอย่างเดียว" : "เพื่อนแก้ไขได้"} · ใช้ได้ไม่เกิน 10 คน · หมดอายุใน ${days} วัน</p>
     <input class="fld" id="st-lnk" readonly value="${esc(link)}" aria-label="ลิงก์เชิญ" style="font-size:15px">
-    <p class="mut" style="margin:8px 0 0;font-size:13px">ผู้รับต้องเข้าสู่ระบบก่อน แล้วกด \"เข้าร่วมทริป\" · ใครมีลิงก์นี้เข้าร่วมได้ ส่งให้เฉพาะคนที่ไว้ใจ</p>
+    <p class="mut" style="margin:8px 0 0;font-size:15px">ผู้รับต้องเข้าสู่ระบบก่อน แล้วกด \"เข้าร่วมทริป\" · ใครมีลิงก์นี้เข้าร่วมได้ ส่งให้เฉพาะคนที่ไว้ใจ</p>
     <div class="acts" style="margin-top:12px"><button class="btn primary" id="st-sh" style="--c:var(--accent)">แชร์ลิงก์</button><button class="btn" id="st-cp">คัดลอกลิงก์</button></div>
     <div class="acts"><button class="btn ghost" id="st-done">เสร็จแล้ว</button></div>`);
   $("#st-done").onclick = () => $("#dlg").close();
@@ -224,15 +229,15 @@ async function stJoin(code) {
 async function stMembersDialog(id) {
   const t = ALL.trips.find(x => x.id === id); if (!t || !t.shared) return;
   const sh = t.shared, owner = sh.role === "owner";
-  dlg(`<div id="st-mw"><h3 style="margin-top:0">สมาชิกทริป</h3><p class="mut" style="margin:0 0 8px;font-size:14px">${esc(t.name)}</p><div id="st-ml" aria-live="polite"><p class="mut">กำลังโหลดรายชื่อ…</p></div><div id="st-lost"></div><div class="acts" id="st-ma" style="margin-top:10px"></div></div>`);
+  dlg(`<div id="st-mw"><h3 style="margin-top:0">สมาชิกทริป</h3><p class="mut" style="margin:0 0 8px;font-size:15px">${esc(t.name)}</p><div id="st-ml" aria-live="polite"><p class="mut">กำลังโหลดรายชื่อ…</p></div><div id="st-lost"></div><div class="acts" id="st-ma" style="margin-top:10px"></div></div>`);
   const paintLost = () => {
     const L = sh.lost || [];
-    $("#st-lost").innerHTML = L.length ? `<div class="section-title" style="margin:12px 0 4px">วันที่ถูกแทนที่ตอนรวมทริป (${L.length})</div><p class="mut" style="font-size:13px;margin:0 0 4px">เก็บไว้ให้ ไม่หาย กดนำกลับเป็นวันใหม่ได้</p><div class="acts" style="margin:0 0 6px"><button class="btn sm" data-lx="1">ส่งออกสำรอง (ไฟล์)</button></div>${L.map((x, i) => `<div class="st-mem"><span><b>DAY ${esc(x.no || "")}</b> ${esc(x.title || "")}<br><span class="mut" style="font-size:13px">${esc(new Date(x.at).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span></span><span class="st-act"><button class="btn sm" data-lr="${i}">นำกลับ</button><button class="btn sm ghost" data-ld="${i}">ทิ้ง</button></span></div>`).join("")}` : "";
+    $("#st-lost").innerHTML = L.length ? `<div class="section-title" style="margin:12px 0 4px">วันที่ถูกแทนที่ตอนรวมทริป (${L.length})</div><p class="mut" style="font-size:15px;margin:0 0 4px">เก็บไว้ให้ ไม่หาย กดนำกลับเป็นวันใหม่ได้</p><div class="acts" style="margin:0 0 6px"><button class="btn sm" data-lx="1">ส่งออกสำรอง (ไฟล์)</button></div>${L.map((x, i) => `<div class="st-mem"><span><b>DAY ${esc(x.no || "")}</b> ${esc(x.title || "")}<br><span class="mut" style="font-size:15px">${esc(new Date(x.at).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span></span><span class="st-act"><button class="btn sm" data-lr="${i}">นำกลับ</button><button class="btn sm ghost" data-ld="${i}">ทิ้ง</button></span></div>`).join("")}` : "";
   };
   const paint = rows => {
     const me = ACCT.id;
-    $("#st-ml").innerHTML = `<div class="st-mem"><span><b>${esc(sh.owner || "เจ้าของ")}</b>${owner ? " (คุณ)" : ""}</span><span class="tag">เจ้าของ</span></div>` + rows.map(m => `<div class="st-mem"><span><b>${esc(m.display_name || "สมาชิก")}</b>${m.user_id === me ? " (คุณ)" : ""}</span><span class="st-act"><span class="tag">${m.role === "viewer" ? "ดูอย่างเดียว" : "แก้ไขได้"}</span>${owner ? `<button class="btn sm ghost" data-rm="${esc(m.user_id)}" style="color:#B8261D" aria-label="ลบ ${esc(m.display_name || "สมาชิก")} ออกจากทริป">ลบ</button>` : ""}</span></div>`).join("") + (rows.length ? "" : `<p class="mut" style="margin:8px 0 0">ยังไม่มีเพื่อนเข้าร่วม กด \"+ ชวนเพื่อน\" แล้วส่งลิงก์ให้เพื่อน</p>`);
-    $("#st-ma").innerHTML = owner ? `<button class="btn" id="st-inv">+ ชวนเพื่อน</button><button class="btn ghost" id="st-stop" style="color:#B8261D">หยุดแชร์ทริปนี้</button>` : `<button class="btn ghost" id="st-leave" style="color:#B8261D">ออกจากทริป</button>`;
+    $("#st-ml").innerHTML = `<div class="st-mem"><span><b>${esc(sh.owner || "เจ้าของ")}</b>${owner ? " (คุณ)" : ""}</span><span class="tag">เจ้าของ</span></div>` + rows.map(m => `<div class="st-mem"><span><b>${esc(m.display_name || "สมาชิก")}</b>${m.user_id === me ? " (คุณ)" : ""}</span><span class="st-act"><span class="tag">${m.role === "viewer" ? "ดูอย่างเดียว" : "แก้ไขได้"}</span>${owner ? `<button class="btn sm ghost" data-rm="${esc(m.user_id)}" style="color:var(--danger)" aria-label="ลบ ${esc(m.display_name || "สมาชิก")} ออกจากทริป">ลบ</button>` : ""}</span></div>`).join("") + (rows.length ? "" : `<p class="mut" style="margin:8px 0 0">ยังไม่มีเพื่อนเข้าร่วม กด \"+ ชวนเพื่อน\" แล้วส่งลิงก์ให้เพื่อน</p>`);
+    $("#st-ma").innerHTML = owner ? `<button class="btn" id="st-inv">+ ชวนเพื่อน</button><button class="btn ghost" id="st-stop" style="color:var(--danger)">หยุดแชร์ทริปนี้</button>` : `<button class="btn ghost" id="st-leave" style="color:var(--danger)">ออกจากทริป</button>`;
     const g = i => document.getElementById(i);
     if (g("st-inv")) g("st-inv").onclick = () => stInviteSheet(id);
     if (g("st-stop")) g("st-stop").onclick = async () => {

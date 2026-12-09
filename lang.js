@@ -135,7 +135,7 @@ const i18nMiss = () => LT.miss();
 })();
 
 /* ----- ตัวเลือกภาษา: หน้าบัญชี + หน้าเลือกภาษาตอนเปิดแอปครั้งแรก ----- */
-const langCardHTML = () => `<div class="section-title">ภาษา / Language</div><div class="card"><div class="panel"><div class="seg" id="lang-seg" role="group" aria-label="Language">${Object.keys(LANGS).map(k => `<button type="button" data-notr data-lang="${k}" class="${k === LANG ? "on" : ""}" aria-pressed="${k === LANG}">${LANGS[k]}</button>`).join("")}</div><p class="mut" style="margin:0;font-size:13px">${LANG === "en" ? "Menus, buttons and messages are shown in English. Place descriptions and some details are still being translated and may appear in Thai." : "เมนู ปุ่ม และข้อความในแอป · Menus, buttons and messages"}</p></div></div>`;
+const langCardHTML = () => `<div class="section-title">ภาษา / Language</div><div class="card"><div class="panel"><div class="seg" id="lang-seg" role="group" aria-label="Language">${Object.keys(LANGS).map(k => `<button type="button" data-notr data-lang="${k}" class="${k === LANG ? "on" : ""}" aria-pressed="${k === LANG}">${LANGS[k]}</button>`).join("")}</div><p class="mut" style="margin:0;font-size:15px">${LANG === "en" ? "Menus, buttons and messages are shown in English. Place descriptions and some details are still being translated and may appear in Thai." : "เมนู ปุ่ม และข้อความในแอป · Menus, buttons and messages"}</p></div></div>`;
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-lang]"); if (b && b.closest("#lang-seg")) setLang(b.dataset.lang); });
 
 function langFirstRun(next) {
@@ -145,7 +145,7 @@ function langFirstRun(next) {
   el.id = "lang-pick"; el.className = "lp"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Choose language");
   el.innerHTML = `<img class="lp-logo" src="icon-512.png" alt="Wanla"><h1 data-notr>Wanla · 玩啦</h1><p data-notr>เลือกภาษา · Choose your language</p>
     <div class="lp-btns">${["th", "en"].map(k => `<button type="button" data-notr data-pick="${k}" class="btn ${k === "th" ? "primary" : ""}" style="--c:var(--accent)">${k === "th" ? "ภาษาไทย" : "English"}</button>`).join("")}</div>
-    <p class="mut" data-notr style="font-size:13px;margin:0">เปลี่ยนได้ภายหลังที่แท็บบัญชี · You can change this later in the Account tab</p>`;
+    <p class="mut" data-notr style="font-size:15px;margin:0">เปลี่ยนได้ภายหลังที่แท็บบัญชี · You can change this later in the Account tab</p>`;
   document.body.appendChild(el); document.body.classList.add("ob-open");
   el.addEventListener("click", e => {
     const b = e.target.closest("[data-pick]"); if (!b) return;

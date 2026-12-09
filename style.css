@@ -311,7 +311,8 @@ dialog{max-height:88vh;overflow-y:auto}
 .panel{padding:16px}
 .panel h3{margin:0 0 8px;font-size:17px}
 .note-box{width:100%;min-height:110px;border:1.5px solid var(--line);border-radius:var(--rb);padding:12px;background:var(--surface);color:var(--fg);font:inherit;resize:vertical}
-input.fld,select.fld{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:var(--rb);padding:0 12px;background:var(--surface-2);color:var(--fg);font:inherit;font-size:16px;margin-bottom:8px}
+input.fld,select.fld,textarea.fld{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:var(--rb);padding:0 12px;background:var(--surface-2);color:var(--fg);font:inherit;font-size:16px;margin-bottom:8px}
+textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
 .flab{display:block;font-size:13px;color:var(--muted);margin:2px 4px 4px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tbl{width:100%;border-collapse:collapse;font-size:15px}
@@ -394,7 +395,7 @@ input.fld,select.fld{width:100%;min-height:46px;border:1.5px solid var(--line);b
 .acct-row{display:flex;align-items:center;gap:12px}
 .acct-av{flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:500;font-size:19px}
 .acct-av.guest{background:var(--accent-2);color:var(--accent-ink);font-size:21px}
-.au-err{min-height:18px;margin-top:6px;font-size:13px;color:#B8261D}
+.au-err{min-height:18px;margin-top:6px;font-size:15px;color:var(--danger)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .au-err{color:#FF9A8C}}
 .au-or{text-align:center;color:var(--muted);font-size:13px;margin:12px 0 8px}
 .au-links{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:15px}.au-links a{color:var(--accent);text-decoration:underline}
@@ -466,7 +467,7 @@ body.v-cal .hero,body.v-acct .hero{display:none}
 .cal-grid.mini .cd.cn::before{top:1px;right:1px;width:4px;height:4px}
 .cal-leg i.cn{background:none;position:relative;width:12px}.cal-leg i.cn::before{content:"";position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:#D8352A}
 .cd.cnw{box-shadow:inset 0 0 0 1.5px #2E9E80}
-.sg-c{grid-column:2;font-size:13px;margin-top:2px}.sg-c.warn{color:#B8261D}.sg-c.mid{color:#8A6A12}.sg-c.ok{color:#0B6B55}
+.sg-c{grid-column:2;font-size:15px;margin-top:2px}.sg-c.warn{color:var(--danger)}.sg-c.mid{color:var(--warn-ink)}.sg-c.ok{color:#0B6B55}
 
 /* ===== ช่องวันที่ วว/ดด/ปปปป · ตัวปรับวันต่อเมือง ===== */
 .w-row{grid-template-columns:22px 1fr auto auto}
@@ -713,8 +714,7 @@ body.v-trips #v-trips{padding-top:calc(env(safe-area-inset-top) + 12px)}
 .eh-img{display:block;width:240px;max-width:100%;height:auto;margin:0 auto 8px}.eh-img.d{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .eh-img.l{display:none}:root:not([data-theme="light"]) .eh-img.d{display:block}}
 :root[data-theme="dark"] .eh-img.l{display:none}:root[data-theme="dark"] .eh-img.d{display:block}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) [style*="B8261D"]{color:#FF8A7A!important}}
-:root[data-theme="dark"] [style*="B8261D"]{color:#FF8A7A!important}
+/* v128: ถอดกฎ [style*="B8261D"] ออกแล้ว ใช้ตัวแปร --danger และคลาส .btn.danger แทน */
 .stop .acts .go .gi{display:inline-flex;align-items:center}
 .stop .acts .go:not(.primary){background:var(--surface);color:var(--fg);border:2px solid var(--ink)}
 @media (max-width:480px){.stop .stop-head>.tmini{min-height:44px}}
@@ -905,8 +905,8 @@ body{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 120px)}
 
 /* ===== อ่านใบจอง ===== */
 .br-card{border:2px solid var(--line);border-radius:var(--r);padding:12px;margin:8px 0;background:var(--surface)}
-.br-f{margin:0 0 8px}.br-q{color:#b45309;font-size:12px;font-weight:500}
-.br-miss .fld{border-color:#f59e0b}
+.br-f{margin:0 0 8px}.br-q{color:var(--warn-ink);font-size:15px;font-weight:500}
+.br-miss .fld{border-color:var(--warn-line)}
 .br-big{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:14px;margin:0 0 10px}
 /* v115: ชื่อทริปยาวไม่ชนปุ่ม "ทริปทั้งหมด"; ปุ่ม + ซ่อนตอนเลื่อนลงเพื่อไม่บังการ์ดสถานที่/ปุ่มเปลี่ยน */
 .hero h1{padding-right:96px;overflow-wrap:anywhere}
@@ -1091,10 +1091,14 @@ body.v-community .hero,body.v-community .minibar{display:none}
 #cm-dt .cm-cat{border-radius:999px;font-size:15px}
 #cm-dt .btn.primary{background:var(--cm-acc);color:var(--cm-on);border:0;border-radius:16px;min-height:52px;box-shadow:none;font-weight:600}
 @media (min-width:700px){#v-community{padding-bottom:40px}}
-/* v127: ปุ่มโพสต์เป็นแถบเต็มความกว้างติดเหนือแถบเมนู ไม่ลอยทับปุ่มของโพสต์แรก (เดิมทับ "เพิ่มลงทริป" ตอนเลื่อน 0) · เนื้อหาเลื่อนอยู่ใต้แถบ มี padding ท้ายฟีดกันบัง */
-.cm-fab{left:0;right:0;width:100%;justify-content:center;border-radius:0;min-height:72px;padding:0;border:solid var(--surface);border-width:10px 16px;background-clip:padding-box;box-shadow:0 -1px 0 var(--line)}
-#v-community{padding-bottom:104px}
-@media (min-width:700px){.cm-fab{left:0;right:0}#v-community{padding-bottom:104px}}
+/* v128: ย้ายปุ่มโพสต์ชุมชนไปหัวหน้าจอข้างปุ่มรีเฟรช (ไม่เป็นแถบ fixed ทับปุ่ม "+ เพิ่มลงทริป" ของโพสต์แรกตอนเลื่อน 0) */
+.cm-hd{flex-direction:column;gap:4px;padding:calc(env(safe-area-inset-top) + 12px) 4px 8px}
+.cm-hd-top{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;flex-wrap:wrap}
+.cm-hd-acts{display:flex;align-items:center;gap:8px;flex:none}
+.cm-fab{position:static;right:auto;bottom:auto;left:auto;width:auto;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--cm-acc);color:var(--cm-on);font:inherit;font-size:15px;font-weight:600;box-shadow:none;white-space:nowrap}
+.cm-fab span{font-size:20px;line-height:1}
+#v-community{padding-bottom:24px}
+@media (min-width:700px){#v-community{padding-bottom:24px}}
 #v-community .flab,#v-community .cm-note,#v-community .cm-note .btn,#v-community .cm-center .mut,#v-community .cm-center p,#cm-dt .mut,#cm-dt .cm-meta,#cm-dt .cm-by,#cm-dt .cm-b{font-size:15px}
 #v-community .cm-note .btn{min-height:44px}
 .dlg-back{min-height:44px}
@@ -1106,6 +1110,7 @@ body.v-community .hero,body.v-community .minibar{display:none}
 :root{
   --bg:#F7F3EC;--surface:#FFFDFA;--surface-2:#EFE9DF;--fg:#2E2A25;--muted:#62574B;--line:#E4DBCD;
   --accent:#C2410C;--accent-2:#F6E8DC;--accent-ink:#9A3412;--ink:#E4DBCD;--edge:#D3C8B8;--field:#8F8272;
+  --danger:#B8261D;--danger-bg:#B8261D;--danger-on:#FFFFFF;
   --ink-s:#C2410C;--shc-s:transparent;--shc:rgba(60,45,30,.10);
   --shadow:0 1px 2px rgba(60,45,30,.07),0 3px 10px rgba(60,45,30,.05);
   --map:#EFE8DB;--map-2:#E6DECE;--land:#F3EDE2;
@@ -1114,6 +1119,7 @@ body.v-community .hero,body.v-community .minibar{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#1B1815;--surface:#25211D;--surface-2:#2E2924;--fg:#EBE4DA;--muted:#B3A797;--line:#3E372F;
   --accent:#E8804F;--accent-2:#3A2A20;--accent-ink:#F3C6A8;--ink:#3A332B;--edge:#4D443A;--field:#7C705F;
+  --danger:#FF8A7A;--danger-bg:#B8261D;--danger-on:#FFFFFF;
   --ink-s:#E8804F;--shc-s:transparent;--shc:rgba(0,0,0,.4);
   --shadow:0 1px 2px rgba(0,0,0,.35),0 3px 10px rgba(0,0,0,.18);
   --map:#26211C;--map-2:#201C18;--halo:#25211D;--land:#2A241F;
@@ -1122,6 +1128,7 @@ body.v-community .hero,body.v-community .minibar{display:none}
 :root[data-theme="dark"]{
   --bg:#1B1815;--surface:#25211D;--surface-2:#2E2924;--fg:#EBE4DA;--muted:#B3A797;--line:#3E372F;
   --accent:#E8804F;--accent-2:#3A2A20;--accent-ink:#F3C6A8;--ink:#3A332B;--edge:#4D443A;--field:#7C705F;
+  --danger:#FF8A7A;--danger-bg:#B8261D;--danger-on:#FFFFFF;
   --ink-s:#E8804F;--shc-s:transparent;--shc:rgba(0,0,0,.4);
   --shadow:0 1px 2px rgba(0,0,0,.35),0 3px 10px rgba(0,0,0,.18);
   --map:#26211C;--map-2:#201C18;--halo:#25211D;--land:#2A241F;
@@ -1153,6 +1160,14 @@ body{line-height:1.6}
 .sx-chip.gm,.sx-chip.ig,.sx-chip.xhs{background:var(--surface-2);color:var(--fg)}
 .int-chip.on,.rv-chip.on,.cm-cats button.on,.cm-b.on{background:var(--accent-2);border-color:var(--accent);color:var(--fg)}
 .nb-b.mine{background:var(--surface-2);border-color:var(--edge);color:var(--fg)}
+
+/* ===== v128: ปุ่มลบอันตรายผ่าน AA ทั้งสว่าง/มืด · textarea/placeholder มืด · ฟอนต์ ≥15px ===== */
+.btn.danger,.btn.primary.danger{background:var(--danger-bg);color:var(--danger-on);border:0;box-shadow:none}
+.btn.danger:active{transform:scale(.98)}
+.note-box{border:1px solid var(--field)}
+.fld::placeholder,.note-box::placeholder{color:var(--muted);opacity:1}
+.nx-k,.nx .cn,.nx-m,.wx-tip,.wx-src,.prog,.step,.far-warn,.hero .sub,.toolbar .btn,.apc,.apc-r>span,.subnav button,.flab,.warn,.ob-step,.tchip,.tchip i,.dayclock .mut,.dc-w,.nb-m,.fd-near,.fd-hint,.fd-links,.cn,.stop .en,.metro-line,.sg-z,.sg-en,.sg-or,.sh-s,.sh-gh,.sh-gh small,.sh-note,.ss-line,.ss-det,.ss-src,.st-line,.p-py{font-size:15px}
+@media (max-width:400px){.subnav button{padding:0 10px;font-size:15px}}
 .cm-big,.cm-th img{border:1px solid var(--ink)}
 dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
 .sx-det[open]>summary{background:transparent}

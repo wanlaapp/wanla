@@ -166,6 +166,29 @@ ok(!/sh\.lost\s*=\s*sh\.lost\.slice/.test(sjs) && sjs.includes("data-lx") && sjs
   ok(JSON.parse(store["cd-rsv-v1:u:other"]).t1.length === 1, "rsvDropTrip: ไม่แตะรายการจองของบัญชีอื่น");
   vm.runInContext("rsvDropTrip('nope'); rsvDropTrip('t1')", ctx);
   ok(JSON.parse(store["cd-rsv-v1:u:me"]).t2.length === 1, "rsvDropTrip: ทริปที่ไม่มีรายการ/ลบซ้ำ ไม่พัง");
+  /* v128: เขียน storage ไม่สำเร็จ → rsvDropTrip คืน false และ dropTrip ไม่ลบทริป ไม่ทิ้งรหัสจองค้าง */
+  {
+    const before = JSON.stringify({ t1: [item(1), item(2)], t2: [item(3)] });
+    store["cd-rsv-v1:u:me"] = before;
+    const realSet = ctx.localStorage.setItem; ctx.localStorage.setItem = () => { throw new Error("QuotaExceededError"); };
+    ok(vm.runInContext("rsvDropTrip('t1')", ctx) === false, "storage เต็ม: rsvDropTrip คืน false (ไม่กลืนเงียบ)");
+    ok(store["cd-rsv-v1:u:me"] === before, "storage เต็ม: ข้อมูลจองเดิมไม่เปลี่ยน");
+    store["cd-rsv-v1:u:me"] = "{broken"; ok(vm.runInContext("rsvDropTrip('t1')", ctx) === false, "ข้อมูลจองอ่านไม่ออก: ไม่ถือว่าลบแล้ว (false)");
+    ctx.localStorage.setItem = () => { }; store["cd-rsv-v1:u:me"] = before;
+    ok(vm.runInContext("rsvDropTrip('t1')", ctx) === false, "เขียนไม่ติด: อ่านกลับยังเจอ = false");
+    ctx.localStorage.setItem = realSet;
+    ok(vm.runInContext("rsvDropTrip('t1')", ctx) === true && !("t1" in JSON.parse(store["cd-rsv-v1:u:me"])), "storage ปกติ: ลบสำเร็จ คืน true");
+    store["cd-rsv-v1:u:me"] = before;
+    /* dropTrip จริงจาก trips.js: ลบจองไม่ได้ = ทริปยังอยู่ ไม่เรียก save */
+    const m = /function dropTrip\(id\) \{[\s\S]*?\n\}\n/.exec(fs.readFileSync(path.join(root, "trips.js"), "utf8")); ok(!!m, "พบ dropTrip ใน trips.js");
+    const c2 = { ALL: { trips: [{ id: "t1" }, { id: "t2" }], active: "t1" }, rsvDropTrip: () => false, toasts: [], saved: 0, toast(x) { c2.toasts.push(x); }, save() { c2.saved++; }, renderAll() { }, renderTrips() { }, show() { }, hasTrips: () => true, normalize: x => x, activeTrip: () => ({ data: {} }), cur: 0, editing: false, S: null };
+    vm.createContext(c2); vm.runInContext(m[0], c2);
+    const r1 = vm.runInContext("dropTrip('t1')", c2);
+    ok(r1 === false && c2.ALL.trips.length === 2 && c2.saved === 0 && c2.toasts.length === 1, "dropTrip: ลบจองไม่สำเร็จ → ไม่ลบทริป ไม่บันทึก แจ้งผู้ใช้");
+    c2.rsvDropTrip = () => true; const r2 = vm.runInContext("dropTrip('t1')", c2);
+    ok(r2 === true && c2.ALL.trips.length === 1 && c2.saved === 1, "dropTrip: ลบจองสำเร็จ → ลบทริปตามปกติ");
+    ok(/rsvDropTrip\(t\.id\)\)[^\n]*\n[\s\S]{0,260}if \(owner\) await stReq/.test(sjs), "stDeleteTrip (ออนไลน์): ลบจองก่อนยิงลบบนเซิร์ฟเวอร์");
+  }
   (async () => {
     store["cd-rsv-v1:u:me"] = JSON.stringify({ t1: [item(1), item(2)], t2: [] });
     let r1 = await vm.runInContext("rsvAskDrop('t1')", ctx);
@@ -179,6 +202,14 @@ ok(!/sh\.lost\s*=\s*sh\.lost\.slice/.test(sjs) && sjs.includes("data-lx") && sjs
   const tjs = fs.readFileSync(path.join(root, "trips.js"), "utf8");
   ok(/function dropTrip[\s\S]{0,900}rsvDropTrip\(id\)/.test(tjs), "trips.js: dropTrip เรียก rsvDropTrip");
   ok(/stDeleteTrip[\s\S]{0,1200}rsvAskDrop/.test(sjs), "shared.js: ลบ/ออกจากทริปร่วมเตือนรายการจองด้วย");
+}
+/* v128: stReinjectHotels หลายเที่ยวบินเส้นทางเดียวกันในวันเดียวกันต้องคืนเลขเที่ยวบินตามลำดับ ไม่เขียนทับกัน */
+{
+  const locDay = { id: "d1", points: [{ name: "BKK", kind: "air", code: "TFU", legText: "CA456 · BKK → TFU" }, { name: "BKK2", kind: "air", code: "TFU", legText: "3U3936 · BKK → TFU" }] };
+  const remDay = X.stSafeDay(locDay);
+  ok(remDay.points[0].legText === "BKK → TFU" && remDay.points[1].legText === "BKK → TFU", "v128: stSafeDay ตัดเลขเที่ยวบินออกทั้งสองเที่ยว");
+  const outDay = X.stReinjectHotels(locDay, remDay);
+  ok(outDay.points[0].legText === "CA456 · BKK → TFU" && outDay.points[1].legText === "3U3936 · BKK → TFU", "v128: stReinjectHotels คืนเลขเที่ยวบิน 2 เที่ยวเส้นทางเดียวกันตามลำดับไม่เขียนทับ");
 }
 
 if (bad) { console.error(bad + " check(s) failed"); process.exit(1); }

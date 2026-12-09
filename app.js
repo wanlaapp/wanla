@@ -347,7 +347,7 @@ function renderDays() {
   $("#v-days").innerHTML = `<div class="card" style="--c:${day.c}">
     <div class="day-head">${/^วันที่\s*\d+$/.test(day.title) ? "" : `<span class="no">DAY ${esc(day.no)}</span>`}<h2>${esc(day.title)} <span id="wx-box">${typeof wxPill === "function" ? wxPill(cur) : ""}</span></h2></div>${airportCardHTML(cur)}${nextStopHTML(seq, day)}
     <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? estNote() : ""}</div>
-    ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:13px">${mapNote}</p>` : ""}
+    ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:15px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
       ${allLink ? `<a class="btn" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}${dayCountry === "cn" ? "เปิดทั้งวันใน Amap" : "เปิดเส้นทางทั้งวันใน " + navName(dayCountry)}</a>` : ""}
       <button class="btn" id="b-edit">${editing ? "เสร็จการแก้ไข" : "แก้ไขลำดับ"}</button>
@@ -430,17 +430,17 @@ function renderNotes() {
   const CK = checklistKey(tripCountry()); S[CK] = S[CK] || {};   // ติ๊กแยกตามประเทศ (จีน = S.checks เดิม)
   const FC = tripCountry() === "cn" ? "จีน" : "ญี่ปุ่น", CL = tripCountry() === "cn" ? CHECKLIST : CHECKLIST_JP;   // ญี่ปุ่น: เช็กลิสต์/เบอร์ฉุกเฉิน/ภาษาของการ์ดโชว์ตามประเทศ (จีนเหมือนเดิมทุกตัวอักษร)
   const shows = showCards();
-  const tcs = new Set((activeTrip().cities && activeTrip().cities.length > 1 ? activeTrip().cities.map(c => c.city) : S.days.map(d => d.city).filter(Boolean)).map(countryOfCity)); const mixNote = tcs.size > 1 ? `<p class="mut" style="margin:0 2px 10px;font-size:13px">🌏 ทริปนี้มีหลายประเทศ · ตอนนี้แสดงของ${FC} (ตามวันที่เปิดอยู่) เปิดวันของอีกประเทศเพื่อดูของประเทศนั้น</p>` : ""; const done = CL.filter((_, i) => S[CK][i]).length;
+  const tcs = new Set((activeTrip().cities && activeTrip().cities.length > 1 ? activeTrip().cities.map(c => c.city) : S.days.map(d => d.city).filter(Boolean)).map(countryOfCity)); const mixNote = tcs.size > 1 ? `<p class="mut" style="margin:0 2px 10px;font-size:15px">🌏 ทริปนี้มีหลายประเทศ · ตอนนี้แสดงของ${FC} (ตามวันที่เปิดอยู่) เปิดวันของอีกประเทศเพื่อดูของประเทศนั้น</p>` : ""; const done = CL.filter((_, i) => S[CK][i]).length;
   $("#v-notes").innerHTML = `
-  ${mixNote}<div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:14px;color:var(--muted)">${done}/${CL.length}</span></h3>
+  ${mixNote}<div class="card"><div class="panel"><h3>เช็กลิสต์ก่อนเดินทาง <span style="font-weight:400;font-size:15px;color:var(--muted)">${done}/${CL.length}</span></h3>
     ${CL.map((t, i) => `<label class="chk"><input type="checkbox" data-chk="${i}" ${S[CK][i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}</div></div>
   <div class="section-title">การ์ดโชว์ (โชว์ตอนเช็กอินหรือยื่นให้คนในพื้นที่ดู)</div>
-  <div class="card"><div class="panel">${shows.map((h, i) => `<div style="margin-bottom:12px"><div style="font-size:13px;color:var(--muted)">${esc(h.n)}</div><div class="cn" style="font-size:18px;color:var(--fg)">${esc(h.zh)}</div><div class="acts"><button class="btn sm" data-show="${i}">โชว์ตัวใหญ่</button><button class="btn sm ghost" data-copy="${esc(h.zh)}">${IC.cp}คัดลอก</button>${h.own !== undefined ? `<button class="btn sm ghost" data-shdel="${h.own}" aria-label="ลบ">✕</button>` : ""}</div></div>`).join("") || `<p class="mut" style="margin:0 0 10px">ยังไม่มีการ์ด เพิ่มชื่อที่พักหรือที่อยู่ภาษา${FC}ไว้โชว์ได้ด้านล่าง</p>`}
+  <div class="card"><div class="panel">${shows.map((h, i) => `<div style="margin-bottom:12px"><div style="font-size:15px;color:var(--muted)">${esc(h.n)}</div><div class="cn" style="font-size:18px;color:var(--fg)">${esc(h.zh)}</div><div class="acts"><button class="btn sm" data-show="${i}">โชว์ตัวใหญ่</button><button class="btn sm ghost" data-copy="${esc(h.zh)}">${IC.cp}คัดลอก</button>${h.own !== undefined ? `<button class="btn sm ghost" data-shdel="${h.own}" aria-label="ลบ">✕</button>` : ""}</div></div>`).join("") || `<p class="mut" style="margin:0 0 10px">ยังไม่มีการ์ด เพิ่มชื่อที่พักหรือที่อยู่ภาษา${FC}ไว้โชว์ได้ด้านล่าง</p>`}
     <div class="row2"><input class="fld" id="sh-n" placeholder="ชื่อ เช่น โรงแรม"><input class="fld" id="sh-z" placeholder="ชื่อ/ที่อยู่ภาษา${FC}"></div>
     <button class="btn" id="sh-add">+ เพิ่มการ์ดโชว์</button></div></div>
   <div class="section-title">เบอร์ฉุกเฉิน (${FC})</div>
   <div class="card"><div class="panel">${FC !== "จีน" ? jpEmergencyHTML() : `<table class="tbl"><tr><td>ตำรวจ</td><td><a href="tel:110" style="text-decoration:underline">110</a></td></tr><tr><td>รถพยาบาล</td><td><a href="tel:120" style="text-decoration:underline">120</a></td></tr><tr><td>ดับเพลิง</td><td><a href="tel:119" style="text-decoration:underline">119</a></td></tr></table>`}
-    <label style="font-size:13px;color:var(--muted);display:block;margin-top:10px">เบอร์สถานกงสุลไทย/ประกันเดินทาง (กรอกเองหลังตรวจจากแหล่งทางการ)</label>
+    <label style="font-size:15px;color:var(--muted);display:block;margin-top:10px">เบอร์สถานกงสุลไทย/ประกันเดินทาง (กรอกเองหลังตรวจจากแหล่งทางการ)</label>
     <input class="fld" id="emg" placeholder="เช่น ชื่อ + เบอร์โทร" value="${esc(S.emg || "")}"></div></div>
   <button class="btn primary br-big" style="--c:var(--accent)" data-bkread="1"><span style="font-size:22px">📥</span><span><b>อ่านใบจอง</b><br><small style="font-weight:400">ตั๋วเครื่องบิน รถไฟ โรงแรม จากอีเมลหรือรูป</small></span></button>
   ${flightsSectionHTML()}
@@ -457,7 +457,7 @@ function renderNotes() {
   <div class="section-title">เรื่องควรรู้</div>
   <div class="card"><div class="panel"><div class="warn">${FC === "จีน" ? "Google Maps ใช้ในจีนแผ่นดินใหญ่ได้เฉพาะเมื่อมี eSIM/ซิมต่างประเทศหรือ VPN ปุ่ม Amap เป็นปุ่มหลัก ปุ่ม Google Maps เป็นตัวรอง แอปนี้ทำงานออฟไลน์ได้เอง แต่ลิงก์แผนที่ต้องมีเน็ต" : "ทริปญี่ปุ่นใช้ Google Maps เป็นปุ่มนำทางหลัก แอปนี้ทำงานออฟไลน์ได้เอง (แผนที่ต้องดาวน์โหลดเก็บไว้ก่อน) แต่ลิงก์ Google Maps ต้องมีเน็ต"}</div></div></div>
   <div class="section-title">สำรองข้อมูล (ทุกทริป)</div>
-  <div class="card"><div class="panel"><p style="margin:0 0 10px;font-size:14px;color:var(--muted)">${ACCT && cloudOn() ? "ทริปของบัญชีนี้ซิงก์กับคลาวด์เมื่อมีเน็ต แต่ควรสำรองไว้เองอีกชั้นก่อนเดินทาง" : "ข้อมูลที่แก้ไขเก็บไว้ในเครื่องนี้เท่านั้น (ไม่ได้อยู่บนคลาวด์)"} ถ้าเปลี่ยนเครื่อง เปลี่ยนเบราว์เซอร์ หรือย้ายจากเบราว์เซอร์ไปแอปที่ติดตั้งลงหน้าจอโฮม (ทั้ง iPhone และ Android) ข้อมูลจะไม่ตามไป ให้กด "คัดลอกข้อมูลสำรอง" แล้วนำเข้าที่เครื่อง/แอปใหม่</p>
+  <div class="card"><div class="panel"><p style="margin:0 0 10px;font-size:15px;color:var(--muted)">${ACCT && cloudOn() ? "ทริปของบัญชีนี้ซิงก์กับคลาวด์เมื่อมีเน็ต แต่ควรสำรองไว้เองอีกชั้นก่อนเดินทาง" : "ข้อมูลที่แก้ไขเก็บไว้ในเครื่องนี้เท่านั้น (ไม่ได้อยู่บนคลาวด์)"} ถ้าเปลี่ยนเครื่อง เปลี่ยนเบราว์เซอร์ หรือย้ายจากเบราว์เซอร์ไปแอปที่ติดตั้งลงหน้าจอโฮม (ทั้ง iPhone และ Android) ข้อมูลจะไม่ตามไป ให้กด "คัดลอกข้อมูลสำรอง" แล้วนำเข้าที่เครื่อง/แอปใหม่</p>
     <div class="acts"><button class="btn" id="bk-exp">คัดลอกข้อมูลสำรอง</button><button class="btn" id="bk-imp">นำเข้าข้อมูลสำรอง</button><button class="btn ghost" id="bk-rst">รีเซ็ตทริปนี้</button></div></div></div>
   <div class="section-title">เกี่ยวกับแอป</div>
   <div class="card"><div class="panel about"><a href="privacy.html">🔒 นโยบายความเป็นส่วนตัว</a><a href="credits.html">📚 แหล่งข้อมูลและเครดิต</a><span class="about-brand"><img class="logo-l" src="brand/Wanla-logo.png" alt="Wanla"><img class="logo-d" src="brand/Wanla-logo-dark.png" alt="Wanla"><span class="mut">玩啦 · เวอร์ชัน ${APP_VERSION}</span></span></div></div>`;
@@ -467,7 +467,7 @@ function renderNotes() {
   $("#e-add").onclick = () => { const n = $("#e-n").value.trim(), a = parseFloat($("#e-a").value); if (!n || isNaN(a)) return toast("กรอกรายการและจำนวน"); S.expenses.push({ n, amt: a }); save(); renderNotes(); };
   $("#bk-exp").onclick = () => { copy(JSON.stringify(ALL)); };
   $("#bk-imp").onclick = () => {
-    dlg(`<h3 style="margin-top:0">นำเข้าข้อมูลสำรอง</h3><p class="mut" style="margin:0 0 8px;font-size:13px">ถ้าเป็นข้อมูลสำรองทุกทริป จะแทนที่ทริปทั้งหมดในเครื่องนี้ ถ้าเป็นข้อมูลรุ่นเก่า (ทริปเดียว) จะแทนที่ทริปที่เปิดอยู่</p><textarea class="note-box" id="imp-t" placeholder="วางข้อมูลที่คัดลอกไว้"></textarea><div class="acts" style="margin-top:12px"><button class="btn primary" id="imp-ok" style="--c:var(--accent)">นำเข้า</button><button class="btn" id="imp-x">ยกเลิก</button></div>`);
+    dlg(`<h3 style="margin-top:0">นำเข้าข้อมูลสำรอง</h3><p class="mut" style="margin:0 0 8px;font-size:15px">ถ้าเป็นข้อมูลสำรองทุกทริป จะแทนที่ทริปทั้งหมดในเครื่องนี้ ถ้าเป็นข้อมูลรุ่นเก่า (ทริปเดียว) จะแทนที่ทริปที่เปิดอยู่</p><textarea class="note-box" id="imp-t" placeholder="วางข้อมูลที่คัดลอกไว้"></textarea><div class="acts" style="margin-top:12px"><button class="btn primary" id="imp-ok" style="--c:var(--accent)">นำเข้า</button><button class="btn" id="imp-x">ยกเลิก</button></div>`);
     $("#imp-x").onclick = () => $("#dlg").close();
     $("#imp-ok").onclick = () => {
       try {
@@ -497,8 +497,8 @@ function renderLang() {
   const PH = phrasesNow(), jp = tripCountry() !== "cn", pl = placeList();
   if (!langPlace || !pl.some(p => p.zh === langPlace)) langPlace = pl[0].zh;
   $("#v-lang").innerHTML = `<div class="card"><div class="panel"><h3>${jp ? "ภาษาญี่ปุ่นที่ใช้บ่อย" : "ภาษาจีนที่ใช้บ่อย"}</h3>
-    <p style="margin:0 0 10px;font-size:14px;color:var(--muted)">${jp ? "แตะประโยคเพื่อเปิดตัวใหญ่ให้คนญี่ปุ่นดู (ยังไม่มีเสียงอ่าน · เขียนโดยทีมพัฒนา ยังไม่ได้ให้เจ้าของภาษาตรวจ) ประโยคที่มี [สถานที่นี้] จะใส่ชื่อญี่ปุ่นของสถานที่ที่เลือกให้" : "แตะประโยคเพื่อเปิดตัวใหญ่ให้คนจีนดู หรือกดฟังเสียง ประโยคที่มี [สถานที่นี้] จะใส่ชื่อจีนของสถานที่ที่เลือกให้"}</p>
-    <label style="font-size:13px;color:var(--muted)">สถานที่ที่จะถามถึง</label>
+    <p style="margin:0 0 10px;font-size:15px;color:var(--muted)">${jp ? "แตะประโยคเพื่อเปิดตัวใหญ่ให้คนญี่ปุ่นดู (ยังไม่มีเสียงอ่าน · เขียนโดยทีมพัฒนา ยังไม่ได้ให้เจ้าของภาษาตรวจ) ประโยคที่มี [สถานที่นี้] จะใส่ชื่อญี่ปุ่นของสถานที่ที่เลือกให้" : "แตะประโยคเพื่อเปิดตัวใหญ่ให้คนจีนดู หรือกดฟังเสียง ประโยคที่มี [สถานที่นี้] จะใส่ชื่อจีนของสถานที่ที่เลือกให้"}</p>
+    <label style="font-size:15px;color:var(--muted)">สถานที่ที่จะถามถึง</label>
     <select class="fld" id="lang-place">${pl.map(p => `<option value="${esc(p.zh)}" ${p.zh === langPlace ? "selected" : ""}>${esc(p.name)} · ${esc(p.zh)}</option>`).join("")}</select></div></div>
     ${PH.map((g, gi) => `<div class="section-title">${esc(g.title)}</div><ul class="list">${g.items.map((ph, ii) => { const f = fillPhrase(ph, langPlace); return `<li><button class="phrase" data-pg="${gi}" data-pi="${ii}"><span class="p-th">${esc(ph.th)}</span><span class="p-zh">${esc(f.zh)}</span><span class="p-py">${esc(f.py)}</span></button></li>`; }).join("")}</ul>`).join("")}`;
   $("#lang-place").onchange = e => { langPlace = e.target.value; renderLang(); };
@@ -525,7 +525,7 @@ function askYes(msg, yes, no, danger) {
     const fin = v => { if (done) return; done = true; d.removeEventListener("close", onClose); if (d.open) d.close(); res(v); };
     const onClose = () => fin(false);
     DLG_BACK = null; DLG_NEXT = null; d.className = "";
-    d.innerHTML = `<p style="margin:0 0 14px;line-height:1.6;white-space:pre-line">${esc(msg)}</p><div class="acts"><button class="btn primary" id="ay-y" type="button" style="--c:${danger ? "#B8261D" : "var(--accent)"}">${esc(yes || "ตกลง")}</button><button class="btn" id="ay-n" type="button">${esc(no || "ยกเลิก")}</button></div>`;
+    d.innerHTML = `<p style="margin:0 0 14px;line-height:1.6;white-space:pre-line">${esc(msg)}</p><div class="acts"><button class="btn ${danger ? "danger" : "primary"}" id="ay-y" type="button">${esc(yes || "ตกลง")}</button><button class="btn" id="ay-n" type="button">${esc(no || "ยกเลิก")}</button></div>`;
     if (!d.open) d.showModal(); d.addEventListener("close", onClose);
     document.getElementById("ay-y").onclick = () => fin(true); document.getElementById("ay-n").onclick = () => fin(false);
   });
