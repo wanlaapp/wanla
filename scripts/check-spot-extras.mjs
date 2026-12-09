@@ -8,17 +8,22 @@ const { SX_DATA, SX_LICENSES, sxFromResearch, sxHTML, sxGm, sxIg } = loadSX();
 const keys = Object.keys(SX_DATA);
 if (!keys.length) fail("ไม่มีข้อมูล");
 const jpSrc = rd("japan.js");
-const src = rd("suggest.js") + rd("spots.js") + rd("data.js") + jpSrc;
-const zhIn = z => src.includes(`zh: "${z}"`) || src.includes(`"zh": "${z}"`) || src.includes(`zh:"${z}"`);
-const inJapan = z => jpSrc.includes(`zh: "${z}"`);
+const cnSrc = rd("suggest.js") + rd("spots.js") + rd("data.js");
+const hasZh = (s, z) => s.includes(`zh: "${z}"`) || s.includes(`"zh": "${z}"`) || s.includes(`zh:"${z}"`);
+// ชนิดของคีย์: ญี่ปุ่น (jp:true) ต้องอยู่ใน japan.js เท่านั้น · จีนต้องอยู่ใน suggest/spots/data เท่านั้น (ใน japan.js แต่ไม่มี jp = ผิด)
+const keyProblem = (z, isJp, cn, jpS) => isJp ? (hasZh(jpS, z) ? "" : `ไม่พบ "${z}" ใน japan.js`) : (hasZh(jpS, z) ? `"${z}" อยู่ใน japan.js แต่ไม่มี jp:true` : hasZh(cn, z) ? "" : `ไม่พบ "${z}" ใน suggest.js/spots.js/data.js`);
+const inJapan = z => hasZh(jpSrc, z);
 const len = s => [...String(s)].length;
 const https = u => typeof u === "string" && /^https:\/\/[^\s]+$/.test(u);
-const SOCIAL = /xiaohongshu|xhslink|weibo|douyin|tiktok|instagram|facebook/i;
+// ห้ามโดเมนโซเชียล/วิดีโอ/ฟอรัมทุกชนิดใน official/src (เทียบที่ชื่อโฮสต์ รวมโดเมนย่อย)
+const SOCIAL_DOMAINS = ["xiaohongshu.com", "xhslink.com", "rednote.com", "weibo.com", "weibo.cn", "douyin.com", "tiktok.com", "kuaishou.com", "instagram.com", "facebook.com", "fb.com", "fb.me", "youtube.com", "youtu.be", "reddit.com", "redd.it", "x.com", "twitter.com", "t.co", "bilibili.com", "b23.tv", "threads.net", "threads.com", "pinterest.com", "tumblr.com", "linkedin.com", "telegram.me", "telegram.org", "t.me", "line.me", "zhihu.com", "douban.com", "tieba.baidu.com", "quora.com", "medium.com", "wechat.com", "weixin.qq.com", "snapchat.com", "vk.com", "discord.com", "discord.gg"];
+const SOCIAL_HOST = { test: h => { h = String(h).toLowerCase(); return SOCIAL_DOMAINS.some(d => h === d || h.endsWith("." + d)) || h.split(".").includes("pinterest"); } };
+const host = u => { try { return new URL(u).hostname; } catch (e) { return ""; } };
+const SOCIAL = { test: u => SOCIAL_HOST.test(host(u)) };
 const seen = new Set();
 for (const k of keys) {
   const e = SX_DATA[k];
-  for (const z of [k, ...(e.alias || [])]) { if (!zhIn(z)) fail(`${k}: ไม่พบ zh "${z}" ใน suggest.js/spots.js/data.js`); if (seen.has(z)) fail(`${k}: zh ซ้ำ "${z}"`); seen.add(z); }
-  if (!!e.jp !== inJapan(k)) fail(`${k}: ${e.jp ? "ตั้ง jp:true แต่ไม่อยู่ใน japan.js" : "อยู่ใน japan.js แต่ไม่มี jp:true (จะได้ชิป 小红书 ผิด)"}`);
+  for (const z of [k, ...(e.alias || [])]) { { const pr = keyProblem(z, !!e.jp, cnSrc, jpSrc); if (pr) fail(`${k}: ${pr}`); } if (seen.has(z)) fail(`${k}: zh ซ้ำ "${z}"`); seen.add(z); }
   if (e.best !== undefined && (typeof e.best !== "string" || !e.best.trim() || len(e.best) > 120)) fail(`${k}: best ว่าง/เกิน 120 ตัวอักษร (${len(e.best)})`);
   if (e.angle !== undefined && (typeof e.angle !== "string" || !e.angle.trim() || len(e.angle) > 140)) fail(`${k}: angle ว่าง/เกิน 140 ตัวอักษร (${len(e.angle)})`);
   if (e.rn !== undefined && (typeof e.rn !== "string" || !e.rn.trim() || len(e.rn) > 40)) fail(`${k}: rn ไม่ถูกต้อง`);

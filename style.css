@@ -988,3 +988,7 @@ body.v-community .hero,body.v-community .minibar{display:none}
 .sx-fig figcaption .nw{white-space:nowrap}
 #v-days .stop{padding-right:60px}
 #v-days .mapbox{padding-right:64px!important}
+
+/* v122: ข้อความเตือนในหน้าต่างสถานที่ไม่ให้เหลือคำเดียวท้ายบรรทัด · ปุ่ม + มีขอบสีพื้นหลังแยกจากการ์ดที่ลอยทับ */
+.sx-w,.sh-note{text-wrap:balance}
+.fab{box-shadow:0 0 0 3px var(--bg),0 4px 14px rgba(232,98,44,.38)}

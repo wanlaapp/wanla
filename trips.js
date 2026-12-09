@@ -118,7 +118,7 @@ function tripForm(id) {
     <div class="acts"><button class="btn primary" id="t-ok" style="--c:var(--accent)">${t ? "บันทึก" : "สร้างทริป"}</button><button class="btn" id="t-x">ยกเลิก</button>${t ? `<button class="btn ghost" id="t-del" style="color:#B8261D">ลบทริปนี้</button>` : ""}</div>`);
   $("#t-x").onclick = () => $("#dlg").close();
   if (t) $("#t-del").onclick = async () => {
-    if (t.shared && typeof stFlag === "function" && stFlag()) { $("#dlg").close(); return stDeleteTrip(t); }   // v119: ทริปร่วม = ออก/เจ้าของลบจริงบนเซิร์ฟเวอร์
+    if (t.shared && typeof stDeleteTrip === "function") { $("#dlg").close(); return stDeleteTrip(t); }   // v119: ทริปร่วม = ออก/เจ้าของลบจริงบนเซิร์ฟเวอร์
     if (!(await askYes("ลบทริป \"" + t.name + "\" และข้อมูลทั้งหมดของทริปนี้? ย้อนกลับไม่ได้", "ลบทริป", "ยกเลิก", true))) return;
     $("#dlg").close(); dropTrip(t.id);
   };

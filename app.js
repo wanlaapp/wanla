@@ -212,12 +212,12 @@ function openSheet(idx) {
   if (k !== "air" && enName(p)) B("lang", "🔤", "คัดลอก<br>ชื่ออังกฤษ", `data-copy="${esc(enName(p))}"`);
   const grp = (t, items) => items.length ? `<div class="sh-g"><div class="sh-gh">${t}</div><div class="sh-grid">${items.join("")}</div></div>` : "";
   const edit = k === "stop" && !isExtra ? `<button class="sh-item sh-edit" data-edit="${i}"><i>✏️</i>แก้ไขสถานที่นี้</button>` : "";
-  sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(p.zh)}</div>${grp("🧭 ไปที่นี่" + (from ? ` <small>จาก${esc(from)}</small>` : ""), G.nav)}${grp("ℹ️ ข้อมูล & รีวิว", G.info)}${typeof sxHTML === "function" ? sxHTML(p.zh, !jp) : ""}${grp("🗣️ ภาษาจีน", G.lang)}${edit}<p class="sh-note">⭐ = สำหรับสมาชิก · Google Maps ต้องมี eSIM/VPN</p>`);
+  sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(p.zh)}</div>${grp("🧭 ไปที่นี่" + (from ? ` <small>จาก${esc(from)}</small>` : ""), G.nav)}${grp("ℹ️ ข้อมูล & รีวิว", G.info)}${typeof sxHTML === "function" ? sxHTML(p.zh, !jp) : ""}${grp(jp ? "🗣️ ภาษาญี่ปุ่น" : "🗣️ ภาษาจีน", G.lang)}${edit}<p class="sh-note">⭐ = สำหรับสมาชิก${jp ? "" : " · Google Maps ต้องมี eSIM/VPN"}</p>`);
 }
 /* ปุ่ม "← ย้อนกลับ" ในหน้าต่างของสถานที่: ปกติปิดกลับหน้าแผน ถ้าเปิดต่อจากเมนู ⋯ ให้กลับไปเมนูนั้น */
 let DLG_NEXT = null, DLG_BACK = null, LAST_SHEET = -1;
 const backBarHTML = () => `<button class="dlg-back" data-dback="1" type="button">← ย้อนกลับ</button>`;
-function sheet(html) { const d = $("#dlg"); DLG_BACK = null; d.className = "sheet"; d.innerHTML = backBarHTML() + html; if (!d.open) d.showModal(); }
+function sheet(html) { const d = $("#dlg"); DLG_BACK = null; d.className = "sheet"; d.innerHTML = backBarHTML() + html; if (!d.open) d.showModal(); d.scrollTop = 0; }   // v122: เปิดหน้าต่างใหม่แล้วเลื่อนกลับบนสุด ปุ่ม "← ย้อนกลับ" ไม่ถูกตัดครึ่ง
 
 function legHTML(prev, p) {
   if (typeof legRowHTML === "function") return legRowHTML(prev, p);
@@ -532,7 +532,7 @@ function askYes(msg, yes, no, danger) {
 }
 const confirmAsync = msg => askYes(msg, "ลบ / ตกลง", "ยกเลิก", true);
 function confirmDlg(msg, onYes, yes) { askYes(msg, yes || "ลบ", "ยกเลิก", true).then(ok => { if (ok) onYes(); }); }
-function dlg(html, noBack) { const d = $("#dlg"), nx = DLG_NEXT; DLG_NEXT = null; DLG_BACK = nx; d.className = ""; d.innerHTML = (nx || !(noBack || html.startsWith('<div class="big-zh">')) ? backBarHTML() : "") + html; if (!d.open) d.showModal(); }
+function dlg(html, noBack) { const d = $("#dlg"), nx = DLG_NEXT; DLG_NEXT = null; DLG_BACK = nx; d.className = ""; d.innerHTML = (nx || !(noBack || html.startsWith('<div class="big-zh">')) ? backBarHTML() : "") + html; if (!d.open) { d.showModal(); d.scrollTop = 0; } }
 
 
 /* วาดเฉพาะหน้าที่เปิดอยู่ (หน้าอื่นวาดตอนเปิด) — เดิมวาดหน้ารถไฟฟ้าทุกครั้ง ทำให้มีแผนที่ซ่อนอยู่อีกอันและแอปหน่วงบนมือถือ */

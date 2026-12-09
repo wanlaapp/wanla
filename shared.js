@@ -3,6 +3,7 @@
    ส่วนคำนวณ (รวมรายวัน / หมวดส่วนตัว / รหัสเชิญ) อยู่ใน shared-core.js · SQL อยู่ใน supabase/shared-trips.sql (ยังไม่ได้รันกับ Supabase จริง) */
 const stFlag = () => !!(CFG.sharedTripsOn && cloudOn());
 const stOn = () => stFlag() && !!ACCT && !ACCT.demo;
+const stCanRemote = () => cloudOn() && !!ACCT && !ACCT.demo;   // v122: ลบ/ออกจากทริปร่วมบนเซิร์ฟเวอร์ได้แม้แฟล็กปิด ขอแค่เข้าสู่ระบบอยู่
 const ST_WEB = "https://wanlaapp.github.io/wanla/", ST_POLL = 20000, ST_JOIN_KEY = "cd-st-join-v1";
 const ST_LABEL = { bookings: "ใบจอง", flights: "เที่ยวบิน", hotels: "โรงแรม", expenses: "ค่าใช้จ่าย", notes: "โน้ตส่วนตัว" };
 const stReq = async (path, o) => sb(path, Object.assign({}, o, { token: await acctToken() }));
@@ -27,7 +28,7 @@ function stApply(t, merged) {
 function stLose(t, conflicts, localDays) {
   const sh = t.shared; sh.lost = sh.lost || [];
   conflicts.forEach(c => { const d = c.lost; sh.lost.unshift({ at: Date.now(), dayId: c.id, no: d.no, title: d.title || "", day: stClone(d), from: c.lostFrom }); });
-  if (sh.lost.length > 300) sh.lost = sh.lost.slice(0, 300);   // v119: ไม่ตัดที่ 10 อีก (เก็บให้ครบทุกวันที่ชนกัน; 300 เป็นเพดานกันข้อมูลบวมในเครื่อง เกินกว่าทริปใด ๆ จะมีได้)
+  if (sh.lost.length > 300 && !sh.lostWarned) { sh.lostWarned = true; setTimeout(() => toast("วันที่ถูกแทนที่สะสมเกิน 300 รายการ เปิด 👥 สมาชิกแล้วกด ส่งออกสำรอง เพื่อเก็บไว้ในไฟล์"), 1500); }   // v122: ไม่ตัดทิ้งเงียบ ๆ อีก (เก็บครบทุกรายการ) · เกิน 300 แจ้งผู้ใช้ให้ส่งออกเป็นไฟล์สำรองก่อนกดทิ้งเอง
 }
 async function stPush(t, payload, ver, round) {
   const sh = t.shared, rows = await stReq("/rest/v1/shared_trips?id=eq." + sh.id + "&version=eq." + ver, { method: "PATCH", headers: { Prefer: "return=representation" }, body: { data: payload, title: String(payload.meta.name || t.name || "ทริป").slice(0, 120), version: ver + 1 } });
@@ -81,7 +82,7 @@ function stOnSave() {
 /* v119: ลบ/ออกจากทริปร่วมให้ตรงความจริง: เจ้าของ = ลบบนเซิร์ฟเวอร์ (ข้อมูล+ลิงก์เชิญ) ด้วยสิทธิ์ "st delete" · สมาชิก = ออกจากรายชื่อ · ลบฝั่งเซิร์ฟเวอร์ไม่สำเร็จ = ไม่ลบในเครื่อง */
 async function stDeleteTrip(t) {
   const sh = t.shared, owner = sh.role === "owner";
-  if (!stOn()) {
+  if (!stCanRemote()) {
     if (!(await askYes("ทริปนี้เป็นทริปร่วม แต่ตอนนี้ยังไม่ได้เข้าสู่ระบบ จึงลบบนเซิร์ฟเวอร์ไม่ได้ ลบเฉพาะสำเนาในเครื่องนี้ไหม? (ข้อมูลบนเซิร์ฟเวอร์และลิงก์เชิญยังอยู่ ลบจริงได้เมื่อเข้าสู่ระบบ)", "ลบเฉพาะในเครื่อง", "ยกเลิก", true))) return;
     return dropTrip(t.id);
   }
@@ -215,7 +216,7 @@ async function stMembersDialog(id) {
   dlg(`<div id="st-mw"><h3 style="margin-top:0">สมาชิกทริป</h3><p class="mut" style="margin:0 0 8px;font-size:14px">${esc(t.name)}</p><div id="st-ml" aria-live="polite"><p class="mut">กำลังโหลดรายชื่อ…</p></div><div id="st-lost"></div><div class="acts" id="st-ma" style="margin-top:10px"></div></div>`);
   const paintLost = () => {
     const L = sh.lost || [];
-    $("#st-lost").innerHTML = L.length ? `<div class="section-title" style="margin:12px 0 4px">วันที่ถูกแทนที่ตอนรวมทริป (${L.length})</div><p class="mut" style="font-size:13px;margin:0 0 4px">เก็บไว้ให้ ไม่หาย กดนำกลับเป็นวันใหม่ได้</p>${L.map((x, i) => `<div class="st-mem"><span><b>DAY ${esc(x.no || "")}</b> ${esc(x.title || "")}<br><span class="mut" style="font-size:13px">${esc(new Date(x.at).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span></span><span class="st-act"><button class="btn sm" data-lr="${i}">นำกลับ</button><button class="btn sm ghost" data-ld="${i}">ทิ้ง</button></span></div>`).join("")}` : "";
+    $("#st-lost").innerHTML = L.length ? `<div class="section-title" style="margin:12px 0 4px">วันที่ถูกแทนที่ตอนรวมทริป (${L.length})</div><p class="mut" style="font-size:13px;margin:0 0 4px">เก็บไว้ให้ ไม่หาย กดนำกลับเป็นวันใหม่ได้</p><div class="acts" style="margin:0 0 6px"><button class="btn sm" data-lx="1">ส่งออกสำรอง (ไฟล์)</button></div>${L.map((x, i) => `<div class="st-mem"><span><b>DAY ${esc(x.no || "")}</b> ${esc(x.title || "")}<br><span class="mut" style="font-size:13px">${esc(new Date(x.at).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span></span><span class="st-act"><button class="btn sm" data-lr="${i}">นำกลับ</button><button class="btn sm ghost" data-ld="${i}">ทิ้ง</button></span></div>`).join("")}` : "";
   };
   const paint = rows => {
     const me = ACCT.id;
@@ -246,6 +247,10 @@ async function stMembersDialog(id) {
       const x = (sh.lost || [])[+b.dataset.lr]; if (!x) return;
       const d = stClone(x.day); d.id = uid("d"); t.data.days.push(d); t.data.days.forEach((y, i) => { y.no = String(i + 1); Object.assign(y, dayLabels(t.start, i)); });
       sh.lost.splice(+b.dataset.lr, 1); sh.localAt = Date.now(); save(); if (t.id === ALL.active) { S = normalize(t.data); renderAll(); } toast("นำกลับเป็นวันใหม่แล้ว"); return paintLost();
+    }
+    if (b.dataset.lx) {   // v122: ส่งออกวันที่ถูกแทนที่ทั้งหมดเป็นไฟล์ JSON เก็บไว้ (ไม่ลบจากทริป)
+      try { const blob = new Blob([JSON.stringify({ trip: t.name, exportedAt: new Date().toISOString(), lost: sh.lost || [] }, null, 1)], { type: "application/json" }), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "wanla-lost-days.json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast("ส่งออกแล้ว"); } catch (er) { toast("ส่งออกไม่สำเร็จ"); }
+      return;
     }
     if (b.dataset.ld !== undefined) { sh.lost.splice(+b.dataset.ld, 1); save(); paintLost(); }
   };

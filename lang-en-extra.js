@@ -1144,3 +1144,34 @@ Object.assign(LANG_EN, {
   "สวนสาธารณะเปิดตลอดวัน เข้าฟรี; สวยที่สุดช่วงพระอาทิตย์ขึ้นและฤดูใบไม้ผลิที่ซากุระราว 260 ต้นบาน": "Park open all day, free; most beautiful at sunrise and in spring when about 260 cherry trees bloom",
   "จุดชมวิวบนเนินเขาใกล้ Cafe le Roman มองเห็นทิวทัศน์พาโนรามาอ่าวมัตสึชิมะ เกาะสนกว่า 260 เกาะ และซากุระ 260 ต้นในฤดูใบไม้ผลิ": "A hilltop viewpoint near Cafe le Roman with a panoramic view of Matsushima Bay, over 260 pine islands and 260 cherry trees in spring"
 });
+
+Object.assign(LANG_EN, {
+  "เปิด 08:30-17:00 น. (16 มี.ค.–15 พ.ย.) / 08:30-16:30 น. (16 พ.ย.–15 มี.ค.) ต้องจองชื่อจริงล่วงหน้า": "Open 08:30–17:00 (16 Mar–15 Nov) / 08:30–16:30 (16 Nov–15 Mar). Real-name booking required in advance",
+  "ปิดวันจันทร์ (ยกเว้นวันหยุดราชการ) เปิด 09:00-16:30 น. เข้าได้ถึง 15:30 น.": "Closed Mondays (except public holidays); open 09:00–16:30, last entry 15:30",
+  "เปิด 09:00-18:00 น. หยุดตรวจตั๋ว 17:00 น. (หน้าทางการระบุปิด 18:30 อีกจุด)": "Open 09:00–18:00; ticket checks stop 17:00 (the official site also lists 18:30 closing elsewhere)",
+  "เปิด 08:00 หรือ 08:30 น. ถึง 18:30 น. หยุดขายตั๋ว 17:30 น. (แหล่งข้อมูลระบุเวลาเปิดต่างกัน)": "Open 08:00 or 08:30 to 18:30; ticket sales stop 17:30 (sources differ on opening time)",
+  "พ.ค.–7 ต.ค. 09:00-16:30 น.; 8 ต.ค.–เม.ย. 08:30-16:30 น. ปิดทุกวันจันทร์": "May–7 Oct 09:00–16:30; 8 Oct–Apr 08:30–16:30. Closed every Monday",
+});
+
+/* v122: ช่วงที่น่าไป (SEASON w/s) ในโหมด English: คำเชื่อม/ฤดู/ดอกไม้ที่ใช้ในข้อความช่วงเวลา (เดือนมีอยู่แล้วใน LANG_EN_FRAG) */
+Object.assign(LANG_EN_FRAG, {
+  "และ": "and", "ต้น": "early", "กลาง": "mid", "ปลาย": "late", "ได้ทั้งปี": "year-round", "ทุกฤดู": "all seasons",
+  "ฤดูใบไม้ผลิ": "spring", "ใบไม้ผลิ": "spring", "ฤดูใบไม้ร่วง": "autumn", "ใบไม้ร่วง": "autumn", "ฤดูหนาวเปิดปกติแต่หนาวและมีหิมะ": "winter (open as usual, cold and snowy)",
+  "ฤดูหนาว": "winter", "ฤดูร้อนเป็นช่วงยอดนิยม": "summer is the popular season", "ฤดูร้อน": "summer", "ฤดูต้น": "early season",
+  "อากาศสบาย": "pleasant weather", "วัดเปิดทุกวัน": "temple open daily", "อะซาเลียป่า": "wild azaleas", "อะซาเลีย": "azaleas", "ไอริส": "irises",
+  "ใบไม้แดง": "red leaves", "ใบเมเปิลแดง": "red maple leaves", "ซากุระ": "cherry blossoms", "ช่วงค่ำ": "evening", "ช่วงเย็น": "late afternoon",
+  "ช่วงพระอาทิตย์ตก": "sunset", "เช้าหรือเย็น": "morning or evening", "เช้า": "morning", "เย็น": "evening", "กลางวันฟ้าใส": "clear daytime",
+  "ฟ้าใส": "clear sky", "กลางคืน": "night", "ไฟประดับช่วงเย็น": "evening illuminations", "ไฟประดับ": "illuminations", "ที่ดีที่สุดคือฤดูที่ไม่ร้อนและไม่หนาว": "best when it is neither hot nor cold",
+  "ที่ดีที่สุดคือฤดูฝนและหน้าร้อน": "best in the rainy season and summer", "ที่ดีที่สุดคือฤดูฝน": "best in the rainy season", "ที่ดีที่สุด": "best",
+  "ควรจองล่วงหน้า": "book ahead", "ต้องจองล่วงหน้า": "booking required", "พีคต้น": "early peak", "พีคปลาย": "late peak",
+  "พันธุ์บานช้าพีคช่วงนี้": "late-blooming varieties peak now", "เดินริมน้ำ": "riverside walks", "ในร่ม": "indoors", "ดอกไม้บาน": "flowers in bloom",
+  "นกอพยพ": "migratory birds", "ดอกกุหลาบพันปี": "rhododendrons", "โบตั๋น": "peonies", "โดยเฉพาะคืนจันทร์เต็มดวง": "especially on full-moon nights",
+  "บัวบาน": "lotus in bloom", "เทศกาลน้ำแข็ง": "ice festival", "หิมะ": "snow", "เขียว": "green", "เปิดฤดู": "season opens"
+});
+
+/* v122: ข้อความใหม่ (ส่งออกสำรองวันที่ถูกแทนที่ · หัวข้อภาษาของจุดในญี่ปุ่น) */
+Object.assign(LANG_EN, {
+  "ส่งออกสำรอง (ไฟล์)": "Export backup (file)",
+  "วันที่ถูกแทนที่สะสมเกิน 300 รายการ เปิด 👥 สมาชิกแล้วกด ส่งออกสำรอง เพื่อเก็บไว้ในไฟล์": "More than 300 replaced days have piled up. Open 👥 Members and tap Export backup to keep them in a file",
+  "🗣️ ภาษาญี่ปุ่น": "🗣️ Japanese"
+});

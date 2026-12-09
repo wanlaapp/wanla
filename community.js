@@ -156,15 +156,16 @@ async function cmDelete(id) {
 const cmRemoveFiles = async paths => { if (paths.length) await cmReq("/storage/v1/object/community-photos", { method: "DELETE", body: { prefixes: paths } }); };
 /* ลบบัญชี: ลบไฟล์รูปของฉันออกจาก Storage ก่อน (การลบแถวโพสต์ตามบัญชีทำโดยฐานข้อมูล แต่ไฟล์ต้องลบผ่าน API) · ล้มเหลว = ไม่ลบบัญชี ให้ลองใหม่ */
 async function cmPurgeMine() {
-  if (!cmFlag() || !cmUser()) return;
+  if (!cloudOn() || !cmUser()) return;   // v122: ไม่ขึ้นกับแฟล็กชุมชน (ปิดฟีเจอร์ภายหลังรูปก็ยังต้องถูกล้าง)
+  const none = e => e && (e.status === 404 || /PGRST20[0-9]|42P01|relation .* does not exist|Could not find the table|Bucket not found/i.test(String(e.code || "") + " " + String(e.message || "")));   // ไม่เคยติดตั้ง/ใช้ชุมชน = ไม่มีของให้ล้าง จบเร็ว ไม่ error
   const paths = new Set();
   for (let off = 0; ; off += 500) {   // v119: แบ่งหน้าอ่านโพสต์ทั้งหมด (เดิมอ่านแค่ 1,000 แรก)
-    const rows = await cmReq("/rest/v1/community_posts?author_id=eq." + ACCT.id + "&select=photos&order=created_at&limit=500&offset=" + off) || [];
+    let rows; try { rows = await cmReq("/rest/v1/community_posts?author_id=eq." + ACCT.id + "&select=photos&order=created_at&limit=500&offset=" + off) || []; } catch (e) { if (none(e)) break; throw e; }
     rows.forEach(r => (r.photos || []).forEach(x => { if (cmPathOK(ACCT.id, x)) paths.add(x); }));
     if (rows.length < 500) break;
   }
   for (let off = 0; ; off += 100) {   // และไฟล์ที่ค้างในโฟลเดอร์ของฉันจริง ๆ (เช่น โพสต์ที่ลบไปแล้วแต่รูปค้าง)
-    const fl = await cmReq("/storage/v1/object/list/community-photos", { method: "POST", body: { prefix: ACCT.id, limit: 100, offset: off, sortBy: { column: "name", order: "asc" } } }) || [];
+    let fl; try { fl = await cmReq("/storage/v1/object/list/community-photos", { method: "POST", body: { prefix: ACCT.id, limit: 100, offset: off, sortBy: { column: "name", order: "asc" } } }) || []; } catch (e) { if (none(e)) break; throw e; }
     fl.forEach(f => { if (f && f.name && f.id) { const p = ACCT.id + "/" + f.name; if (cmPathOK(ACCT.id, p)) paths.add(p); } });
     if (fl.length < 100) break;
   }

@@ -61,5 +61,12 @@ ok(/sharedTripsOn:\s*false/.test(cfg) && /communityOn:\s*false/.test(cfg), "conf
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 ok(/"shared-core\.js"/.test(sw) && /"shared\.js"/.test(sw), "sw.js FILES มีไฟล์ใหม่ (ใช้ออฟไลน์ได้)");
 
+/* v122: ลบ/ออกจากทริปร่วมได้แม้แฟล็กปิดภายหลัง · ไม่ทิ้งวันที่ถูกแทนที่เงียบๆ */
+const sjs = fs.readFileSync(path.join(root, "shared.js"), "utf8"), tjs = fs.readFileSync(path.join(root, "trips.js"), "utf8");
+ok(tjs.includes('t.shared && typeof stDeleteTrip === "function"') && !tjs.includes("stFlag() && t.shared"), "trips.js: ลบทริปร่วมเรียก stDeleteTrip โดยไม่ขึ้นกับแฟล็ก");
+const sdt = (sjs.split("async function stDeleteTrip")[1] || "").split("\n}\n")[0];
+ok(sjs.includes("const stCanRemote") && sdt.includes("stCanRemote()") && !sdt.includes("stOn()") && !sdt.includes("stFlag()"), "stDeleteTrip: ตัดสินจากบัญชี/คลาวด์ ไม่ใช่แฟล็ก");
+ok(!/sh\.lost\s*=\s*sh\.lost\.slice/.test(sjs) && sjs.includes("data-lx") && sjs.includes("wanla-lost-days.json"), "ไม่ตัดรายการวันที่ถูกแทนที่ทิ้ง + มีปุ่มส่งออกสำรอง");
+
 if (bad) { console.error(bad + " check(s) failed"); process.exit(1); }
 console.log("shared-trips checks passed");

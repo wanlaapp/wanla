@@ -71,5 +71,10 @@ ok(!/rest\/v1\/community_likes/.test(cjs) && /rpc\/cm_set_like/.test(cjs), "comm
 ok(cjs.indexOf("await cmRemoveFiles((p.photos") > -1 && cjs.indexOf("await cmRemoveFiles((p.photos") < cjs.indexOf('community_posts?id=eq." + id, { method: "DELETE"'), "ลบโพสต์: ลบรูปสำเร็จก่อนค่อยลบแถวโพสต์");
 ok(/offset=" \+ off/.test(cjs) && /object\/list\/community-photos/.test(cjs), "ลบบัญชี: แบ่งหน้าอ่านโพสต์ + ไล่ลบไฟล์ในโฟลเดอร์ของฉัน");
 
+// v122: ลบบัญชีล้างรูป/โพสต์ได้แม้แฟล็กชุมชนปิด · ไม่มีตารางก็ไม่ error
+const pm = (cjs.split("async function cmPurgeMine")[1] || "").split("\n}\n")[0];
+ok(pm && !/cmFlag\(\)/.test(pm) && /cloudOn\(\)/.test(pm), "cmPurgeMine: ไม่ขึ้นกับแฟล็ก cmFlag (ลบบัญชีล้างรูปได้เสมอ)");
+ok(/404/.test(pm) && /PGRST20/.test(pm) && /throw e/.test(pm), "cmPurgeMine: ไม่มีตาราง/ถัง = ข้ามได้ แต่ข้อผิดพลาดอื่นหยุดการลบบัญชี");
+
 if (bad) { console.error(bad + " check(s) failed"); process.exit(1); }
 console.log("community checks passed");
