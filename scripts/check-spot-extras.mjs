@@ -86,3 +86,6 @@ if (sxIg("・（）") !== "") fail("ชื่อที่ไม่มีตั�
 }
 if (bad) { console.error(`\nspot-extras: ${bad} ข้อผิดพลาด`); process.exit(1); }
 console.log(`spot-extras ✓ ${keys.length} ที่เที่ยว · ${used.size} รูป`);
+/* v125: ชุดตรวจใหม่ (CI เรียกสคริปต์นี้อยู่แล้ว จึงรันต่อกันตรงนี้) */
+await import("./check-interests.mjs");
+await import("./check-phototime.mjs");

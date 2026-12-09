@@ -31,7 +31,8 @@ function acctFromTokens(access, refresh, expiresIn, user) {
   const p = jwtPayload(access) || {}, u = user || {}, md = u.user_metadata || p.user_metadata || {}, email = u.email || p.email || "";
   return {
     id: u.id || p.sub, email, name: md.name || md.full_name || (email ? email.split("@")[0] : "ผู้ใช้"),
-    provider: (u.app_metadata || p.app_metadata || {}).provider || "email", access, refresh, exp: nowSec() + (+expiresIn || 3600), demo: demoOn() || undefined
+    provider: (u.app_metadata || p.app_metadata || {}).provider || "email", access, refresh, exp: nowSec() + (+expiresIn || 3600), demo: demoOn() || undefined,
+    interests: Array.isArray(md.interests) ? md.interests : undefined   // v125: ความสนใจของสมาชิกที่ผูกกับบัญชีคลาวด์ (user_metadata)
   };
 }
 
@@ -148,7 +149,7 @@ async function acctDelete() {
   const id = ACCT.id, t = await acctToken();
   if (!ACCT.demo && typeof cmPurgeMine === "function") await cmPurgeMine();   // v116: ลบไฟล์รูปในชุมชนของฉันก่อน (ถ้าล้มเหลวจะไม่ลบบัญชี ให้ลองใหม่)
   if (ACCT.demo) { const us = demoUsers(); delete us[ACCT.email]; demoSave(us); } else await sb("/rest/v1/rpc/delete_my_account", { method: "POST", token: t, body: {} });
-  try { localStorage.removeItem(GUEST_KEY + ":u:" + id); localStorage.removeItem(SYNC_KEY + ":" + id); localStorage.removeItem("cd-rsv-v1:u:" + id); } catch (e) { }
+  try { localStorage.removeItem(GUEST_KEY + ":u:" + id); localStorage.removeItem(SYNC_KEY + ":" + id); localStorage.removeItem("cd-rsv-v1:u:" + id); localStorage.removeItem("cd-int-v1:u:" + id); localStorage.removeItem("cd-int-v1:u:" + id + ":asked"); } catch (e) { }
   ACCT = null; acctPersist(); location.reload();
 }
 

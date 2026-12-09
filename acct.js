@@ -12,7 +12,7 @@ function renderAcct() {
     ${G("💡", "ช่วยเหลือ", `<div class="acct-btns"><button class="btn howto-btn" data-howto="1">📖 วิธีใช้แอป (ดูอีกครั้ง)</button><button class="btn howto-btn" id="ac-start">🏠 หน้าเริ่มต้น</button></div>`)}
     ${G("📈", "ข้อมูลและเกี่ยวกับแอป", trendCardHTML().replace('<div class="section-title">ข้อมูลที่เที่ยวตามเทรนด์</div>', '<h3 class="acct-h3">ข้อมูลที่เที่ยวตามเทรนด์</h3>') + aboutCardHTML().replace('<div class="section-title">เกี่ยวกับแอป</div>', '<h3 class="acct-h3">เกี่ยวกับแอป</h3>'))}`;
   if (!isNative) refreshInstallCard();
-  bindAccountCard(); if (typeof bindSubCard === "function") bindSubCard();
+  bindAccountCard(); if (typeof bindSubCard === "function") bindSubCard(); if (typeof bindInterestCard === "function") bindInterestCard();
   const nt = document.getElementById("noti-on"); if (nt) nt.onchange = () => setNoti(nt.checked);
   const st = document.getElementById("ac-start"); if (st) st.onclick = () => startScreen();
   const tb = document.getElementById("tr-btn"); if (tb) tb.onclick = () => refreshTrending();

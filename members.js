@@ -45,6 +45,7 @@ function renderAI() {
     <h3>✅ ข้อมูลที่ AI จะใช้ (ดูได้แล้วตอนนี้)</h3>
     <p class="mut" style="font-size:13px;margin:0 0 6px">เวลาพระอาทิตย์คำนวณจากใจกลางเมือง เป็นค่าประมาณ ใช้วางแผนถ่ายรูปช่วงแสงเช้า-เย็นได้</p>
     ${days}</div></div>
+  ${typeof ptCardHTML === "function" ? ptCardHTML() : ""}
   <div class="card"><div class="panel">
     <h3 style="margin-top:0">🎬 AI อ่านรีวิว คลิป และรูป</h3>
     <p class="mut" style="margin:0 0 8px;font-size:14px">วางข้อความรีวิว (เช่น ใต้คลิป TikTok / ${JPM ? "Instagram" : "小红书"}) หรือลิงก์ TikTok (AI อ่านคำบรรยายใต้คลิปให้) หรืออัปโหลดคลิป แล้วเพิ่มสถานที่ที่เจอเข้าแผนได้</p>

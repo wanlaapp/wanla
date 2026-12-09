@@ -99,6 +99,19 @@ for (const scheme of ["light", "dark"]) {
     } catch (e) { o.err = String(e); } return o;
   });
   if (!rv.page || !rv.card || !rv.notInTrips || !rv.notInPayload || !rv.gone || rv.err) errors.push("หน้าการจองผิด/รั่วออกนอกเครื่อง: " + JSON.stringify(rv));
+  // v125: ความสนใจสมาชิก (เก็บในเครื่อง ต่อบัญชี) + การ์ดจัดช่วงแสงถ่ายรูป
+  const v5 = await page.evaluate(() => {
+    const o = {}; try {
+      localStorage.setItem(intKey(), JSON.stringify(["cafe", "bogus", "hotpot"]));
+      o.load = JSON.stringify(intLoad());
+      o.card = typeof interestCardHTML === "function";
+      o.perAcct = intKey().startsWith("cd-int-v1");
+      localStorage.removeItem(intKey());
+      o.pt = typeof ptCardHTML === "function" && /จัดให้ถ่ายรูปสวย/.test(ptCardHTML()) && /ไม่เดา/.test(ptCardHTML());
+      o.cnt = typeof ptCount === "function" ? ptCount(SX_DATA).any : -1;
+    } catch (e) { o.err = String(e); } return o;
+  });
+  if (v5.err || v5.load !== '["cafe","hotpot"]' || !v5.card || !v5.perAcct || !v5.pt || !(v5.cnt > 0)) errors.push("ความสนใจ/จัดช่วงแสงผิด: " + JSON.stringify(v5));
   await page.evaluate(() => show("days"));
   for (const w of warnings) console.log(`  ::warning::[${scheme}] console: ${w}`);
   for (const e of errors) console.log(`  ::error::[${scheme}] ${e}`);

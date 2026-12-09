@@ -62,21 +62,22 @@ async function cmFetch(more) {
   cmPaint();
 }
 function cmCardHTML(p) {
-  const c = cmCat(p.category), photo = (p.photos || [])[0], liked = !!p.liked_by_me, saved = cmIsSaved(p.id);
-  return `<article class="card cm-card" data-id="${esc(p.id)}">
-    ${photo ? `<button class="cm-img" data-cm="open" data-id="${esc(p.id)}" aria-label="เปิดโพสต์ ${esc(p.place_name)}"><img src="${esc(cmPhotoUrl(photo))}" alt="${esc(p.place_name)}" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('bad')"></button>` : ""}
-    <div class="panel">
-      <div class="cm-top"><span class="tag cm-cat">${c.ico} ${c.th}</span><span class="mut cm-meta">${esc(cmCityName(p.city))} · ${esc(cmAgo(p.created_at))}</span></div>
+  /* v125: ดีไซน์ใหม่ ฟีดแนวตั้งแบบโซเชียล: แถบผู้โพสต์ → รูปใหญ่ (ป้ายประเภทซ้อนบนรูป) → ชื่อ/คำบรรยาย → ปุ่ม (data-cm และพฤติกรรมเดิมทุกอย่าง) */
+  const c = cmCat(p.category), photo = (p.photos || [])[0], liked = !!p.liked_by_me, saved = cmIsSaved(p.id), who = String(p.author_name || "สมาชิก");
+  const pill = `<span class="cm-pill">${c.ico} ${c.th}</span>`;
+  return `<article class="cm-card" data-id="${esc(p.id)}">
+    <header class="cm-who"><span class="cm-av" aria-hidden="true">${esc(Array.from(who)[0] || "?")}</span><div class="cm-wm"><b>${esc(who)}</b><span>${esc(cmCityName(p.city))} · ${esc(cmAgo(p.created_at))}</span></div><button class="cm-dots" data-cm="more" data-id="${esc(p.id)}" aria-label="ตัวเลือกเพิ่มเติม">⋯</button></header>
+    ${photo ? `<button class="cm-img" data-cm="open" data-id="${esc(p.id)}" aria-label="เปิดโพสต์ ${esc(p.place_name)}"><img src="${esc(cmPhotoUrl(photo))}" alt="${esc(p.place_name)}" loading="lazy" decoding="async" onerror="this.parentNode.classList.add('bad')">${pill}</button>` : ""}
+    <div class="cm-body">
+      ${photo ? "" : pill}
       <button class="cm-name" data-cm="open" data-id="${esc(p.id)}">${esc(p.place_name)}</button>
       ${p.caption ? `<p class="cm-cap">${esc(p.caption)}</p>` : ""}
-      <div class="mut cm-by">โดย ${esc(p.author_name || "สมาชิก")}</div>
       <div class="cm-acts">
-        <button class="btn sm cm-b${liked ? " on" : ""}" data-cm="like" data-id="${esc(p.id)}" aria-pressed="${liked}" aria-label="ถูกใจ">${liked ? "♥" : "♡"} ${p.like_count || 0}</button>
-        <button class="btn sm cm-b${saved ? " on" : ""}" data-cm="save" data-id="${esc(p.id)}" aria-pressed="${saved}">${saved ? "🔖 บันทึกแล้ว" : "🔖 บันทึก"}</button>
-        <a class="btn sm cm-b" href="${esc(amapOpen({ ll: cmInApp(p), zh: p.place_name }))}" target="_blank" rel="noopener">📍 ดูหมุดบนแผนที่</a>
-        <button class="btn sm cm-b" data-cm="more" data-id="${esc(p.id)}" aria-label="ตัวเลือกเพิ่มเติม">⋯</button>
+        <button class="cm-b${liked ? " on" : ""}" data-cm="like" data-id="${esc(p.id)}" aria-pressed="${liked}" aria-label="ถูกใจ">${liked ? "♥" : "♡"} ${p.like_count || 0}</button>
+        <button class="cm-b${saved ? " on" : ""}" data-cm="save" data-id="${esc(p.id)}" aria-pressed="${saved}">${saved ? "🔖 บันทึกแล้ว" : "🔖 บันทึก"}</button>
+        <a class="cm-b" href="${esc(amapOpen({ ll: cmInApp(p), zh: p.place_name }))}" target="_blank" rel="noopener">📍 ดูหมุดบนแผนที่</a>
       </div>
-      <button class="btn cm-add" data-cm="add" data-id="${esc(p.id)}">+ เพิ่มลงทริป</button>
+      <button class="cm-add" data-cm="add" data-id="${esc(p.id)}">+ เพิ่มลงทริป</button>
     </div></article>`;
 }
 function renderCommunity() {
@@ -85,11 +86,11 @@ function renderCommunity() {
 }
 function cmShell(el) {
   const cities = [""].concat(Object.keys(CITIES)).concat("other");
-  el.innerHTML = `<div class="page-h"><h1>ชุมชน</h1><p class="mut">ที่เที่ยวปักหมุด · จุดถ่ายรูป · ร้านอาหาร · เคล็ดลับจากนักเดินทาง</p></div>
-    <div class="acts cm-head"><button class="btn primary" data-cm="post" style="--c:var(--accent)">+ โพสต์ที่เที่ยว</button><button class="btn" data-cm="refresh" aria-label="โหลดใหม่">↻</button></div>
-    <div class="seg cm-cats" id="cm-cats" role="group" aria-label="ประเภท"></div>
+  el.innerHTML = `<div class="cm-hd"><div><h1>ชุมชน</h1><p>ที่เที่ยวปักหมุด · จุดถ่ายรูป · ร้านอาหาร · เคล็ดลับจากนักเดินทาง</p></div><button class="cm-rf" data-cm="refresh" aria-label="โหลดใหม่">↻</button></div>
+    <div class="cm-cats" id="cm-cats" role="group" aria-label="ประเภท"></div>
     <div class="cm-filter"><label class="flab" for="cm-city">เมือง</label><select class="fld" id="cm-city">${cities.map(k => `<option value="${k}">${k === "" ? "ทุกเมือง" : cmCityName(k)}</option>`).join("")}</select></div>
-    <div id="cm-st"></div><div id="cm-list"></div><div id="cm-more"></div>`;
+    <div id="cm-st"></div><div id="cm-list"></div><div id="cm-more"></div>
+    <button class="cm-fab" data-cm="post" aria-label="โพสต์ที่เที่ยว"><span aria-hidden="true">+</span> โพสต์ที่เที่ยว</button>`;
   $("#cm-city").onchange = e => { CM.city = e.target.value; cmFetch(); };
 }
 function cmPaint() {
@@ -182,10 +183,10 @@ function cmDetail(id, keep) {
     ${p.caption ? `<p class="cm-full">${esc(p.caption)}</p>` : ""}
     <div class="mut cm-by">โดย ${esc(p.author_name || "สมาชิก")} · ${(+p.lat).toFixed(5)}, ${(+p.lng).toFixed(5)}</div>
     <div class="cm-acts" style="margin-top:10px">
-      <button class="btn sm cm-b${liked ? " on" : ""}" data-cm="like" data-id="${esc(id)}" aria-pressed="${liked}">${liked ? "♥" : "♡"} ${p.like_count || 0}</button>
-      <button class="btn sm cm-b${saved ? " on" : ""}" data-cm="save" data-id="${esc(id)}" aria-pressed="${saved}">${saved ? "🔖 บันทึกแล้ว" : "🔖 บันทึก"}</button>
-      <a class="btn sm cm-b" href="${esc(amapOpen({ ll: cmInApp(p), zh: p.place_name }))}" target="_blank" rel="noopener">📍 ดูหมุดบนแผนที่</a>
-      <button class="btn sm cm-b" data-cm="more" data-id="${esc(id)}" aria-label="ตัวเลือกเพิ่มเติม">⋯</button></div>
+      <button class="cm-b${liked ? " on" : ""}" data-cm="like" data-id="${esc(id)}" aria-pressed="${liked}">${liked ? "♥" : "♡"} ${p.like_count || 0}</button>
+      <button class="cm-b${saved ? " on" : ""}" data-cm="save" data-id="${esc(id)}" aria-pressed="${saved}">${saved ? "🔖 บันทึกแล้ว" : "🔖 บันทึก"}</button>
+      <a class="cm-b" href="${esc(amapOpen({ ll: cmInApp(p), zh: p.place_name }))}" target="_blank" rel="noopener">📍 ดูหมุดบนแผนที่</a>
+      <button class="cm-b" data-cm="more" data-id="${esc(id)}" aria-label="ตัวเลือกเพิ่มเติม">⋯</button></div>
     <div class="acts" style="margin-top:10px"><button class="btn primary" data-cm="add" data-id="${esc(id)}" style="--c:var(--accent)">+ เพิ่มลงทริป</button><button class="btn" id="cm-dx">ปิด</button></div></div>`);
   $("#cm-dx").onclick = () => $("#dlg").close(); if (y) $("#dlg").scrollTop = y;
 }
