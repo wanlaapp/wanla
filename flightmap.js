@@ -55,6 +55,10 @@ function flightMapSVG(day, seq, ov) {
       const sc = Math.min(140, ...avoid.map(a => Math.hypot(a[0] - x, a[1] - (y - 10))));
       if (sc > bs) { bs = sc; best = [x, y]; }
     }
+    if (!best && k === "jp") {   // ประเทศเล็กบนภาพ (ญี่ปุ่น): ใส่ป้ายใต้ปลายล่างของประเทศแทน
+      const pts = rings.flat(), mx = (Math.min(...pts.map(q => q[0])) + Math.max(...pts.map(q => q[0]))) / 2, my = Math.max(...pts.map(q => q[1])) + 18;
+      if (mx > 40 && mx < W - 40 && my < H - PB) best = [mx, my];
+    }
     return best ? `<text class="fm-cty ${cls}" x="${best[0]}" y="${best[1]}" text-anchor="middle">${txt}</text>` : "";
   };
   const labels = lab("th", "ไทย", "fm-lt") + lab("cn", "จีน", "fm-lc") + lab("jp", "ญี่ปุ่น", "fm-lj");
