@@ -257,7 +257,13 @@ async function photonSearch(q, anchor, wide, signal) {
     }).filter(Boolean);
   } catch (e) { return []; }
 }
+/* Nominatim ห้ามทำ autocomplete: เรียกเฉพาะตอนผู้ใช้กด Enter/ปุ่มค้น และเว้นห่างอย่างน้อย 1 วินาทีต่อคำขอ */
+let nomNext = 0;
 async function nominatimSearch(q, anchor, city, wide, signal) {
+  const wait = nomNext - Date.now();
+  nomNext = Math.max(Date.now(), nomNext) + 1000;
+  if (wait > 0) await new Promise(res => setTimeout(res, wait));
+  if (signal && signal.aborted) return [];
   const f4 = n => n.toFixed(4);
   let box = "";
   const centerLL = wide && city && CITIES[city] ? GEO.wgs2gcj(CITIES[city].center) : anchor.ll;
@@ -280,7 +286,7 @@ async function nominatimSearch(q, anchor, city, wide, signal) {
     }).filter(Boolean);
   } catch (e) { return []; }
 }
-async function webSearch(q, anchor, city) {
+async function webSearch(q, anchor, city, useNom) {
   if (navigator.onLine === false) return { list: [], expanded: false };
   try { webCtl && webCtl.abort(); } catch (e) { }
   webCtl = new AbortController();
@@ -289,12 +295,13 @@ async function webSearch(q, anchor, city) {
   const needCityHint = cityEn && !new RegExp(cityEn, "i").test(q) && !/[\u4e00-\u9fff]/.test(q);
   const nomQ = needCityHint ? `${q} ${cityEn}` : q;
   const dedup = arr => arr.filter((x, i, a) => !a.slice(0, i).some(y => normName(y.name) === normName(x.name) && (!y.ll || !x.ll || km(y.ll, x.ll) < .4)));
-  const [p1, n1] = await Promise.all([photonSearch(q, anchor, false, sig), nominatimSearch(nomQ, anchor, city, false, sig)]);
+  const nom = (w) => useNom ? nominatimSearch(nomQ, anchor, city, w, sig) : Promise.resolve([]);
+  const [p1, n1] = await Promise.all([photonSearch(q, anchor, false, sig), nom(false)]);
   let merged = dedup([...n1, ...p1]);
   let expanded = false;
   if (!merged.length && !sig.aborted) {
     expanded = true;
-    const [p2, n2] = await Promise.all([photonSearch(q, anchor, true, sig), nominatimSearch(nomQ, anchor, city, true, sig)]);
+    const [p2, n2] = await Promise.all([photonSearch(q, anchor, true, sig), nom(true)]);
     merged = dedup([...n2, ...p2]);
   }
   return { list: merged, expanded };
@@ -307,7 +314,7 @@ const amapNear = (kw, ll) => NAV.near(kw, ll, ll ? countryOfLL(ll) : tripCountry
 function findBoxHTML() {
   const an = findAnchors();
   return `<div class="fd">
-    <div class="fd-in"><span aria-hidden="true">🔎</span><input id="fd-q" type="search" placeholder="${tripCountry() === "jp" ? "ค้นชื่อ ไทย / English / 日本語 หรือวางข้อความจาก Google Maps" : "ค้นชื่อ ไทย / English / 中文 หรือวางข้อความจาก Amap"}" autocomplete="off" enterkeyhint="search"></div>
+    <div class="fd-in"><span aria-hidden="true">🔎</span><input id="fd-q" type="search" placeholder="${tripCountry() === "jp" ? "ค้นชื่อ ไทย / English / 日本語 หรือวางข้อความจาก Google Maps" : "ค้นชื่อ ไทย / English / 中文 หรือวางข้อความจาก Amap"}" autocomplete="off" enterkeyhint="search"><button type="button" id="fd-go" class="btn" style="min-height:44px;font-size:15px">ค้น</button></div>
     ${an.length ? `<label class="fd-near">ค้นใกล้ <select id="fd-a">${an.map((a, i) => `<option value="${i}">${esc(a.label)}</option>`).join("")}</select></label>` : ""}
     <div id="fd-res"></div></div>`;
 }
@@ -338,7 +345,7 @@ function bindFindBox(onPick, onAdd, onToggle) {
       <a class="btn fd-amap" href="${esc(amapNear(kw, a.ll))}" target="_blank" rel="noopener">🔎 ค้น "${esc(kw)}" ใน ${navName(a.ll ? countryOfLL(a.ll) : tripCountry())}${a.ll ? " รอบจุดนี้" : ""} (มีรีวิว/คะแนน)</a>
       <p class="mut" style="margin:6px 2px 0;font-size:15px">ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ "ดูหมุด" เพื่อตรวจตำแหน่งก่อน หรือก๊อปชื่อ/ลิงก์เต็มจาก ${navName(tripCountry())} มาวาง · รูปที่เที่ยวจาก Wikimedia Commons ร้านอาหารยังไม่มีรูป</p>`;
   };
-  const run = async () => {
+  const run = async (explicit) => {
     const my = ++seq, raw = inp.value.trim(), a = anchor();
     if (!raw) { res.innerHTML = ""; onToggle && onToggle(false); return; }
     const parsed = parsePastedPlace(raw);
@@ -359,14 +366,16 @@ function bindFindBox(onPick, onAdd, onToggle) {
     const webQ = parsed.baseQ && parsed.baseQ !== q ? parsed.baseQ : q;
     const webP = wantWeb ? webQueryPromise.then(r => {
       const wq = r && r.word && r.word.zh[0] ? (q.split(/\s+/).length > 1 ? q : r.word.zh[0]) : webQ;
-      return webSearch(wq, a, r && r.city ? r.city : city);
+      return webSearch(wq, a, r && r.city ? r.city : city, explicit === true);
     }) : Promise.resolve({ list: [], expanded: false });
     const [r, webRes] = await Promise.all([localP, webP]);
     if (my !== seq) return;
     draw(r, webRes.list || [], false, parsed);
   };
-  inp.oninput = () => { clearTimeout(timer); timer = setTimeout(run, 250); };
-  if (sel) sel.onchange = run;
+  inp.oninput = () => { clearTimeout(timer); timer = setTimeout(() => run(false), 250); };
+  inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(timer); run(true); } };
+  const go = $("#fd-go"); if (go) go.onclick = e => { e.stopPropagation(); clearTimeout(timer); run(true); };
+  if (sel) sel.onchange = () => run(false);
   res.onclick = e => {
     const add = e.target.closest("[data-fdadd]"), pick = e.target.closest("[data-fdpick]");
     if (e.target.closest("a")) return;

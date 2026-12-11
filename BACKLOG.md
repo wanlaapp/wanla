@@ -22,7 +22,7 @@ session ผู้ตรวจดูแลไฟล์นี้ · session อื
 - [ ] **สมาชิก / AI** · ผู้ใช้ 7 ธ.ค.: ประเทศ/เมืองใหม่ใช้ฟรี · เรื่องสมาชิกและฟีเจอร์ AI ค่อยคิดอีกรอบ
 - [ ] **ประเทศไทย** · ผู้ใช้ 7 ธ.ค.: ข้ามไปก่อน ยังไม่ทำ
 - [ ] **Open-Meteo (อากาศ) ฟรีเฉพาะใช้ไม่หารายได้** · ถ้าเปิดสมาชิกเสียเงินต้องจ่ายหรือเปลี่ยนแหล่ง
-- [ ] **ลบโฟลเดอร์ worktree เก่าที่รวมแล้ว 8 อัน** (รอผู้ใช้ตัดสินใจ · ยังไม่ลบ): `wanla-japan-app`, `wanla-japan-app2`, `wanla-japan-app4`, `wanla-japan-app5`, `wanla-japan-app6`, `wanla-japan-app7`, `wanla-multi-country-1`, `wanla-review` (ใต้ `C:/Users/Admin/travel/`) · อย่าแตะ `wanla-ui-v113` และ `wanla-japan-phase0` (ยังมีงานที่ไม่อยู่ใน main)
+- [ ] **ลบโฟลเดอร์ worktree เก่าที่รวมแล้ว 8 อัน** (รอผู้ใช้ตัดสินใจ · ยังไม่ลบ): `wanla-japan-app`, `wanla-japan-app2`, `wanla-japan-app4`, `wanla-japan-app5`, `wanla-japan-app6`, `wanla-japan-app7`, `wanla-multi-country-1`, `wanla-review` (โฟลเดอร์ในเครื่องผู้พัฒนา) · อย่าแตะ `wanla-ui-v113` และ `wanla-japan-phase0` (ยังมีงานที่ไม่อยู่ใน main)
 - [ ] **รวม `feat/ota-trending` (v113–v115) เข้า main + ปล่อยเว็บ** · ต้องผ่านผู้ตรวจรอบสุดท้ายก่อน
 - [ ] **repo เก่า** (บัญชี GitHub เดิม) · ย้ายมา `wanlaapp/wanla` แบบประวัติสะอาดแล้ว (7 ธ.ค.) · ทำ repo เก่าเป็น private เมื่อ: ผู้ใช้คัดลอกข้อมูลสำรองจากเว็บเก่าแล้ว และติดตั้ง APK ใหม่ (APK เก่าโหลดแผนที่จากเว็บเก่า)
 
