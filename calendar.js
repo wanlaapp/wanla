@@ -97,7 +97,7 @@ function flyBoxHTML() {
   const past = FLY.a && FLY.a <= today0();
   const st = !FLY.on && !FLY.a ? "" : !FLY.a ? `<p class="fly-hint" role="status">แตะวันเดินทางไปในปฏิทิน</p>` : !FLY.b ? `<p class="fly-hint" role="status">แตะวันเดินทางกลับในปฏิทิน</p>` : "";
   const dates = FLY.a ? `<div class="fly-dates"><span>เที่ยวไป</span> <b>${esc(thaiDate(FLY.a))}</b> <span>เที่ยวกลับ</span> <b>${FLY.b ? esc(thaiDate(FLY.b)) : "–"}</b></div>` : "";
-  const opts = skyDestList().map(([c, n]) => `<option value="${c}"${c === dest ? " selected" : ""}>${esc(n)} (${c})</option>`).join("");
+  const opts = skyDestList().map(([c, n]) => `<option value="${esc(c)}"${c === dest ? " selected" : ""}>${esc(n)} (${esc(c)})</option>`).join("");
   return `<div class="card" id="fly-box"><div class="panel"><h3 style="margin:0 0 8px">✈️ ดูตั๋วเครื่องบิน</h3>
     <button class="btn fly-tog${FLY.on ? " on" : ""}" id="fly-tog" aria-pressed="${FLY.on}">${FLY.on ? "✅ กำลังเลือกวันบิน (แตะเพื่อปิด)" : "📅 เลือกวันบินจากปฏิทิน"}</button>
     ${st}${dates}

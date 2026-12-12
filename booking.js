@@ -62,3 +62,23 @@ function bookDialog(idx) {
   document.querySelectorAll("[data-bkapp]").forEach(b => b.onclick = () => { copy(zh); b.dataset.bkapp === "dp" ? openApp("dianping://", "https://www.dianping.com/") : openApp("imeituan://", "https://www.meituan.com/"); });
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-book]"); if (b) bookDialog(+b.dataset.book); });
+
+/* ===== v129: ตัวช่วยจองแอปจีน (ไม่ดึงข้อมูลสด ไม่มี API · แค่บอกว่าจองที่แอปไหน กดอะไรต่อ + ปุ่มคัดลอกคำจีน) ===== */
+const CN_TERMS = [["大众点评", "Dianping รีวิว/จองร้าน"], ["排号", "รับบัตรคิว"], ["订座", "จองโต๊ะ"], ["预约", "จองเข้าชม"], ["购票", "ซื้อตั๋ว"], ["滴滴出行", "DiDi เรียกรถ"], ["12306", "รถไฟจีน"]];
+function cnBookInfo(p) {
+  if (p.kind === "hotel") return { app: "Trip.com (รองรับภาษาไทย จ่ายบัตรไทยได้)", steps: ["กด 📋 คัดลอกชื่อจีน ด้านล่าง", "เปิดปุ่ม Trip.com ด้านล่าง วางชื่อโรงแรมในช่องค้นหา", "เลือกวันเข้าพัก แล้วใส่ชื่อตามพาสปอร์ต"], trip: 1 };
+  if (p.tag === "eat" || p.tag === "cafe") return { app: "大众点评 Dianping (หรือมินิแอปใน WeChat)", steps: ["กด 📋 คัดลอกชื่อจีน ด้านล่าง", "เปิด WeChat ค้นหา 大众点评", "วางชื่อร้านในช่องค้นหา แล้วเปิดหน้าร้าน", "กด 排号 (รับบัตรคิว) หรือ 订座 (จองโต๊ะ)"], trip: 0 };
+  if (p.tag === "see") return { app: "มินิแอป WeChat ของสถานที่ หรือ Trip.com (จ่ายบัตรไทยง่ายกว่า)", steps: ["กด 📋 คัดลอกชื่อจีน ด้านล่าง", "เปิด WeChat ค้นหาชื่อสถานที่ที่คัดลอก", "กด 预约 (จองเข้าชม) หรือ 购票 (ซื้อตั๋ว)", "ใส่เลขพาสปอร์ต (สถานที่ดังมักเปิดจองล่วงหน้าราว 7 วัน)"], trip: 1 };
+  return { app: "", steps: [], trip: 0 };
+}
+function cnBookHTML(p) {
+  if (!p || !p.zh || p.kind === "air") return "";
+  const i = cnBookInfo(p), zh = esc(p.zh);
+  const top = i.app ? `<p class="cb-app">แนะนำให้จองที่: <b>${esc(i.app)}</b></p><ol class="cb-steps">${i.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>` : `<p class="cb-app">ที่นี่ส่วนใหญ่ไม่ต้องจองล่วงหน้า จ่ายด้วย Alipay หรือ WeChat Pay</p>`;
+  const trip = i.trip ? `<a class="btn cb-a" href="${esc(tripcomUrl(p.zh))}" target="_blank" rel="noopener noreferrer">🔎 ค้นหาใน Trip.com</a>` : "";
+  return `<div class="sh-g cb"><div class="sh-gh">📲 จองที่ไหน</div>${top}<div class="cb-acts"><button class="btn cb-a" data-copy="${zh}">📋 คัดลอกชื่อจีน</button>${trip}</div><p class="cb-did">🚕 เรียกรถ: เปิด 滴滴出行 (DiDi) ใน Alipay หรือ WeChat แล้ววางชื่อจีนนี้ในช่องปลายทาง</p></div>`;
+}
+function cnGuideHTML() {
+  const rows = [["Alipay · WeChat Pay", "จ่ายเงินทุกอย่าง ผูกบัตรต่างประเทศไว้ก่อนเดินทาง"], ["WeChat (微信)", "มินิแอปจองเข้าชม/ซื้อตั๋วของสถานที่ท่องเที่ยว"], ["大众点评 Dianping", "ร้านอาหาร/คาเฟ่: รับบัตรคิว จองโต๊ะ ดูรีวิว"], ["Trip.com", "โรงแรม รถไฟ ตั๋วเข้าชม จ่ายบัตรไทยง่าย"], ["12306", "ตั๋วรถไฟจีนโดยตรง ใช้เลขพาสปอร์ต"], ["滴滴出行 DiDi", "เรียกรถ เปิดใน Alipay หรือ WeChat วางชื่อจีนปลายทาง"]];
+  return `<div class="card cb-guide"><div class="panel"><h3>📲 คู่มือแอปจีน & คำกดจอง</h3><p class="mut" style="font-size:15px;margin:0 0 8px">จองอะไรใช้แอปไหน แตะคำจีนด้านล่างเพื่อคัดลอกไปวางค้นหา/โชว์ให้พนักงานดู</p>${rows.map(r => `<div class="cb-row"><b>${esc(r[0])}</b><span>${esc(r[1])}</span></div>`).join("")}<div class="cb-terms">${CN_TERMS.map(t => `<button class="btn cb-t" data-copy="${esc(t[0])}"><span class="cn">${esc(t[0])}</span><small>${esc(t[1])}</small></button>`).join("")}</div></div></div>`;
+}
