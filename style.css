@@ -1174,3 +1174,10 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
 .sx-det[open]>summary{background:transparent}
 .sx-det summary{color:var(--fg)}
 .tab.on{color:var(--accent-ink)}
+/* v129: เลือกวันบินจากปฏิทิน + ลิงก์ Skyscanner */
+.cal-grid .cd.fly{background:var(--accent-2);color:var(--accent-ink)}.cal-grid .cd.flyend{background:var(--accent);color:#1E1B18;font-weight:700}
+.fly-tog,.fly-clr{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;margin:0 0 8px;font-size:15px;box-sizing:border-box}
+.fly-tog.on{background:var(--accent-2);color:var(--accent-ink);border-color:var(--accent)}
+.fly-hint{margin:0 0 8px;font-size:15px;color:var(--accent-ink);background:var(--accent-2);padding:8px 10px;border-radius:8px}
+.fly-dates{margin:0 0 8px;font-size:15px;line-height:1.6}
+.fly-go{margin-top:8px}

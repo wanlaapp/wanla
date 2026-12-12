@@ -139,7 +139,11 @@ function skyOrig() {
   if (skyThai().includes(v)) return v;
   return skyTripAirports().find(c => skyThai().includes(c)) || "BKK";
 }
-function skyDest() { return skyTripAirports().find(c => !skyThai().includes(c)) || "TYOA"; }
+/* ปลายทางให้เลือกเมื่อยังไม่มีทริป: รหัสเมือง/สนามบินที่ Skyscanner รับ */
+const SKY_DESTS = [["TYOA", "โตเกียว (ทุกสนามบิน)"], ["KIX", "โอซาก้า คันไซ"], ["PEK", "ปักกิ่ง"], ["PVG", "เซี่ยงไฮ้ ผู่ตง"], ["CAN", "กว่างโจว"], ["CTU", "เฉิงตู"], ["CKG", "ฉงชิ่ง"], ["XIY", "ซีอาน"], ["KMG", "คุนหมิง"], ["HGH", "หางโจว"], ["HKG", "ฮ่องกง"], ["TPE", "ไทเป"], ["ICN", "โซล อินชอน"]];
+let skyDestPick = "";
+function skyDestList() { const out = [], add = (c, n) => { if (c && !out.some(x => x[0] === c)) out.push([c, (typeof tl === "function" ? tl : x => x)(n || (typeof AIRPORTS !== "undefined" && AIRPORTS[c] ? AIRPORTS[c][2] : c))]); }; skyTripAirports().filter(c => !skyThai().includes(c)).forEach(c => add(c)); SKY_DESTS.forEach(x => add(x[0], x[1])); return out; }
+function skyDest() { return skyDestPick || skyTripAirports().find(c => !skyThai().includes(c)) || "TYOA"; }
 const CAL_DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"], CAL_MONTH = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const CAL = { y: 0, m: 0, sel: null, day: null };
 function calInit() { if (CAL.y) return; let a = ""; try { a = tripISO(0); } catch (e) { } const d = a ? parseISO(a) : new Date(); CAL.y = d.getFullYear(); CAL.m = d.getMonth(); }
@@ -149,9 +153,9 @@ function skyLink(o) {
   return u ? `<a class="btn sg-sky" href="${esc(u)}" target="_blank" rel="noopener noreferrer">✈️ ดูตั๋วช่วงนี้ (Skyscanner)</a>` : "";
 }
 const today0 = () => n2iso(Math.floor(Date.now() / 864e5));
-function skyOrigHTML() {
+function skyOrigHTML(id) {
   const cur = skyOrig(), nm = c => (typeof AIRPORTS !== "undefined" && AIRPORTS[c] ? AIRPORTS[c][2] : c);
-  return `<label class="sky-o"><span>ต้นทางดูตั๋ว</span><select class="fld" id="sky-o" aria-label="สนามบินต้นทางสำหรับดูตั๋ว">${skyThai().map(c => `<option value="${c}"${c === cur ? " selected" : ""}>${esc(nm(c))} (${c})</option>`).join("")}</select></label>`;
+  return `<label class="sky-o"><span>ต้นทางดูตั๋ว</span><select class="fld" id="${id || "sky-o"}" aria-label="สนามบินต้นทางสำหรับดูตั๋ว">${skyThai().map(c => `<option value="${c}"${c === cur ? " selected" : ""}>${esc(nm(c))} (${c})</option>`).join("")}</select></label>`;
 }
 function calBoxHTML() {
   calInit();

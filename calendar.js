@@ -27,7 +27,7 @@ function calCells(y, m, today, ta, tb, sel, leaveSet) {
   for (let d = 1; d <= dim; d++) {
     const iso = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"), w = dow(iso);
     const mk = CALP.tab === "leave" ? _MK : null, inSel = sel && iso >= sel.a && iso <= sel.b;
-    const cls = ["cd", (w === 0 || w === 6) ? "wk" : "", mk && mk.win.has(iso) && !sel ? "win" : "", mk && mk.win.has(iso) && sel && !inSel ? "win2" : "", mk && mk.lv.has(iso) && !sel ? "lv" : "", mk && mk.lv.has(iso) && sel && !leaveSet.has(iso) ? "lv2" : "", thHolOn(iso) ? "th" : "", ...holCellCls(iso), myHolOn(iso) ? "my" : "", ta && iso >= ta && iso <= tb ? "trip" : "", iso === today ? "today" : "", sel && iso >= sel.a && iso <= sel.b ? "win" : "", leaveSet.has(iso) ? "lv" : "", CAL.day === iso ? "pick" : ""].filter(Boolean).join(" ");
+    const cls = ["cd", (w === 0 || w === 6) ? "wk" : "", mk && mk.win.has(iso) && !sel ? "win" : "", mk && mk.win.has(iso) && sel && !inSel ? "win2" : "", mk && mk.lv.has(iso) && !sel ? "lv" : "", mk && mk.lv.has(iso) && sel && !leaveSet.has(iso) ? "lv2" : "", thHolOn(iso) ? "th" : "", ...holCellCls(iso), myHolOn(iso) ? "my" : "", ta && iso >= ta && iso <= tb ? "trip" : "", iso === today ? "today" : "", sel && iso >= sel.a && iso <= sel.b ? "win" : "", leaveSet.has(iso) ? "lv" : "", CAL.day === iso ? "pick" : "", FLY.a && iso >= FLY.a && iso <= (FLY.b || FLY.a) ? "fly" : "", iso === FLY.a || iso === FLY.b ? "flyend" : ""].filter(Boolean).join(" ");
     s += `<button class="${cls}" data-cd="${iso}" aria-label="${d} ${CAL_MONTH[m]}">${d}</button>`;
   }
   return s;
@@ -86,12 +86,34 @@ function calCountryBarHTML() {
     ${mode === "cmp" ? `<div class="row2" style="margin-top:6px"><select class="fld" id="cv-a" aria-label="ประเทศแรก">${ks.map(k => opt(a, k)).join("")}</select><select class="fld" id="cv-b" aria-label="เทียบกับประเทศ">${ks.map(k => opt(b, k)).join("")}</select></div>${a === b ? `<p class="mut" style="font-size:15px;margin:6px 0 0">เลือกสองประเทศที่ต่างกัน</p>` : ""}` : ""}
   </div></div>`;
 }
+/* เลือกวันบินไป-กลับจากปฏิทิน แล้วลิงก์ไป Skyscanner ตรง ๆ (ลิงก์อย่างเดียว ไม่ดึงราคา) */
+const FLY = { on: false, a: "", b: "" };
+function flyTap(iso) {
+  if (!FLY.a || FLY.b || iso <= FLY.a) { FLY.a = iso; FLY.b = ""; } else FLY.b = iso;
+}
+function flyBoxHTML() {
+  const lang = typeof LANG !== "undefined" ? LANG : "th", dest = skyDest(), orig = skyOrig();
+  const url = FLY.a && FLY.b ? skyUrl(orig, dest, FLY.a, FLY.b, lang) : "";
+  const past = FLY.a && FLY.a <= today0();
+  const st = !FLY.on && !FLY.a ? "" : !FLY.a ? `<p class="fly-hint" role="status">แตะวันเดินทางไปในปฏิทิน</p>` : !FLY.b ? `<p class="fly-hint" role="status">แตะวันเดินทางกลับในปฏิทิน</p>` : "";
+  const dates = FLY.a ? `<div class="fly-dates"><span>เที่ยวไป</span> <b>${esc(thaiDate(FLY.a))}</b> <span>เที่ยวกลับ</span> <b>${FLY.b ? esc(thaiDate(FLY.b)) : "–"}</b></div>` : "";
+  const opts = skyDestList().map(([c, n]) => `<option value="${c}"${c === dest ? " selected" : ""}>${esc(n)} (${c})</option>`).join("");
+  return `<div class="card" id="fly-box"><div class="panel"><h3 style="margin:0 0 8px">✈️ ดูตั๋วเครื่องบิน</h3>
+    <button class="btn fly-tog${FLY.on ? " on" : ""}" id="fly-tog" aria-pressed="${FLY.on}">${FLY.on ? "✅ กำลังเลือกวันบิน (แตะเพื่อปิด)" : "📅 เลือกวันบินจากปฏิทิน"}</button>
+    ${st}${dates}
+    ${FLY.a ? `<button class="btn fly-clr" id="fly-clr">🔄 ล้าง / เปลี่ยนวัน</button>` : ""}
+    ${skyOrigHTML("fly-o")}
+    <label class="sky-o"><span>ปลายทางดูตั๋ว</span><select class="fld" id="fly-d" aria-label="ปลายทางสำหรับดูตั๋ว">${opts}</select></label>
+    ${past ? `<p class="mut" style="font-size:15px;margin:6px 0 0">วันที่เลือกผ่านไปแล้ว เลือกวันใหม่ที่ยังไม่ถึง</p>` : url ? `<a class="btn sg-sky fly-go" href="${esc(url)}" target="_blank" rel="noopener noreferrer">✈️ ดูตั๋วช่วงวันที่เลือก (Skyscanner)</a>` : ""}
+  </div></div>`;
+}
 function calPageHTML() {
   calInit();
   const on = CALP.tab === "month" ? "year" : CALP.tab;
   return `<div class="page-h"><h1>ปฏิทินวันหยุด</h1><p class="mut">วันหยุดไทย · วันสำคัญของฉัน · วางแผนวันลา (${esc(holNames(holView()))}ไว้เทียบว่าคนเยอะไหม)</p></div>
     ${calCountryBarHTML()}
     <div class="seg" role="tablist">${CAL_TABS.map(([k, l]) => `<button role="tab" aria-selected="${k === on}" class="${k === on ? "on" : ""}" data-ct="${k}">${l}</button>`).join("")}</div>
+    ${CALP.tab === "list" ? "" : flyBoxHTML()}
     <div class="card"><div class="panel">${CALP.tab === "year" ? calYearHTML() : CALP.tab === "month" ? calMonthPageHTML() : CALP.tab === "leave" ? calLeaveHTML() : ""}${CALP.tab === "list" ? "" : ""}</div></div>
     ${CALP.tab === "list" ? holidayCardHTML() : ""}`;
 }
@@ -106,7 +128,14 @@ function calBindPage() {
   el.querySelectorAll("[data-cmo]").forEach(b => b.onclick = () => { CAL.m = +b.dataset.cmo; CALP.tab = "month"; CAL.day = null; renderCal(); window.scrollTo(0, 0); });
   el.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => { CAL.m += +b.dataset.cm; if (CAL.m < 0) { CAL.m = 11; CAL.y--; } if (CAL.m > 11) { CAL.m = 0; CAL.y++; } CAL.day = null; renderCal(); });
   el.querySelectorAll("[data-back]").forEach(b => b.onclick = () => { CALP.tab = "year"; renderCal(); });
-  el.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => { CAL.day = CAL.day === b.dataset.cd ? null : b.dataset.cd; renderCal(); });
+  el.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => {
+    if (FLY.on) { flyTap(b.dataset.cd); renderCal(); if (FLY.a && FLY.b) { const p = document.getElementById("fly-box"); if (p) p.scrollIntoView({ block: "center", behavior: "smooth" }); } return; }
+    CAL.day = CAL.day === b.dataset.cd ? null : b.dataset.cd; renderCal();
+  });
+  const ft = document.getElementById("fly-tog"); if (ft) ft.onclick = () => { FLY.on = !FLY.on; renderCal(); };
+  const fc = document.getElementById("fly-clr"); if (fc) fc.onclick = () => { FLY.a = FLY.b = ""; FLY.on = true; renderCal(); };
+  const fo = document.getElementById("fly-o"); if (fo) fo.onchange = () => { try { localStorage.setItem(SKY_ORIG_KEY, fo.value); } catch (e) { } renderCal(); };
+  const fd = document.getElementById("fly-d"); if (fd) fd.onchange = () => { skyDestPick = fd.value; renderCal(); };
   el.querySelectorAll("[data-sg]").forEach(b => b.onclick = () => {
     const [si, oi] = b.dataset.sg.split(".").map(Number), o = leaveSuggestions(CAL.y, CALP.max)[si].opts[oi];
     CAL.sel = CAL.sel && CAL.sel.a === o.a && CAL.sel.b === o.b ? null : o; if (CAL.sel) { const d = parseISO(o.a); CAL.m = d.getMonth(); CAL.y = d.getFullYear(); } renderCal();
