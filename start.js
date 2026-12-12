@@ -80,6 +80,6 @@ function tripWizard() {
     const data = blankData(start, n); let k = 0;
     plan.forEach(p => { for (let j = 0; j < p.days; j++, k++) { const d = data.days[k]; d.city = p.city; if (plan.length > 1) d.title = cityName(p.city) + " · วันที่ " + (j + 1); } });
     const nt = { id: uid("t"), name, start, city: plan[0].city, cities: plan, data };
-    ALL.trips.push(nt); save(); $("#dlg").close(); openTrip(nt.id); toast("สร้างทริปแล้ว กด \"+ เพิ่มสถานที่\" เพื่อเริ่มใส่ข้อมูล");
+    ALL.trips.push(nt); save(); $("#dlg").close(); openTrip(nt.id); if (typeof wizStart === "function") wizStart(nt.id); else toast("สร้างทริปแล้ว กด \"+ เพิ่มสถานที่\" เพื่อเริ่มใส่ข้อมูล");
   };
 }

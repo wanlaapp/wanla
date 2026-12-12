@@ -135,7 +135,7 @@ function tripForm(id) {
     }
     const n = Math.max(1, Math.min(30, parseInt($("#t-d").value, 10) || 1));
     const nt = { id: uid("t"), name, start, city, data: blankData(start, n) };
-    ALL.trips.push(nt); save(); $("#dlg").close(); openTrip(nt.id); toast("สร้างทริปแล้ว กด \"+ เพิ่มสถานที่\" เพื่อเริ่มใส่ข้อมูล");
+    ALL.trips.push(nt); save(); $("#dlg").close(); openTrip(nt.id); if (typeof wizStart === "function") wizStart(nt.id); else toast("สร้างทริปแล้ว กด \"+ เพิ่มสถานที่\" เพื่อเริ่มใส่ข้อมูล");
   };
 }
 /* ลบทริป (ลบได้จนไม่เหลือทริป แล้วกลับไปหน้ารายการทริปที่ว่าง) */
