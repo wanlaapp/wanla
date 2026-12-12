@@ -25,7 +25,7 @@ function seasonHTML(p, di, dayId) {
   let mon = 0, yr = 0, iso = "";
   try { iso = tripISO(di) || ""; if (iso) { yr = +iso.slice(0, 4); mon = +iso.slice(5, 7); } } catch (e) { }
   /* v129: โชว์ช่วงที่น่าไปเฉพาะเมื่อวันของทริปตรงกับข้อมูล (เดือนอยู่ในช่วงสวย หรือช่วงเลี่ยง) · ไม่ตรง/ไม่มีวันที่ = ซ่อนทั้งหมด ไม่เดา */
-  if (!s || !mon || !(s.m.includes(mon) || s.am.includes(mon))) return photoTipHTML(p);
+  if (!s || !mon || !(s.m.includes(mon) || s.am.includes(mon))) return "";
   const key = dayId + "|" + (p.zh || p.name), open = SEASON_OPEN.has(key);
   const good = !!(mon && s.k && s.c !== "l" && s.m.length <= 5 && s.m.includes(mon));   // เหตุธรรมชาติ + ไม่ใช่ค่าประมาณต่ำ + ช่วงไม่กว้างเกินไป
   const warn = !!(mon && !s.m.includes(mon) && s.am.includes(mon));

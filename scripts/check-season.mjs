@@ -69,5 +69,14 @@ chk(yb("2027-02-01").includes("แหล่งอ้างอิง"), "ต้�
 chk(!yb("2027-02-01").includes('href="https://www.travelchina.org.cn/"'), "ห้ามแสดงลิงก์หน้าแรก");
 globalThis.__iso = { 0: "2027-04-02" }; { const s = byEn.get("Qinglong Temple")[0]; ctx.SEASON_OPEN.add("d1|" + s.zh); const h = seasonHTML({ zh: s.zh, kind: "stop" }, 0, "d1"); ctx.SEASON_OPEN.clear(); chk(h.includes("อ้างอิง 2 แหล่ง"), "ความมั่นใจกลาง+2 แหล่งต้องใช้ข้อความอ้างอิง 2 แหล่ง"); chk(!h.includes("ข้อมูลเฉพาะปี"), "ปี 2027 ห้ามเห็นข้อมูลปี 2026"); }
 
+/* v129: จุดที่มีข้อมูลช่วงแสง (phototime) แต่เดือนไม่ตรง/ไม่มีวันที่/ไม่มีข้อมูลฤดูกาล ต้องซ่อนทั้งหมด ไม่โผล่เคล็ดลับถ่ายรูปเดี่ยวๆ */
+ctx.ptSx = () => ({ any: true, morning: true, eve: true });
+{
+  const s = byEn.get("Xingqing Palace Park")[0], p = { zh: s.zh, name: s.name, kind: "stop" };
+  globalThis.__iso = { 0: "2027-04-10" }; chk(seasonHTML(p, 0, "d1").includes("ถ่ายรูปสวย"), "เดือนตรง + มี phototime ต้องแสดงเคล็ดลับถ่ายรูปต่อท้าย");
+  globalThis.__iso = { 0: "2027-11-10" }; chk(seasonHTML(p, 0, "d1") === "", "เดือนไม่ตรง แม้มี phototime ต้องคืน \"\"");
+  globalThis.__iso = {}; chk(seasonHTML(p, 0, "d1") === "", "ไม่มีวันที่ แม้มี phototime ต้องคืน \"\"");
+  globalThis.__iso = { 0: "2027-04-10" }; chk(seasonHTML({ zh: "ไม่มีข้อมูลฤดูกาล-x", kind: "stop" }, 0, "d1") === "", "ไม่มีข้อมูลฤดูกาล แม้มี phototime ต้องคืน \"\"");
+}
 if (bad) process.exit(1);
 console.log("season ผ่านทั้งหมด");
