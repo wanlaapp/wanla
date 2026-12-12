@@ -47,10 +47,12 @@ function cnPhoto(city, rows) {
 const PH_URL = f => "https://commons.wikimedia.org/wiki/Special:FilePath/" + f + "?width=480";
 const PH_PAGE = f => "https://commons.wikimedia.org/wiki/File:" + f;
 /* การ์ดรูปตัวอย่าง: มีผู้ถ่ายครบ = โชว์รูป+เครดิต · ไม่มีผู้ถ่าย = ไม่โชว์รูป ใส่ลิงก์หน้าไฟล์แทน */
+/* ผู้ถ่ายต้องเป็นชื่อ: ว่าง/ยาวเกิน 60/ขึ้นบรรทัดใหม่/เป็น URL/อีเมล = ไม่ชัด → ไม่โชว์รูป */
+const phNameOk = a => !!a && a.length <= 60 && !/[\n<>@]|https?:|www\./i.test(a);
 function phCardHTML(s) {
   const p = s && s.ph; if (!p) return "";
   const lnk = `<a href="${esc(PH_PAGE(p.f))}" target="_blank" rel="noopener">Wikimedia Commons</a>`;
-  if (!p.a) return `<div class="pz-card"><small class="pz-cr">📷 <span>ไม่ระบุผู้ถ่าย (ไม่แสดงรูป)</span> · ${lnk}</small></div>`;
+  if (!phNameOk(p.a)) return `<div class="pz-card"><small class="pz-cr">📷 <span>ไม่ระบุผู้ถ่าย (ไม่แสดงรูป)</span> · ${lnk}</small></div>`;
   return `<div class="pz-card"><div class="pz-img"><img src="${esc(PH_URL(p.f))}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="480" height="270" alt=""></div><small class="pz-note"><span>รูปอาจเป็นบรรยากาศรอบจุด ไม่ใช่มุมเป๊ะ</span></small><small class="pz-cr">📷 ${esc(p.a)} · ${esc(p.l)} · ${lnk}</small></div>`;
 }
 /* รูปโหลดไม่ได้/ออฟไลน์ → แทนด้วยไอคอน (error ไม่ลอยขึ้น จึงดักตอน capture) */

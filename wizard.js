@@ -5,7 +5,7 @@
 const WIZ_AP = { chengdu: "CTU", beijing: "PEK", shanghai: "PVG", guangzhou: "CAN", kunming: "KMG", hangzhou: "HGH", chongqing: "CKG", xian: "XIY", lijiang: "LJG", nanjing: "NKG", shenzhen: "SZX", zhangjiajie: "DYG" };
 const WIZ_STEPS = ["flight", "hotel", "days"];
 const wizTrip = () => { const t = activeTrip(); return t && t.wiz && t.wiz.step !== "done" && !t.sample ? t : null; };
-const wizAirport = city => { const c = WIZ_AP[city]; return c && typeof apInfo === "function" && apInfo(c) ? c : (typeof apInfo === "function" && apInfo("CTU") ? "CTU" : ""); };
+const wizAirport = city => { const c = WIZ_AP[city]; return c && typeof apInfo === "function" && apInfo(c) ? c : ""; };   // ไม่รู้รหัสสนามบินของเมืองนี้ = เว้นว่าง ไม่เดา
 
 function wizStart(id) {
   const t = ALL.trips.find(x => x.id === id); if (!t) return;
@@ -46,7 +46,7 @@ function wizFlight(t) {
   const n = S.days.length, a = tripISO(0), b = tripISO(n - 1), o = typeof skyOrig === "function" ? skyOrig() : "BKK", dst = wizAirport(cityOf(t));
   const have = S.flights || [];
   const f0 = have[0] || { date: a, from: o, to: dst }, f1 = have[1] || { date: b, from: dst, to: o };
-  const sky = typeof skyUrl === "function" ? skyUrl(o, dst, a, b, LANG) : "";
+  const sky = dst && typeof skyUrl === "function" ? skyUrl(o, dst, a, b, LANG) : "";
   return `<h3 class="wz-h">✈️ <span>ตั๋วเครื่องบิน</span></h3><p class="wz-p">ใส่ตั๋วไป-กลับ หรือข้ามไปก่อนก็ได้ เพิ่มทีหลังได้ที่แท็บเที่ยวบิน</p>
     ${sky ? `<a class="btn wz-sky" href="${esc(sky)}" target="_blank" rel="noopener"><span>🔎 ค้นตั๋วบน Skyscanner</span></a>` : ""}
     ${wizFlightBox(0, f0, "ขาไป")}${wizFlightBox(1, f1, "ขากลับ")}
@@ -58,12 +58,15 @@ function wizBindFlight(t) {
   $("#wz-skip").onclick = () => wizGo(t, "hotel");
   $("#wz-imp").onclick = () => { DLG_NEXT = null; flightImport(); };
   $("#wz-ok").onclick = () => {
-    const list = [0, 1].map(k => flRead($("#wz-f" + k))).filter(f => f.no || (f.from && f.to));
-    if (list.length) {
-      list.forEach(f => { if (!f.date) return; S.flights.push(f); });
-      addFlightsToDays(list.filter(f => f.date));
-      save(); renderAll();
-    }
+    // กลับมาบันทึกซ้ำ = อัปเดตเที่ยวบินเดิมช่องเดิม (ช่อง k = S.flights[k] ที่ฟอร์มเติมให้) ไม่ push ซ้ำ; ลงสนามบินในวันเฉพาะเที่ยวใหม่/ที่เปลี่ยน
+    const fk = f => [f.no, f.date, f.from, f.to].join("|"), fresh = [];
+    [0, 1].forEach(k => {
+      const f = flRead($("#wz-f" + k)); if (!(f.no || (f.from && f.to)) || !f.date) return;
+      const old = (S.flights || [])[k];
+      if (old) { const same = fk(old) === fk(f); Object.assign(old, f); if (!same) fresh.push(old); }
+      else { S.flights.push(f); fresh.push(f); }
+    });
+    if (fresh.length) { addFlightsToDays(fresh); save(); renderAll(); }
     wizGo(t, "hotel");
   };
 }

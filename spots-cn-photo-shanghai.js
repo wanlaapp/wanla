@@ -18,7 +18,7 @@ cnPhoto("shanghai", [
   [0,"赏梅亭","",121.53153,31.384055,"","","",""],
   [1,"龙华塔","",0,0,"","Longhuata.JPG","Fayhoo","CC BY-SA 3.0"],
   [1,"上海大剧院","",0,0,"","Shanghai_Grand_Theatre_2013.jpg","Bruno Corpet (Quoique)","CC BY-SA 3.0"],
-  [1,"上海中心大厦","",0,0,"","Shanghai_Tower_in_2015_(2).jpg","https://www.pxfuel.com/en/free-photo-ovozr","CC BY-SA 4.0"],
+  [1,"上海中心大厦","",0,0,"","Shanghai_Tower_in_2015_(2).jpg","","CC BY-SA 4.0"],
   [1,"上海环球金融中心","",0,0,"","%E4%B8%8A%E6%B5%B7%E5%9B%BD%E9%99%85%E9%87%91%E8%9E%8D%E4%B8%AD%E5%BF%83.jpg","GG001213","CC0"],
   [1,"中共中央与中央军委联络点旧址","",0,0,"","Zhonggongzhongyang_yu_Zhongyangjunwei_Lianluodian_Jiuzhi.JPG","Fayhoo","CC BY-SA 3.0"],
   [1,"五卅运动纪念碑","",0,0,"","Shanghai_-_May_Thirtieth_Movement_Monument_-_0012.jpg","Stefan Fussan","CC BY-SA 3.0"],

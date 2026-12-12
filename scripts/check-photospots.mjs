@@ -3,7 +3,7 @@ import fs from "fs"; import vm from "vm"; import path from "path"; import { file
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), rd = f => fs.readFileSync(path.join(root, f), "utf8");
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log("FAIL", m); } };
 const ctx = vm.createContext({ document: {}, window: {}, TAGI: { eat: "🍜", cafe: "☕", see: "⛩️", shop: "🛍️" } });
-vm.runInContext(["cities.js", "suggest.js", "spots.js", "japan.js", "spots-more.js", "spots-cn.js"].map(rd).join("\n") + "\n;globalThis.SUGGEST = SUGGEST; globalThis.CITIES = CITIES; globalThis.CN = CN_SPOT_CITIES; globalThis.phCardHTML = phCardHTML;", ctx);
+vm.runInContext(["cities.js", "suggest.js", "spots.js", "japan.js", "spots-more.js", "spots-cn.js"].map(rd).join("\n") + "\n;globalThis.SUGGEST = SUGGEST; globalThis.CITIES = CITIES; globalThis.CN = CN_SPOT_CITIES; globalThis.phCardHTML = phCardHTML; globalThis.phNameOk = phNameOk;", ctx);
 ctx.esc = s => String(s);
 const sw = rd("sw.js"), html = rd("index.html");
 const km = (a, b) => { const r = Math.PI / 180, dx = (a[0] - b[0]) * r * Math.cos((a[1] + b[1]) / 2 * r), dy = (a[1] - b[1]) * r; return 6371 * Math.hypot(dx, dy); };
@@ -23,8 +23,8 @@ for (const c of ctx.CN) {
   for (const s of L) if (s.pw) { if (!s.ps) nBadge++; }
   for (const s of L) if (s.ph) {
     const p = s.ph; ok(p.f && !/[\s"<>]/.test(p.f), c + " ชื่อไฟล์ผิด " + s.zh); ok(LIC.test(p.l), c + " ใบอนุญาต " + s.zh + " " + p.l);
-    if (p.a) { nImg++; ok(p.a.length <= 60 && !/[\n<>]/.test(p.a), c + " ผู้ถ่ายผิดรูป " + s.zh); const h = ctx.phCardHTML(s); ok(h.includes(p.a) && h.includes(p.l) && h.includes("commons.wikimedia.org/wiki/File:"), c + " เครดิตไม่ครบ " + s.zh); ok(h.includes("width=480") && h.includes('loading="lazy"'), c + " รูปต้อง lazy/480 " + s.zh); }
-    else { nHide++; const h = ctx.phCardHTML(s); ok(!h.includes("<img") && h.includes("commons.wikimedia.org"), c + " ไม่มีผู้ถ่ายต้องไม่โชว์รูป " + s.zh); }
+    if (p.a) { nImg++; ok(ctx.phNameOk(p.a), c + " ผู้ถ่ายต้องเป็นชื่อ ไม่ใช่ URL/อีเมล/ข้อความยาว " + s.zh + " " + p.a); const h = ctx.phCardHTML(s); ok(h.includes(p.a) && h.includes(p.l) && h.includes("commons.wikimedia.org/wiki/File:"), c + " เครดิตไม่ครบ " + s.zh); ok(h.includes("width=480") && h.includes('loading="lazy"'), c + " รูปต้อง lazy/480 " + s.zh); }
+    else { nHide++;  const h = ctx.phCardHTML(s); ok(!h.includes("<img") && h.includes("commons.wikimedia.org"), c + " ไม่มีผู้ถ่ายต้องไม่โชว์รูป " + s.zh); }
   }
   console.log(c, "ใหม่", added.length);
 }
