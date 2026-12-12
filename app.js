@@ -325,12 +325,13 @@ function renderDays() {
   let extras = "";
   if (day.extra && day.extra.length) extras = `<div class="section-title">ตัวเลือกเพิ่มเติม (คาเฟ่ใกล้เคียง)</div><ul class="list">${day.extra.map((p, i) => stopHTML(Object.assign({ kind: "extra" }, p), null, i, 0, true)).join("")}</ul>`;
   const city = tripCity(), ci = CITIES[city];
-  const inCity = !!ci && mapReady(ci) && seq.every(p => !p.ll || inBBox(p.ll, ci.bbox));
+  const inCity = !!ci && mapReady(ci) && seq.length > 0 && seq.every(p => !p.ll || inBBox(p.ll, ci.bbox));
   const fly = hasFlight(seq), canGL = BM.ok() && !day.flightMap && !fly;
   const cityMap = canGL && inCity;
   // นอกเขตแผนที่ออฟไลน์ (เช่น เที่ยวนอกเมือง หรือเมืองอื่น) ใช้แผนที่ออนไลน์ ถ้าไม่มีเน็ต/โหลดไม่ได้ ค่อยเป็นผังเส้นตรง
   const webMap = canGL && !inCity && seq.some(p => p.ll) && navigator.onLine !== false && !WEBMAP_DEAD;
-  const useGL = cityMap || webMap;
+  const flyOnly = !fly && !day.points.length && !!dayFlightMapHTML(cur);   // v129: วันที่มีแต่เที่ยวบิน ยังไม่มีสถานที่ = ใช้แผนที่เส้นบินในกล่องแผนที่ (ไม่ใช่กล่องแผนที่ถนนว่างที่มีแค่ที่พัก)
+  const useGL = (cityMap || webMap) && !flyOnly;
   if (!seq.length) items = `<li class="empty-li">ยังไม่มีสถานที่ในวันนี้<br><button class="btn primary" data-addplace="1" style="margin:12px auto 6px">⭐ เลือกจากที่เที่ยวฮิต</button><br>หรือเพิ่มเอง ${ci ? "แล้วปักหมุดบนแผนที่" : "ด้วยลิงก์ Amap/Google Maps หรือพิกัด"}</li>`;
   const mapNote = cityMap || !seq.length ? "" : webMap ? `แผนที่ออนไลน์ (${ci && !mapReady(ci) ? "แผนที่ออฟไลน์ของ" + ci.th + "ยังไม่เปิดให้ดาวน์โหลด" : "วันนี้มีจุดนอกเขตแผนที่ออฟไลน์" + (ci ? "ของ" + ci.th : "")}) ต้องใช้เน็ต ถ้าไม่มีเน็ตจะแสดงเป็นผังเส้นตรงแทน` : fly ? "แผนที่ภาพรวม เส้นโค้งไม่ใช่เส้นทางบินจริง" : !ci ? `ผังเส้นตรงแบบย่อ (แผนที่ถนนและรถไฟฟ้ามีเฉพาะ ${offlineCityNames()}) ไม่ใช่ถนนจริง` : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง";
   const note = S.notes[day.id] || "", sumInfo = computeSummary(seq);
@@ -360,6 +361,10 @@ function renderDays() {
     <div class="section-title">โน้ตของวันนี้</div>
     <textarea class="note-box" id="daynote" placeholder="จดอะไรไว้ก็ได้ เช่น ร้านที่อยากแวะ เวลานัด">${esc(note)}</textarea>${pager}`;
   const ta = $("#daynote"); ta.oninput = () => { S.notes[day.id] = ta.value; save(); };
+  if (flyOnly) {
+    const mb = document.querySelector("#v-days .mapbox"), fh = mb && dayFlightMapHTML(cur);
+    if (fh) { mb.innerHTML = fh; document.querySelectorAll("#v-days .fl-map").forEach(e => { if (!mb.contains(e)) e.remove(); }); }
+  }
   if (useGL) {
     const first = seq.find(p => p.ll);
     BM.attach("day", document.getElementById("daymap-ph"), { height: 300, city: webMap ? "_web" : city, center: first && GEO.gcj2wgs(first.ll), onFail: () => { WEBMAP_DEAD = true; if (view === "days") renderDays(); } }, dayMapInit);
