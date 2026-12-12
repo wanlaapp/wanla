@@ -1517,4 +1517,7 @@ Object.assign(LANG_EN, {
   "ช่วงค่ำ (ไฟสวย)": "Night (lights)",
   "📌 ที่เที่ยวใกล้ๆ จุดนี้": "📌 Places near this spot",
   "รูปแบบ วัน/เดือน/ปี": "Format: DD/MM/YYYY",
+  "สร้างทริปแรกของคุณ แล้วให้แอปช่วยวางแผนทุกอย่างในที่เดียว": "Create your first trip and let the app plan everything in one place.",
+  "ยังไม่มีทริป สร้างทริปก่อน": "No trips yet. Create a trip first.",
+  "ลบทริปตัวอย่าง?": "Delete the sample trip?",
 });

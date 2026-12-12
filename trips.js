@@ -92,7 +92,7 @@ function renderTrips() {
       <div class="mut" style="margin-top:2px">${esc(rangeText(t.start, t.data.days.length))} · ${t.data.days.length} วัน · ${stops} จุด</div><div class="mut">${esc(st)} · ${esc(tripCities(t).map(c => cityName(c.city)).filter((x, i, a) => a.indexOf(x) === i).join(" → "))}</div>
       <div class="acts" style="margin-top:10px"><button class="btn${on ? "" : " primary"}" data-t="open" data-id="${t.id}"${on ? "" : ' style="--c:var(--accent)"'}>เปิดทริปนี้</button><button class="btn" data-t="edit" data-id="${t.id}">✏️ แก้ไข</button>${t.sample ? `<button class="btn ghost" data-t="delsample" data-id="${t.id}" style="color:var(--danger)">ลบตัวอย่าง</button>` : `<button class="btn ghost" data-t="dup" data-id="${t.id}">ทำสำเนา</button>`}</div>${typeof stCardHTML === "function" ? stCardHTML(t) : ""}</div></div>`;
   }).join("");
-  const empty = `<div class="card empty-hero"><div class="panel"><img class="eh-img l" src="empty-trip-light.png" alt="ภาพกระเป๋าเดินทาง แผนที่ และเครื่องบินกระดาษ" width="240" height="160"><img class="eh-img d" src="empty-trip-dark.png" alt="ภาพกระเป๋าเดินทาง แผนที่ และเครื่องบินกระดาษ" width="240" height="160"><h3 style="margin:0 0 6px">ยังไม่มีทริป</h3><p class="mut" style="margin:0 0 12px;font-size:15px">สร้างทริปแรกของคุณ หรือเปิดทริปตัวอย่างเพื่อดูว่าแอปช่วยวางแผนอะไรได้บ้าง</p><button class="btn primary" id="trip-new" style="--c:var(--accent);width:100%;justify-content:center">+ สร้างทริปใหม่</button><button class="btn" id="trip-sample" style="width:100%;justify-content:center;margin-top:8px">ดูทริปตัวอย่าง (เฉิงตู 3 วัน)</button></div></div>`;
+  const empty = `<div class="card empty-hero"><div class="panel"><img class="eh-img l" src="empty-trip-light.png" alt="ภาพกระเป๋าเดินทาง แผนที่ และเครื่องบินกระดาษ" width="240" height="160"><img class="eh-img d" src="empty-trip-dark.png" alt="ภาพกระเป๋าเดินทาง แผนที่ และเครื่องบินกระดาษ" width="240" height="160"><h3 style="margin:0 0 6px">ยังไม่มีทริป</h3><p class="mut" style="margin:0 0 12px;font-size:15px">สร้างทริปแรกของคุณ แล้วให้แอปช่วยวางแผนทุกอย่างในที่เดียว</p><button class="btn primary" id="trip-new" style="--c:var(--accent);width:100%;justify-content:center">+ สร้างทริปใหม่</button></div></div>`;
   $("#v-trips").innerHTML = `<div class="section-title" style="margin-top:4px">ทริปของฉัน (${ALL.trips.length})</div>${ALL.trips.length ? cards : empty}
     ${ALL.trips.length ? `<button class="btn primary" id="trip-new" style="--c:var(--accent);width:100%;justify-content:center;margin-top:6px">+ สร้างทริปใหม่</button>` : ""}
     <button class="btn ghost" id="trip-start" style="width:100%;justify-content:center;margin-top:6px">🏠 หน้าเริ่มต้น</button>
@@ -193,8 +193,7 @@ document.addEventListener("click", e => {
   if (b.id === "hero-trips" || b.id === "mb-trips") { renderTrips(); return show("trips"); }
   if (b.id === "trip-new") return tripWizard();
   if (b.id === "trip-start") return startScreen();
-  if (b.id === "trip-sample") return addSampleTrip();
-  if (b.dataset.t === "delsample") return (async () => { if (await askYes("ลบทริปตัวอย่าง? เปิดใหม่ได้จากหน้าเริ่มต้น", "ลบตัวอย่าง", "ยกเลิก", true) && (typeof rsvAskDrop !== "function" || await rsvAskDrop(b.dataset.id))) dropTrip(b.dataset.id); })();
+  if (b.dataset.t === "delsample") return (async () => { if (await askYes("ลบทริปตัวอย่าง?", "ลบตัวอย่าง", "ยกเลิก", true) && (typeof rsvAskDrop !== "function" || await rsvAskDrop(b.dataset.id))) dropTrip(b.dataset.id); })();
   if (b.dataset.t === "open") return openTrip(b.dataset.id);
   if (b.dataset.t === "edit") return tripForm(b.dataset.id);
   if (b.dataset.t === "dup") return dupTrip(b.dataset.id);

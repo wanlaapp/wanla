@@ -549,7 +549,7 @@ function renderSubnav(v) {
 }
 function show(v) {
   const want = v;
-  if (!hasTrips() && (v === "days" || SUBNAV.some(x => x[0] === v))) { v = "trips"; if (want !== "days") toast("ยังไม่มีทริป สร้างทริปหรือเปิดทริปตัวอย่างก่อน"); }   // ยังไม่มีทริป: หน้าในแท็บทริปพาไปหน้ารายการทริป (ว่าง)
+  if (!hasTrips() && (v === "days" || SUBNAV.some(x => x[0] === v))) { v = "trips"; if (want !== "days") toast("ยังไม่มีทริป สร้างทริปก่อน"); }   // ยังไม่มีทริป: หน้าในแท็บทริปพาไปหน้ารายการทริป (ว่าง)
   document.body.classList.toggle("no-trips", !hasTrips());
   if (typeof pushViewState === "function") pushViewState(want === "days" ? "days" : v);   // ปุ่มย้อนกลับของ Android กลับมาแท็บทริปได้ (หน้ารายการทริปที่ว่างทำหน้าที่เป็นหน้าแรก: ไม่ push ไม่งั้นปุ่มย้อนวนอยู่ที่เดิม)
   view = v;
