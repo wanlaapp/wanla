@@ -29,12 +29,45 @@ function cnSpots(city, rows) {
     if (typeof TR_BASE !== "undefined" && TR_BASE[city]) TR_BASE[city].push(Object.assign({}, s));
   });
 }
+/* ===== มุมถ่ายรูป (v129): จุดใหม่ + ป้าย "ถ่ายรูปสวย" ให้ของเดิม (ไม่เพิ่มซ้ำ) + รูปตัวอย่างจาก Wikimedia Commons =====
+   รูปเป็นลิงก์ไฟล์ Special:FilePath กว้าง 480 ไม่ฝังในแอป โหลดเมื่อเลื่อนมาถึงเท่านั้น (loading=lazy) ออฟไลน์/โหลดไม่ได้ = ไอคอน */
+function cnPhoto(city, rows) {
+  const lists = [SUGGEST[city]]; if (typeof TR_BASE !== "undefined" && TR_BASE[city]) lists.push(TR_BASE[city]);
+  rows.forEach(r => {
+    const ph = r[6] ? { f: r[6], a: r[7], l: r[8] } : null;
+    lists.forEach((a, k) => {
+      if (!a) return; const ex = a.find(s => s.zh === r[1]);
+      if (ex) { ex.pw = 1; if (ph && !ex.ph) ex.ph = ph; return; }
+      if (r[0] !== 0 || k > 0 && !lists[0]) return;
+      const s = { tag: "see", sub: "viewpoint", name: r[1], zh: r[1], en: r[2] || "", w: [r[3], r[4]], desc: "มุมถ่ายรูป", pw: 1, ps: 1 };
+      if (ph) s.ph = ph; a.push(s);
+    });
+  });
+}
+const PH_URL = f => "https://commons.wikimedia.org/wiki/Special:FilePath/" + f + "?width=480";
+const PH_PAGE = f => "https://commons.wikimedia.org/wiki/File:" + f;
+/* การ์ดรูปตัวอย่าง: มีผู้ถ่ายครบ = โชว์รูป+เครดิต · ไม่มีผู้ถ่าย = ไม่โชว์รูป ใส่ลิงก์หน้าไฟล์แทน */
+function phCardHTML(s) {
+  const p = s && s.ph; if (!p) return "";
+  const lnk = `<a href="${esc(PH_PAGE(p.f))}" target="_blank" rel="noopener">Wikimedia Commons</a>`;
+  if (!p.a) return `<div class="pz-card"><small class="pz-cr">📷 <span>ไม่ระบุผู้ถ่าย (ไม่แสดงรูป)</span> · ${lnk}</small></div>`;
+  return `<div class="pz-card"><div class="pz-img"><img src="${esc(PH_URL(p.f))}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="480" height="270" alt=""></div><small class="pz-note"><span>รูปอาจเป็นบรรยากาศรอบจุด ไม่ใช่มุมเป๊ะ</span></small><small class="pz-cr">📷 ${esc(p.a)} · ${esc(p.l)} · ${lnk}</small></div>`;
+}
+/* รูปโหลดไม่ได้/ออฟไลน์ → แทนด้วยไอคอน (error ไม่ลอยขึ้น จึงดักตอน capture) */
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("error", e => {
+  const t = e.target; if (!t || t.tagName !== "IMG" || !t.closest || !t.closest(".pz-img")) return;
+  const b = t.parentNode; b.classList.add("pz-fail"); b.setAttribute("aria-hidden", "true"); b.textContent = "📸";
+}, true);
 function loadCnSpots(city) {
   if (!CN_SPOT_CITIES.includes(city) || CN_LOAD[city] === true) return Promise.resolve();
   if (CN_LOAD[city]) return CN_LOAD[city];
   return CN_LOAD[city] = new Promise(res => {
     const el = document.createElement("script"); el.src = "spots-cn-" + city + ".js";
-    el.onload = () => { CN_LOAD[city] = true; res(); };
+    el.onload = () => {   // ไฟล์มุมถ่ายรูปของเมืองโหลดต่อท้าย (ถ้าโหลดไม่ได้ก็ใช้ข้อมูลหลักได้ตามปกติ)
+      const p = document.createElement("script"); p.src = "spots-cn-photo-" + city + ".js";
+      p.onload = p.onerror = () => { CN_LOAD[city] = true; res(); };
+      document.head.appendChild(p);
+    };
     el.onerror = () => { delete CN_LOAD[city]; res(); };   // ออฟไลน์และยังไม่เคยแคช = ใช้ชุดเดิม ลองใหม่ตอนเปิดครั้งหน้า
     document.head.appendChild(el);
   });

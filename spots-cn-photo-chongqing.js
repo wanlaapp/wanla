@@ -1,0 +1,31 @@
+/* มุมถ่ายรูป chongqing (v129) · จุด: OpenStreetMap (ODbL) · รูปตัวอย่าง: Wikimedia Commons (ใบอนุญาตเสรี ต้องแสดงชื่อผู้ถ่าย+ใบอนุญาต+ลิงก์หน้าไฟล์) · ค้นเมื่อ 12 ธ.ค. 2026
+   แถว = [0=จุดใหม่|1=ติดป้ายให้ของเดิม, ชื่อจีน, อังกฤษ, lng, lat, ใกล้ที่ไหน, ไฟล์ Commons, ผู้ถ่าย (ว่าง=ไม่แสดงรูป), ใบอนุญาต] · รูปอาจเป็นบรรยากาศรอบจุด ไม่ใช่มุมเป๊ะ */
+cnPhoto("chongqing", [
+  [0,"重庆云端之眼观景台","Cloud Eye",106.578387,29.560096,"湖广会馆","JW_Marriott_Chongqing_night_view.jpg","HoweyYuan","CC BY-SA 4.0"],
+  [0,"cable car way photo spot","cable car way photo spot",106.581716,29.558707,"湖广会馆","View_of_Dongshuimen_bridge_from_Baixiang_Ju_Chongqing.jpg","Marym1718","CC BY-SA 4.0"],
+  [0,"嘉陵江观景点","Jialing River View CKG",106.575578,29.565045,"洪崖洞","%E6%B4%AA%E5%B4%96%E6%B4%9E%E5%A4%9C%E6%99%AF_-_panoramio.jpg","JtWang","CC BY-SA 3.0"],
+  [0,"Kuixing Building","",106.569896,29.563712,"抗战胜利纪功碑暨人民解放纪念碑","%E5%8D%83%E5%8E%AE%E9%97%A8%E5%A4%A7%E6%A1%A5%E6%9C%9D%E5%A4%A9%E9%97%A8%E6%B4%AA%E5%B4%96%E6%B4%9E.jpg","Fxqf","CC BY-SA 4.0"],
+  [0,"Skybridge 22F","",106.56978,29.563855,"抗战胜利纪功碑暨人民解放纪念碑","","",""],
+  [0,"山城步道 （终点）","Mountain Trail (End)",106.565342,29.552897,"仁爱堂","Shancheng_Alley,_Chongqing.jpg","HoweyYuan","CC BY-SA 4.0"],
+  [0,"重庆城上天幕乐游观光塔","Chongqing Skyview Observation Tower",106.582024,29.546132,"南滨公园","","",""],
+  [0,"观江台","",106.591154,29.559053,"龙门浩月","Yuzhong_CBD_20240722.jpg","HoweyYuan","CC BY-SA 4.0"],
+  [0,"Photospot drone show","Photospot drone show",106.583928,29.568601,"朝天门码头","%E6%9C%9D%E5%A4%A9%E9%97%A8_-_panoramio.jpg","zhanyoun","CC BY-SA 3.0"],
+  [0,"Hong Ya Dong (Hongya Cave) photo spot","",106.574242,29.56997,"重庆科技馆","%E6%B1%9F%E5%8C%97%E5%9F%8E_-_panoramio_-_RIBA_(1).jpg","RIBA","CC BY 3.0"],
+  [0,"山城步道 （起点）","Mountain Trail (Starting point)",106.562056,29.555303,"仁爱堂","Shibanpo_Bridge_20180501_082103.jpg","Qa003qa003","CC BY-SA 4.0"],
+  [0,"洪崖洞观景点","",106.571382,29.57199,"重庆科技馆","September_2025_in_Chongqing_04.jpg","Renek78","CC0"],
+  [1,"一棵树观景台","",0,0,"","Light_up_the_sky.jpg","Zhuohengy","CC BY 4.0"],
+  [0,"相思塔","Xiangsi Tower (Longing Tower)",106.605081,29.564567,"","%E4%B8%87%E6%81%B6%E7%9A%84%E6%B5%B7%E6%98%8C%E9%9B%86%E5%9B%A2%E6%AD%A3%E5%9C%A8%E6%91%A7%E6%AF%81%E5%8D%97%E5%B1%B1%5E%E8%BF%98%E6%88%91%E6%A3%AE%E6%9E%97%E9%87%8D%E5%BA%86_-_panoramio.jpg","山城崽儿","CC BY 3.0"],
+  [0,"苏家坝观景平台","",106.548095,29.536331,"","Southbound_platform_of_Tongyuanju_Station_(20191224143103).jpg","N509FZ","CC BY-SA 4.0"],
+  [1,"抗战胜利纪功碑暨人民解放纪念碑","",0,0,"","Jiefangbei.jpg","Baycrest","CC BY-SA 2.5"],
+  [1,"蒋介石故居","",0,0,"","Chiang_Kai-shek%EF%BC%88%E8%94%A3%E4%B8%AD%E6%AD%A3%EF%BC%89.jpg","Unknown authorUnknown author","Public domain"],
+  [1,"洪崖洞","",0,0,"","Hongya_Cave_20180520.jpg","xiquinhosilva","CC BY 2.0"],
+  [1,"重庆十八梯传统风貌区","",0,0,"","Shibati_%E5%8D%81%E5%85%AB%E6%A2%AF_2022.1.1.jpg","Daredemodaisuki 114514","CC BY-SA 4.0"],
+  [1,"湖广会馆","",0,0,"","Chongqing_Huguang_Huiguan_2014.04.21_13-14-42.jpg","Zhangzhugang","CC BY-SA 3.0"],
+  [1,"枇杷山公园","",0,0,"","Pipa_Mountain_Park.jpg","Zhou Guanhuai","CC BY-SA 4.0"],
+  [1,"史迪威博物馆","",0,0,"","CQStillwellMuseum1.jpg","WhisperToMe","CC0"],
+  [1,"宝顶山山大足石刻","",0,0,"","Dazu_2007_685_full_view.jpg","G41rn8","CC BY-SA 4.0"],
+  [1,"三峡博物馆","",0,0,"","Chongqing_Zhongguo_Sanxia_Bowuguan_2014.04.21_11-11-06.jpg","Zhangzhugang","CC BY-SA 4.0"],
+  [1,"白沙沱长江大桥","",0,0,"","Baishatuo_Yangtze_River_Railway_Bridge.JPG","Glabb","CC BY-SA 3.0"],
+  [1,"重庆动物园","",0,0,"","Main_entrance,_Chongqing_Zoo,_China.JPG","Jpbowen","CC BY-SA 4.0"],
+  [1,"仁爱堂","",0,0,"","2023-06-22_Former_site_of_Ren%27ai_Church,_Chongqing_02.jpg","源義信","CC BY 4.0"]
+]);

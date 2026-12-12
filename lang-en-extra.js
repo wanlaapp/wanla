@@ -1569,4 +1569,7 @@ Object.assign(LANG_EN, {
   "กำลังโหลดรายการ…": "Loading the list…",
   "ยังไม่มีรายการประเภทนี้": "Nothing in this category yet",
   "จัดทริปเสร็จแล้ว แก้ไขเพิ่มได้ทุกวัน": "Trip set up. You can keep editing every day.",
+  "ถ่ายรูปสวย": "Great for photos",
+  "รูปอาจเป็นบรรยากาศรอบจุด ไม่ใช่มุมเป๊ะ": "The photo may show the surroundings, not the exact angle",
+  "ไม่ระบุผู้ถ่าย (ไม่แสดงรูป)": "Photographer not stated (photo hidden)",
 });
