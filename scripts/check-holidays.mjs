@@ -6,7 +6,7 @@ let tc = "cn", view = {};
 const sb = { esc: x => x, tripISO: () => "", parseISO: s => new Date(s), S: { days: [{ city: "chengdu" }, { city: "tokyo" }] }, ALL: {}, cityOf: () => "chengdu", activeTrip: () => ({}),
   CITIES: { chengdu: { country: "cn" }, tokyo: { country: "jp" } }, countryOfCity: k => ({ chengdu: "cn", tokyo: "jp", sendai: "jp" }[k] || "cn"), tripCountry: () => tc, TH_MON: [], save() {} };
 vm.createContext(sb);
-vm.runInContext(fs.readFileSync(path.join(root, "holidays.js"), "utf8") + "\n;globalThis.__x={HOLIDAYS,crowdOf,cnCrowd,holView,crowdsOn,holViewForDay,holCellCls,holHasYear,holCovered,recommendCities,CITY_SEASON,iso2n,n2iso};", sb);
+vm.runInContext(fs.readFileSync(path.join(root, "holidays.js"), "utf8") + "\n;globalThis.__x={skyUrl,HOLIDAYS,crowdOf,cnCrowd,holView,crowdsOn,holViewForDay,holCellCls,holHasYear,holCovered,recommendCities,CITY_SEASON,iso2n,n2iso};", sb);
 const X = sb.__x; let fail = 0;
 const ok = (n, c) => { if (!c) { fail++; console.log("FAIL " + n); } };
 const EXP = {"2027-02-04":{"lv":2,"kind":"pre","txt":"🇨🇳 วันก่อนตรุษจีน (春节) คนเริ่มเดินทางกลับบ้าน สถานีรถไฟและสนามบินแน่น"},"2027-02-05":{"lv":3,"kind":"hol","txt":"🇨🇳 ตรุษจีน (春节) · คนล้นสุดๆ ตั๋วและห้องพักแพงมาก คิวที่เที่ยวยาว"},"2027-02-14":{"lv":2,"kind":"post","txt":"🇨🇳 วันหลังตรุษจีน (春节) คนเดินทางกลับ สถานีรถไฟและสนามบินแน่น"},"2027-02-15":null,"2027-05-01":{"lv":3,"kind":"hol","txt":"🇨🇳 วันแรงงาน (劳动节) · คนล้นสุดๆ ตั๋วและห้องพักแพงมาก คิวที่เที่ยวยาว"},"2027-05-08":{"lv":0,"kind":"work","txt":"🇨🇳 วันทำงานชดเชย (คนจีนต้องไปทำงาน) ที่เที่ยวโล่งกว่าปกติ"},"2027-09-26":{"lv":0,"kind":"work","txt":"🇨🇳 วันทำงานชดเชย (คนจีนต้องไปทำงาน) ที่เที่ยวโล่งกว่าปกติ"},"2027-10-01":{"lv":3,"kind":"hol","txt":"🇨🇳 วันชาติจีน (国庆节) · คนล้นสุดๆ ตั๋วและห้องพักแพงมาก คิวที่เที่ยวยาว"},"2027-10-08":{"lv":2,"kind":"post","txt":"🇨🇳 วันหลังวันชาติจีน (国庆节) คนเดินทางกลับ สถานีรถไฟและสนามบินแน่น"},"2027-10-09":{"lv":0,"kind":"work","txt":"🇨🇳 วันทำงานชดเชย (คนจีนต้องไปทำงาน) ที่เที่ยวโล่งกว่าปกติ"},"2027-06-09":{"lv":1,"kind":"hol","txt":"🇨🇳 วันไหว้บะจ่าง (端午节) · วันหยุดสั้น คนเยอะเฉพาะที่เที่ยวในเมือง"},"2027-03-01":null};
@@ -57,4 +57,8 @@ sb.ALL.holView = { mode: "cmp", a: "cn", b: "jp" }; ok("cell classes in compare 
   ok("recommend jp outside coverage: no guess, nodata counted", J2.every(c => c.nodata === 5 && c.crowd === 0 && c.hol === 0));
   ok("recommend jp season April > August", X.recommendCities("2027-04-10", "2027-04-12", "jp")[0].score > X.recommendCities("2027-08-10", "2027-08-12", "jp")[0].score);
 }
+/* v129: ลิงก์ Skyscanner (ประกอบ URL เท่านั้น ไม่ดึงข้อมูล) */
+ok("sky th url", X.skyUrl("BKK", "TYOA", "2027-04-29", "2027-05-06", "th") === "https://www.skyscanner.co.th/transport/flights/bkk/tyoa/270429/270506/");
+ok("sky en url", X.skyUrl("cnx", "kix", "2026-12-30", "2027-01-03", "en") === "https://www.skyscanner.net/transport/flights/cnx/kix/261230/270103/");
+ok("sky rejects bad input", X.skyUrl("BKK", "", "2027-04-29", "2027-05-06", "th") === "" && X.skyUrl("BKK", "NRT", "x", "2027-05-06", "th") === "" && X.skyUrl("B/K", "NRT", "2027-04-29", "2027-05-06", "th") === "");
 console.log(fail ? fail + " ข้อไม่ผ่าน" : "วันหยุดหลายประเทศผ่านทั้งหมด (ป้ายจีนเหมือนเดิม)"); process.exit(fail ? 1 : 0);

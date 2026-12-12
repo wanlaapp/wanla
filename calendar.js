@@ -62,7 +62,7 @@ function calLeaveHTML() {
     <div><label class="flab" for="cl-mode">แสดงแบบ</label><select class="fld" id="cl-mode"><option value="max" ${CALP.mode === "max" ? "selected" : ""}>หยุดยาวสุด</option><option value="min" ${CALP.mode === "min" ? "selected" : ""}>ลาน้อย คุ้มสุด</option></select></div></div>
     ${calInfoHTML()}${calLegendHTML()}<div class="yr-grid">${CAL_MONTH.map((n, m) => `<div class="mm" data-m="${m}"><button class="mm-t" data-cmo="${m}">${n}</button>${monthGrid(m, false)}</div>`).join("")}</div>
     <h3>รายละเอียดแต่ละช่วง <span style="font-weight:400;font-size:15px;color:var(--muted)">แตะเพื่อไฮไลต์บนปฏิทิน</span></h3>
-    ${sg.length ? sg.map((s, si) => `<div class="sg-card"><div class="sg-h"><b>${esc(s.name)}</b> <span class="mut">${esc(thaiDate(s.at))}</span></div>${s.opts.map((o, oi) => `<button class="sg-opt${sel && sel.a === o.a && sel.b === o.b ? " on" : ""}" data-sg="${si}.${oi}"><span class="sg-l">ลา ${o.L} วัน</span><span class="sg-t">หยุด <b>${o.total}</b> วัน · ${esc(thaiDate(o.a))} – ${esc(thaiDate(o.b))}</span><span class="sg-d">ลาวันที่ ${esc(o.leave.map(i => +i.slice(8)).join(", "))}</span>${crowdNote(o)}</button>`).join("")}</div>`).join("") : `<p class="mut">ไม่พบช่วงที่ลาน้อยแล้วหยุดยาวในปีนี้</p>`}
+    ${sg.length ? skyOrigHTML() : ""}${sg.length ? sg.map((s, si) => `<div class="sg-card"><div class="sg-h"><b>${esc(s.name)}</b> <span class="mut">${esc(thaiDate(s.at))}</span></div>${s.opts.map((o, oi) => `<button class="sg-opt${sel && sel.a === o.a && sel.b === o.b ? " on" : ""}" data-sg="${si}.${oi}"><span class="sg-l">ลา ${o.L} วัน</span><span class="sg-t">หยุด <b>${o.total}</b> วัน · ${esc(thaiDate(o.a))} – ${esc(thaiDate(o.b))}</span><span class="sg-d">ลาวันที่ ${esc(o.leave.map(i => +i.slice(8)).join(", "))}</span>${crowdNote(o)}</button>${skyLink(o)}`).join("")}</div>`).join("") : `<p class="mut">ไม่พบช่วงที่ลาน้อยแล้วหยุดยาวในปีนี้</p>`}
     <p class="mut" style="font-size:15px;margin:6px 0 0">วันพุทธและวันชดเชยอาจต่างจากประกาศจริงเล็กน้อย ตรวจกับประกาศ ครม. · ปี 2028 ยังไม่มีข้อมูลวันพุทธ</p>`;
 }
 /* เทียบคนเยอะ: ช่วงหยุดตรงวันหยุดจีนไหม (มีข้อมูลเฉพาะปีที่จีนประกาศแล้ว) */
@@ -116,6 +116,7 @@ function calBindPage() {
   const cvo = document.getElementById("cv-one"); if (cvo) cvo.onchange = () => { holViewSet({ mode: "one", one: cvo.value }); renderCal(); };
   const cva = document.getElementById("cv-a"), cvb = document.getElementById("cv-b");
   if (cva && cvb) { const go = () => { holViewSet({ mode: "cmp", a: cva.value, b: cvb.value }); renderCal(); }; cva.onchange = cvb.onchange = go; }
+  const so = document.getElementById("sky-o"); if (so) so.onchange = () => { try { localStorage.setItem(SKY_ORIG_KEY, so.value); } catch (e) { } renderCal(); };
   const mx = document.getElementById("cl-max"); if (mx) mx.onchange = () => { CALP.max = +mx.value; CAL.sel = null; renderCal(); };
   const md = document.getElementById("cl-mode"); if (md) md.onchange = () => { CALP.mode = md.value; CAL.sel = null; renderCal(); };
   if (CALP.tab === "list") bindHolidayCard();

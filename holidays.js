@@ -123,9 +123,36 @@ function leaveSuggestions(year, maxLeave) {
   });
   return out;
 }
+/* ---------- ลิงก์ค้นตั๋ว Skyscanner (เปิดหน้าเว็บให้ผู้ใช้กดเอง ไม่ดึงราคา ไม่ใช้ API/คีย์) ---------- */
+const SKY_ORIG_KEY = "cd-skyorig";
+const skyYmd = iso => iso.slice(2, 4) + iso.slice(5, 7) + iso.slice(8, 10);
+function skyUrl(orig, dest, a, b, lang) {
+  const o = String(orig || "").toLowerCase(), d = String(dest || "").toLowerCase();
+  if (!/^[a-z]{3,4}$/.test(o) || !/^[a-z]{3,4}$/.test(d) || !/^\d{4}-\d\d-\d\d$/.test(a) || !/^\d{4}-\d\d-\d\d$/.test(b)) return "";
+  return "https://www." + (lang === "en" ? "skyscanner.net" : "skyscanner.co.th") + "/transport/flights/" + o + "/" + d + "/" + skyYmd(a) + "/" + skyYmd(b) + "/";
+}
+/* สนามบินต้นทาง: ที่ผู้ใช้เลือกไว้ → สนามบินไทยในแผนทริป → BKK · ปลายทาง: สนามบินนอกไทยในแผน → ญี่ปุ่น (โตเกียวทุกสนามบิน) */
+function skyThai() { return typeof AP_THAI !== "undefined" ? AP_THAI : ["BKK", "DMK"]; }
+function skyTripAirports() { const out = []; try { (S.days || []).forEach(d => (d.points || []).forEach(p => { if (p.kind === "air" && p.code) out.push(p.code); })); } catch (e) { } return out; }
+function skyOrig() {
+  let v = ""; try { v = localStorage.getItem(SKY_ORIG_KEY) || ""; } catch (e) { }
+  if (skyThai().includes(v)) return v;
+  return skyTripAirports().find(c => skyThai().includes(c)) || "BKK";
+}
+function skyDest() { return skyTripAirports().find(c => !skyThai().includes(c)) || "TYOA"; }
 const CAL_DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"], CAL_MONTH = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const CAL = { y: 0, m: 0, sel: null, day: null };
 function calInit() { if (CAL.y) return; let a = ""; try { a = tripISO(0); } catch (e) { } const d = a ? parseISO(a) : new Date(); CAL.y = d.getFullYear(); CAL.m = d.getMonth(); }
+function skyLink(o) {
+  if (o.a <= today0()) return "";
+  const u = skyUrl(skyOrig(), skyDest(), o.a, o.b, typeof LANG !== "undefined" ? LANG : "th");
+  return u ? `<a class="btn sg-sky" href="${esc(u)}" target="_blank" rel="noopener noreferrer">✈️ ดูตั๋วช่วงนี้ (Skyscanner)</a>` : "";
+}
+const today0 = () => n2iso(Math.floor(Date.now() / 864e5));
+function skyOrigHTML() {
+  const cur = skyOrig(), nm = c => (typeof AIRPORTS !== "undefined" && AIRPORTS[c] ? AIRPORTS[c][2] : c);
+  return `<label class="sky-o"><span>ต้นทางดูตั๋ว</span><select class="fld" id="sky-o" aria-label="สนามบินต้นทางสำหรับดูตั๋ว">${skyThai().map(c => `<option value="${c}"${c === cur ? " selected" : ""}>${esc(nm(c))} (${c})</option>`).join("")}</select></label>`;
+}
 function calBoxHTML() {
   calInit();
   const y = CAL.y, m = CAL.m, first = new Date(Date.UTC(y, m, 1)), lead = first.getUTCDay(), dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
@@ -143,7 +170,7 @@ function calBoxHTML() {
     <div class="cal-grid">${CAL_DOW.map((x, i) => `<span class="cw${i === 0 || i === 6 ? " wk" : ""}">${x}</span>`).join("")}${cells}</div>${info}
     <div class="cal-leg"><i class="th"></i>วันหยุดไทย <i class="cn"></i>วันหยุดจีน <i class="cnw"></i>จีนทำงานชดเชย <i class="my"></i>ของฉัน <i class="lv"></i>วันที่ควรลา <i class="trip"></i>ทริปนี้</div></div>
     <h3>💡 ลาน้อย หยุดยาว <span style="font-weight:400;font-size:15px;color:var(--muted)">ปี ${y + 543} (ราชการไทย)</span></h3>
-    ${sg.length ? sg.map((s, si) => `<div class="sg-card"><div class="sg-h"><b>${esc(s.name)}</b> <span class="mut">${esc(thaiDate(s.at))}</span></div>${s.opts.map((o, oi) => `<button class="sg-opt${sel && sel.a === o.a && sel.b === o.b ? " on" : ""}" data-sg="${si}.${oi}"><span class="sg-l">ลา ${o.L} วัน</span><span class="sg-t">หยุด <b>${o.total}</b> วัน · ${esc(thaiDate(o.a))} – ${esc(thaiDate(o.b))}</span><span class="sg-d">ลาวันที่ ${esc(o.leave.map(i => +i.slice(8)).join(", "))}</span></button>`).join("")}</div>`).join("") : `<p class="mut">ไม่พบช่วงที่ลาน้อยแล้วหยุดยาวในปีนี้</p>`}
+    ${sg.length ? skyOrigHTML() : ""}${sg.length ? sg.map((s, si) => `<div class="sg-card"><div class="sg-h"><b>${esc(s.name)}</b> <span class="mut">${esc(thaiDate(s.at))}</span></div>${s.opts.map((o, oi) => `<button class="sg-opt${sel && sel.a === o.a && sel.b === o.b ? " on" : ""}" data-sg="${si}.${oi}"><span class="sg-l">ลา ${o.L} วัน</span><span class="sg-t">หยุด <b>${o.total}</b> วัน · ${esc(thaiDate(o.a))} – ${esc(thaiDate(o.b))}</span><span class="sg-d">ลาวันที่ ${esc(o.leave.map(i => +i.slice(8)).join(", "))}</span></button>${skyLink(o)}`).join("")}</div>`).join("") : `<p class="mut">ไม่พบช่วงที่ลาน้อยแล้วหยุดยาวในปีนี้</p>`}
     <p class="mut" style="font-size:15px;margin:6px 0 0">นับเสาร์-อาทิตย์และวันหยุดราชการ (รวมวันชดเชย) ลาไม่เกิน 4 วัน แตะตัวเลือกเพื่อดูบนปฏิทิน วันพุทธและวันชดเชยอาจต่างจากประกาศจริงเล็กน้อย</p>`;
 }
 function calBind() {
@@ -151,6 +178,7 @@ function calBind() {
   const redraw = () => { box.innerHTML = calBoxHTML(); calBind(); };
   box.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => { CAL.m += +b.dataset.cm; if (CAL.m < 0) { CAL.m = 11; CAL.y--; } if (CAL.m > 11) { CAL.m = 0; CAL.y++; } CAL.sel = null; CAL.day = null; redraw(); });
   box.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => { CAL.day = CAL.day === b.dataset.cd ? null : b.dataset.cd; redraw(); });
+  const so = box.querySelector("#sky-o"); if (so) so.onchange = () => { try { localStorage.setItem(SKY_ORIG_KEY, so.value); } catch (e) { } redraw(); };
   box.querySelectorAll("[data-sg]").forEach(b => b.onclick = () => { const [si, oi] = b.dataset.sg.split(".").map(Number), o = leaveSuggestions(CAL.y)[si].opts[oi]; CAL.sel = CAL.sel && CAL.sel.a === o.a && CAL.sel.b === o.b ? null : o; if (CAL.sel) { const d = parseISO(o.a); CAL.m = d.getMonth(); CAL.y = d.getFullYear(); } redraw(); });
 }
 const myHols = () => (typeof ALL !== "undefined" && ALL && Array.isArray(ALL.myHol)) ? ALL.myHol : [];
