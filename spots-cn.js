@@ -16,12 +16,15 @@ const cnIcon = s => (s && s.sub && CN_SUBI[s.sub]) || (s && TAGI[s.tag]) || "�
 const CN_LOAD = {};   // เมือง → true (โหลดแล้ว) | Promise
 const cnPending = c => CN_SPOT_CITIES.includes(c) && CN_LOAD[c] !== true;
 /* ไฟล์ข้อมูลเรียกฟังก์ชันนี้: ต่อท้าย SUGGEST[เมือง] (ข้ามชื่อจีนที่มีอยู่แล้ว) และฐานของ trending.js (กันถูกล้างตอนซ้อนข้อมูล OTA) */
+/* ชื่อที่แสดง: โหมด EN ไม่โชว์ชื่อไทย (ถอดเสียง) ให้ใช้อังกฤษ/จีนแทน; ชื่อที่บันทึกลงทริปยังเป็นชื่อไทย */
+function spDisp(s) { return LANG === "en" && s.th ? (s.en || s.zh) : s.name; }
 function cnSpots(city, rows) {
   const a = SUGGEST[city] || (SUGGEST[city] = []), have = new Set(a.map(s => s.zh));
   rows.forEach(r => {
     const sb = CN_SUB[r[1]]; if (!sb || have.has(r[2])) return; have.add(r[2]);
-    const km = r[6] || 0, s = { tag: CN_TAG[r[0]] || "see", sub: sb[0], name: r[2], zh: r[2], en: r[3] || "", w: [r[4], r[5]], desc: km ? "ทริปวันเดียว" : sb[1] };
+    const km = r[6] || 0, s = { tag: CN_TAG[r[0]] || "see", sub: sb[0], name: r[7] || r[2], zh: r[2], en: r[3] || "", w: [r[4], r[5]], desc: km ? "ทริปวันเดียว" : sb[1] };
     if (km) s.day = km;
+    if (r[7]) { s.th = 1; if (r[8]) s.tr = 1; }
     a.push(s);
     if (typeof TR_BASE !== "undefined" && TR_BASE[city]) TR_BASE[city].push(Object.assign({}, s));
   });

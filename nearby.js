@@ -58,7 +58,7 @@ function nearbyList(ll, R, ints, food) {
   (typeof SUGGEST !== "undefined" && SUGGEST[city] || []).forEach(s => {
     const p = suggestLL(s); seen.add(s.zh); if (!p) return;
     const d = km(ll, p);
-    if (d <= R && d > .03) out.push({ star: true, name: s.name, zh: s.zh, en: s.en, sub: s.desc, tag: s.tag, icon: typeof cnIcon === "function" ? cnIcon(s) : TAGI[s.tag], day: s.day, ll: p, d, sc: 8, desc: s.desc, angle: nbAngle(s.zh) });
+    if (d <= R && d > .03) out.push({ star: true, name: s.name, disp: spDisp(s), zh: s.zh, en: s.en, sub: s.desc, tag: s.tag, icon: typeof cnIcon === "function" ? cnIcon(s) : TAGI[s.tag], day: s.day, ll: p, d, sc: 8, desc: s.desc, angle: nbAngle(s.zh) });
   });
   (typeof POI !== "undefined" && POI[city] || []).forEach(r => {
     if (seen.has(r[2])) return;
@@ -102,7 +102,7 @@ function nearbyDialog(ll, label, insertAt) {
         <span style="flex:0 0 8px"></span>${[1, 2, 5].map(r => `<button class="sg-tag ${r === R ? "on" : ""}" data-nbr="${r}">${r} กม.</button>`).join("")}</div>
       <div class="sg-list">${rows.length ? rows.map((x, i) => {
         const w = inDay(x.zh) ? "today" : inTrip(x.zh);
-        return `<div class="sg-row${typeof sxHas === "function" && sxHas(x.zh) ? " sx-has" : ""}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}<span class="sg-z">${esc(x.zh)}${w && w !== "today" ? " · มีใน " + w : ""}</span><span class="sg-d">${esc(x.sub)}</span>${nbInfoHTML(x)}<span class="nb-m">${fmtDist(x.d)} · เดิน ~${walkMin(x.d)} นาที · <a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">รีวิว</a></span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-nb="${list.indexOf(x)}" aria-label="เพิ่ม ${esc(x.name)}">+</button>`}${typeof sxHas === "function" && sxHas(x.zh) ? `<details class="sx-det"><summary>🧳 ข้อมูลน่ารู้</summary>${sxHTML(x.zh, true, true)}<button type="button" class="sx-close" data-sxclose="1">ปิด ▲</button></details>` : ""}</div>`;
+        return `<div class="sg-row${typeof sxHas === "function" && sxHas(x.zh) ? " sx-has" : ""}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.disp || x.name)}</b>${x.en && x.en !== (x.disp || x.name) ? `<span class="sg-en">${esc(x.en)}</span>` : ""}<span class="sg-z">${esc(x.zh)}${w && w !== "today" ? " · มีใน " + w : ""}</span><span class="sg-d">${esc(x.sub)}</span>${nbInfoHTML(x)}<span class="nb-m">${fmtDist(x.d)} · เดิน ~${walkMin(x.d)} นาที · <a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">รีวิว</a></span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-nb="${list.indexOf(x)}" aria-label="เพิ่ม ${esc(x.name)}">+</button>`}${typeof sxHas === "function" && sxHas(x.zh) ? `<details class="sx-det"><summary>🧳 ข้อมูลน่ารู้</summary>${sxHTML(x.zh, true, true)}<button type="button" class="sx-close" data-sxclose="1">ปิด ▲</button></details>` : ""}</div>`;
       }).join("") : `<p class="mut" style="margin:8px 2px">ไม่พบในระยะ ${R} กม. ลองขยายระยะ</p>`}</div>`;
     $("#nb").onclick = e => {
       const b = e.target.closest("button"); if (!b) return; e.stopPropagation();
