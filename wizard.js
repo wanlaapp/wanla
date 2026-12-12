@@ -53,6 +53,16 @@ function wizFlight(t) {
     <button class="btn ghost wz-imp" type="button" id="wz-imp"><span>📄 อ่านจากตั๋ว</span></button>
     <div class="wz-acts"><button class="btn primary" type="button" id="wz-ok"><span>บันทึกและไปต่อ</span></button><button class="btn" type="button" id="wz-skip"><span>ข้ามขั้นนี้</span></button>${wizLater(t)}</div>`;
 }
+/* จุดสนามบินของเที่ยวบิน: ข้อความ legText ตรงกับที่ addFlightsToDays สร้าง */
+const wizLeg = f => (f.no ? f.no + " · " : "") + f.from + " → " + f.to;
+const wizDay = f => S.days.find((_, i) => tripISO(i) === f.date);
+function wizRelabel(old, ot, nt) { const d = wizDay(old); if (!d) return; const p = d.points.find(x => x.kind === "air" && x.leg === "flight" && x.legText === ot); if (p) p.legText = nt; }
+function wizUnplace(old, ot) {
+  const d = wizDay(old); if (!d) return; const i = d.points.findIndex(x => x.kind === "air" && x.leg === "flight" && x.legText === ot); if (i < 0) return;
+  d.points.splice(i, 1);
+  const j = i - 1, pre = d.points[j];   // สนามบินต้นทางที่ลงไว้คู่กัน (ถ้าไม่ได้ใช้ต่อเครื่องกับเที่ยวอื่น)
+  if (pre && pre.kind === "air" && !pre.leg && pre.code === old.from && !(d.points[i] && d.points[i].kind === "air" && d.points[i].code === old.from)) d.points.splice(j, 1);
+}
 function wizBindFlight(t) {
   $("#wz-later").onclick = () => $("#dlg").close();
   $("#wz-skip").onclick = () => wizGo(t, "hotel");
@@ -63,7 +73,12 @@ function wizBindFlight(t) {
     [0, 1].forEach(k => {
       const f = flRead($("#wz-f" + k)); if (!(f.no || (f.from && f.to)) || !f.date) return;
       const old = (S.flights || [])[k];
-      if (old) { const same = fk(old) === fk(f); Object.assign(old, f); if (!same) fresh.push(old); }
+      if (old) {
+        const same = fk(old) === fk(f), sameRoute = old.date === f.date && old.from === f.from && old.to === f.to, ot = wizLeg(old);
+        if (!same && sameRoute) wizRelabel(old, ot, wizLeg(f));   // เส้นทางเดิม: แค่เปลี่ยนเลขไฟลต์ในจุดเดิม ไม่เพิ่มสนามบินซ้ำ
+        else if (!same) wizUnplace(old, ot);                      // เปลี่ยนเส้นทาง/วัน: เอาสนามบินเก่าออกก่อนแล้วลงใหม่
+        Object.assign(old, f); if (!same && !sameRoute) fresh.push(old);
+      }
       else { S.flights.push(f); fresh.push(f); }
     });
     if (fresh.length) { addFlightsToDays(fresh); save(); renderAll(); }
