@@ -36,7 +36,7 @@ function tripWizard() {
   const cityOpts = (sel, ctry) => countryCities(ctry || ctryOf(sel)).map(k => `<option value="${k}" ${k === sel ? "selected" : ""}>${esc(CITIES[k].th)}</option>`).join("") + ((ctry || ctryOf(sel)) === "cn" ? `<option value="other" ${sel === "other" ? "selected" : ""}>เมืองอื่น</option>` : "");
   dlg(`<h3 style="margin-top:0">สร้างทริปใหม่</h3>
     <label class="flab" for="w-n">ชื่อทริป (ไม่ใส่ก็ได้)</label><input class="fld" id="w-n" maxlength="40" placeholder="เช่น ตะลุยเสฉวน">
-    <div class="row2"><div><label class="flab" for="w-a">วันไป (วว/ดด/ปปปป)</label>${dateInputHTML("w-a", todayISO, "วันไป")}</div><div><label class="flab" for="w-b">วันกลับ</label>${dateInputHTML("w-b", addDays(todayISO, 4), "วันกลับ")}</div></div>
+    <div class="row2"><div><label class="flab" for="w-a">วันไป</label>${dateInputHTML("w-a", todayISO, "วันไป")}</div><div><label class="flab" for="w-b">วันกลับ</label>${dateInputHTML("w-b", addDays(todayISO, 4), "วันกลับ")}</div></div>
     <div class="w-sum" id="w-sum"></div>
     <label class="flab">เมืองที่จะไป และอยู่กี่วันในแต่ละเมือง (ปรับด้วย − / +)</label><div id="w-rows"></div>
     <button class="btn" id="w-add" type="button">+ เพิ่มเมือง</button>

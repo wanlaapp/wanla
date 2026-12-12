@@ -113,8 +113,8 @@ function calPageHTML() {
   return `<div class="page-h"><h1>ปฏิทินวันหยุด</h1><p class="mut">วันหยุดไทย · วันสำคัญของฉัน · วางแผนวันลา (${esc(holNames(holView()))}ไว้เทียบว่าคนเยอะไหม)</p></div>
     ${calCountryBarHTML()}
     <div class="seg" role="tablist">${CAL_TABS.map(([k, l]) => `<button role="tab" aria-selected="${k === on}" class="${k === on ? "on" : ""}" data-ct="${k}">${l}</button>`).join("")}</div>
-    ${CALP.tab === "list" ? "" : flyBoxHTML()}
     <div class="card"><div class="panel">${CALP.tab === "year" ? calYearHTML() : CALP.tab === "month" ? calMonthPageHTML() : CALP.tab === "leave" ? calLeaveHTML() : ""}${CALP.tab === "list" ? "" : ""}</div></div>
+    ${CALP.tab === "leave" ? flyBoxHTML() : ""}
     ${CALP.tab === "list" ? holidayCardHTML() : ""}`;
 }
 function renderCal() {
@@ -123,13 +123,13 @@ function renderCal() {
 }
 function calBindPage() {
   const el = document.getElementById("v-cal");
-  el.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => { CALP.tab = b.dataset.ct; CAL.day = null; renderCal(); });
+  el.querySelectorAll("[data-ct]").forEach(b => b.onclick = () => { CALP.tab = b.dataset.ct; CAL.day = null; FLY.on = false; renderCal(); });
   el.querySelectorAll("[data-cy]").forEach(b => b.onclick = () => { CAL.y += +b.dataset.cy; CAL.sel = null; CAL.day = null; renderCal(); });
   el.querySelectorAll("[data-cmo]").forEach(b => b.onclick = () => { CAL.m = +b.dataset.cmo; CALP.tab = "month"; CAL.day = null; renderCal(); window.scrollTo(0, 0); });
   el.querySelectorAll("[data-cm]").forEach(b => b.onclick = () => { CAL.m += +b.dataset.cm; if (CAL.m < 0) { CAL.m = 11; CAL.y--; } if (CAL.m > 11) { CAL.m = 0; CAL.y++; } CAL.day = null; renderCal(); });
   el.querySelectorAll("[data-back]").forEach(b => b.onclick = () => { CALP.tab = "year"; renderCal(); });
   el.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => {
-    if (FLY.on) { flyTap(b.dataset.cd); renderCal(); if (FLY.a && FLY.b) { const p = document.getElementById("fly-box"); if (p) p.scrollIntoView({ block: "center", behavior: "smooth" }); } return; }
+    if (FLY.on && CALP.tab === "leave") { flyTap(b.dataset.cd); renderCal(); if (FLY.a && FLY.b) { const p = document.getElementById("fly-box"); if (p) p.scrollIntoView({ block: "center", behavior: "smooth" }); } return; }
     CAL.day = CAL.day === b.dataset.cd ? null : b.dataset.cd; renderCal();
   });
   const ft = document.getElementById("fly-tog"); if (ft) ft.onclick = () => { FLY.on = !FLY.on; renderCal(); };

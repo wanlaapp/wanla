@@ -1509,4 +1509,12 @@ Object.assign(LANG_EN, {
   "ซื้อตั๋ว": "Buy tickets",
   "DiDi เรียกรถ": "DiDi taxi",
   "รถไฟจีน": "China rail",
+  /* v129d: ปฏิทินวันบิน/ปุ่ม WeChat/เคล็ดลับถ่ายรูป/ที่เที่ยวใกล้ในช่องค้น/ปฏิทินเลือกวันที่ */
+  "💬 เปิด WeChat": "💬 Open WeChat",
+  "ถ่ายรูปสวย:": "Best for photos:",
+  "ช่วงเช้า": "Morning",
+  "ช่วงเย็น (แสงอาทิตย์ตก)": "Evening (sunset)",
+  "ช่วงค่ำ (ไฟสวย)": "Night (lights)",
+  "📌 ที่เที่ยวใกล้ๆ จุดนี้": "📌 Places near this spot",
+  "รูปแบบ วัน/เดือน/ปี": "Format: DD/MM/YYYY",
 });

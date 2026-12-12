@@ -165,9 +165,10 @@ function loadFood(city) {
 /* จุดอ้างอิงที่ให้เลือก "ค้นใกล้": ที่พักของวัน + จุดในวันที่มีพิกัด (ค่าเริ่มต้น = ที่พัก) */
 function findAnchors() {
   const day = S.days[cur], out = [], seen = new Set();
-  const push = (p, label) => { if (!p || !p.ll || p.kind === "air") return; const k = p.ll.join(","); if (seen.has(k)) return; seen.add(k); out.push({ ll: p.ll, label }); };
-  [day.start, day.end].forEach(p => p && p.kind === "hotel" && push(p, "ที่พัก: " + String(p.name).split(" · ")[0]));
-  day.points.forEach((p, i) => push(p, (i + 1) + ". " + String(p.name).split(" · ")[0]));
+  const push = (p, label, at) => { if (!p || !p.ll || p.kind === "air") return; const k = p.ll.join(","); if (seen.has(k)) return; seen.add(k); out.push({ ll: p.ll, label, at, nm: String(p.name).split(" · ")[0] }); };
+  if (day.start && day.start.kind === "hotel") push(day.start, "ที่พัก: " + String(day.start.name).split(" · ")[0], 0);
+  if (day.end && day.end.kind === "hotel") push(day.end, "ที่พัก: " + String(day.end.name).split(" · ")[0], day.points.length);
+  day.points.forEach((p, i) => push(p, (i + 1) + ". " + String(p.name).split(" · ")[0], i + 1));
   if (!out.length) { const ci = CITIES[tripCity()]; if (ci) out.push({ ll: GEO.wgs2gcj(ci.center), label: "ใจกลาง" + ci.th }); }
   return out;
 }
@@ -315,12 +316,13 @@ function findBoxHTML() {
   const an = findAnchors();
   return `<div class="fd">
     <div class="fd-in"><span aria-hidden="true">🔎</span><input id="fd-q" type="search" placeholder="${tripCountry() === "jp" ? "ค้นชื่อ ไทย / English / 日本語 หรือวางข้อความจาก Google Maps" : "ค้นชื่อ ไทย / English / 中文 หรือวางข้อความจาก Amap"}" autocomplete="off" enterkeyhint="search"><button type="button" id="fd-go" class="btn" style="min-height:44px;font-size:15px">ค้น</button></div>
-    ${an.length ? `<label class="fd-near">ค้นใกล้ <select id="fd-a">${an.map((a, i) => `<option value="${i}">${esc(a.label)}</option>`).join("")}</select></label>` : ""}
+    ${an.length ? `<label class="fd-near">ค้นใกล้ <select id="fd-a">${an.map((a, i) => `<option value="${i}">${esc(a.label)}</option>`).join("")}</select></label><button type="button" class="btn fd-nb" id="fd-nb">📌 ที่เที่ยวใกล้ๆ จุดนี้</button>` : ""}
     <div id="fd-res"></div></div>`;
 }
 function bindFindBox(onPick, onAdd, onToggle) {
   const inp = $("#fd-q"), res = $("#fd-res"), sel = $("#fd-a"), an = findAnchors();
   if (!inp) return;
+  const nb = $("#fd-nb"); if (nb) nb.onclick = () => { const a = an[sel ? +sel.value : 0]; if (a && a.ll && typeof nearbyDialog === "function") nearbyDialog(a.ll, a.nm || a.label, a.at); };
   let seq = 0, timer = null, last = { list: [] };
   const anchor = () => an[sel ? +sel.value : 0] || an[0] || { ll: null, label: "" };
   const row = (x, i) => `<div class="sg-row fd-row" data-fdpick="${i}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}${x.zh !== x.name ? `<span class="sg-z">${esc(x.zh)}</span>` : ""}${x.type ? `<span class="fd-type">${esc(x.type)}</span>` : ""}${x.sub && x.type && !x.type.includes(x.sub) && !x.sub.startsWith(x.type.replace(/^\S+ /, "")) ? `<span class="sg-d">${esc(x.sub)}</span>` : ""}${anchor().ll && x.d != null ? `<span class="nb-m">${fmtDist(x.d)} จาก${esc(anchor().label.replace(/^ที่พัก: /, "ที่พัก ").replace(/^\d+\. /, ""))}${x.d < 2.5 ? " · เดิน ~" + walkMin(x.d) + " นาที" : ""}</span>` : ""}<span class="fd-links">${x.ll ? `<a href="${esc(markerUrl(x.ll, x.zh))}" target="_blank" rel="noopener">📍 ดูหมุด</a>` : ""}<a href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">⭐ คะแนน/รีวิว</a></span></div><button class="sg-add" data-fdadd="${i}" aria-label="เพิ่ม ${esc(x.name)}">+</button></div>`;

@@ -12,10 +12,20 @@ document.addEventListener("click", e => {
 function seasonSrcOK(u) {
   try { const x = new URL(u); return /^https?:$/.test(x.protocol) && x.pathname.length > 1 && !/^\/(en|zh|ja|cn|th)\/?$/.test(x.pathname); } catch (e) { return false; }
 }
+/* v129: เวลาถ่ายรูปสวย (เช้า/เย็น/ค่ำ) จากข้อมูลช่วงแสงของที่นั้น · ไม่มีข้อมูล = ไม่แสดงอะไร */
+function photoTipHTML(p) {
+  try {
+    const i = typeof ptSx === "function" ? ptSx(p.zh) : null; if (!i || !i.any) return "";
+    const w = [i.morning ? "ช่วงเช้า" : "", i.eve ? "ช่วงเย็น (แสงอาทิตย์ตก)" : "", i.night ? "ช่วงค่ำ (ไฟสวย)" : ""].filter(Boolean).join(" · ");
+    return w ? `<div class="ss ss-pt"><span class="ss-ic" aria-hidden="true">📸</span> <b>ถ่ายรูปสวย:</b> <span>${w}</span></div>` : "";
+  } catch (e) { return ""; }
+}
 function seasonHTML(p, di, dayId) {
-  const s = seasonOf(p); if (!s) return "";
+  const s = seasonOf(p);
   let mon = 0, yr = 0, iso = "";
   try { iso = tripISO(di) || ""; if (iso) { yr = +iso.slice(0, 4); mon = +iso.slice(5, 7); } } catch (e) { }
+  /* v129: โชว์ช่วงที่น่าไปเฉพาะเมื่อวันของทริปตรงกับข้อมูล (เดือนอยู่ในช่วงสวย หรือช่วงเลี่ยง) · ไม่ตรง/ไม่มีวันที่ = ซ่อนทั้งหมด ไม่เดา */
+  if (!s || !mon || !(s.m.includes(mon) || s.am.includes(mon))) return photoTipHTML(p);
   const key = dayId + "|" + (p.zh || p.name), open = SEASON_OPEN.has(key);
   const good = !!(mon && s.k && s.c !== "l" && s.m.length <= 5 && s.m.includes(mon));   // เหตุธรรมชาติ + ไม่ใช่ค่าประมาณต่ำ + ช่วงไม่กว้างเกินไป
   const warn = !!(mon && !s.m.includes(mon) && s.am.includes(mon));
@@ -35,5 +45,5 @@ function seasonHTML(p, di, dayId) {
       `<dl><dt>ช่วงที่ควรเลี่ยง</dt><dd>${esc(s.av)}</dd><dt>ถ้าฝนตก ไปในร่มได้ไหม</dt><dd>${esc(s.ind)}</dd></dl>` +
       (s.v ? `<p class="ss-v"><b>แหล่งที่สองยืนยัน:</b> ${esc(s.v)}</p>` : "") + `<p class="ss-src">${conf} · ตรวจเมื่อ <time>${esc(s.at)}</time> · <span>ยังไม่ได้ตรวจหน้างาน</span>${links.map((u, i) => ` · <a href="${esc(u)}" target="_blank" rel="noopener">${i ? "แหล่งอ้างอิง " + (i + 1) : "แหล่งอ้างอิง"}</a>`).join("")}</p></div>`;
   }
-  return `<div class="ss"><button class="ss-line" type="button" data-ssopen="${esc(key)}" aria-expanded="${open}"><span class="ss-ic" aria-hidden="true">${s.k || "🗓️"}</span><span class="ss-t"><span class="ss-h"><b>${lead}</b> <span class="ss-w">${esc(s.w)}</span></span>${chips ? `<span class="ss-chips">${chips}</span>` : ""}</span><span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button>${det}</div>`;
+  return `<div class="ss"><button class="ss-line" type="button" data-ssopen="${esc(key)}" aria-expanded="${open}"><span class="ss-ic" aria-hidden="true">${s.k || "🗓️"}</span><span class="ss-t"><span class="ss-h"><b>${lead}</b> <span class="ss-w">${esc(s.w)}</span></span>${chips ? `<span class="ss-chips">${chips}</span>` : ""}</span><span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button>${det}</div>${photoTipHTML(p)}`;
 }
