@@ -103,27 +103,39 @@ function placeForm(idx, draft) {
 const addPlaceDialog = () => placeForm(null);
 
 /* ===== ที่เที่ยวฮิตแนะนำ (อยู่บนสุดของหน้าต่างเพิ่มสถานที่) ===== */
-let sgCity = null, sgTag = "all";
+let sgCity = null, sgTag = "all", sgSub = "all", sgMax = 40;
 function renderSg() {
   const box = document.getElementById("sg"); if (!box) return;
   if (!sgCity || !SUGGEST[sgCity] || !cityShown(sgCity)) sgCity = SUGGEST[tripCity()] && cityShown(tripCity()) ? tripCity() : "chengdu";
+  if (typeof cnPending === "function" && cnPending(sgCity)) { const c0 = sgCity; loadCnSpots(c0).then(() => { if (sgCity === c0 && document.getElementById("sg")) renderSg(); }); }   // ข้อมูลเมืองจีน (ร้าน/ที่เที่ยวเพิ่ม) โหลดตอนเปิดเมืองนี้
   const day = S.days[cur], list = SUGGEST[sgCity];
   const where = zh => { if (day.points.some(p => p.zh === zh)) return "today"; const d = S.days.find(x => x.points.some(p => p.zh === zh)); return d ? "DAY " + d.no : ""; };
   const hasTr = list.some(trHasBadge);
   if (sgTag === "trend" && !hasTr) sgTag = "all";
-  const tags = ["all"].concat(hasTr ? ["trend"] : [], Object.keys(TAG).filter(k => list.some(s => s.tag === k)));
-  const rows = list.map((s, i) => ({ s, i })).filter(x => sgTag === "all" || (sgTag === "trend" ? trHasBadge(x.s) : x.s.tag === sgTag)).map(({ s, i }) => {
+  const hasDay = list.some(s => s.day);
+  const tags = ["all"].concat(hasTr ? ["trend"] : [], Object.keys(TAG).filter(k => list.some(s => s.tag === k && !s.day)), hasDay ? ["day"] : []);
+  if (sgTag === "day" && !hasDay) sgTag = "all";
+  const inTag = (s, k) => k === "all" || (k === "trend" ? trHasBadge(s) : k === "day" ? !!s.day : s.tag === k && !s.day);
+  const cnt = k => list.filter(s => inTag(s, k)).length;
+  const subs = {}; if (sgTag !== "all" && sgTag !== "trend") list.filter(s => inTag(s, sgTag) && s.sub).forEach(s => { subs[s.sub] = (subs[s.sub] || 0) + 1; });
+  const subKeys = Object.keys(subs).sort((a, b) => subs[b] - subs[a]); if (subKeys.length < 2 || !subs[sgSub]) { if (!subs[sgSub] || subKeys.length < 2) sgSub = "all"; }
+  const pass = s => inTag(s, sgTag) && (sgSub === "all" || s.sub === sgSub);
+  const nAll = list.filter(pass).length;
+  const rows = list.map((s, i) => ({ s, i })).filter(x => pass(x.s)).slice(0, sgMax).map(({ s, i }) => {
     const w = where(s.zh);
-    return `<div class="sg-row${typeof sxHas === "function" && sxHas(s.zh) ? " sx-has" : ""}">${placeThumb(s.zh, TAGI[s.tag] || "📍")}<div class="sg-b">${trBadgesHTML(s)}<b>${esc(s.name)}</b>${s.en && !(LANG === "en" && tl(s.name).trim().toLowerCase() === s.en.trim().toLowerCase()) ? `<span class="sg-en">${esc(s.en)}</span>` : ""}<span class="sg-z">${esc(s.zh)}${w && w !== "today" ? ` · มีใน ${w}` : ""}</span><span class="sg-d">${esc(s.desc)}${s.far ? " · นอกแผนที่ออฟไลน์" : ""}</span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-sg="${i}" aria-label="เพิ่ม ${esc(s.name)}">+</button>`}${typeof sxHas === "function" && sxHas(s.zh) ? `<details class="sx-det"><summary>🧳 ข้อมูลน่ารู้</summary>${sxHTML(s.zh, true, true)}<button type="button" class="sx-close" data-sxclose="1">ปิด ▲</button></details>` : ""}</div>`;
+    return `<div class="sg-row${typeof sxHas === "function" && sxHas(s.zh) ? " sx-has" : ""}">${placeThumb(s.zh, typeof cnIcon === "function" ? cnIcon(s) : (TAGI[s.tag] || "📍"))}<div class="sg-b">${trBadgesHTML(s)}<b>${esc(s.name)}</b>${s.en && !(LANG === "en" && tl(s.name).trim().toLowerCase() === s.en.trim().toLowerCase()) ? `<span class="sg-en">${esc(s.en)}</span>` : ""}${s.zh !== s.name || (w && w !== "today") ? `<span class="sg-z">${s.zh !== s.name ? esc(s.zh) : ""}${w && w !== "today" ? `${s.zh !== s.name ? " · " : ""}มีใน ${w}` : ""}</span>` : ""}<span class="sg-d">${esc(s.desc)}${s.day ? ` · ~${s.day} km` : ""}${s.far ? " · นอกแผนที่ออฟไลน์" : ""}</span></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-sg="${i}" aria-label="เพิ่ม ${esc(s.name)}">+</button>`}${typeof sxHas === "function" && sxHas(s.zh) ? `<details class="sx-det"><summary>🧳 ข้อมูลน่ารู้</summary>${sxHTML(s.zh, true, true)}<button type="button" class="sx-close" data-sxclose="1">ปิด ▲</button></details>` : ""}</div>`;
   }).join("");
   box.innerHTML = `<div class="sg-h"><span>⭐ ที่เที่ยวฮิต</span><select class="sg-city" id="sg-city">${Object.keys(SUGGEST).filter(cityShown).map(k => `<option value="${k}" ${k === sgCity ? "selected" : ""}>${CITIES[k].th}</option>`).join("")}</select></div>
-    <div class="sg-f">${tags.map(k => `<button class="sg-tag ${k === sgTag ? "on" : ""}" data-sgtag="${k}">${k === "all" ? "ทั้งหมด" : k === "trend" ? "🔥 ตามเทรนด์" : TAGI[k] + " " + TAG[k]}</button>`).join("")}</div>
-    <div class="sg-list">${rows}</div>`;
-  $("#sg-city").onchange = e => { sgCity = e.target.value; sgTag = "all"; renderSg(); };
+    <div class="sg-f">${tags.map(k => `<button class="sg-tag ${k === sgTag ? "on" : ""}" data-sgtag="${k}">${k === "all" ? "ทั้งหมด" : k === "trend" ? "🔥 ตามเทรนด์" : k === "day" ? "🚌 <span>ทริปวันเดียว</span>" : TAGI[k] + " <span>" + TAG[k] + "</span>"} <small>${cnt(k)}</small></button>`).join("")}</div>
+    ${subKeys.length > 1 ? `<div class="sg-f sg-sub" role="group" aria-label="ประเภทย่อย">${["all"].concat(subKeys).map(k => `<button class="sg-tag sm ${k === sgSub ? "on" : ""}" data-sgsub="${k}">${k === "all" ? "<span>ทุกประเภท</span>" : (CN_SUBI[k] || "") + " <span>" + CN_SUBL[k] + "</span>"} <small>${k === "all" ? list.filter(s => inTag(s, sgTag)).length : subs[k]}</small></button>`).join("")}</div>` : ""}
+    <div class="sg-list">${rows}</div>${nAll > sgMax ? `<button class="btn sg-more" data-sgmore="1" type="button"><span>แสดงเพิ่ม</span> (+${nAll - sgMax})</button>` : ""}`;
+  $("#sg-city").onchange = e => { sgCity = e.target.value; sgTag = "all"; sgSub = "all"; sgMax = 40; renderSg(); };
   box.onclick = async e => {
     const t = e.target.closest("button"); if (!t) return;
     e.stopPropagation();
-    if (t.dataset.sgtag) { sgTag = t.dataset.sgtag; return renderSg(); }
+    if (t.dataset.sgtag) { sgTag = t.dataset.sgtag; sgSub = "all"; sgMax = 40; return renderSg(); }
+    if (t.dataset.sgsub) { sgSub = t.dataset.sgsub; sgMax = 40; return renderSg(); }
+    if (t.dataset.sgmore) { sgMax += 40; return renderSg(); }
     if (t.dataset.sg !== undefined) {
       const s = SUGGEST[sgCity][+t.dataset.sg];
       if (!(await askFarOk(day, suggestLL(s)))) return;

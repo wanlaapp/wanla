@@ -58,7 +58,7 @@ function nearbyList(ll, R, ints, food) {
   (typeof SUGGEST !== "undefined" && SUGGEST[city] || []).forEach(s => {
     const p = suggestLL(s); seen.add(s.zh); if (!p) return;
     const d = km(ll, p);
-    if (d <= R && d > .03) out.push({ star: true, name: s.name, zh: s.zh, en: s.en, sub: s.desc, tag: s.tag, icon: TAGI[s.tag], ll: p, d, sc: 8, desc: s.desc, angle: nbAngle(s.zh) });
+    if (d <= R && d > .03) out.push({ star: true, name: s.name, zh: s.zh, en: s.en, sub: s.desc, tag: s.tag, icon: typeof cnIcon === "function" ? cnIcon(s) : TAGI[s.tag], day: s.day, ll: p, d, sc: 8, desc: s.desc, angle: nbAngle(s.zh) });
   });
   (typeof POI !== "undefined" && POI[city] || []).forEach(r => {
     if (seen.has(r[2])) return;
@@ -91,6 +91,7 @@ function nearbyDialog(ll, label, insertAt) {
   const mem = typeof intActive === "function" && intActive(), ints = typeof intNow === "function" ? intNow() : [];   // v125: เฉพาะสมาชิก
   const draw = () => {
     const { city, list } = nearbyList(ll, R, ints, food);
+    if (city && typeof cnPending === "function" && cnPending(city)) loadCnSpots(city).then(() => { if ($("#nb")) draw(); });
     if (ints.length && intWantsFood(ints) && !food && city && typeof loadFood === "function") { food = []; loadFood(city).then(r => { food = r; if ($("#nb")) draw(); }); }
     const hasMine = list.some(x => x.hits && x.hits.length), hasEat = list.some(x => x.tag === "eat" || x.tag === "cafe");
     if (tag === "mine" && !hasMine || tag === "eat" && !hasEat) tag = "all";

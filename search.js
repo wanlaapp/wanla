@@ -188,6 +188,7 @@ async function findPlaces(q, anchor) {
     out.push(x);
   };
   const kwHit = s => s.kw && qn.length >= 2 && (String(s.kw).toLowerCase().includes(ql) || normName(s.kw).includes(qn));
+  if (typeof loadAllCn === "function") await loadAllCn();   // ชื่อจีน/อังกฤษของร้านและที่เที่ยวทั้ง 11 เมือง (โหลดครั้งแรกที่ค้น แล้วแคชไว้)
   Object.keys(SUGGEST).filter(cityShown).forEach(c => SUGGEST[c].forEach(s => {
     const nameHit = byName(s.name) || byName(s.zh) || byName(s.en) || kwHit(s) || nm(s.name, s.zh, s.en, s.kw);
     if (word && city && c !== city && !nameHit) return;

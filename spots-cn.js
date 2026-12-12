@@ -1,0 +1,39 @@
+/* ===== ข้อมูลจีนเพิ่ม 11 เมือง (v129): ร้านกิน คาเฟ่ ที่เที่ยว ทริปวันเดียว · แยกไฟล์ต่อเมือง spots-cn-<เมือง>.js โหลดเมื่อเปิดเมืองนั้นเท่านั้น (ไม่หน่วงหน้าแรก) =====
+   ที่มา: OpenStreetMap (ODbL) ค้นเมื่อ 12 ธ.ค. 2026 · พิกัด WGS-84 ตามต้นทาง ไม่แก้ · ไม่มีชื่อไทย (ร่างถอดเสียงอัตโนมัติอ่านไม่ได้) จึงแสดงชื่อท้องถิ่น (จีน) + ชื่ออังกฤษ
+   ไม่มีรูป = การ์ดไอคอนตามประเภทย่อย · ร้านอาจปิด/ย้ายแล้ว ยังไม่ได้ยืนยันหน้างาน */
+const CN_SPOT_CITIES = ["chengdu", "beijing", "shanghai", "chongqing", "guangzhou", "xian", "hangzhou", "kunming", "lijiang", "zhangjiajie", "suzhou"];
+/* รหัสย่อในไฟล์ข้อมูล → [รหัสเต็ม, ป้ายไทย, ไอคอน] */
+const CN_SUB = {
+  h: ["hotpot", "หม้อไฟ", "🍲"], n: ["noodle", "ก๋วยเตี๋ยว/เส้น", "🍜"], d: ["dumpling_dimsum", "ติ่มซำ/เกี๊ยว", "🥟"], b: ["bbq_grill", "ปิ้งย่าง", "🍢"],
+  s: ["street_food_snack", "ของว่าง/สตรีทฟู้ด", "🥡"], r: ["regional_chinese", "อาหารท้องถิ่น", "🥘"], g: ["restaurant_general", "ร้านอาหารทั่วไป", "🍽️"],
+  c: ["cafe", "คาเฟ่", "☕"], t: ["dessert_tea", "ของหวาน/ชา", "🧋"], k: ["bakery", "เบเกอรี่", "🥐"], p: ["bar_pub", "บาร์/ผับ", "🍺"],
+  a: ["attraction", "จุดท่องเที่ยว", "📍"], i: ["historic", "โบราณสถาน", "🏛️"], m: ["museum", "พิพิธภัณฑ์", "🖼️"], w: ["park", "สวน/สวนสาธารณะ", "🌳"],
+  z: ["zoo", "สวนสัตว์", "🐼"], e: ["temple", "วัด/ศาลเจ้า", "⛩️"], y: ["theme_park", "สวนสนุก", "🎢"], v: ["viewpoint", "จุดชมวิว", "🌄"], l: ["gallery", "แกลเลอรี", "🎨"]
+};
+const CN_SUBI = {}, CN_SUBL = {}; Object.values(CN_SUB).forEach(v => { CN_SUBI[v[0]] = v[2]; CN_SUBL[v[0]] = v[1]; });
+const CN_TAG = { e: "eat", c: "cafe", s: "see" };
+const cnIcon = s => (s && s.sub && CN_SUBI[s.sub]) || (s && TAGI[s.tag]) || "📍";
+const CN_LOAD = {};   // เมือง → true (โหลดแล้ว) | Promise
+const cnPending = c => CN_SPOT_CITIES.includes(c) && CN_LOAD[c] !== true;
+/* ไฟล์ข้อมูลเรียกฟังก์ชันนี้: ต่อท้าย SUGGEST[เมือง] (ข้ามชื่อจีนที่มีอยู่แล้ว) และฐานของ trending.js (กันถูกล้างตอนซ้อนข้อมูล OTA) */
+function cnSpots(city, rows) {
+  const a = SUGGEST[city] || (SUGGEST[city] = []), have = new Set(a.map(s => s.zh));
+  rows.forEach(r => {
+    const sb = CN_SUB[r[1]]; if (!sb || have.has(r[2])) return; have.add(r[2]);
+    const km = r[6] || 0, s = { tag: CN_TAG[r[0]] || "see", sub: sb[0], name: r[2], zh: r[2], en: r[3] || "", w: [r[4], r[5]], desc: km ? "ทริปวันเดียว" : sb[1] };
+    if (km) s.day = km;
+    a.push(s);
+    if (typeof TR_BASE !== "undefined" && TR_BASE[city]) TR_BASE[city].push(Object.assign({}, s));
+  });
+}
+function loadCnSpots(city) {
+  if (!CN_SPOT_CITIES.includes(city) || CN_LOAD[city] === true) return Promise.resolve();
+  if (CN_LOAD[city]) return CN_LOAD[city];
+  return CN_LOAD[city] = new Promise(res => {
+    const el = document.createElement("script"); el.src = "spots-cn-" + city + ".js";
+    el.onload = () => { CN_LOAD[city] = true; res(); };
+    el.onerror = () => { delete CN_LOAD[city]; res(); };   // ออฟไลน์และยังไม่เคยแคช = ใช้ชุดเดิม ลองใหม่ตอนเปิดครั้งหน้า
+    document.head.appendChild(el);
+  });
+}
+const loadAllCn = () => Promise.all(CN_SPOT_CITIES.map(loadCnSpots));
