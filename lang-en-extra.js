@@ -1526,4 +1526,5 @@ Object.assign(LANG_EN, {
   "ที่เที่ยวยอดนิยม · ทริปวันเดียวนอกตัวเมือง": "Popular sight · day trip outside the city",
   "ที่เที่ยวยอดนิยม (พิกัดเป็นจุดกลางพื้นที่โดยประมาณ)": "Popular sight (approximate location: centre of the area)",
   "ย่านอาหาร/ตลาดยอดนิยม (พิกัดเป็นจุดกลางพื้นที่โดยประมาณ)": "Popular food area / market (approximate location: centre of the area)",
+  "ร้านอาหารแนะนำ": "Recommended restaurant",
 });
