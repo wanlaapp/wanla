@@ -20,7 +20,15 @@ const CITIES = {
   xian:      { th: "ซีอาน",     zh: "西安",   center: [108.95, 34.26],  zoom: 11.3, bbox: [108.80, 34.15, 109.30, 34.42], file: "xian.pmtiles",      mb: 18 },
   hangzhou:  { th: "หางโจว",    zh: "杭州",   center: [120.16, 30.25],  zoom: 11.6, bbox: [120.03, 30.13, 120.30, 30.35], file: "hangzhou.pmtiles",  mb: 12 },
   tokyo:     { country: "jp", th: "โตเกียว", zh: "東京", en: "Tokyo",  center: [139.7671, 35.6812], zoom: 11.2, bbox: [139.64, 35.58, 139.92, 35.77], file: "tokyo-disney.pmtiles",      mb: 14, remote: "jp", hasMetro: false },
-  sendai:    { country: "jp", th: "เซนได",   zh: "仙台", en: "Sendai", center: [140.8719, 38.2682], zoom: 11.4, bbox: [140.78, 38.18, 141.10, 38.40], file: "sendai-matsushima.pmtiles", mb: 7,  remote: "jp", hasMetro: false }
+  sendai:    { country: "jp", th: "เซนได",   zh: "仙台", en: "Sendai", center: [140.8719, 38.2682], zoom: 11.4, bbox: [140.78, 38.18, 141.10, 38.40], file: "sendai-matsushima.pmtiles", mb: 7,  remote: "jp", hasMetro: false },
+  osaka: { country: "jp", th: "โอซาก้า", zh: "大阪", en: "Osaka", center: [135.487, 34.671], zoom: 11.3, bbox: [135.379, 34.602, 135.576, 34.755], file: "osaka.pmtiles", mb: 0, remote: "none", hasMetro: false },
+  kyoto: { country: "jp", th: "เกียวโต", zh: "京都", en: "Kyoto", center: [135.757, 35.005], zoom: 11.3, bbox: [135.621, 34.917, 135.848, 35.089], file: "kyoto.pmtiles", mb: 0, remote: "none", hasMetro: false },
+  sapporo: { country: "jp", th: "ซัปโปโร", zh: "札幌", en: "Sapporo", center: [141.346, 43.056], zoom: 11.3, bbox: [141.258, 42.973, 141.419, 43.122], file: "sapporo.pmtiles", mb: 0, remote: "none", hasMetro: false },
+  fukuoka: { country: "jp", th: "ฟุกุโอกะ", zh: "福岡", en: "Fukuoka", center: [130.393, 33.591], zoom: 11.3, bbox: [130.301, 33.471, 130.585, 33.645], file: "fukuoka.pmtiles", mb: 0, remote: "none", hasMetro: false },
+  kunming: { country: "cn", th: "คุนหมิง", zh: "昆明", en: "Kunming", center: [102.69, 24.982], zoom: 11.3, bbox: [102.587, 24.751, 103.375, 25.127], file: "kunming.pmtiles", mb: 0, remote: "none", hasMetro: false },
+  lijiang: { country: "cn", th: "ลี่เจียง", zh: "丽江", en: "Lijiang", center: [100.204, 26.927], zoom: 11.3, bbox: [100.083, 26.817, 100.283, 27.28], file: "lijiang.pmtiles", mb: 0, remote: "none", hasMetro: false },
+  zhangjiajie: { country: "cn", th: "จางเจียเจี้ย", zh: "张家界", en: "Zhangjiajie", center: [110.496, 29.316], zoom: 11.3, bbox: [110.366, 29.003, 110.747, 29.451], file: "zhangjiajie.pmtiles", mb: 0, remote: "none", hasMetro: false },
+  suzhou: { country: "cn", th: "ซูโจว", zh: "苏州", en: "Suzhou", center: [120.606, 31.321], zoom: 11.3, bbox: [120.525, 31.065, 120.896, 31.388], file: "suzhou.pmtiles", mb: 0, remote: "none", hasMetro: false }
 };
 Object.values(CITIES).forEach(c => { c.country = c.country || "cn"; if (c.hasMetro === undefined) c.hasMetro = true; });
 const inBBox = (ll, b) => !!ll && ll[0] > b[0] && ll[0] < b[2] && ll[1] > b[1] && ll[1] < b[3];

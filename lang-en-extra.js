@@ -1520,4 +1520,10 @@ Object.assign(LANG_EN, {
   "สร้างทริปแรกของคุณ แล้วให้แอปช่วยวางแผนทุกอย่างในที่เดียว": "Create your first trip and let the app plan everything in one place.",
   "ยังไม่มีทริป สร้างทริปก่อน": "No trips yet. Create a trip first.",
   "ลบทริปตัวอย่าง?": "Delete the sample trip?",
+  "ที่เที่ยวยอดนิยม": "Popular sight",
+  "ย่านอาหาร/ตลาดยอดนิยม": "Popular food area / market",
+  "แหล่งช้อปปิ้งยอดนิยม": "Popular shopping spot",
+  "ที่เที่ยวยอดนิยม · ทริปวันเดียวนอกตัวเมือง": "Popular sight · day trip outside the city",
+  "ที่เที่ยวยอดนิยม (พิกัดเป็นจุดกลางพื้นที่โดยประมาณ)": "Popular sight (approximate location: centre of the area)",
+  "ย่านอาหาร/ตลาดยอดนิยม (พิกัดเป็นจุดกลางพื้นที่โดยประมาณ)": "Popular food area / market (approximate location: centre of the area)",
 });

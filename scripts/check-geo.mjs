@@ -37,7 +37,7 @@ CN.forEach(r => { near(T.GEO.gcj2wgs(r.p), r.w, "gcj2wgs " + r.p); near(T.GEO.wg
 eq(T.countryOfCity("chengdu"), "cn", "เฉิงตู = cn"); eq(T.countryOfCity("tokyo"), "jp", "โตเกียว = jp"); eq(T.countryOfCity("sendai"), "jp", "เซนได = jp");
 eq(T.countryOfLL([139.7005, 35.6595]), "jp", "ชิบูย่า = jp"); eq(T.countryOfLL([141.06, 38.372]), "jp", "มัตสึชิมะ = jp (ในกรอบเซนได)");
 eq(T.countryOfLL([104.065225, 30.656818]), "cn", "เทียนฝู่ = cn"); eq(T.countryOfLL([126.63, 45.76]), "cn", "ฮาร์บิน = cn");
-eq(T.countryCities("jp"), ["tokyo", "sendai"], "เมืองญี่ปุ่น"); eq(T.countryCities("cn").length, 9, "เมืองจีน 9 เมือง");
+eq(T.countryCities("jp"), ["tokyo", "sendai", "osaka", "kyoto", "sapporo", "fukuoka"], "เมืองญี่ปุ่น"); eq(T.countryCities("cn").length, 13, "เมืองจีน 13 เมือง (v129 เพิ่ม คุนหมิง ลี่เจียง จางเจียเจี้ย ซูโจว)");
 // 4) ลิงก์นำทาง: จีน = Amap เหมือนฟังก์ชันเดิมใน data.js ทุกตัวอักษร · ญี่ปุ่น = Google Maps WGS-84 (lat,lng)
 const A = { zh: "天府广场", ll: [104.065225, 30.656818] }, B = { zh: "宽窄巷子", ll: [104.053614, 30.664581] };
 eq(T.NAV.route(A, B, "walk", "cn"), T.navUrl(A, B, "walk"), "route cn เดิน = navUrl เดิม");

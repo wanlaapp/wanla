@@ -222,7 +222,7 @@ async function findPlaces(q, anchor) {
 }
 
 /* ออนไลน์: Photon + Nominatim (OpenStreetMap) ค้นขนานกัน และขยายรัศมีอัตโนมัติเมื่อไม่เจอใกล้จุดอ้างอิง */
-const CITY_EN = { chengdu: "Chengdu", beijing: "Beijing", shanghai: "Shanghai", harbin: "Harbin", chongqing: "Chongqing", guangzhou: "Guangzhou", shenzhen: "Shenzhen", xian: "Xi'an", hangzhou: "Hangzhou", tokyo: "Tokyo", osaka: "Osaka", kyoto: "Kyoto", sapporo: "Sapporo", fukuoka: "Fukuoka" };
+const CITY_EN = { chengdu: "Chengdu", beijing: "Beijing", shanghai: "Shanghai", harbin: "Harbin", chongqing: "Chongqing", guangzhou: "Guangzhou", shenzhen: "Shenzhen", xian: "Xi'an", hangzhou: "Hangzhou", tokyo: "Tokyo", osaka: "Osaka", kyoto: "Kyoto", sapporo: "Sapporo", fukuoka: "Fukuoka", kunming: "Kunming", lijiang: "Lijiang", zhangjiajie: "Zhangjiajie", suzhou: "Suzhou" };
 let webCtl = null;
 async function fetchWithTimeout(url, ms, signal) {
   const ctl = new AbortController();
