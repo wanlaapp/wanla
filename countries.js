@@ -14,6 +14,12 @@ function countryOfLL(ll) {
   return ll[0] >= 131.9 && ll[1] < 45 && ll[1] > 24 && ll[0] < 146 ? "jp" : "cn";
 }
 const tripCountry = () => countryOfCity(tripCity());
+/* แฟล็ก japanOn (config.js): false = ซ่อนญี่ปุ่นจากทุกตัวเลือก (ข้อมูลไม่ถูกลบ) · ทริปญี่ปุ่นเดิมที่เปิดอยู่ยังเห็นข้อมูลญี่ปุ่นตามปกติ */
+const japanOn = () => !!(window.WANLA_CFG && window.WANLA_CFG.japanOn);
+function jpActive() { try { return tripCities(activeTrip()).some(c => countryOfCity(c.city) === "jp") || (S.days || []).some(d => d && countryOfCity(d.city) === "jp" && d.city !== "chengdu" && CITIES[d.city]); } catch (e) { return false; } }
+const countryShown = c => c !== "jp" || japanOn() || jpActive();
+const cityShown = k => countryShown(countryOfCity(k));
+const countryNew = c => c !== "jp" || japanOn();   // ทริปใหม่: เลือกญี่ปุ่นได้เมื่อเปิดแฟล็กเท่านั้น
 /* สถานะติ๊กเช็กลิสต์แยกตามชุดของประเทศ (คนละรายการ): จีน = S.checks (ค่าเดิม ข้อมูลเก่าไม่หาย) · ประเทศอื่น = S.checksJp */
 const checklistKey = c => c === "cn" ? "checks" : "checksJp";
 const placeCountry = p => (p && p.ll && countryOfLL(p.ll)) || tripCountry();

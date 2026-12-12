@@ -14,23 +14,32 @@ const OB_SLIDES_EN = [
   { ic: "🚇", t: "Getting there, and asking the way", b: ["The <b>🧭 Go</b> button opens navigation in Amap for China trips (the best map app in China) or Google Maps for Japan trips", "In a place card, <b>Metro lines in app</b> (China) tells you which line, where to get off and how many minutes you walk · on Japan trips use <b>Go</b> to open train routes in Google Maps for free", "<b>Chinese phrases</b> tab (Japan: <b>Japanese phrases</b>): tap a phrase to show it large to a local; in China you can also tap 🔊 to hear it"] },
   { ic: "✈️", t: "Before you travel", b: ["<b>Install the app to your home screen</b> (instructions in the Bag tab) to use it offline", "<b>Download offline maps</b> for your cities while you still have Wi-Fi", "<b>Bag</b> tab: read flight tickets, check gates, checklist, backup, and sign up (optional) to keep data separate per person and sync across devices"], last: true }
 ];
-const OB_SLIDES = LANG === "en" ? OB_SLIDES_EN : OB_SLIDES_TH;   // หน้าสอนใช้งานภาษาอังกฤษเขียนแยกไว้ (ประโยคมี <b> แทรก แปลทีละชิ้นแล้วอ่านไม่เป็นธรรมชาติ)
+/* japanOn:false (config.js) = หน้าสอนใช้งานพูดถึงจีนอย่างเดียว (ไม่แก้ข้อความเดิม แค่ตัดส่วนญี่ปุ่นตอนแสดง) */
+const obCn = (slides) => slides.map(s => Object.assign({}, s, { b: s.b.filter(x => !/^(ญี่ปุ่น|Japan): /.test(x)).map(x => x
+  .replace("จีนหรือญี่ปุ่น", "จีน").replace("China or Japan trip", "China trip")
+  .replace("เลือกประเทศ (จีนหรือญี่ปุ่น) แล้วเลือกเมือง", "เลือกเมือง").replace("pick the country (China or Japan), then the city", "pick the city")
+  .replace("ดูวันหยุดของจีนหรือญี่ปุ่น หรือเทียบสองประเทศ", "ดูวันหยุดของจีน").replace("public holidays for China or Japan, or compare the two,", "public holidays for China")
+  .replace(" หรือ Google Maps สำหรับทริปญี่ปุ่น", "").replace(" or Google Maps for Japan trips", "")
+  .replace(/ · ทริปญี่ปุ่น[^"]*$/, "").replace(/ · on Japan trips[^"]*$/, "")
+  .replace(" (ญี่ปุ่น: <b>พูดญี่ปุ่น</b>)", "").replace(" (Japan: <b>Japanese phrases</b>)", "")) }));
+const OB_SLIDES = (LANG === "en" ? OB_SLIDES_EN : OB_SLIDES_TH);
+const OB_SLIDES_SHOWN = japanOn() ? OB_SLIDES : obCn(OB_SLIDES);   // หน้าสอนใช้งานภาษาอังกฤษเขียนแยกไว้ (ประโยคมี <b> แทรก แปลทีละชิ้นแล้วอ่านไม่เป็นธรรมชาติ)
 
 function showOnboarding() {
   if (document.getElementById("ob")) return;
   const el = document.createElement("div");
   el.id = "ob"; el.className = "ob"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "วิธีใช้แอป");
   el.innerHTML = `<button class="ob-skip" data-ob="skip">ข้าม</button>
-    <div class="ob-track" id="ob-track">${OB_SLIDES.map((s, i) => `<section class="ob-slide">
-      <div class="ob-ic${s.logo ? " logo" : ""}" aria-hidden="true">${s.ic}</div><div class="ob-step">${i + 1} / ${OB_SLIDES.length}</div>
+    <div class="ob-track" id="ob-track">${OB_SLIDES_SHOWN.map((s, i) => `<section class="ob-slide">
+      <div class="ob-ic${s.logo ? " logo" : ""}" aria-hidden="true">${s.ic}</div><div class="ob-step">${i + 1} / ${OB_SLIDES_SHOWN.length}</div>
       <h2>${s.t}</h2><ul>${s.b.map(x => `<li>${x}</li>`).join("")}</ul>
       ${s.last && typeof isStandalone === "function" && !isStandalone() ? `<p class="ob-note">${OS === "ios" ? "iPhone: เปิดใน Safari → แตะแชร์ ⬆︎ → \"เพิ่มไปยังหน้าจอโฮม\"" : OS === "android" ? "Android: เมนู ⋮ ของ Chrome → \"ติดตั้งแอป\"" : "เปิดลิงก์นี้บนมือถือแล้วติดตั้งลงหน้าจอโฮม"}</p>` : ""}
     </section>`).join("")}</div>
-    <div class="ob-foot"><div class="ob-dots">${OB_SLIDES.map((_, i) => `<i data-ob-dot="${i}"></i>`).join("")}</div>
+    <div class="ob-foot"><div class="ob-dots">${OB_SLIDES_SHOWN.map((_, i) => `<i data-ob-dot="${i}"></i>`).join("")}</div>
       <div class="ob-btns"><button class="btn" data-ob="prev">ย้อน</button><button class="btn primary" data-ob="next" style="--c:var(--accent)">ถัดไป</button></div></div>`;
   document.body.appendChild(el); document.body.classList.add("ob-open");
   try { if (!(history.state && history.state.ob)) history.pushState({ ob: 1 }, ""); } catch (e) { }   // ปุ่มย้อนกลับของ Android = ปิดหน้าสอน
-  const track = el.querySelector("#ob-track"), N = OB_SLIDES.length;
+  const track = el.querySelector("#ob-track"), N = OB_SLIDES_SHOWN.length;
   const idx = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
   const go = i => track.scrollTo({ left: Math.max(0, Math.min(N - 1, i)) * track.clientWidth, behavior: "smooth" });
   const sync = () => {

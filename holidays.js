@@ -68,11 +68,13 @@ function crowdOf(c, iso) {
 }
 const cnCrowd = iso => crowdOf("cn", iso);
 /* ประเทศที่ผู้ใช้เลือกดูวันหยุด: ค่าเริ่มต้น (auto) = ประเทศของทริปปัจจุบัน · one = เลือกประเทศเดียว · cmp = เทียบสองประเทศ (a เทียบ b) เก็บใน ALL.holView */
+const holShown = c => typeof countryShown === "function" ? countryShown(c) : true;
+const holKeys = () => Object.keys(HOLIDAYS).filter(holShown);
 const holViewState = () => (typeof ALL !== "undefined" && ALL && ALL.holView) || {};
 function holView() {
   const v = holViewState(), t = typeof tripCountry === "function" ? tripCountry() : "cn";
-  if (v.mode === "cmp" && HOLIDAYS[v.a] && HOLIDAYS[v.b] && v.a !== v.b) return [v.a, v.b];
-  if (v.mode === "one" && HOLIDAYS[v.one]) return [v.one];
+  if (v.mode === "cmp" && HOLIDAYS[v.a] && HOLIDAYS[v.b] && v.a !== v.b && holShown(v.a) && holShown(v.b)) return [v.a, v.b];
+  if (v.mode === "one" && HOLIDAYS[v.one] && holShown(v.one)) return [v.one];
   return [HOLIDAYS[t] ? t : "cn"];
 }
 function holViewSet(patch) { ALL.holView = Object.assign({}, ALL.holView || {}, patch); save(); }
@@ -140,10 +142,11 @@ function skyOrig() {
   return skyTripAirports().find(c => skyThai().includes(c)) || "BKK";
 }
 /* ปลายทางให้เลือกเมื่อยังไม่มีทริป: รหัสเมือง/สนามบินที่ Skyscanner รับ */
-const SKY_DESTS = [["TYOA", "โตเกียว (ทุกสนามบิน)"], ["KIX", "โอซาก้า คันไซ"], ["PEK", "ปักกิ่ง"], ["PVG", "เซี่ยงไฮ้ ผู่ตง"], ["CAN", "กว่างโจว"], ["CTU", "เฉิงตู"], ["CKG", "ฉงชิ่ง"], ["XIY", "ซีอาน"], ["KMG", "คุนหมิง"], ["HGH", "หางโจว"], ["HKG", "ฮ่องกง"], ["TPE", "ไทเป"], ["ICN", "โซล อินชอน"]];
+const SKY_DESTS_JP = [["TYOA", "โตเกียว (ทุกสนามบิน)"], ["KIX", "โอซาก้า คันไซ"]];
+const SKY_DESTS = [["PEK", "ปักกิ่ง"], ["PVG", "เซี่ยงไฮ้ ผู่ตง"], ["CAN", "กว่างโจว"], ["CTU", "เฉิงตู"], ["CKG", "ฉงชิ่ง"], ["XIY", "ซีอาน"], ["KMG", "คุนหมิง"], ["HGH", "หางโจว"], ["HKG", "ฮ่องกง"], ["TPE", "ไทเป"], ["ICN", "โซล อินชอน"]];
 let skyDestPick = "";
-function skyDestList() { const out = [], add = (c, n) => { if (c && !out.some(x => x[0] === c)) out.push([c, (typeof tl === "function" ? tl : x => x)(n || (typeof AIRPORTS !== "undefined" && AIRPORTS[c] ? AIRPORTS[c][2] : c))]); }; skyTripAirports().filter(c => !skyThai().includes(c)).forEach(c => add(c)); SKY_DESTS.forEach(x => add(x[0], x[1])); return out; }
-function skyDest() { return skyDestPick || skyTripAirports().find(c => !skyThai().includes(c)) || "TYOA"; }
+function skyDestList() { const out = [], add = (c, n) => { if (c && !out.some(x => x[0] === c)) out.push([c, (typeof tl === "function" ? tl : x => x)(n || (typeof AIRPORTS !== "undefined" && AIRPORTS[c] ? AIRPORTS[c][2] : c))]); }; skyTripAirports().filter(c => !skyThai().includes(c)).forEach(c => add(c)); (holShown("jp") ? SKY_DESTS_JP : []).concat(SKY_DESTS).forEach(x => add(x[0], x[1])); return out; }
+function skyDest() { return skyDestPick || skyTripAirports().find(c => !skyThai().includes(c)) || (holShown("jp") ? "TYOA" : "CTU"); }
 const CAL_DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"], CAL_MONTH = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const CAL = { y: 0, m: 0, sel: null, day: null };
 function calInit() { if (CAL.y) return; let a = ""; try { a = tripISO(0); } catch (e) { } const d = a ? parseISO(a) : new Date(); CAL.y = d.getFullYear(); CAL.m = d.getMonth(); }
@@ -232,7 +235,7 @@ function recommendCities(a, b, cc) {
     return { k, score, crowd, hol, nodata, avg: sum / days, name: (CITIES[k] || {}).th || k, note: CITY_SEASON[k].n };
   }).sort((x, y) => y.score - x.score);
 }
-const recCountries = () => Object.keys(HOLIDAYS).filter(c => Object.keys(CITY_SEASON).some(k => seasonCountry(k) === c));
+const recCountries = () => Object.keys(HOLIDAYS).filter(holShown).filter(c => Object.keys(CITY_SEASON).some(k => seasonCountry(k) === c));
 function recommendDialog() {
   const a0 = typeof tripISO === "function" ? tripISO(0) : "2027-01-01", b0 = typeof tripISO === "function" ? tripISO(S.days.length - 1) : a0;
   const rcs = recCountries(), tc = typeof tripCountry === "function" ? tripCountry() : "cn"; let rcc = rcs.includes(tc) ? tc : "cn";

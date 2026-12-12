@@ -85,7 +85,7 @@ function renderCommunity() {
   if (el.dataset.ready !== "1") { el.dataset.ready = "1"; cmShell(el); cmFetch(); } else cmPaint();
 }
 function cmShell(el) {
-  const cities = [""].concat(Object.keys(CITIES)).concat("other");
+  const cities = [""].concat(Object.keys(CITIES).filter(cityShown)).concat("other");
   el.innerHTML = `<div class="cm-hd"><div class="cm-hd-top"><h1>ชุมชน</h1><div class="cm-hd-acts"><button class="cm-fab" data-cm="post" aria-label="โพสต์ที่เที่ยว"><span aria-hidden="true">+</span> โพสต์ที่เที่ยว</button><button class="cm-rf" data-cm="refresh" aria-label="โหลดใหม่">↻</button></div></div><p>ที่เที่ยวปักหมุด · จุดถ่ายรูป · ร้านอาหาร · เคล็ดลับจากนักเดินทาง</p></div>
     <div class="cm-cats" id="cm-cats" role="group" aria-label="ประเภท"></div>
     <div class="cm-filter"><label class="flab" for="cm-city">เมือง</label><select class="fld" id="cm-city">${cities.map(k => `<option value="${k}">${k === "" ? "ทุกเมือง" : cmCityName(k)}</option>`).join("")}</select></div>

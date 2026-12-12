@@ -61,7 +61,7 @@ function flightMapSVG(day, seq, ov) {
     }
     return best ? `<text class="fm-cty ${cls}" x="${best[0]}" y="${best[1]}" text-anchor="middle">${txt}</text>` : "";
   };
-  const labels = lab("th", "ไทย", "fm-lt") + lab("cn", "จีน", "fm-lc") + lab("jp", "ญี่ปุ่น", "fm-lj");
+  const labels = lab("th", "ไทย", "fm-lt") + lab("cn", "จีน", "fm-lc") + (countryShown("jp") ? lab("jp", "ญี่ปุ่น", "fm-lj") : "");
 
   // เส้นทาง
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;

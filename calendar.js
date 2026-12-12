@@ -76,8 +76,9 @@ function crowdNote(o) {
 }
 /* ตัวเลือกประเทศที่ดูวันหยุด: ตามทริป / เลือกประเทศ / เทียบสองประเทศ */
 function calCountryBarHTML() {
+  if (holKeys().length < 2) return "";
   const v = holViewState(), mode = v.mode === "one" || v.mode === "cmp" ? v.mode : "auto", cur = holView(), t = typeof tripCountry === "function" ? tripCountry() : "cn";
-  const ks = Object.keys(HOLIDAYS), opt = (sel, k) => `<option value="${k}" ${sel === k ? "selected" : ""}>${HOLIDAYS[k].flag} ${HOLIDAYS[k].th}</option>`;
+  const ks = holKeys(), opt = (sel, k) => `<option value="${k}" ${sel === k ? "selected" : ""}>${HOLIDAYS[k].flag} ${HOLIDAYS[k].th}</option>`;
   const a = mode === "cmp" ? cur[0] : (HOLIDAYS[v.a] ? v.a : cur[0]), b = mode === "cmp" ? cur[1] : (HOLIDAYS[v.b] && v.b !== a ? v.b : ks.find(k => k !== a));
   return `<div class="cal-cs card"><div class="panel">
     <label class="flab" for="cv-mode">ดูวันหยุดของประเทศ</label>
@@ -141,7 +142,7 @@ function calBindPage() {
     CAL.sel = CAL.sel && CAL.sel.a === o.a && CAL.sel.b === o.b ? null : o; if (CAL.sel) { const d = parseISO(o.a); CAL.m = d.getMonth(); CAL.y = d.getFullYear(); } renderCal();
     if (CAL.sel) { const mm = document.querySelector(`#v-cal .mm[data-m="${CAL.m}"]`); if (mm) mm.scrollIntoView({ block: "center", behavior: "smooth" }); }
   });
-  const cvm = document.getElementById("cv-mode"); if (cvm) cvm.onchange = () => { const m = cvm.value; const cur = holView(), ks = Object.keys(HOLIDAYS); if (m === "cmp") { const a = cur[0], b = ks.find(k => k !== a); holViewSet({ mode: "cmp", a, b }); } else if (m === "one") holViewSet({ mode: "one", one: cur[0] }); else holViewSet({ mode: "auto" }); CAL.sel = null; renderCal(); };
+  const cvm = document.getElementById("cv-mode"); if (cvm) cvm.onchange = () => { const m = cvm.value; const cur = holView(), ks = holKeys(); if (m === "cmp") { const a = cur[0], b = ks.find(k => k !== a); holViewSet({ mode: "cmp", a, b }); } else if (m === "one") holViewSet({ mode: "one", one: cur[0] }); else holViewSet({ mode: "auto" }); CAL.sel = null; renderCal(); };
   const cvo = document.getElementById("cv-one"); if (cvo) cvo.onchange = () => { holViewSet({ mode: "one", one: cvo.value }); renderCal(); };
   const cva = document.getElementById("cv-a"), cvb = document.getElementById("cv-b");
   if (cva && cvb) { const go = () => { holViewSet({ mode: "cmp", a: cva.value, b: cvb.value }); renderCal(); }; cva.onchange = cvb.onchange = go; }

@@ -188,7 +188,7 @@ async function findPlaces(q, anchor) {
     out.push(x);
   };
   const kwHit = s => s.kw && qn.length >= 2 && (String(s.kw).toLowerCase().includes(ql) || normName(s.kw).includes(qn));
-  Object.keys(SUGGEST).forEach(c => SUGGEST[c].forEach(s => {
+  Object.keys(SUGGEST).filter(cityShown).forEach(c => SUGGEST[c].forEach(s => {
     const nameHit = byName(s.name) || byName(s.zh) || byName(s.en) || kwHit(s) || nm(s.name, s.zh, s.en, s.kw);
     if (word && city && c !== city && !nameHit) return;
     if (nameHit || (word && (hitZh(s.zh) || (word.photo && s.photo) || (word.tag === s.tag && !word.zh.length && !word.kinds && !word.photo))))

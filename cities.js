@@ -8,7 +8,7 @@ const MAPS_REMOTE = {   // อ่านตอนใช้ (config.js โหล�
   get jp() { try { const u = (window.WANLA_CFG && window.WANLA_CFG.mapsJp) || localStorage.getItem("cd-maps-jp"); if (u) return String(u).replace(/\/?$/, "/"); } catch (e) { } return ""; }
 };
 const mapReady = ci => !!ci && (!ci.remote || !!MAPS_REMOTE[ci.remote]);   // มีไฟล์แผนที่ออฟไลน์ให้ใช้หรือไม่
-const offlineCityNames = () => Object.values(CITIES).filter(mapReady).map(c => c.th).join(" ");
+const offlineCityNames = () => Object.keys(CITIES).filter(k => cityShown(k)).map(k => CITIES[k]).filter(mapReady).map(c => c.th).join(" ");
 const CITIES = {
   chengdu:   { th: "เฉิงตู",    zh: "成都",   center: [104.06, 30.66],  zoom: 11.6, bbox: [103.80, 30.50, 104.30, 30.85], file: "chengdu.pmtiles",   mb: 17, bundled: true },
   beijing:   { th: "ปักกิ่ง",   zh: "北京",   center: [116.397, 39.909], zoom: 11,   bbox: [116.10, 39.75, 116.70, 40.10], file: "beijing.pmtiles",   mb: 25, bundled: true },
@@ -32,5 +32,5 @@ const CITIES = {
 };
 Object.values(CITIES).forEach(c => { c.country = c.country || "cn"; if (c.hasMetro === undefined) c.hasMetro = true; });
 const inBBox = (ll, b) => !!ll && ll[0] > b[0] && ll[0] < b[2] && ll[1] > b[1] && ll[1] < b[3];
-const cityNames = () => Object.values(CITIES).map(c => c.th).join(" ");
+const cityNames = () => Object.keys(CITIES).filter(k => cityShown(k)).map(k => CITIES[k]).map(c => c.th).join(" ");
 const metroCityNames = () => Object.values(CITIES).filter(c => c.hasMetro).map(c => c.th).join(" ");

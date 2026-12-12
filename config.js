@@ -5,6 +5,7 @@ window.WANLA_CFG = {
   supabaseUrl: "https://fosyqwfzhyuigbxkpsaw.supabase.co",       // เช่น "https://xxxxxxxx.supabase.co"
   supabaseAnonKey: "sb_publishable_V9P0zcupGO3_MuczxZTQDg_-uGEofWg",   // anon / publishable key
   trendingUrl: "https://wanlaapp.github.io/wanla/data/trending.json",   // ที่เที่ยวตามเทรนด์ (OTA) — ในแอปมือถือดึงจากเว็บนี้
+  japanOn: false,         // ญี่ปุ่น: false = ซ่อนจากทริปใหม่/ที่เที่ยว/ค้นหา/ตั๋ว (ข้อมูลยังอยู่ · ทริปญี่ปุ่นเดิมยังเปิดได้) · true = เปิดกลับ
   paywall: true,          // รถไฟฟ้า + พูดจีน เป็นฟีเจอร์สมาชิก (ใส่ false = ใช้ฟรีทั้งหมด)
   sharedTripsOn: false,   // ทดลอง v116: ทริปเดียวหลายบัญชี (ต้องรัน supabase/shared-trips.sql ก่อน)
   communityOn: false,     // ทดลอง v116: แท็บ "ชุมชน" (ต้องรัน supabase/community.sql ก่อน)
