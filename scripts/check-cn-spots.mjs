@@ -51,5 +51,33 @@ for (const c of ctx.CN) {
     console.log(c, "deep ใหม่", nNew, "เติมของเดิม", nLab, "ระบุมื้อ", nMeal, "ถนน/ย่านเก่า", nWalk, "ตลาดกลางคืน/ถนนอาหาร", nNight, "รูปโชว์", nImg, kb.toFixed(0) + "KB");
   }
 }
+// ===== ทริปนอกเมือง (spots-cn-<เมือง>-trips.js, v130): key ไม่ซ้ำ · พิกัดในจีน · เครดิตรูปครบ · ลิงก์ทางการเฉพาะโดเมนที่อนุญาต · ขนาดไฟล์ =====
+{
+  vm.runInContext("globalThis.CN_TRIPS = CN_TRIPS;", ctx);
+  const OFF = ["www.12306.cn", "www.panda.org.cn", "www.sxd.cn", "www.jiuzhai.com", "www.jc-museum.cn"], LIC = /^(CC BY(-SA)? [1-4]\.\d|CC0|Public domain)$/;
+  for (const c of ctx.CN_TRIPS) {
+    const fn = `spots-cn-${c}-trips.js`; ok(sw.includes(`"${fn}"`), "sw.js แคช " + fn); ok(!html.includes(fn), fn + " ต้องไม่อยู่ใน index.html");
+    ok(ctx.CN_DEEP.includes(c), "trips ต่อท้าย deep ของเมือง " + c);
+    const src = rd(fn), rows = []; vm.runInContext(src.replace(/^cnTrips\(/m, "globalThis.__tp("), Object.assign(ctx, { __tp: (_, r) => rows.push(...r) }) && ctx);
+    const kb = fs.statSync(path.join(root, fn)).size / 1024; ok(kb < 60, c + " trips ไฟล์ใหญ่เกิน 60KB " + kb.toFixed(0)); ok(rows.length >= 1 && rows.length <= 60, c + " trips จำนวนแถว " + rows.length);
+    const kz = new Set(); let nOld = 0, nPh = 0, nLink = 0, nEx = 0, nNew = 0; const n0 = ctx.SUGGEST[c].length, ex0 = new Set(ctx.SUGGEST[c].map(s => s.zh));
+    for (const r of rows) {
+      ok(r.z && !kz.has(r.z), c + " trips key ซ้ำ/ว่าง " + r.z); kz.add(r.z);
+      ok(Array.isArray(r.w) && r.w[0] > 73 && r.w[0] < 135 && r.w[1] > 18 && r.w[1] < 54, c + " trips พิกัดนอกจีน " + r.z);
+      ok(Number.isFinite(r.km) && r.km > 0 && r.km <= 300 && km(r.w, ctx.CITIES[c].center) < 300, c + " trips ระยะผิด " + r.z);
+      ok(["y", "p", "o"].includes(r.st), c + " trips รูปแบบการไปผิด " + r.z); ok(ctx.CN_SUB[r.sub], c + " trips sub ผิด " + r.z);
+      ok(Array.isArray(r.tm) && r.tm.length === 2 && r.tm[0] && r.tm[1], c + " trips tm ต้องมีไทย+อังกฤษ " + r.z);
+      ok(Array.isArray(r.tp) && r.tp.every(x => Array.isArray(x) && x.length === 5 && x[0] && x[1] && x[2]), c + " trips tp รูปแบบผิด " + r.z);
+      for (const k of ["bu", "iu"]) if (r[k]) { nLink++; ok(/^https?:\/\//.test(r[k]) && OFF.includes(new URL(r[k]).host), c + " trips ลิงก์ทางการนอกรายการ " + r.z + " " + r[k]); }
+      ok(r.sr && /^https:\/\//.test(r.sr), c + " trips ไม่มีแหล่งข้อมูล " + r.z);
+      if (r.ph) { nPh++; ok(r.ph[0] && r.ph[1] && r.ph[1].length <= 60 && !/[\n<>@]|https?:|www\./i.test(r.ph[1]) && LIC.test(r.ph[2]), c + " trips เครดิตรูปไม่ครบ " + r.z); }
+      if (r.th) ok(typeof r.th === "string" && r.th.length > 1, c + " trips ชื่อไทยผิด " + r.z);
+      if (r.old) nOld++; if (ex0.has(r.z)) nEx++; else nNew++;
+    }
+    vm.runInContext(src, ctx); ok(ctx.SUGGEST[c].length - n0 === nNew, c + " trips จำนวนที่เพิ่มไม่ตรง"); ok(ctx.SUGGEST[c].filter(s => s.dt).length === rows.length, c + " trips ทุกแถวต้องผูกกับจุด");
+    const z = new Set(); for (const s of ctx.SUGGEST[c]) { ok(!z.has(s.zh), c + " หลังรวม trips ชื่อซ้ำ " + s.zh); z.add(s.zh); }
+    console.log(c, "trips", rows.length, "ใหม่", nNew, "เติมของเดิม", nEx, "ลิงก์ทางการ", nLink, "รูป", nPh, "แหล่งเก่า", nOld, kb.toFixed(0) + "KB");
+  }
+}
 ok(total > 1100, "รวม " + total);
 console.log(bad ? "BAD " + bad : "OK " + total); process.exit(bad ? 1 : 0);
