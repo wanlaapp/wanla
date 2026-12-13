@@ -1,5 +1,5 @@
-/* มุมถ่ายรูป kunming (v129) · จุด: OpenStreetMap (ODbL) · รูปตัวอย่าง: Wikimedia Commons (ใบอนุญาตเสรี ต้องแสดงชื่อผู้ถ่าย+ใบอนุญาต+ลิงก์หน้าไฟล์) · ค้นเมื่อ 12 ธ.ค. 2026
-   แถว = [0=จุดใหม่|1=ติดป้ายให้ของเดิม, ชื่อจีน, อังกฤษ, lng, lat, ใกล้ที่ไหน, ไฟล์ Commons, ผู้ถ่าย (ว่าง=ไม่แสดงรูป), ใบอนุญาต] · รูปอาจเป็นบรรยากาศรอบจุด ไม่ใช่มุมเป๊ะ */
+/* มุมถ่ายรูป kunming (v129) · จุด: OpenStreetMap (ODbL) + Wikidata/Wikivoyage (CC0/CC BY-SA) · รูปตัวอย่าง: Wikimedia Commons (ใบอนุญาตเสรี ต้องแสดงชื่อผู้ถ่าย+ใบอนุญาต+ลิงก์หน้าไฟล์) · ค้นเมื่อ 12 ธ.ค. 2026
+   แถว = [0=จุดใหม่|1=ติดป้ายให้ของเดิม, ชื่อจีน, อังกฤษ, lng, lat, ใกล้ที่ไหน, ไฟล์ Commons, ผู้ถ่าย (ว่าง=ไม่แสดงรูป), ใบอนุญาต, ชื่อไทย? (high/medium เท่านั้น), ถอดเสียง? (1), ทริปวันเดียวกี่กม.?, ประเภทย่อย?] · รูปอาจเป็นบรรยากาศรอบจุด ไม่ใช่มุมเป๊ะ */
 cnPhoto("kunming", [
   [0,"灵毓胜地","Scenic Spot of Ling Yu",102.746962,25.048719,"朱德赠映空和尚诗文碑","%E6%9C%B1%E5%BE%B7%E8%B5%A0%E6%98%A0%E7%A9%BA%E5%92%8C%E5%B0%9A%E8%AF%97%E6%96%87%E7%A2%9101.jpg","Zhangmoon618","CC BY-SA 4.0"],
   [0,"云隅","",102.673592,25.02949,"大观公园","20240501_Gate_of_the_Daguan_Park.jpg","Yumeto","CC BY-SA 4.0"],
@@ -9,7 +9,7 @@ cnPhoto("kunming", [
   [0,"看日落的地方","",102.7326,24.922351,"","","",""],
   [0,"西山小石林观光点","",102.63532,24.930124,"","","",""],
   [0,"红土坡","",102.679421,25.184611,"","","",""],
-  [0,"草之桥观景台","The Grass Bridge Viewing Platform",102.782684,24.850744,"","","",""],
+  [0,"草之桥观景台","The Grass Bridge Viewing Platform",102.782684,24.850744,"","%E5%91%88%E8%B4%A1%E4%B9%8C%E9%BE%99%E6%BB%87%E6%B1%A0%E7%BB%BF%E9%81%93_-_%E8%88%AA%E6%8B%8D_-_2025-05-02_03.jpg","瑞丽江的河水","CC BY-SA 4.0"],
   [0,"观音阁","Guanyin Pavillion",102.664365,24.838604,"","West_shore_of_Dian_Lake_-_P1350344_-_rest_stop_south_of_Yanglingang.jpg","User:Vmenkov","CC BY-SA 3.0"],
   [0,"观景台","",102.423471,24.990039,"","","",""],
   [0,"Bridge view","",102.607838,24.7795,"","","",""],
@@ -33,5 +33,38 @@ cnPhoto("kunming", [
   [1,"王德三、吴澄、马登云三烈士墓","",0,0,"","Black_Dragon_Pool_Park_in_Kunming_11.jpg","Zhangmoon618","CC BY-SA 4.0"],
   [1,"闻一多、朱自清旧居","",0,0,"","The_Wen_Yiduo_%26_Zhu_Ziqing_former_dwelling_in_Kunming.jpg","Zhangmoon618","CC BY-SA 4.0"],
   [1,"顺城街清真寺","",0,0,"","%E9%A1%BA%E5%9F%8E%E6%B8%85%E7%9C%9F%E5%AF%BA-2024-01.jpg","XuasdYX","CC BY-SA 4.0"],
-  [1,"云南陆军讲武堂历史博物馆","",0,0,"","Kunming_Yunnan_Lujun_Jiangwutang_Jiuzhi_2014.09.26_18-26-32.jpg","Zhangzhugang","CC BY-SA 3.0"]
+  [1,"云南陆军讲武堂历史博物馆","",0,0,"","Kunming_Yunnan_Lujun_Jiangwutang_Jiuzhi_2014.09.26_18-26-32.jpg","Zhangzhugang","CC BY-SA 3.0"],
+  [0,"昆明聂耳故居","",102.706291,25.041524,"","Kunming_Nie'er_former_dwelling.jpg","Zhangmoon618","CC BY-SA 4.0","",0,0,"a"],
+  [0,"文庙","Confucius Temple",102.707195,25.046133,"","%E6%98%86%E6%98%8E%E6%96%87%E5%BA%99%E5%A4%A7%E6%88%90%E6%AE%BF_2024-12-15_02.jpg","Kcx36","CC BY-SA 4.0","",0,0,"a"],
+  [0,"三一国际礼拜堂","",102.701499,25.04698,"","%E4%B8%89%E4%B8%80%E5%9B%BD%E9%99%85%E7%A4%BC%E6%8B%9C%E5%A0%82_-_2025-05-17_01.jpg","瑞丽江的河水","CC BY-SA 4.0","",0,0,"a"],
+  [1,"圆通寺","Yuantong Temple",102.71035,25.05504,"","%E6%98%86%E6%98%8E%E5%9C%86%E9%80%9A%E5%AF%BA.JPG","Gisling","CC BY 3.0"],
+  [0,"昆明动物园","Kunming Zoo",102.708487,25.056649,"","Kunming_City_Zoo_Ancient_Tomb_(9964670525).jpg","Gary Todd from Xinzheng, China","CC0","",0,0,"a"],
+  [0,"昆明市博物馆","Kunming City Museum",102.726973,25.035384,"","Kunming_Museum_3006.jpg","Cangminzho","CC BY-SA 4.0","",0,0,"a"],
+  [0,"云南铁路博物馆","Yunnan Railway Museum",102.720048,25.060202,"","Kunming_North_Station_-_exterior_-_P1340619.JPG","User:Vmenkov","CC BY-SA 3.0","",0,0,"a"],
+  [0,"昆明动物博物馆","",102.703354,25.070443,"","Kunming_Natural_History_Museum_of_Zoology_-_DSC02568.JPG","Daderot","Public domain","",0,0,"a"],
+  [0,"昙华寺","Tanhua Temple",102.745735,25.048035,"","%E6%98%86%E6%98%8E%E6%98%99%E5%8D%8E%E5%AF%BA.jpg","Zhangmoon618","CC BY-SA 4.0","",0,0,"a"],
+  [0,"金马寺","",102.746403,25.039697,"","Jinma_Pagoda_Kunming.JPG","Xin","CC BY-SA 4.0","",0,0,"a"],
+  [0,"巫家坝机场旧址民国时期候机楼","",102.744874,25.005243,"","Kunming_wujiaba_airport_1st_generation_terminal.jpg","Luodingyu","CC BY-SA 3.0","",0,0,"a"],
+  [1,"世博园","Kunming World Horti-Expo Garden",102.76003,25.07705,"","%E4%B8%96%E7%95%8C%E5%9B%AD%E8%89%BA%E5%8D%9A%E8%A7%88%E5%9B%AD-%E5%85%A5%E5%8F%A3.jpg","董辰兴","CC BY-SA 4.0"],
+  [0,"筇竹寺","Qiongzhu Temple",102.622899,25.068414,"","QiongZhu_Main_Building_JD2013.JPG","Jan Drewes","CC BY-SA 3.0","",0,0,"a"],
+  [0,"云南民族博物馆","",102.667843,24.96857,"","Yunnan_Nationalities_Museum_-_DSC03551.JPG","Daderot","Public domain","",0,0,"a"],
+  [0,"妙湛寺","Miaozhan Temple",102.754926,24.960729,"","Miaozhan_Temple_in_Guandu.jpg","Zhangmoon618","CC BY-SA 3.0","",0,0,"a"],
+  [0,"法定寺","",102.754456,24.959278,"","Fading_Temple_in_Guandu_Old_Town.jpg","Zhangmoon618","CC BY-SA 3.0","",0,0,"a"],
+  [0,"土主庙","Tuzhu Temple",102.754897,24.958597,"","Tuzhu_Shrine_in_Guandu_Old_Town.jpg","Zhangmoon618","CC BY-SA 3.0","",0,0,"a"],
+  [0,"升庵祠","",102.62332,24.984145,"","The_Memorial_Hall_For_Mr._Yang_Shen.jpg","Zhangmoon618","CC BY-SA 3.0","",0,0,"a"],
+  [0,"云南省博物馆新馆","Yunnan Provincial Museum",102.752198,24.952239,"","%E4%BA%91%E5%8D%97%E7%9C%81%E5%8D%9A%E7%89%A9%E9%A6%86_2025-09-17_01.jpg","Kcx36","CC BY-SA 4.0","",0,0,"a"],
+  [0,"华亭寺","Hua Ting Temple",102.625682,24.973387,"","Huating_Temple_02.JPG","Brücke-Osteuropa","Public domain","",0,0,"a"],
+  [0,"太华寺","Taihua Temple",102.62788,24.964974,"","%E5%A4%AA%E5%8D%8E%E5%AF%BA-20250103.jpg","XuasdYX","CC BY-SA 4.0","",0,0,"a"],
+  [0,"龙门石窟","Longmen Grottoes",102.639006,24.952199,"","%E6%99%AE%E9%99%80%E8%83%9C%E5%A2%83_-_panoramio_-_%E6%B1%9F%E4%B8%8A%E6%B8%85%E9%A3%8E1961.jpg","江上清风1961","CC BY 3.0","",0,0,"a"],
+  [0,"一得测候所","",102.624751,24.962194,"","%E4%B8%80%E5%BE%97%E6%B5%8B%E5%80%99%E6%89%80.jpg","Zhangmoon618","CC BY-SA 4.0","",0,0,"a"],
+  [0,"高庙兴国寺","",102.750231,24.93086,"","%E6%98%86%E6%98%8E%E9%AB%98%E5%BA%99%E5%85%B4%E5%9B%BD%E5%AF%BA.jpg","Zhangmoon618","CC BY-SA 4.0","",0,0,"a"],
+  [0,"冰心默庐","",102.796715,24.896349,"","%E6%98%86%E6%98%8E%E5%91%88%E8%B4%A1%E5%86%B0%E5%BF%83%E9%BB%98%E5%BA%90.jpg","Zhangmoon618","CC BY-SA 4.0","",0,0,"a"],
+  [0,"呈贡文庙","Chenggong Confucian Temple",102.798014,24.894944,"","%E6%98%86%E6%98%8E%E5%91%88%E8%B4%A1%E6%96%87%E5%BA%99%E5%A4%A7%E9%97%A8.jpg","Zhangmoon618","CC BY-SA 4.0","",0,0,"a"],
+  [0,"法华寺","",102.533141,24.920942,"","%E6%B3%95%E5%8D%8E%E5%AF%BA%E7%9F%B3%E7%AA%9F_%E7%BD%97%E6%B1%89%E5%B4%96_2025-08-06.jpg","Kcx36","CC BY-SA 4.0","",0,0,"a"],
+  [0,"温泉摩崖石刻群","",102.449996,24.959871,"","Cliff_inscriptions_in_Wenquan_01.jpg","Zhangmoon618","CC BY-SA 3.0","",0,0,"a"],
+  [0,"曹溪寺","Caoxi Temple",102.446762,24.951347,"","Caoxi_Temple%2C_Anning.jpg","Zhangmoon618","CC BY-SA 3.0","",0,0,"a"],
+  [0,"海口川字闸","",102.601309,24.782666,"","%E6%B5%B7%E5%8F%A3%E5%B7%9D%E5%AD%97%E9%97%B8-%E5%8D%97%E9%97%B8_2025-08-06_01.jpg","Kcx36","CC BY-SA 4.0","",0,0,"a"],
+  [1,"石屏会馆","Shiping Guildhall",102.701483,25.047406,"","%E7%9F%B3%E5%B1%8F%E4%BC%9A%E9%A6%86.jpg","Zhangmoon618","CC BY-SA 4.0"],
+  [1,"福照楼","fuzhaoulou",102.719284,25.023431,"","","",""],
+  [1,"小锅米线","",102.72211,25.038477,"","","",""]
 ]);

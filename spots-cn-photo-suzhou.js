@@ -1,11 +1,11 @@
-/* มุมถ่ายรูป suzhou (v129) · จุด: OpenStreetMap (ODbL) · รูปตัวอย่าง: Wikimedia Commons (ใบอนุญาตเสรี ต้องแสดงชื่อผู้ถ่าย+ใบอนุญาต+ลิงก์หน้าไฟล์) · ค้นเมื่อ 12 ธ.ค. 2026
-   แถว = [0=จุดใหม่|1=ติดป้ายให้ของเดิม, ชื่อจีน, อังกฤษ, lng, lat, ใกล้ที่ไหน, ไฟล์ Commons, ผู้ถ่าย (ว่าง=ไม่แสดงรูป), ใบอนุญาต] · รูปอาจเป็นบรรยากาศรอบจุด ไม่ใช่มุมเป๊ะ */
+/* มุมถ่ายรูป suzhou (v129) · จุด: OpenStreetMap (ODbL) + Wikidata/Wikivoyage (CC0/CC BY-SA) · รูปตัวอย่าง: Wikimedia Commons (ใบอนุญาตเสรี ต้องแสดงชื่อผู้ถ่าย+ใบอนุญาต+ลิงก์หน้าไฟล์) · ค้นเมื่อ 12 ธ.ค. 2026
+   แถว = [0=จุดใหม่|1=ติดป้ายให้ของเดิม, ชื่อจีน, อังกฤษ, lng, lat, ใกล้ที่ไหน, ไฟล์ Commons, ผู้ถ่าย (ว่าง=ไม่แสดงรูป), ใบอนุญาต, ชื่อไทย? (high/medium เท่านั้น), ถอดเสียง? (1), ทริปวันเดียวกี่กม.?, ประเภทย่อย?] · รูปอาจเป็นบรรยากาศรอบจุด ไม่ใช่มุมเป๊ะ */
 cnPhoto("suzhou", [
   [1,"瑞光塔","",0,0,"","Pagoda_Suzhou.jpg","David Block (pitti)","CC BY-SA 2.5"],
   [0,"冠云峰","",120.588717,31.31829,"","Linquan_Qishuo_Hall,_Lingering_Garden,_Suzhou.jpg","Slabain258","CC BY-SA 4.0"],
   [0,"万景山庄","",120.577035,31.336094,"","20240203_Broken_Beam_Hall_at_Tiger_Hill_02.jpg","Windmemories","CC BY-SA 4.0"],
   [0,"万宗烟火","",120.577411,31.338019,"","2024-Apr_Suzhou_-_Hall_of_Steles,_Tiger_Hill_Pagoda_-_img_04.jpg","Chainwit.","CC BY 4.0"],
-  [0,"大雄宝殿","",120.577022,31.337801,"","","",""],
+  [0,"大雄宝殿","",120.577022,31.337801,"","20240203_Tiger_Hill_10.jpg","Windmemories","CC BY-SA 4.0"],
   [0,"试剑石","",120.575988,31.33652,"","20240203_Tiger_Hill_20.jpg","Windmemories","CC BY-SA 4.0"],
   [0,"千人石","",120.576511,31.337223,"","","",""],
   [0,"枕石","",120.576055,31.336785,"","2024-Apr_Suzhou_-_Tiger_Hill_Scenic_Area_(Hu_Qiu)_%E8%99%8E%E4%B8%98_-_img_09_%22Zhen_Niang_Tomb%22.jpg","Chainwit.","CC BY 4.0"],
@@ -26,12 +26,35 @@ cnPhoto("suzhou", [
   [1,"可园","",0,0,"","66337-Suzhou_(49176422263).jpg","xiquinhosilva","CC BY 2.0"],
   [1,"沧浪亭","",0,0,"","Canglang_ting_UNESCO.jpg","Lamassu Design Gurdjieff (talk)","CC BY-SA 3.0"],
   [1,"苏州摩天轮","",0,0,"","Suzhou_ferris_wheel_at_night.jpg","小福","CC BY 2.0"],
-  [1,"瑞光塔","",0,0,"","Pagoda_Suzhou.jpg","David Block (pitti)","CC BY-SA 2.5"],
   [1,"寒山寺","",0,0,"","Suzhou-Buddha1.JPG","Jonas Ericsson","CC BY 3.0"],
   [1,"平门","",0,0,"","Suzhou_Railway_Station1.jpg","钉钉","CC BY-SA 4.0"],
   [1,"万寿宫","",0,0,"","Suzhou_Wanshougong_20180418_03.jpg","Ohtashinichiro","CC BY-SA 4.0"],
   [1,"柴园·苏州教育博物馆","",0,0,"","ChaiYuan_Suzhou_Museum_of_Education_Gate_20180408.jpg","Ohtashinichiro","CC BY-SA 4.0"],
   [1,"苏州圣约翰堂","",0,0,"","Suzhou_Sheng_Yuehan_Tang_2015.04.23_12-15-08.jpg","Zhangzhugang","CC BY-SA 4.0"],
   [1,"退思园","",0,0,"","Retreat_garden_exp.jpg","Lamassu Design Gurdjieff (talk)","CC BY-SA 3.0"],
-  [1,"定慧寺","",0,0,"","%E5%AE%9A%E6%85%A7%E5%AF%BA.jpg","haier7917","CC BY-SA 3.0"]
+  [1,"定慧寺","",0,0,"","%E5%AE%9A%E6%85%A7%E5%AF%BA.jpg","haier7917","CC BY-SA 3.0"],
+  [0,"孙武苑","Memorial park of Sun Tzu",120.421681,31.262517,"","","","","",0,0,"v"],
+  [0,"滨水观景台","",120.580055,31.136229,"","","","","",0,0,"v"],
+  [0,"稻香公园-双层观景台","",120.414342,31.41341,"","","","","",0,0,"v"],
+  [0,"北太湖1号落日观景台","",120.40419,31.409691,"","","","","",0,0,"v"],
+  [0,"坝上风光","",120.406985,31.423438,"","","","","",0,0,"v"],
+  [0,"古戏台","",120.870633,31.271536,"","","","","",0,0,"v"],
+  [0,"沙墩港南日落观赏点","",120.408921,31.437772,"","","","","",0,0,"v"],
+  [0,"Canal view","",120.896168,31.38862,"","","","","",0,0,"v"],
+  [0,"冲山木雕工艺品街","",120.321602,31.269015,"","","","","",0,0,"v"],
+  [0,"莫厘峰观景亭","",120.387232,31.097152,"","","","","",0,0,"v"],
+  [0,"怡园","Garden of Pleasance",120.617047,31.309675,"","Yiyuan.jpg","张骐","Public domain","",0,0,"a"],
+  [0,"城隍庙","Chenghuang Temple",120.61472,31.313612,"","Suzhou_Chenghuang_Miao_2015.04.23_17-27-23.jpg","Zhangzhugang","CC BY-SA 4.0","",0,0,"a"],
+  [0,"中国昆曲博物馆","China Kunqu opera museum",120.631513,31.315197,"","The_China_Kunqu_Museum_180420_01.jpg","Ohtashinichiro","CC BY-SA 4.0","",0,0,"a"],
+  [0,"狮子林","Lion Grove Garden",120.624832,31.323111,"","Lion_Grove_Garden_Suzhou_November_2017_009.jpg","King of Hearts","CC BY-SA 4.0","",0,0,"a"],
+  [0,"耦园","Couple's Retreat Garden",120.634062,31.318367,"","Couple_retreat_garden.jpg","Original uploader was MYSHEROS at zh.wikipedia","CC BY-SA 3.0","",0,0,"a"],
+  [0,"苏州博物馆","Suzhou Museum",120.623497,31.325422,"","Suzhou_Museum_-_new_buildings.jpg","","CC BY 3.0","",0,0,"a"],
+  [0,"苏州丝绸博物馆","Suzhou Silk Museum",120.613912,31.325121,"","Suzhou_Museum%2C_China_(2015)_-_16.JPG","Another Believer","CC BY-SA 4.0","",0,0,"a"],
+  [0,"苏州文庙","Temple of Confucius",120.619266,31.297481,"","20090926_Suzhou_Confucius_Temple_5972.jpg","Jakub Hałun","CC BY-SA 4.0","",0,0,"a"],
+  [1,"拙政园","Humble Administrator's Garden",120.62444,31.32583,"","Flying_Rainbow_Bridge_(6399173931).jpg","kevinmcgill from Den Bosch, Netherlands","CC BY-SA 2.0"],
+  [1,"留园","Lingering Garden",120.58811,31.31753,"","Lingering_Garden2.jpg","钉钉","CC BY-SA 4.0"],
+  [0,"下津桥","",120.578121,31.314614,"","%E4%B8%8B%E6%B4%A5%E6%A1%A5_04.jpg","Ohtashinichiro","CC BY-SA 4.0","",0,0,"a"],
+  [0,"虎丘山风景区","Huqiu Mountain Scenic Area",120.576442,31.337546,"","2024-Apr_Suzhou_-_Tiger_Hill_Pagoda_%E8%99%8E%E4%B8%98%E5%A1%94_(Huqiu_Ta)_-_img_04.jpg","Chainwit.","CC BY 4.0","",0,0,"a"],
+  [1,"虎丘塔","Tiger Hill (Huqiu Tower)",120.57635,31.33799,"","2024-Apr_Suzhou_-_Tiger_Hill_Pagoda_%E8%99%8E%E4%B8%98%E5%A1%94_(Huqiu_Ta)_-_img_04.jpg","Chainwit.","CC BY 4.0"],
+  [0,"宝带桥","",120.649476,31.258764,"","Preciousbeltbridge.jpg","Rolf Müller (User:Rolfmueller)","CC BY-SA 3.0","",0,0,"a"]
 ]);

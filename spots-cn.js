@@ -39,7 +39,10 @@ function cnPhoto(city, rows) {
       if (!a) return; const ex = a.find(s => s.zh === r[1]);
       if (ex) { ex.pw = 1; if (ph && !ex.ph) ex.ph = ph; return; }
       if (r[0] !== 0 || k > 0 && !lists[0]) return;
-      const s = { tag: "see", sub: "viewpoint", name: r[1], zh: r[1], en: r[2] || "", w: [r[3], r[4]], desc: "มุมถ่ายรูป", pw: 1, ps: 1 };
+      const sc = r[12] || "v", sb = CN_SUB[sc] || CN_SUB.v, km = r[11] || 0;   // แถวชุดใหม่: [9]=ชื่อไทย [10]=ถอดเสียง [11]=ทริปวันเดียวกี่กม. [12]=รหัสประเภทย่อย (ไม่มี = จุดชมวิว)
+      const s = { tag: sc === "c" ? "cafe" : sc === "g" ? "eat" : "see", sub: sb[0], name: r[9] || r[1], zh: r[1], en: r[2] || "", w: [r[3], r[4]], desc: km ? "ทริปวันเดียว" : sc === "v" ? "มุมถ่ายรูป" : sb[1], pw: 1, ps: 1 };
+      if (r[9]) { s.th = 1; if (r[10]) s.tr = 1; }
+      if (km) s.day = km;
       if (ph) s.ph = ph; a.push(s);
     });
   });

@@ -1,5 +1,5 @@
-/* มุมถ่ายรูป lijiang (v129) · จุด: OpenStreetMap (ODbL) · รูปตัวอย่าง: Wikimedia Commons (ใบอนุญาตเสรี ต้องแสดงชื่อผู้ถ่าย+ใบอนุญาต+ลิงก์หน้าไฟล์) · ค้นเมื่อ 12 ธ.ค. 2026
-   แถว = [0=จุดใหม่|1=ติดป้ายให้ของเดิม, ชื่อจีน, อังกฤษ, lng, lat, ใกล้ที่ไหน, ไฟล์ Commons, ผู้ถ่าย (ว่าง=ไม่แสดงรูป), ใบอนุญาต] · รูปอาจเป็นบรรยากาศรอบจุด ไม่ใช่มุมเป๊ะ */
+/* มุมถ่ายรูป lijiang (v129) · จุด: OpenStreetMap (ODbL) + Wikidata/Wikivoyage (CC0/CC BY-SA) · รูปตัวอย่าง: Wikimedia Commons (ใบอนุญาตเสรี ต้องแสดงชื่อผู้ถ่าย+ใบอนุญาต+ลิงก์หน้าไฟล์) · ค้นเมื่อ 12 ธ.ค. 2026
+   แถว = [0=จุดใหม่|1=ติดป้ายให้ของเดิม, ชื่อจีน, อังกฤษ, lng, lat, ใกล้ที่ไหน, ไฟล์ Commons, ผู้ถ่าย (ว่าง=ไม่แสดงรูป), ใบอนุญาต, ชื่อไทย? (high/medium เท่านั้น), ถอดเสียง? (1), ทริปวันเดียวกี่กม.?, ประเภทย่อย?] · รูปอาจเป็นบรรยากาศรอบจุด ไม่ใช่มุมเป๊ะ */
 cnPhoto("lijiang", [
   [0,"古城雪山日出观景台","",100.230036,26.874899,"Tiger Hill Scenic Spot","%E4%B8%BD%E6%B1%9F%E5%8F%A4%E5%9F%8E_-_panoramio_(7).jpg","wuzhongj","CC BY 3.0"],
   [0,"丽江之眼观景台","",100.234842,26.878099,"纳西古乐会","Casas_-_panoramio_(7).jpg","Cristian Barberio","CC BY-SA 3.0"],
@@ -24,5 +24,14 @@ cnPhoto("lijiang", [
   [1,"指云寺","",0,0,"","%E6%8C%87%E4%BA%91%E5%AF%BA_%E5%A4%A7%E6%AE%BF_2026-06-22_01.jpg","Kcx36","CC BY-SA 4.0"],
   [1,"玉水坪遗址","",0,0,"","%E7%8E%89%E6%B0%B4%E5%9D%AA%E9%81%97%E5%9D%80%E4%BF%9D%E6%8A%A4%E5%8C%BA%E8%A7%84%E5%88%92%E5%9B%BE.png","兰坪县人民政府","Public domain"],
   [1,"洛克故居","",0,0,"","Former_Residence_of_Joseph_Francis_Charles_Rock_in_Lijiang_06_2017-09.jpg","猫猫的日记本","CC BY-SA 4.0"],
-  [1,"永胜大理会馆","",0,0,"","%E6%B0%B8%E8%83%9C%E5%A4%A7%E7%90%86%E4%BC%9A%E9%A6%86.jpg","Zhangmoon618","CC BY-SA 4.0"]
+  [1,"永胜大理会馆","",0,0,"","%E6%B0%B8%E8%83%9C%E5%A4%A7%E7%90%86%E4%BC%9A%E9%A6%86.jpg","Zhangmoon618","CC BY-SA 4.0"],
+  [0,"长江第一弯","First Bend of the Yangzi",99.963532,26.868867,"","Cn1202-03.jpg","","CC BY-SA 3.0","",0,0,"v"],
+  [0,"Start of track to first bend viewpoint","Start of track to first bend viewpoint",99.962185,26.868491,"","","","","",0,0,"v"],
+  [0,"观景台","",100.23861,27.13788,"","","","","",0,0,"v"],
+  [0,"观雪台","",100.231756,27.143526,"","","","","",0,0,"v"],
+  [0,"草海观景台","",100.183488,26.588954,"","","","","",0,0,"v"],
+  [0,"Jade Dragon snow Mountain","Jade Dragon snow Mountain",100.241028,27.169323,"","","","","",0,0,"v"],
+  [1,"木府","Mu Mansion",100.23215,26.87291,"","Mu_Mansion_entrance.JPG","BrokenSphere","CC BY-SA 3.0"],
+  [1,"丽江古城","Old Town of Lijiang",100.23333,26.86667,"","1_lijiang_old_town_2012a.jpg","chensiyuan","CC BY-SA 4.0"],
+  [1,"滇菌王","The Mushroom King",100.229149,26.870228,"","","",""]
 ]);

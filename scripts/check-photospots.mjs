@@ -26,8 +26,18 @@ for (const c of ctx.CN) {
     if (p.a) { nImg++; ok(ctx.phNameOk(p.a), c + " ผู้ถ่ายต้องเป็นชื่อ ไม่ใช่ URL/อีเมล/ข้อความยาว " + s.zh + " " + p.a); const h = ctx.phCardHTML(s); ok(h.includes(p.a) && h.includes(p.l) && h.includes("commons.wikimedia.org/wiki/File:"), c + " เครดิตไม่ครบ " + s.zh); ok(h.includes("width=480") && h.includes('loading="lazy"'), c + " รูปต้อง lazy/480 " + s.zh); }
     else { nHide++;  const h = ctx.phCardHTML(s); ok(!h.includes("<img") && h.includes("commons.wikimedia.org"), c + " ไม่มีผู้ถ่ายต้องไม่โชว์รูป " + s.zh); }
   }
+  // ไฟล์ข้อมูล: key ซ้ำในไฟล์เดียวกัน · พิกัดเป็นตัวเลขในจีน · เครดิตครบ (มีไฟล์ต้องมีใบอนุญาต ไม่มีไฟล์ห้ามมีผู้ถ่ายลอย) · ขนาดไฟล์ไม่ทำให้ลิสต์ช้า
+  const rows = []; vm.runInContext(rd(`spots-cn-photo-${c}.js`).replace(/^cnPhoto\(/m, "globalThis.__ph("), Object.assign(ctx, { __ph: (_, r) => rows.push(...r) }) && ctx);
+  const kz = new Set(); for (const r of rows) {
+    ok(!kz.has(r[1]), c + " key ซ้ำในไฟล์ " + r[1]); kz.add(r[1]);
+    if (r[0] === 0) ok(r[3] > 73 && r[3] < 135 && r[4] > 18 && r[4] < 54, c + " พิกัดนอกจีน " + r[1]);
+    ok(r[6] ? LIC.test(r[8]) : !r[7] && !r[8], c + " เครดิตไม่ครบ " + r[1]);
+    ok(r[9] === undefined || typeof r[9] === "string", c + " ชื่อไทยผิดชนิด " + r[1]);
+    if (r[0] === 1) ok(r[9] === undefined || !r[9], c + " แถวติดป้ายห้ามมีชื่อไทย " + r[1]);
+  }
+  const kb = fs.statSync(path.join(root, `spots-cn-photo-${c}.js`)).size / 1024; ok(kb < 40, c + " ไฟล์ใหญ่เกิน 40KB " + kb.toFixed(0)); ok(rows.length <= 200, c + " แถวเกิน 200 " + rows.length);
   console.log(c, "ใหม่", added.length);
 }
 console.log("ใหม่", nNew, "ป้ายของเดิม", nBadge, "รูปโชว์", nImg, "รูปซ่อน", nHide);
-ok(nNew >= 140, "จุดใหม่น้อยเกิน " + nNew);
+ok(nNew >= 500, "จุดใหม่น้อยเกิน " + nNew); ok(nImg >= 500, "รูปโชว์น้อยเกิน " + nImg);
 console.log(bad ? "BAD " + bad : "OK"); process.exit(bad ? 1 : 0);

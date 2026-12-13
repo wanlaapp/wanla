@@ -1,5 +1,5 @@
-/* มุมถ่ายรูป chongqing (v129) · จุด: OpenStreetMap (ODbL) · รูปตัวอย่าง: Wikimedia Commons (ใบอนุญาตเสรี ต้องแสดงชื่อผู้ถ่าย+ใบอนุญาต+ลิงก์หน้าไฟล์) · ค้นเมื่อ 12 ธ.ค. 2026
-   แถว = [0=จุดใหม่|1=ติดป้ายให้ของเดิม, ชื่อจีน, อังกฤษ, lng, lat, ใกล้ที่ไหน, ไฟล์ Commons, ผู้ถ่าย (ว่าง=ไม่แสดงรูป), ใบอนุญาต] · รูปอาจเป็นบรรยากาศรอบจุด ไม่ใช่มุมเป๊ะ */
+/* มุมถ่ายรูป chongqing (v129) · จุด: OpenStreetMap (ODbL) + Wikidata/Wikivoyage (CC0/CC BY-SA) · รูปตัวอย่าง: Wikimedia Commons (ใบอนุญาตเสรี ต้องแสดงชื่อผู้ถ่าย+ใบอนุญาต+ลิงก์หน้าไฟล์) · ค้นเมื่อ 12 ธ.ค. 2026
+   แถว = [0=จุดใหม่|1=ติดป้ายให้ของเดิม, ชื่อจีน, อังกฤษ, lng, lat, ใกล้ที่ไหน, ไฟล์ Commons, ผู้ถ่าย (ว่าง=ไม่แสดงรูป), ใบอนุญาต, ชื่อไทย? (high/medium เท่านั้น), ถอดเสียง? (1), ทริปวันเดียวกี่กม.?, ประเภทย่อย?] · รูปอาจเป็นบรรยากาศรอบจุด ไม่ใช่มุมเป๊ะ */
 cnPhoto("chongqing", [
   [0,"重庆云端之眼观景台","Cloud Eye",106.578387,29.560096,"湖广会馆","JW_Marriott_Chongqing_night_view.jpg","HoweyYuan","CC BY-SA 4.0"],
   [0,"cable car way photo spot","cable car way photo spot",106.581716,29.558707,"湖广会馆","View_of_Dongshuimen_bridge_from_Baixiang_Ju_Chongqing.jpg","Marym1718","CC BY-SA 4.0"],
@@ -7,7 +7,7 @@ cnPhoto("chongqing", [
   [0,"Kuixing Building","",106.569896,29.563712,"抗战胜利纪功碑暨人民解放纪念碑","%E5%8D%83%E5%8E%AE%E9%97%A8%E5%A4%A7%E6%A1%A5%E6%9C%9D%E5%A4%A9%E9%97%A8%E6%B4%AA%E5%B4%96%E6%B4%9E.jpg","Fxqf","CC BY-SA 4.0"],
   [0,"Skybridge 22F","",106.56978,29.563855,"抗战胜利纪功碑暨人民解放纪念碑","","",""],
   [0,"山城步道 （终点）","Mountain Trail (End)",106.565342,29.552897,"仁爱堂","Shancheng_Alley,_Chongqing.jpg","HoweyYuan","CC BY-SA 4.0"],
-  [0,"重庆城上天幕乐游观光塔","Chongqing Skyview Observation Tower",106.582024,29.546132,"南滨公园","","",""],
+  [0,"重庆城上天幕乐游观光塔","Chongqing Skyview Observation Tower",106.582024,29.546132,"南滨公园","Night_view_of_YUZHONG_-_panoramio.jpg","somaliayaswan","CC BY 3.0"],
   [0,"观江台","",106.591154,29.559053,"龙门浩月","Yuzhong_CBD_20240722.jpg","HoweyYuan","CC BY-SA 4.0"],
   [0,"Photospot drone show","Photospot drone show",106.583928,29.568601,"朝天门码头","%E6%9C%9D%E5%A4%A9%E9%97%A8_-_panoramio.jpg","zhanyoun","CC BY-SA 3.0"],
   [0,"Hong Ya Dong (Hongya Cave) photo spot","",106.574242,29.56997,"重庆科技馆","%E6%B1%9F%E5%8C%97%E5%9F%8E_-_panoramio_-_RIBA_(1).jpg","RIBA","CC BY 3.0"],
@@ -27,5 +27,13 @@ cnPhoto("chongqing", [
   [1,"三峡博物馆","",0,0,"","Chongqing_Zhongguo_Sanxia_Bowuguan_2014.04.21_11-11-06.jpg","Zhangzhugang","CC BY-SA 4.0"],
   [1,"白沙沱长江大桥","",0,0,"","Baishatuo_Yangtze_River_Railway_Bridge.JPG","Glabb","CC BY-SA 3.0"],
   [1,"重庆动物园","",0,0,"","Main_entrance,_Chongqing_Zoo,_China.JPG","Jpbowen","CC BY-SA 4.0"],
-  [1,"仁爱堂","",0,0,"","2023-06-22_Former_site_of_Ren%27ai_Church,_Chongqing_02.jpg","源義信","CC BY 4.0"]
+  [1,"仁爱堂","",0,0,"","2023-06-22_Former_site_of_Ren%27ai_Church,_Chongqing_02.jpg","源義信","CC BY 4.0"],
+  [1,"李子坝站","Liziba Station",106.53392,29.55566,"","","",""],
+  [0,"开往春天的列车","",106.517597,29.548871,"史迪威博物馆","%E5%A4%A7%E5%9D%AA%E6%B5%AE%E5%9B%BE%E5%85%B3%E5%85%AC%E5%9B%AD%E5%B0%8F%E5%BE%841_-_panoramio.jpg","Dark Shaw","CC BY-SA 3.0","",0,0,"v"],
+  [0,"崖顶观江","",106.478495,29.552738,"","","","","",0,0,"v"],
+  [0,"观景台","",106.349241,29.550053,"","","","","",0,0,"v"],
+  [0,"临崖观景","",106.33653,29.550948,"","","","","",0,0,"v"],
+  [0,"吉祥门","",106.332609,29.548496,"","","","","",0,0,"v"],
+  [0,"眺望轨道交通","",106.281669,29.610045,"","","","","",0,0,"v"],
+  [0,"观景平台","",106.250441,29.555499,"","","","","",0,0,"v"]
 ]);
