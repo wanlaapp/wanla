@@ -71,6 +71,7 @@ for (const c of ctx.CN) {
       for (const k of ["bu", "iu"]) if (r[k]) { nLink++; ok(/^https:\/\//.test(r[k]) && OFF.includes(new URL(r[k]).host), c + " trips ลิงก์ทางการนอกรายการ " + r.z + " " + r[k]); }
       for (const k of ["bu", "iu", "sr"]) ok(!r[k] || /^https:\/\//.test(r[k]), c + " trips ห้ามลิงก์ http " + r.z); for (const k of ["se", "sn"]) ok(!r[k] || r.sr && !/no sourced|no source|unverified/i.test(r[k]), c + " trips ฤดู/ข้อจำกัดไม่มีแหล่ง " + r.z);
       ok(r.sr && /^https:\/\//.test(r.sr), c + " trips ไม่มีแหล่งข้อมูล " + r.z);
+      for (const k of ["se", "sn", "tk", "bn", "gp", "ch", "ba"]) if (r[k]) for (const [re, host] of [[/wikivoyage/i, "wikivoyage.org"], [/wikipedia/i, "wikipedia.org"], [/wikidata/i, "wikidata.org"], [/\bOSM\b|openstreetmap/i, "openstreetmap.org"]]) ok(!re.test(r[k]) || (r.sr || "").includes(host), c + " trips ข้อความ " + k + " อ้างแหล่งที่ไม่อยู่ใน sr " + r.z);
       if (r.ph) { nPh++; ok(r.ph[0] && r.ph[1] && r.ph[1].length <= 60 && !/[\n<>@]|https?:|www\./i.test(r.ph[1]) && LIC.test(r.ph[2]), c + " trips เครดิตรูปไม่ครบ " + r.z); }
       if (r.th) ok(typeof r.th === "string" && r.th.length > 1, c + " trips ชื่อไทยผิด " + r.z);
       if (r.old) nOld++; if (ex0.has(r.z)) nEx++; else nNew++;
