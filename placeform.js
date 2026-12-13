@@ -103,7 +103,7 @@ function placeForm(idx, draft) {
 const addPlaceDialog = () => placeForm(null);
 
 /* ===== ที่เที่ยวฮิตแนะนำ (อยู่บนสุดของหน้าต่างเพิ่มสถานที่) ===== */
-let sgCity = null, sgTag = "all", sgSub = "all", sgMax = 40, sgX = "all";   // sgX = ตัวกรองชั้นที่ 3 (ร้านอาหาร = มื้อ · ทริปนอกเมือง = ไปเช้าเย็นกลับ/ค้างคืน)
+let sgCity = null, sgTag = "all", sgSub = "all", sgMax = 40, sgX = "all", sgOpenDet = -1;   // sgX = ตัวกรองชั้นที่ 3 (ร้านอาหาร = มื้อ · ทริปนอกเมือง = ไปเช้าเย็นกลับ/ค้างคืน)
 const SG_MEAL = [["all", "🍽️", "ทุกมื้อ"], ["1", "🌅", "มื้อเช้า"], ["2", "☀️", "มื้อกลางวัน"], ["4", "🌙", "มื้อเย็น"], ["0", "❔", "ไม่ระบุมื้อ"]];
 const SG_STAY = [["all", "🚌", "ทุกแบบ"], ["y", "🌤️", "ไปเช้าเย็นกลับ"], ["p", "⏳", "ไปได้แต่นาน"], ["o", "🛏️", "ควรค้างคืน"]];
 function renderSg() {
@@ -132,7 +132,7 @@ function renderSg() {
   const nAll = list.filter(pass).length;
   const rows = list.map((s, i) => ({ s, i })).filter(x => pass(x.s)).slice(0, sgMax).map(({ s, i }) => {
     const w = where(s.zh);
-    return `<div class="sg-row${typeof sxHas === "function" && sxHas(s.zh) ? " sx-has" : ""}">${placeThumb(s.zh, typeof cnIcon === "function" ? cnIcon(s) : (TAGI[s.tag] || "📍"))}<div class="sg-b">${trBadgesHTML(s)}${s.pw ? `<span class="pz-badge">📸 <span>ถ่ายรูปสวย</span></span>` : ""}${s.dt ? tripBadgeHTML(s) : ""}<b>${esc(typeof spDisp === "function" ? spDisp(s) : s.name)}</b>${s.en && !(LANG === "en" && s.th) && !(LANG === "en" && tl(s.name).trim().toLowerCase() === s.en.trim().toLowerCase()) ? `<span class="sg-en">${esc(s.en)}</span>` : ""}${s.zh !== s.name || (w && w !== "today") ? `<span class="sg-z">${s.zh !== s.name ? esc(s.zh) : ""}${s.tr && LANG !== "en" ? " · ถอดเสียง" : ""}${w && w !== "today" ? `${s.zh !== s.name ? " · " : ""}มีใน ${w}` : ""}</span>` : ""}<span class="sg-d">${esc(s.desc)}${s.day ? ` · ~${s.day} km` : ""}${s.far ? " · นอกแผนที่ออฟไลน์" : ""}</span>${s.ml ? mealTagsHTML(s.ml) : ""}${s.hr ? `<span class="sg-hr">🕒 ${esc(s.hr)}</span>` : ""}${s.dt ? tripSumHTML(s) : ""}${(sgTag === "photo" && s.pw || (sgTag === "walk" || sgTag === "night" || sgTag === "shop") && s.ph) && typeof phCardHTML === "function" ? phCardHTML(s) : ""}${(sgTag === "photo" && s.pw || sgTag === "walk" || sgTag === "night" || sgTag === "day" && s.dt) && suggestLL(s) && typeof goUrl === "function" ? `<a class="btn pz-go" href="${esc(goUrl({ ll: suggestLL(s), zh: s.zh, name: s.name }))}" target="_blank" rel="noopener"><span>พาไปเลย</span></a>` : ""}</div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-sg="${i}" aria-label="เพิ่ม ${esc(s.name)}">+</button>`}${typeof sxHas === "function" && sxHas(s.zh) ? `<details class="sx-det"><summary>🧳 ข้อมูลน่ารู้</summary>${sxHTML(s.zh, true, true)}<button type="button" class="sx-close" data-sxclose="1">ปิด ▲</button></details>` : ""}${s.dt && sgTag === "day" ? tripDetHTML(s) : ""}</div>`;
+    return `<div class="sg-row${typeof sxHas === "function" && sxHas(s.zh) ? " sx-has" : ""}${s.dt && sgTag === "day" ? " tr-wrap" : ""}">${placeThumb(s.zh, typeof cnIcon === "function" ? cnIcon(s) : (TAGI[s.tag] || "📍"))}<div class="sg-b">${trBadgesHTML(s)}${s.pw ? `<span class="pz-badge">📸 <span>ถ่ายรูปสวย</span></span>` : ""}${s.dt ? tripBadgeHTML(s) : ""}<b>${esc(typeof spDisp === "function" ? spDisp(s) : s.name)}</b>${s.en && !(LANG === "en" && s.th) && !(LANG === "en" && tl(s.name).trim().toLowerCase() === s.en.trim().toLowerCase()) ? `<span class="sg-en">${esc(s.en)}</span>` : ""}${s.zh !== s.name || (w && w !== "today") ? `<span class="sg-z">${s.zh !== s.name ? esc(s.zh) : ""}${s.tr && LANG !== "en" ? " · ถอดเสียง" : ""}${w && w !== "today" ? `${s.zh !== s.name ? " · " : ""}มีใน ${w}` : ""}</span>` : ""}<span class="sg-d">${esc(s.desc)}${s.day ? ` · ~${s.day} km` : ""}${s.far ? " · นอกแผนที่ออฟไลน์" : ""}</span>${s.ml ? mealTagsHTML(s.ml) : ""}${s.hr ? `<span class="sg-hr">🕒 ${esc(s.hr)}</span>` : ""}${s.dt ? tripSumHTML(s) : ""}${(sgTag === "photo" && s.pw || (sgTag === "walk" || sgTag === "night" || sgTag === "shop") && s.ph) && typeof phCardHTML === "function" ? phCardHTML(s) : ""}${(sgTag === "photo" && s.pw || sgTag === "walk" || sgTag === "night" || sgTag === "day" && s.dt) && suggestLL(s) && typeof goUrl === "function" ? `<a class="btn pz-go" href="${esc(goUrl({ ll: suggestLL(s), zh: s.zh, name: s.name }))}" target="_blank" rel="noopener"><span>พาไปเลย</span></a>` : ""}</div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-sg="${i}" aria-label="เพิ่ม ${esc(s.name)}">+</button>`}${typeof sxHas === "function" && sxHas(s.zh) ? `<details class="sx-det"><summary>🧳 ข้อมูลน่ารู้</summary>${sxHTML(s.zh, true, true)}<button type="button" class="sx-close" data-sxclose="1">ปิด ▲</button></details>` : ""}${s.dt && sgTag === "day" ? tripDetHTML(s, i, zh => day.points.some(p => p.zh === zh)) : ""}</div>`;
   }).join("");
   box.innerHTML = `<div class="sg-h"><span>⭐ ที่เที่ยวฮิต</span><select class="sg-city" id="sg-city">${Object.keys(SUGGEST).filter(cityShown).map(k => `<option value="${k}" ${k === sgCity ? "selected" : ""}>${CITIES[k].th}</option>`).join("")}</select></div>
     <div class="sg-f">${tags.map(k => `<button class="sg-tag ${k === sgTag ? "on" : ""}" data-sgtag="${k}">${k === "all" ? "ทั้งหมด" : k === "trend" ? "🔥 ตามเทรนด์" : k === "photo" ? "📸 <span>มุมถ่ายรูป</span>" : k === "day" ? "🚌 <span>" + (hasDt ? "ทริปวันเดียว/ค้างคืน" : "ทริปวันเดียว") + "</span>" : k === "walk" ? "🏮 <span>ถนนคนเดิน/ย่านเก่า</span>" : k === "night" ? "🌙 <span>ตลาดกลางคืน/ถนนอาหาร</span>" : TAGI[k] + " <span>" + TAG[k] + "</span>"} <small>${cnt(k)}</small></button>`).join("")}</div>
@@ -140,14 +140,21 @@ function renderSg() {
     ${xKind ? `<div class="sg-f sg-sub" role="group" aria-label="${xKind === "meal" ? "มื้ออาหาร" : "รูปแบบการไป"}">${(xKind === "meal" ? SG_MEAL : SG_STAY).map(([k, ic, lb]) => `<button class="sg-tag sm ${k === sgX ? "on" : ""}" data-sgx="${k}">${ic} <span>${lb}</span> <small>${list.filter(s => inTag(s, sgTag) && (sgSub === "all" || s.sub === sgSub) && xOk(s, k)).length}</small></button>`).join("")}</div>${xKind === "meal" ? `<p class="sg-nt"><span>มื้อที่ระบุมาจากเวลาเปิดในข้อมูล OpenStreetMap เท่านั้น ร้านที่ไม่มีเวลาเปิดอยู่ในกลุ่มไม่ระบุมื้อ ไม่ได้เดา</span></p>` : ""}` : ""}
     ${sgTag === "day" && hasDt ? tripWarnHTML() : ""}
     <div class="sg-list">${rows}</div>${nAll > sgMax ? `<button class="btn sg-more" data-sgmore="1" type="button"><span>แสดงเพิ่ม</span> (+${nAll - sgMax})</button>` : ""}`;
-  $("#sg-city").onchange = e => { sgCity = e.target.value; sgTag = "all"; sgSub = "all"; sgX = "all"; sgMax = 40; renderSg(); };
+  $("#sg-city").onchange = e => { sgOpenDet = -1; sgCity = e.target.value; sgTag = "all"; sgSub = "all"; sgX = "all"; sgMax = 40; renderSg(); };
   box.onclick = async e => {
     const t = e.target.closest("button"); if (!t) return;
     e.stopPropagation();
-    if (t.dataset.sgtag) { sgTag = t.dataset.sgtag; sgSub = "all"; sgX = "all"; sgMax = 40; return renderSg(); }
+    if (t.dataset.sgtag) { sgOpenDet = -1; sgTag = t.dataset.sgtag; sgSub = "all"; sgX = "all"; sgMax = 40; return renderSg(); }
     if (t.dataset.sgsub) { sgSub = t.dataset.sgsub; sgX = "all"; sgMax = 40; return renderSg(); }
     if (t.dataset.sgx) { sgX = t.dataset.sgx; sgMax = 40; return renderSg(); }
     if (t.dataset.sgmore) { sgMax += 40; return renderSg(); }
+    if (t.dataset.sgnb !== undefined) {   // เพิ่มที่เที่ยวใกล้ฐานทริปลงวัน (พิกัด Wikidata ผ่านตัวแปลงเดิม)
+      const [bi, k] = t.dataset.sgnb.split(":").map(Number), b = SUGGEST[sgCity][bi], n = b && b.nb && b.nb[k]; if (!n) return;
+      const ll = suggestLL({ w: n.w }), nm = n.th || n.z, ct = (typeof NB_CAT !== "undefined" && NB_CAT[n.ct]) || ["", "สถานที่"];
+      if (!(await askFarOk(day, ll))) return;
+      day.points.push({ tag: "see", name: nm, zh: n.z, en: n.e || "", desc: ct[1], ll });
+      sgOpenDet = bi; save(); renderDays(); renderHero(); renderSg(); toast("เพิ่ม " + nm + " แล้ว"); return;
+    }
     if (t.dataset.sg !== undefined) {
       const s = SUGGEST[sgCity][+t.dataset.sg];
       if (!(await askFarOk(day, suggestLL(s)))) return;

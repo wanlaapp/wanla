@@ -74,7 +74,7 @@ function cnDeep(city, rows) {
 /* มื้อที่ร้านเปิด (จาก OSM opening_hours) แสดงเป็นป้ายเล็ก · ไม่มีข้อมูลมื้อ = ไม่แสดงอะไร */
 const mealTagsHTML = m => `<span class="sg-ml">${m & 1 ? `<span class="sg-mt">🌅 <span>มื้อเช้า</span></span>` : ""}${m & 2 ? `<span class="sg-mt">☀️ <span>มื้อกลางวัน</span></span>` : ""}${m & 4 ? `<span class="sg-mt">🌙 <span>มื้อเย็น</span></span>` : ""}</span>`;
 /* ===== ทริปนอกเมืองเฉิงตู (v130): เติมข้อมูลทริปให้จุดเดิม (s.dt, ไม่ย้ายออกจากหมวดเดิม) หรือเพิ่มจุดใหม่ (s.day = กม.) · ข้อความยาวเป็นอังกฤษตามแหล่งข้อมูล ไม่แปลเดาราคา ===== */
-const CN_TRIPS = ["chengdu"];
+const CN_TRIPS = ["chengdu"], CN_NEARBY = ["chengdu"];
 function cnTrips(city, rows) {
   const lists = [SUGGEST[city] || (SUGGEST[city] = [])]; if (typeof TR_BASE !== "undefined" && TR_BASE[city]) lists.push(TR_BASE[city]);
   rows.forEach(r => {
@@ -92,6 +92,14 @@ function cnTrips(city, rows) {
     });
   });
 }
+/* ที่เที่ยวใกล้ฐานทริป (v130): แถวของไฟล์ nearby ผูกกับฐานทริป (s.nb) ไม่เข้ารายการหลัก · ชื่อไทยมีเฉพาะที่ถอดเสียงระดับ medium · ระยะ = เส้นตรงจากฐาน */
+function cnNearby(city, rows) {
+  [SUGGEST[city], typeof TR_BASE !== "undefined" ? TR_BASE[city] : null].forEach(a => {
+    if (!a) return; a.forEach(s => { if (s.dt) s.nb = []; });
+    rows.forEach(r => { const b = a.find(x => x.zh === r.p && x.dt); if (b) b.nb.push(r); });
+  });
+}
+const NB_CAT = { temple: ["🛕", "วัด/ศาลเจ้า"], heritage: ["🏛️", "โบราณสถาน/แหล่งมรดก"], architecture: ["🌉", "สะพาน/เจดีย์/หอ"], mountain: ["⛰️", "ยอดเขา"], lake: ["🏞️", "ทะเลสาบ"], town: ["🏘️", "เมืองท่องเที่ยว"], nature: ["🌲", "อุทยาน/เขตอนุรักษ์"], museum: ["🖼️", "พิพิธภัณฑ์"], oldtown: ["🏮", "เมืองเก่า/หมู่บ้าน"], waterfall: ["💧", "น้ำตก"] };
 const TR_NA = () => `<span class="tr-na">ยังไม่มีข้อมูลยืนยัน</span>`;
 const trTxt = v => v ? `<span lang="en">${esc(v)}</span>` : TR_NA();
 const TR_STL = { y: ["🌤️", "ไปเช้าเย็นกลับ"], p: ["⏳", "ไปได้แต่นาน"], o: ["🛏️", "ควรค้างคืน"] };
@@ -99,14 +107,26 @@ const tripBadgeHTML = s => { const b = TR_STL[s.dt.st]; return b ? `<span class=
 const tripSumHTML = s => { const d = s.dt.d; return `<span class="tr-sum">🚌 <span>ห่างเฉิงตู</span> ~${Math.round(d.km)} km · ${esc(LANG === "en" ? d.tm[1] : d.tm[0])}</span>`; };
 const tripWarnHTML = () => `<p class="sg-nt tr-warn">⚠️ <span>ราคาและตารางเวลาบางส่วนมาจากแหล่งเก่า (บางรายการปี 2005-2021) และเปลี่ยนได้ ตรวจกับต้นทางก่อนเดินทางทุกครั้ง</span> <span>รายละเอียดทริปเป็นภาษาอังกฤษตามแหล่งข้อมูล ไม่แปลเดาราคา</span></p>`;
 const TR_LINK = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
-function tripDetHTML(s) {
+function nbHTML(s, i, done) {
+  if (!s.nb || !s.nb.length) return "";
+  const li = s.nb.slice(0, 40).map((n, k) => {
+    const ct = NB_CAT[n.ct] || ["📍", "สถานที่"], nm = LANG === "en" ? (n.e || n.z) : (n.th || n.z), has = done && done(n.z);
+    const sec = [nm !== n.z ? esc(n.z) : "", LANG !== "en" && n.e && n.e !== nm ? esc(n.e) : "", n.th && LANG !== "en" ? "<span>ถอดเสียง</span>" : ""].filter(Boolean).join(" · ");
+    const ph = n.ph ? `<div class="pz-img nb-img"><img src="${esc(PH_URL(n.ph[0]))}" loading="lazy" decoding="async" referrerpolicy="no-referrer" width="480" height="270" alt=""></div>` : "";
+    const cr = n.ph ? `<small class="pz-cr">📷 ${esc(n.ph[1])} · ${esc(n.ph[2])} · <a href="${esc(PH_PAGE(n.ph[0]))}" target="_blank" rel="noopener">Wikimedia Commons</a></small>` : "";
+    const lk = [n.wp ? TR_LINK(n.wp, "Wikipedia") : "", n.wd ? TR_LINK(n.wd, "Wikidata") : ""].filter(Boolean).join(" · ");
+    return `<li class="nb-i">${ph}<div class="nb-t"><b>${esc(nm)}</b>${sec ? `<span class="sg-z">${sec}</span>` : ""}<span class="sg-d">${ct[0]} <span>${ct[1]}</span> · ~${n.kb} km <span>จากจุดหลักของทริป</span></span>${n.nt ? `<span class="sg-d" lang="en">${esc(n.nt)}</span>` : ""}<span class="sg-d"><span>ค่าเข้า ฤดู และรถต่อ:</span> ${TR_NA()}</span>${lk ? `<span class="sg-d">${lk}</span>` : ""}${cr}</div>${has ? '<span class="sg-ok">✓</span>' : `<button class="sg-add" type="button" data-sgnb="${i}:${k}" aria-label="เพิ่ม ${esc(nm)}">+</button>`}</li>`;
+  }).join("");
+  return `<div class="tr-r nb-box"><b>🗺️ <span>ที่เที่ยวใกล้เคียง</span> (${s.nb.length})</b><p class="sg-nt"><span>ระยะวัดเป็นเส้นตรงจากจุดหลักของทริป ไม่ใช่ระยะขับรถ พิกัดจาก Wikidata</span></p><ul class="nb-l">${li}</ul></div>`;
+}
+function tripDetHTML(s, i, done) {
   const d = s.dt.d, row = (ic, lb, v) => `<div class="tr-r"><b>${ic} <span>${lb}</span></b> ${v}</div>`;
   const tp = d.tp && d.tp.length ? `<ul class="tr-l">${d.tp.map(x => `<li><span lang="en">${esc(x[0])}: ${esc(x[1])} → ${esc(x[2])} · ${x[3] ? esc(x[3]) : "?"} · </span>${x[4] ? `<span lang="en">${esc(x[4])}</span>` : TR_NA()}</li>`).join("")}</ul>` : TR_NA();
   const links = [d.bu ? TR_LINK(d.bu, "<span>จอง/ซื้อตั๋ว (เว็บทางการ)</span>") : "", d.iu ? TR_LINK(d.iu, "<span>เว็บทางการ</span>") : "", d.sr ? TR_LINK(d.sr, "<span>แหล่งข้อมูล</span>") : ""].filter(Boolean).join(" · ");
   const charter = d.km >= 20 ? `<div class="tr-ch"><b>🚗 <span>จองรถเหมา/ทัวร์ไปเที่ยว</span></b>
       <p><span>รถเหมาพร้อมคนขับจากเฉิงตูราว ¥300-900 ต่อวัน (ตัวเลขจากแหล่งข้อมูล ไม่ใช่ราคาเสนอจริง) โรงแรมหลายแห่งจัดให้ได้</span></p>${d.ch ? `<p lang="en">${esc(d.ch)}</p>` : ""}
       <ul class="tr-l"><li><span>ใช้เอเจนซี่ทัวร์หรือรถของโรงแรมที่มีใบอนุญาต รถส่วนตัวที่รับจ้างโดยไม่มีใบอนุญาตท่องเที่ยวไม่ถูกกฎหมายในจีน</span></li><li><span>ถามให้ชัดว่าราคารวมน้ำมัน ค่าทางด่วน ที่จอดรถ และค่าอาหารที่พักของคนขับหรือไม่</span></li><li><span>ถนนภูเขาอาจปิดเพราะฝนหรือหิมะ เผื่อวันสำรองไว้หนึ่งวัน</span></li><li><span>พกพาสปอร์ตไปด้วย</span></li><li><span>มินิแอป HiPanda ไม่รับเบอร์โทรต่างประเทศ จ่ายเงินสดให้คนขับ</span></li></ul></div>` : "";
-  return `<details class="tr-det"><summary><span>รายละเอียดทริป</span></summary>
+  return `<details class="tr-det"${typeof sgOpenDet !== "undefined" && sgOpenDet === i && i !== undefined ? " open" : ""}><summary><span>รายละเอียดทริป</span></summary>
     ${s.dt.d.old ? `<p class="tr-old">⚠️ <span>รายการนี้มีราคาหรือตารางจากแหล่งเก่า ตรวจก่อนเดินทาง</span></p>` : ""}
     ${row("⏱️", "เวลาเดินทาง", esc(LANG === "en" ? d.tm[1] : d.tm[0]))}
     ${row("🚆", "การเดินทาง (มีแหล่งอ้างอิง)", tp)}
@@ -118,6 +138,7 @@ function tripDetHTML(s) {
     ${row("📸", "จุดถ่ายรูป", trTxt(d.ps))}
     ${s.ph && typeof phCardHTML === "function" ? phCardHTML(s) : ""}
     ${row("🔗", "ลิงก์", links || TR_NA())}
+    ${nbHTML(s, i, done)}
     ${charter}</details>`;
 }
 const PH_URL = f => "https://commons.wikimedia.org/wiki/Special:FilePath/" + f + "?width=480";
@@ -149,7 +170,12 @@ function loadCnSpots(city) {
         d.onload = d.onerror = () => {
           if (!CN_TRIPS.includes(city)) { CN_LOAD[city] = true; return res(); }   // ทริปนอกเมืองโหลดต่อท้ายอีกไฟล์ (ไม่ได้ก็ใช้ข้อมูลอื่นได้)
           const t = document.createElement("script"); t.src = "spots-cn-" + city + "-trips.js";
-          t.onload = t.onerror = () => { CN_LOAD[city] = true; res(); };
+          t.onload = t.onerror = () => {
+            if (!CN_NEARBY.includes(city)) { CN_LOAD[city] = true; return res(); }   // ที่เที่ยวใกล้ฐานทริปโหลดต่อท้ายอีกไฟล์ (ไม่ได้ก็ใช้ข้อมูลอื่นได้)
+            const n = document.createElement("script"); n.src = "spots-cn-" + city + "-nearby.js";
+            n.onload = n.onerror = () => { CN_LOAD[city] = true; res(); };
+            document.head.appendChild(n);
+          };
           document.head.appendChild(t);
         };
         document.head.appendChild(d);

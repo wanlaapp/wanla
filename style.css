@@ -1260,3 +1260,15 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
 .tr-old{margin:6px 0;color:var(--accent-ink);font-weight:600}
 .tr-ch{margin:10px 0 6px;padding:8px 10px;border-radius:10px;border:1px dashed var(--line);font-size:15px;line-height:1.45}
 .tr-ch p{margin:4px 0}
+
+/* ที่เที่ยวใกล้ฐานทริป (v130) */
+.nb-box>b{display:block;font-size:15px}
+.nb-l{list-style:none;margin:4px 0 0;padding:0}
+.nb-i{display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}
+.nb-i:first-child{border-top:0}
+.nb-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:1.4;word-break:break-word}
+.nb-t .sg-d,.nb-t .sg-z{display:block;font-size:15px}
+.nb-t a{color:var(--accent-ink);text-decoration:underline;display:inline-block;min-height:24px}
+.nb-img{flex:0 0 88px;width:88px;aspect-ratio:4/3;max-height:none}
+.nb-i .sg-add,.nb-i .sg-ok{flex:0 0 auto}
+.sg-row.tr-wrap{flex-wrap:wrap}

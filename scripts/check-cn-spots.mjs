@@ -81,5 +81,32 @@ for (const c of ctx.CN) {
     console.log(c, "trips", rows.length, "ใหม่", nNew, "เติมของเดิม", nEx, "ลิงก์ทางการ", nLink, "รูป", nPh, "แหล่งเก่า", nOld, kb.toFixed(0) + "KB");
   }
 }
+// ===== ที่เที่ยวใกล้ฐานทริป (spots-cn-<เมือง>-nearby.js, v130): ผูกกับฐานทริป · พิกัด Wikidata · ลิงก์ https · ไม่มีค่าเข้า/ฤดู/รถต่อ (ไม่มีแหล่ง) · เครดิตรูปครบ
+{
+  vm.runInContext("globalThis.CN_NEARBY = CN_NEARBY; globalThis.NB_CAT = NB_CAT;", ctx);
+  const LIC = /^(CC BY(-SA)? [1-4]\.\d|CC0|Public domain)$/, KEYS = new Set(["p", "z", "e", "th", "w", "kb", "ct", "wd", "wp", "nt", "ph", "sr"]);
+  for (const c of ctx.CN_NEARBY) {
+    const fn = `spots-cn-${c}-nearby.js`; ok(sw.includes(`"${fn}"`), "sw.js แคช " + fn); ok(!html.includes(fn), fn + " ต้องไม่อยู่ใน index.html");
+    ok(ctx.CN_TRIPS.includes(c), "nearby ต่อท้าย trips ของเมือง " + c);
+    const src = rd(fn), rows = []; vm.runInContext(src.replace(/^cnNearby\(/m, "globalThis.__nb("), Object.assign(ctx, { __nb: (_, r) => rows.push(...r) }) && ctx);
+    const kb = fs.statSync(path.join(root, fn)).size / 1024; ok(kb < 100, c + " nearby ไฟล์ใหญ่เกิน 100KB " + kb.toFixed(0)); ok(rows.length >= 1 && rows.length <= 400, c + " nearby จำนวนแถว " + rows.length);
+    const base = new Map(ctx.SUGGEST[c].filter(s => s.dt).map(s => [s.zh, s])), n0 = ctx.SUGGEST[c].length, zAll = new Set(ctx.SUGGEST[c].map(s => s.zh)), seen = new Set(), per = {}; let nPh = 0, nTh = 0;
+    for (const r of rows) {
+      const k = r.p + "|" + r.z; ok(r.p && r.z && !seen.has(k), c + " nearby ซ้ำ/ว่าง " + k); seen.add(k); per[r.p] = (per[r.p] || 0) + 1;
+      ok(base.has(r.p), c + " nearby ฐานไม่ใช่ทริป " + r.p); ok(!zAll.has(r.z), c + " nearby ซ้ำกับรายการเฉิงตู/ฐานทริป " + r.z);
+      for (const x of Object.keys(r)) ok(KEYS.has(x), c + " nearby คีย์ไม่อนุญาต (ห้ามค่าเข้า/ฤดู/รถต่อที่ไม่มีแหล่ง) " + x + " " + r.z);
+      ok(Array.isArray(r.w) && r.w[0] > 73 && r.w[0] < 135 && r.w[1] > 18 && r.w[1] < 54, c + " nearby พิกัดนอกจีน " + r.z);
+      const b = base.get(r.p); if (b && r.w) { const d = km(r.w, b.dt.d.w); ok(d <= 40 && Math.abs(d - r.kb) < 3, c + " nearby ระยะไม่ตรงพิกัด " + r.z + " " + d.toFixed(1) + " vs " + r.kb); }
+      ok(Number.isFinite(r.kb) && r.kb >= 0 && r.kb <= 35, c + " nearby kb " + r.z); ok(ctx.NB_CAT[r.ct], c + " nearby ประเภทผิด " + r.z);
+      ok(r.e === undefined || typeof r.e === "string" && r.e, c + " nearby ชื่ออังกฤษผิด " + r.z); if (r.th) { nTh++; ok(typeof r.th === "string" && r.th.length > 1, c + " nearby ชื่อไทยผิด " + r.z); }
+      ok(/^https:\/\/www\.wikidata\.org\/wiki\/Q\d+$/.test(r.wd || ""), c + " nearby wikidata ผิด " + r.z); ok(!r.wp || /^https:\/\/[a-z]+\.wikipedia\.org\/wiki\//.test(r.wp), c + " nearby wikipedia ผิด " + r.z);
+      ok(r.sr && /^https:\/\/www\.wikidata\.org\/wiki\/Q\d+$/.test(r.sr), c + " nearby ไม่มีแหล่งข้อมูล (ต้องเป็น Wikidata ของพิกัด) " + r.z); ok(!r.nt || !/https?:|<|>/i.test(r.nt), c + " nearby nt ผิด " + r.z);
+      if (r.ph) { nPh++; ok(r.ph[0] && r.ph[1] && r.ph[1].length <= 60 && !/[\n<>@]|https?:|www\./i.test(r.ph[1]) && LIC.test(r.ph[2]) && !/[<>"'\s]/.test(r.ph[0]), c + " nearby เครดิตรูปไม่ครบ " + r.z); }
+    }
+    vm.runInContext(src, ctx); ok(ctx.SUGGEST[c].length === n0, c + " nearby ต้องไม่เพิ่มรายการในลิสต์หลัก");
+    ok(ctx.SUGGEST[c].filter(s => s.dt).reduce((a, s) => a + (s.nb ? s.nb.length : 0), 0) === rows.length, c + " nearby ทุกแถวต้องผูกกับฐาน");
+    console.log(c, "nearby", rows.length, "ฐาน", Object.keys(per).length, "ไทย(medium)", nTh, "รูป", nPh, kb.toFixed(0) + "KB");
+  }
+}
 ok(total > 1100, "รวม " + total);
 console.log(bad ? "BAD " + bad : "OK " + total); process.exit(bad ? 1 : 0);
