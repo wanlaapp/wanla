@@ -178,12 +178,15 @@ let TKD = null;
   const code = rd("spots-cn.js"), rc = code.slice(code.indexOf("const RN_K"), code.indexOf("function loadTrendFile"));
   ok(rc.includes("rnDetHTML") && rc.includes('rel="noopener"') && !/rednote|小红书|xiaohongshu|hashtag|tiktok/i.test(rc), "rednote ตัวรายการต้องไม่มีข้อความโซเชียล และลิงก์ rel=noopener");
   ok(/ttGen: 1/.test(code.slice(code.indexOf("if (RN_D.c === city"), code.indexOf("const RN_K"))), "rednote จุดใหม่ต้องติด ttGen (idempotent)");
-  const rb = code.slice(code.indexOf("if (RN_D.c === city"), code.indexOf("const RN_K")); ok(rb.includes("x.rn = []") && rb.includes("z.sr === r.sr") && true, "rednote จุดเดิมที่รวมต้องผูกแหล่งเป็นรายการ ไม่ซ้ำ และล้างได้ (idempotent)");
-  { const ub = code.slice(code.indexOf("function ttUnbind"), code.indexOf("function cnTrendApply"));
-    ok(/TT_OWN = new WeakSet/.test(code) && ub.includes("TT_OWN.has(s.tt)") && ub.includes("TT_OWN.has(s.tk)") && ub.includes("!TT_OWN.has(z)"), "cnTrendApply ล้าง tt/tk/rn เฉพาะที่ตัวเองผูก (ownership ด้วย TT_OWN) ไม่ลบของแหล่งอื่น");
-    ok(!/delete s\.(tt|tk|rn);/.test(code.replace(ub, "")), "ห้ามล้าง tt/tk/rn ทั้งก้อนโดยไม่เช็กเจ้าของ");
-    ok(!/s\.tt = r;/.test(code.replace(/if \(!s\.tt\) \{ s\.tt = r;/, "")) && !/s\.tk = r;/.test(code.replace(/if \(!s\.tk\) \{ s\.tk = r;/, "")), "ห้ามเขียนทับ tt/tk ที่มีอยู่ (ของแหล่งอื่น)");
-    ok(rb.includes("rnWas") && rb.includes("!Array.isArray(x.rn)"), "rn ที่ไม่ใช่ลิสต์ต้องห่อเป็นลิสต์โดยคงค่าเดิม และคืนรูปเดิมได้ (rnWas)"); }
+  const rb = code.slice(code.indexOf("if (RN_D.c === city"), code.indexOf("const RN_K"));
+  const ub = code.slice(code.indexOf("function ttUnbind"), code.indexOf("function cnTrend(d)")), bb = code.slice(code.indexOf("function rnBind"), code.indexOf("function ttUnbind")), sm = code.slice(code.indexOf("const rnSame"), code.indexOf("function rnBind")), ap = code.slice(code.indexOf("function cnTrendApply"));
+  ok(rb.includes("rnBind(x, r)"), "rednote จุดเดิมที่รวมต้องผูกผ่าน rnBind (ไม่ return เฉยๆ)");
+  ok(/TT_OWN = new WeakMap/.test(code) && ub.includes("TT_OWN.get(s)") && ub.includes("s.tt === o.tt") && ub.includes("s.tk === o.tk") && ub.includes("!o.rn.has(z)"), "ttUnbind ล้าง tt/tk/rn เฉพาะ entry ที่ตัวเองผูกกับจุดนั้น (ownership ต่อจุด ไม่ใช่ identity ของแถวข้อมูล)");
+  ok(!/delete s\.(tt|tk|rn);/.test(code.replace(ub, "")) && !/delete s\.rn\b/.test(ub.replace(/if \(!q\.length\) delete s\.rn;/, "")), "ห้ามล้าง tt/tk/rn ทั้งก้อนโดยไม่เช็กเจ้าของ");
+  ok(!/\bs\.tt = r;/.test(ap.replace(/if \(!s\.tt\) \{ s\.tt = r;/, "")) && !/\bs\.tk = r;/.test(ap.replace(/if \(!s\.tk\) \{ s\.tk = r;/, "")), "ห้ามเขียนทับ tt/tk ที่มีอยู่ (ของแหล่งอื่น)");
+  ok(bb.includes("q.some(z => rnSame(z, r))") && bb.indexOf("rnSame") < bb.indexOf("o.rn.add(r)") && !/TT_OWN\.has/.test(bb) && /z === r/.test(sm) && /z\.sr === r\.sr/.test(sm) && /rnUrl\(z\) === rnUrl\(r\)/.test(sm), "กันซ้ำก่อน append: เทียบ object/sr/url กับ rn ทุกรายการที่มี ไม่ว่าใครเป็นเจ้าของ และไม่อ้างเป็นเจ้าของถ้าซ้ำ");
+  ok(bb.includes("o.was = true") && bb.includes("x.rn = q.concat([r])") && !/\.push\(/.test(bb) && ub.includes("o.was && q.length === 1 ? q[0] : q"), "rn ไม่ใช่ลิสต์ → ห่อเป็นลิสต์คงค่าเดิม คืนรูปเดิมได้ · ไม่ mutate array เดิม");
+  ok(/INVARIANT ของ cnTrendApply/.test(code), "ต้องมีคอมเมนต์ invariant ของ cnTrendApply");
   console.log("rednote แถว", RD.R.length, "รวมเข้าจุดเดิม", merged, "จุดใหม่", fresh, "(ไม่มีพิกัด/รายการอย่างเดียว", nomap + ")", JSON.stringify(by));
 }
 ok(total > 1100, "รวม " + total);

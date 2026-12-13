@@ -159,16 +159,28 @@ if (typeof document !== "undefined" && document.addEventListener) document.addEv
 }, true);
 /* คนไทยฮิต (ตามบทความ) v130: ไฟล์ spots-th-trending.js เก็บแถวทุกประเทศ · แสดงเฉพาะเมืองในแอปที่เปิดอยู่ · ติดป้ายที่จุดเดิม (ชื่อจีนตรงกัน) ไม่สร้างซ้ำ · ไม่ใช่ยอด TikTok ไม่มียอดวิว */
 const TT_D = { S: {}, R: [] }, TT_NOTE = {}, TK_D = { D: "", R: [] }, RN_D = { c: "", D: "", S: {}, R: [] }; let TT_LOAD = null, RN_LOAD = null;
-const TT_OWN = new WeakSet();   /* แถวข้อมูลที่ cnTrendApply ผูกเอง (tt/tk/rn) · ล้างเฉพาะของที่อยู่ในชุดนี้ · ค่าของแหล่งอื่นบนจุดเดิมไม่แตะ */
+/* INVARIANT ของ cnTrendApply (tt/tk/rn/ttGen) — แก้โค้ดส่วนนี้ต้องรักษาครบทุกข้อ:
+   1 ไม่ซ้ำ: rn ผูกแหล่งเดียวกันได้ครั้งเดียวต่อจุด (เทียบ object เดียวกัน / sr / url กับรายการที่มีอยู่ทั้งหมด ไม่ว่าใครเป็นเจ้าของ) · ซ้ำ = ไม่ append และไม่อ้างเป็นของตัวเอง
+   2 ไม่ลบของคนอื่น: ล้างเฉพาะ entry ที่ตัวเองผูกกับ *จุดนั้น* (TT_OWN: WeakMap จุด → รายการที่ผูก · ไม่ใช้ identity ของแถวข้อมูลข้ามจุด) · ttGen = จุดที่ตัวเองสร้าง ลบทิ้งทั้งจุดได้
+   3 ไม่ทับ: tt/tk ที่มีอยู่แล้วไม่เขียนทับ · rn ไม่ mutate array เดิม (concat เป็น array ใหม่)
+   4 คืนรูปเดิม: rn ที่ไม่ใช่ลิสต์ห่อเป็นลิสต์แล้วจด was · ล้างแล้วคืนค่าเดี่ยวเดิม · ลิสต์ว่างเอาคีย์ออก
+   5 idempotent: ล้าง (ttUnbind + ลบ ttGen) ก่อนสร้างใหม่ทุกครั้ง · เรียกซ้ำ/พร้อมกัน/สลับเมืองได้ผลเท่าเดิม ไม่เหลือ own record */
+const TT_OWN = new WeakMap();
+const ttOwn = s => TT_OWN.get(s) || (TT_OWN.set(s, { tt: null, tk: null, rn: new Set(), was: false }), TT_OWN.get(s));
+const rnUrl = z => typeof z === "string" ? z : z && typeof z === "object" ? (z.url || z.href || (z.sr !== undefined && RN_D.S[z.sr] ? RN_D.S[z.sr][1] : "")) : "";
+const rnSame = (z, r) => z === r || (!!z && typeof z === "object" && z.sr !== undefined && z.sr === r.sr) || (!!rnUrl(z) && rnUrl(z) === rnUrl(r));
+function rnBind(x, r) {
+  const q = Array.isArray(x.rn) ? x.rn : x.rn === undefined ? [] : [x.rn];
+  if (q.some(z => rnSame(z, r))) return;   /* ซ้ำกับของที่มีอยู่ (ของใครก็ตาม) = ไม่ผูก ไม่เป็นเจ้าของ */
+  const o = ttOwn(x); if (x.rn !== undefined && !Array.isArray(x.rn)) o.was = true;
+  x.rn = q.concat([r]); o.rn.add(r);
+}
 function ttUnbind(a) {
   a.forEach(s => {
-    if (s.tt && TT_OWN.has(s.tt)) delete s.tt;
-    if (s.tk && TT_OWN.has(s.tk)) delete s.tk;
-    if (Array.isArray(s.rn)) {
-      const q = s.rn.filter(z => !TT_OWN.has(z));
-      if (!q.length) delete s.rn; else s.rn = s.rnWas ? q[0] : q;   /* rnWas = ค่าเดิมไม่ใช่ลิสต์ → คืนรูปเดิม */
-    }
-    delete s.rnWas;
+    const o = TT_OWN.get(s); if (!o) return; TT_OWN.delete(s);
+    if (o.tt && s.tt === o.tt) delete s.tt;
+    if (o.tk && s.tk === o.tk) delete s.tk;
+    if (o.rn.size && Array.isArray(s.rn)) { const q = s.rn.filter(z => !o.rn.has(z)); if (!q.length) delete s.rn; else s.rn = o.was && q.length === 1 ? q[0] : q; }
   });
 }
 function cnTrend(d) { Object.assign(TT_D.S, d.S || {}); TT_D.R.push(...(d.R || [])); }
@@ -182,24 +194,22 @@ function cnTrendApply(city) {
   TT_D.R.filter(r => ttOk(r) && r.c === city).forEach(r => {
     if (r.k === "c") { TT_NOTE[city] = r; return; }
     let hit = false; const zs = r.m || [r.z];
-    lists.forEach(a => { const s = a.find(x => zs.includes(x.zh)); if (s) { if (!s.tt) { s.tt = r; TT_OWN.add(r); } hit = true; } });
-    if (!hit && Array.isArray(r.w)) lists.forEach(a => a.push({ tag: "see", sub: "attraction", name: r.z, zh: r.z, en: r.e || "", w: r.w, desc: "จุดท่องเที่ยว", tt: r, ttGen: 1 }));
-    if (!hit && Array.isArray(r.w)) TT_OWN.add(r);   // ไม่ตรงจุดเดิม + มีพิกัด Wikidata = จุดใหม่ (ชื่อไทยถอดเสียงไม่แสดง) · ไม่มีพิกัด = ไม่เพิ่ม (ไม่เดา)
+    lists.forEach(a => { const s = a.find(x => zs.includes(x.zh)); if (s) { if (!s.tt) { s.tt = r; ttOwn(s).tt = r; } hit = true; } });
+    if (!hit && Array.isArray(r.w)) lists.forEach(a => a.push({ tag: "see", sub: "attraction", name: r.z, zh: r.z, en: r.e || "", w: r.w, desc: "จุดท่องเที่ยว", tt: r, ttGen: 1 }));   // ไม่ตรงจุดเดิม + มีพิกัด Wikidata = จุดใหม่ (ชื่อไทยถอดเสียงไม่แสดง) · ไม่มีพิกัด = ไม่เพิ่ม (ไม่เดา)
   });
   /* TikTok สาธารณะ: ติดป้ายที่จุดเดิมถ้าชื่อจีนตรงกัน (ป้ายรวมกันในจุดเดียว) · ไม่ตรง = จุดใหม่ (มีพิกัด = ขึ้นแผนที่ · ไม่มี = อยู่ในรายการอย่างเดียว) */
   TK_D.R.filter(r => ttOk(r) && r.c === city).forEach(r => {
     let hit = false; const zs = r.m || [r.z];
-    lists.forEach(a => { const s = a.find(x => zs.includes(x.zh)); if (s) { if (!s.tk) { s.tk = r; TT_OWN.add(r); } hit = true; } });
+    lists.forEach(a => { const s = a.find(x => zs.includes(x.zh)); if (s) { if (!s.tk) { s.tk = r; ttOwn(s).tk = r; } hit = true; } });
     if (!hit && !r.m) lists.forEach(a => { const o = { tag: "see", sub: "attraction", name: r.z, zh: r.z, en: r.e || "", desc: "จุดท่องเที่ยว", tk: r, ttGen: 1 }; if (Array.isArray(r.w)) o.w = r.w; a.push(o); });
-    if (!hit && !r.m) TT_OWN.add(r);
   });
   /* ชื่อสถานที่จากบทความสาธารณะ (ชื่อ + ที่ตั้งธรรมดา ไม่มีป้าย): ตรงจุดเดิม (ชื่อจีนเท่ากัน หรือ m) = ไม่แตะ ไม่สร้างซ้ำ · ไม่ตรง = จุดใหม่ติด ttGen (ล้างและสร้างใหม่ทุกครั้งเหมือนข้างบน) · มีพิกัด = ขึ้นแผนที่ · ไม่มี = รายการอย่างเดียว */
   if (RN_D.c === city && ttOk(RN_D)) RN_D.R.forEach(r => {
     const zs = (r.m || []).concat(r.z); let hit = false;
-    lists.forEach(a => { const x = a.find(y => zs.includes(y.zh)); if (!x) return; hit = true; if (x.rn === undefined) x.rn = []; else if (!Array.isArray(x.rn)) { x.rn = [x.rn]; x.rnWas = 1; } if (!x.rn.some(z => TT_OWN.has(z) && z.sr === r.sr)) x.rn.push(r); TT_OWN.add(r); });   // ตรงจุดเดิม: ผูกแหล่งเป็นรายการ (ไม่แตะชื่อ/พิกัด/ป้ายเดิม · ไม่ผูกซ้ำแหล่งเดียวกัน)
+    lists.forEach(a => { const x = a.find(y => zs.includes(y.zh)); if (!x) return; hit = true; rnBind(x, r); });   // ตรงจุดเดิม: ผูกแหล่งเป็นรายการ (ไม่แตะชื่อ/พิกัด/ป้ายเดิม · ไม่ผูกซ้ำแหล่งเดียวกัน)
     if (hit) return;
     const k = RN_K[r.k]; if (!k) return;
-    lists.forEach(a => { const o = { tag: k[0], sub: k[1], name: r.th || r.z, zh: r.z, en: r.e || "", desc: k[2], rn: [r], ttGen: 1 }; TT_OWN.add(r); if (r.th) { o.th = 1; o.tr = 1; } if (r.a) o.ar = r.a; if (r.k === "p") { o.pw = 1; o.ps = 1; } if (Array.isArray(r.w)) o.w = r.w; a.push(o); });
+    lists.forEach(a => { const o = { tag: k[0], sub: k[1], name: r.th || r.z, zh: r.z, en: r.e || "", desc: k[2], rn: [r], ttGen: 1 }; if (r.th) { o.th = 1; o.tr = 1; } if (r.a) o.ar = r.a; if (r.k === "p") { o.pw = 1; o.ps = 1; } if (Array.isArray(r.w)) o.w = r.w; a.push(o); });
   });
 }
 const RN_K = { s: ["see", "attraction", "จุดท่องเที่ยว"], p: ["see", "viewpoint", "มุมถ่ายรูป"], c: ["cafe", "cafe", "คาเฟ่"], e: ["eat", "restaurant_general", "ร้านอาหาร"] };
