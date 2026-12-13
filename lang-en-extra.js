@@ -1636,6 +1636,14 @@ Object.assign(LANG_EN, {
   "มีคนพูดถึงในแท็ก TikTok ไทย": "Mentioned in Thai TikTok hashtag pages",
   "แท็กที่เห็นชื่อนี้:": "Hashtag pages where this name appeared:",
   "เปิดดูเมื่อ:": "Viewed on:",
-  "จดชื่อจากหน้าแท็กสาธารณะที่เปิดได้โดยไม่ล็อกอิน ไม่ใช่ยอดวิว ไม่ใช่อันดับหรือความนิยม": "Names noted from public hashtag pages viewable without logging in. Not view counts, not a ranking, not a measure of popularity"
-
+  "จดชื่อจากหน้าแท็กสาธารณะที่เปิดได้โดยไม่ล็อกอิน ไม่ใช่ยอดวิว ไม่ใช่อันดับหรือความนิยม": "Names noted from public hashtag pages viewable without logging in. Not view counts, not a ranking, not a measure of popularity",
+  "ค่าเข้า เวลาเปิด ราคา:": "Ticket, opening hours, price:",
+  "ลู่หู": "Luxelakes",
+  "ชิงเฉิงซาน": "Qingcheng Mountain",
+  "ซินจิน": "Xinjin",
+  "ชิงหลงหู": "Qinglong Lake",
+  "ตงเจียวจี้อี้": "Dongjiao Memory area",
+  "ตูเจียงเยี่ยน": "Dujiangyan",
+  "อาปา": "Aba",
+  "หลี่เซี่ยน": "Li County"
 });

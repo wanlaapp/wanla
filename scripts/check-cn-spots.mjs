@@ -156,5 +156,29 @@ let TKD = null;
   const tkc = code.slice(code.indexOf("const tkLinks"), code.indexOf("function loadCnSpots")); ok(!/\.u\b.*(innerHTML|src=)/.test(tkc) && tkc.includes('rel="noopener"'), "tiktok ลิงก์ต้อง rel=noopener ไม่ฝังคลิป");
   console.log("tiktok แถว", TKD.R.length, "แสดง", shown, "ติดป้ายจุดเดิม", merged, "จุดใหม่", fresh, "(ไม่มีพิกัด/รายการอย่างเดียว", nomap + ")", "ซ่อน", hid);
 }
+// ===== ชื่อสถานที่จากบทความสาธารณะ (spots-th-rednote.js): ชื่อ+ที่ตั้งธรรมดา · แหล่งเป็น https+วันที่ · ห้ามฟิลด์ต้องห้าม (รูป/คลิป/ชื่อผู้ใช้/แคปชัน/ยอดไลก์/อันดับ) · ไม่มีป้ายโซเชียลในตัวรายการ · ไม่เดาพิกัด
+{
+  const fn = "spots-th-rednote.js", raw = rd(fn); ok(sw.includes(`"${fn}"`), "sw.js แคช " + fn); ok(!html.includes(fn), fn + " ต้องไม่อยู่ใน index.html");
+  let RD = null; vm.runInContext(raw, Object.assign(ctx, { cnRednote: d => { RD = d; } }) && ctx);
+  ok(RD && RD.c === "chengdu" && /^\d{4}-\d\d-\d\d$/.test(RD.D) && RD.S && Array.isArray(RD.R) && RD.R.length >= 1, "rednote โครงสร้าง");
+  Object.entries(RD.S).forEach(([id, v]) => ok(Array.isArray(v) && v.length === 3 && v[0] && /^https:\/\/[^\s<>"]+$/.test(v[1]) && /^\d{4}-\d\d-\d\d$/.test(v[2]), "rednote แหล่ง " + id + " ต้องมีชื่อสื่อ+https+วันที่"));
+  const KEYS = new Set(["z", "e", "th", "tc", "a", "k", "sr", "m", "w"]), seenR = new Set(), L = ctx.SUGGEST.chengdu, used = new Set(), by = {}; let merged = 0, fresh = 0, nomap = 0;
+  for (const r of RD.R) {
+    ok(!seenR.has(r.z), "rednote แถวซ้ำ " + r.z); seenR.add(r.z);
+    Object.keys(r).forEach(k => ok(KEYS.has(k), "rednote คีย์ต้องห้าม " + k + " " + r.z));
+    ok(r.z && r.e && "spce".includes(r.k) && RD.S[r.sr], "rednote แถวไม่ครบ " + r.z); used.add(r.sr);
+    ok(!r.th || r.tc === "h" || r.tc === "m", "rednote ชื่อไทยต้องมีความมั่นใจ high/medium (low ไม่แสดงไทย) " + r.z);
+    ok(![r.z, r.e, r.th, r.a].some(t => /[<>@]|ยอดวิว|ล้านวิว|\d\s*views?\b|likes?\b|อันดับ|ฮิตที่สุด|#|tiktok|rednote|小红书/i.test(t || "")), "rednote ห้ามมียอด/อันดับ/แฮชแท็ก/ชื่อผู้ใช้ในค่า " + r.z);
+    ok(r.w === undefined || Array.isArray(r.w) && r.w.length === 2 && r.w[0] > 100 && r.w[0] < 106 && r.w[1] > 28 && r.w[1] < 33, "rednote พิกัดต้องอยู่ในเสฉวน/แถวเฉิงตู " + r.z);
+    const zs = (r.m || []).concat(r.z); if (r.m) r.m.forEach(z => ok(L.some(s => s.zh === z), "rednote m ไม่ตรงจุดเดิม " + z));
+    if (L.some(s => zs.includes(s.zh))) merged++; else { fresh++; if (!r.w) nomap++; } by[r.k] = (by[r.k] || 0) + 1;
+  }
+  Object.keys(RD.S).forEach(id => ok(used.has(id), "rednote แหล่งไม่ได้ใช้ " + id));
+  ok(!/image|photo|video|clip|caption|username|author|nickname|likes?_?count|viewcount|seen_text/i.test(raw.slice(raw.indexOf("cnRednote("))), "rednote ห้ามมีฟิลด์รูป/คลิป/แคปชัน/ชื่อผู้ใช้/ยอดไลก์ในไฟล์ข้อมูล");
+  const code = rd("spots-cn.js"), rc = code.slice(code.indexOf("const RN_K"), code.indexOf("function loadTrendFile"));
+  ok(rc.includes("rnDetHTML") && rc.includes('rel="noopener"') && !/rednote|小红书|xiaohongshu|hashtag|tiktok/i.test(rc), "rednote ตัวรายการต้องไม่มีข้อความโซเชียล และลิงก์ rel=noopener");
+  ok(/ttGen: 1/.test(code.slice(code.indexOf("if (RN_D.c === city"), code.indexOf("const RN_K"))), "rednote จุดใหม่ต้องติด ttGen (idempotent)");
+  console.log("rednote แถว", RD.R.length, "รวมเข้าจุดเดิม", merged, "จุดใหม่", fresh, "(ไม่มีพิกัด/รายการอย่างเดียว", nomap + ")", JSON.stringify(by));
+}
 ok(total > 1100, "รวม " + total);
 console.log(bad ? "BAD " + bad : "OK " + total); process.exit(bad ? 1 : 0);
