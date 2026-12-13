@@ -166,7 +166,7 @@ const ttOk = r => r && typeof r.c === "string" && (typeof cityShown !== "functio
 function cnTrendApply(city) {
   const lists = [SUGGEST[city], typeof TR_BASE !== "undefined" ? TR_BASE[city] : null].filter(Boolean); if (!lists.length) return;
   /* idempotent: ล้างของที่ apply รอบก่อนสร้างไว้ (ttGen) และป้ายเดิมทั้งหมด แล้วสร้างใหม่จากข้อมูล → เรียกซ้ำกี่ครั้งผลเท่าเดิม */
-  delete TT_NOTE[city]; lists.forEach(a => { for (let i = a.length - 1; i >= 0; i--) if (a[i].ttGen) a.splice(i, 1); a.forEach(s => { delete s.tt; delete s.tk; }); });
+  delete TT_NOTE[city]; lists.forEach(a => { for (let i = a.length - 1; i >= 0; i--) if (a[i].ttGen) a.splice(i, 1); a.forEach(s => { delete s.tt; delete s.tk; delete s.rn; }); });
   TT_D.R.filter(r => ttOk(r) && r.c === city).forEach(r => {
     if (r.k === "c") { TT_NOTE[city] = r; return; }
     let hit = false; const zs = r.m || [r.z];
@@ -181,13 +181,15 @@ function cnTrendApply(city) {
   });
   /* ชื่อสถานที่จากบทความสาธารณะ (ชื่อ + ที่ตั้งธรรมดา ไม่มีป้าย): ตรงจุดเดิม (ชื่อจีนเท่ากัน หรือ m) = ไม่แตะ ไม่สร้างซ้ำ · ไม่ตรง = จุดใหม่ติด ttGen (ล้างและสร้างใหม่ทุกครั้งเหมือนข้างบน) · มีพิกัด = ขึ้นแผนที่ · ไม่มี = รายการอย่างเดียว */
   if (RN_D.c === city && ttOk(RN_D)) RN_D.R.forEach(r => {
-    const zs = (r.m || []).concat(r.z); if (lists.some(a => a.some(x => zs.includes(x.zh)))) return;
+    const zs = (r.m || []).concat(r.z); let hit = false;
+    lists.forEach(a => { const x = a.find(y => zs.includes(y.zh)); if (!x) return; hit = true; const q = x.rn || (x.rn = []); if (!q.some(z => z.sr === r.sr)) q.push(r); });   // ตรงจุดเดิม: ผูกแหล่งเป็นรายการ (ไม่แตะชื่อ/พิกัด/ป้ายเดิม · ไม่ผูกซ้ำแหล่งเดียวกัน)
+    if (hit) return;
     const k = RN_K[r.k]; if (!k) return;
-    lists.forEach(a => { const o = { tag: k[0], sub: k[1], name: r.th || r.z, zh: r.z, en: r.e || "", desc: k[2], rn: r, ttGen: 1 }; if (r.th) { o.th = 1; o.tr = 1; } if (r.a) o.ar = r.a; if (r.k === "p") { o.pw = 1; o.ps = 1; } if (Array.isArray(r.w)) o.w = r.w; a.push(o); });
+    lists.forEach(a => { const o = { tag: k[0], sub: k[1], name: r.th || r.z, zh: r.z, en: r.e || "", desc: k[2], rn: [r], ttGen: 1 }; if (r.th) { o.th = 1; o.tr = 1; } if (r.a) o.ar = r.a; if (r.k === "p") { o.pw = 1; o.ps = 1; } if (Array.isArray(r.w)) o.w = r.w; a.push(o); });
   });
 }
 const RN_K = { s: ["see", "attraction", "จุดท่องเที่ยว"], p: ["see", "viewpoint", "มุมถ่ายรูป"], c: ["cafe", "cafe", "คาเฟ่"], e: ["eat", "restaurant_general", "ร้านอาหาร"] };
-const rnDetHTML = s => { const r = s.rn, x = r && RN_D.S[r.sr]; return x && /^https:\/\//.test(x[1]) ? `<details class="tr-det rn-det"><summary><span>แหล่งข้อมูล</span></summary><div class="tr-r"><p class="tt-sr">📰 <span>แหล่งที่มา:</span><br><a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a> · ${esc(x[2])}</p><p class="tt-sr">📅 <span>เปิดดูเมื่อ:</span> ${esc(RN_D.D)}</p><p class="tt-sr">🎫 <span>ค่าเข้า เวลาเปิด ราคา:</span> ${TR_NA()}</p></div></details>` : ""; };
+const rnDetHTML = s => { const xs = (Array.isArray(s.rn) ? s.rn : []).map(r => RN_D.S[r.sr]).filter(x => x && /^https:\/\//.test(x[1])); return xs.length ? `<details class="tr-det rn-det"><summary><span>แหล่งข้อมูล</span></summary><div class="tr-r"><p class="tt-sr">📰 <span>แหล่งที่มา:</span><br>${xs.map(x => `<a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a> · ${esc(x[2])}`).join("<br>")}</p><p class="tt-sr">📅 <span>เปิดดูเมื่อ:</span> ${esc(RN_D.D)}</p><p class="tt-sr">🎫 <span>ค่าเข้า เวลาเปิด ราคา:</span> ${TR_NA()}</p></div></details>` : ""; };
 function loadTrendFile() {
   if (TT_LOAD) return TT_LOAD;
   return TT_LOAD = new Promise(res => { const el = document.createElement("script"); el.src = "spots-th-trending.js"; el.onload = () => res(); el.onerror = () => { TT_LOAD = null; res(); }; document.head.appendChild(el); });

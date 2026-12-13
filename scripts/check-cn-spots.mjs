@@ -178,6 +178,7 @@ let TKD = null;
   const code = rd("spots-cn.js"), rc = code.slice(code.indexOf("const RN_K"), code.indexOf("function loadTrendFile"));
   ok(rc.includes("rnDetHTML") && rc.includes('rel="noopener"') && !/rednote|小红书|xiaohongshu|hashtag|tiktok/i.test(rc), "rednote ตัวรายการต้องไม่มีข้อความโซเชียล และลิงก์ rel=noopener");
   ok(/ttGen: 1/.test(code.slice(code.indexOf("if (RN_D.c === city"), code.indexOf("const RN_K"))), "rednote จุดใหม่ต้องติด ttGen (idempotent)");
+  const rb = code.slice(code.indexOf("if (RN_D.c === city"), code.indexOf("const RN_K")); ok(rb.includes("x.rn || (x.rn = [])") && rb.includes("z.sr === r.sr") && /delete s\.rn/.test(code), "rednote จุดเดิมที่รวมต้องผูกแหล่งเป็นรายการ ไม่ซ้ำ และล้างได้ (idempotent)");
   console.log("rednote แถว", RD.R.length, "รวมเข้าจุดเดิม", merged, "จุดใหม่", fresh, "(ไม่มีพิกัด/รายการอย่างเดียว", nomap + ")", JSON.stringify(by));
 }
 ok(total > 1100, "รวม " + total);
