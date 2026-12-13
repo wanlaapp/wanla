@@ -164,18 +164,19 @@ function cnTiktok(d) { if (d.D) TK_D.D = d.D; TK_D.R.push(...(d.R || [])); }
 const ttOk = r => r && typeof r.c === "string" && (typeof cityShown !== "function" || cityShown(r.c));
 function cnTrendApply(city) {
   const lists = [SUGGEST[city], typeof TR_BASE !== "undefined" ? TR_BASE[city] : null].filter(Boolean); if (!lists.length) return;
-  delete TT_NOTE[city]; lists.forEach(a => a.forEach(s => { delete s.tt; delete s.tk; }));
+  /* idempotent: ล้างของที่ apply รอบก่อนสร้างไว้ (ttGen) และป้ายเดิมทั้งหมด แล้วสร้างใหม่จากข้อมูล → เรียกซ้ำกี่ครั้งผลเท่าเดิม */
+  delete TT_NOTE[city]; lists.forEach(a => { for (let i = a.length - 1; i >= 0; i--) if (a[i].ttGen) a.splice(i, 1); a.forEach(s => { delete s.tt; delete s.tk; }); });
   TT_D.R.filter(r => ttOk(r) && r.c === city).forEach(r => {
     if (r.k === "c") { TT_NOTE[city] = r; return; }
     let hit = false; const zs = r.m || [r.z];
     lists.forEach(a => { const s = a.find(x => zs.includes(x.zh)); if (s) { s.tt = r; hit = true; } });
-    if (!hit && Array.isArray(r.w)) lists.forEach(a => a.push({ tag: "see", sub: "attraction", name: r.z, zh: r.z, en: r.e || "", w: r.w, desc: "จุดท่องเที่ยว", tt: r }));   // ไม่ตรงจุดเดิม + มีพิกัด Wikidata = จุดใหม่ (ชื่อไทยถอดเสียงไม่แสดง) · ไม่มีพิกัด = ไม่เพิ่ม (ไม่เดา)
+    if (!hit && Array.isArray(r.w)) lists.forEach(a => a.push({ tag: "see", sub: "attraction", name: r.z, zh: r.z, en: r.e || "", w: r.w, desc: "จุดท่องเที่ยว", tt: r, ttGen: 1 }));   // ไม่ตรงจุดเดิม + มีพิกัด Wikidata = จุดใหม่ (ชื่อไทยถอดเสียงไม่แสดง) · ไม่มีพิกัด = ไม่เพิ่ม (ไม่เดา)
   });
   /* TikTok สาธารณะ: ติดป้ายที่จุดเดิมถ้าชื่อจีนตรงกัน (ป้ายรวมกันในจุดเดียว) · ไม่ตรง = จุดใหม่ (มีพิกัด = ขึ้นแผนที่ · ไม่มี = อยู่ในรายการอย่างเดียว) */
   TK_D.R.filter(r => ttOk(r) && r.c === city).forEach(r => {
     let hit = false; const zs = r.m || [r.z];
     lists.forEach(a => { const s = a.find(x => zs.includes(x.zh)); if (s) { s.tk = r; hit = true; } });
-    if (!hit && !r.m) lists.forEach(a => { const o = { tag: "see", sub: "attraction", name: r.z, zh: r.z, en: r.e || "", desc: "จุดท่องเที่ยว", tk: r }; if (Array.isArray(r.w)) o.w = r.w; a.push(o); });
+    if (!hit && !r.m) lists.forEach(a => { const o = { tag: "see", sub: "attraction", name: r.z, zh: r.z, en: r.e || "", desc: "จุดท่องเที่ยว", tk: r, ttGen: 1 }; if (Array.isArray(r.w)) o.w = r.w; a.push(o); });
   });
 }
 function loadTrendFile() {
