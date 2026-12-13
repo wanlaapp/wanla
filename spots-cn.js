@@ -158,17 +158,24 @@ if (typeof document !== "undefined" && document.addEventListener) document.addEv
   const b = t.parentNode; b.classList.add("pz-fail"); b.setAttribute("aria-hidden", "true"); b.textContent = "📸";
 }, true);
 /* คนไทยฮิต (ตามบทความ) v130: ไฟล์ spots-th-trending.js เก็บแถวทุกประเทศ · แสดงเฉพาะเมืองในแอปที่เปิดอยู่ · ติดป้ายที่จุดเดิม (ชื่อจีนตรงกัน) ไม่สร้างซ้ำ · ไม่ใช่ยอด TikTok ไม่มียอดวิว */
-const TT_D = { S: {}, R: [] }, TT_NOTE = {}; let TT_LOAD = null;
+const TT_D = { S: {}, R: [] }, TT_NOTE = {}, TK_D = { D: "", R: [] }; let TT_LOAD = null;
 function cnTrend(d) { Object.assign(TT_D.S, d.S || {}); TT_D.R.push(...(d.R || [])); }
+function cnTiktok(d) { if (d.D) TK_D.D = d.D; TK_D.R.push(...(d.R || [])); }
 const ttOk = r => r && typeof r.c === "string" && (typeof cityShown !== "function" || cityShown(r.c));
 function cnTrendApply(city) {
   const lists = [SUGGEST[city], typeof TR_BASE !== "undefined" ? TR_BASE[city] : null].filter(Boolean); if (!lists.length) return;
-  delete TT_NOTE[city]; lists.forEach(a => a.forEach(s => { delete s.tt; }));
+  delete TT_NOTE[city]; lists.forEach(a => a.forEach(s => { delete s.tt; delete s.tk; }));
   TT_D.R.filter(r => ttOk(r) && r.c === city).forEach(r => {
     if (r.k === "c") { TT_NOTE[city] = r; return; }
     let hit = false; const zs = r.m || [r.z];
     lists.forEach(a => { const s = a.find(x => zs.includes(x.zh)); if (s) { s.tt = r; hit = true; } });
     if (!hit && Array.isArray(r.w)) lists.forEach(a => a.push({ tag: "see", sub: "attraction", name: r.z, zh: r.z, en: r.e || "", w: r.w, desc: "จุดท่องเที่ยว", tt: r }));   // ไม่ตรงจุดเดิม + มีพิกัด Wikidata = จุดใหม่ (ชื่อไทยถอดเสียงไม่แสดง) · ไม่มีพิกัด = ไม่เพิ่ม (ไม่เดา)
+  });
+  /* TikTok สาธารณะ: ติดป้ายที่จุดเดิมถ้าชื่อจีนตรงกัน (ป้ายรวมกันในจุดเดียว) · ไม่ตรง = จุดใหม่ (มีพิกัด = ขึ้นแผนที่ · ไม่มี = อยู่ในรายการอย่างเดียว) */
+  TK_D.R.filter(r => ttOk(r) && r.c === city).forEach(r => {
+    let hit = false; const zs = r.m || [r.z];
+    lists.forEach(a => { const s = a.find(x => zs.includes(x.zh)); if (s) { s.tk = r; hit = true; } });
+    if (!hit && !r.m) lists.forEach(a => { const o = { tag: "see", sub: "attraction", name: r.z, zh: r.z, en: r.e || "", desc: "จุดท่องเที่ยว", tk: r }; if (Array.isArray(r.w)) o.w = r.w; a.push(o); });
   });
 }
 function loadTrendFile() {
@@ -176,6 +183,10 @@ function loadTrendFile() {
   return TT_LOAD = new Promise(res => { const el = document.createElement("script"); el.src = "spots-th-trending.js"; el.onload = () => res(); el.onerror = () => { TT_LOAD = null; res(); }; document.head.appendChild(el); });
 }
 const ttDate = d => d;
+const tkTag = u => { try { return "#" + decodeURIComponent(u.split("/tag/")[1] || ""); } catch (e) { return ""; } };
+const tkLinks = r => (r.u || []).filter(u => /^https:\/\/www\.tiktok\.com\/tag\//.test(u)).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(tkTag(u))}</a>`).join(" · ");
+const tkBadgeHTML = s => s.tk ? `<span class="pz-badge tk-b">🎵 <span>มีคนพูดถึงในแท็ก TikTok ไทย</span></span>` : "";
+const tkDetHTML = s => s.tk ? `<details class="tr-det tk-det"><summary><span>มีคนพูดถึงในแท็ก TikTok ไทย</span></summary><div class="tr-r"><p class="tt-sr">🎵 <span>แท็กที่เห็นชื่อนี้:</span><br>${tkLinks(s.tk)}</p><p class="tt-sr">📅 <span>เปิดดูเมื่อ:</span> ${esc(TK_D.D)}</p><p class="sg-nt"><span>จดชื่อจากหน้าแท็กสาธารณะที่เปิดได้โดยไม่ล็อกอิน ไม่ใช่ยอดวิว ไม่ใช่อันดับหรือความนิยม</span></p></div></details>` : "";
 const ttSrc = r => (r.sr || []).map(id => TT_D.S[id]).filter(x => x && /^https:\/\//.test(x[1])).map(x => `<a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a> · ${esc(ttDate(x[2]))}`).join("<br>");
 const ttBody = r => `<p class="tt-rs">${esc(LANG === "en" && r.re ? r.re : r.rs)}</p><p class="tt-ev">📊 <span>ตัวเลขที่แหล่งอ้างเอง:</span> ${r.ev ? esc(LANG === "en" && r.ee ? r.ee : r.ev) : TR_NA()}</p><p class="tt-sr">📰 <span>แหล่งที่มา:</span><br>${ttSrc(r)}</p><p class="sg-nt"><span>ฮิตตามบทความและข่าวสาธารณะ ไม่ใช่ยอดวิวหรืออันดับจากโซเชียลมีเดีย</span></p>`;
 const ttBadgeHTML = s => s.tt ? `<span class="pz-badge tt-b">🔥 <span>คนไทยฮิต (ตามบทความ)</span></span>` : "";

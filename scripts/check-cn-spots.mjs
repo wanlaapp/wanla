@@ -108,11 +108,12 @@ for (const c of ctx.CN) {
     console.log(c, "nearby", rows.length, "ฐาน", Object.keys(per).length, "ไทย(medium)", nTh, "รูป", nPh, kb.toFixed(0) + "KB");
   }
 }
+let TKD = null;
 // ===== คนไทยฮิต (ตามบทความ) (spots-th-trending.js, v130): แหล่งเป็น https+วันที่ · ชื่อสื่อในตัวเลข/เหตุผลต้องอยู่ใน sr ของแถวเดียวกัน · ไม่มียอดวิว/TikTok · ญี่ปุ่นไม่แสดง · ชื่อไทยถอดเสียงไม่แสดง · เติมแถวได้ ไม่ฮาร์ดโค้ดจำนวน
 {
   const fn = "spots-th-trending.js"; ok(sw.includes(`"${fn}"`), "sw.js แคช " + fn); ok(!html.includes(fn), fn + " ต้องไม่อยู่ใน index.html");
   const kb = fs.statSync(path.join(root, fn)).size / 1024; ok(kb < 80, "trending ไฟล์ใหญ่เกิน 80KB " + kb.toFixed(0));
-  let D = null; vm.runInContext(rd(fn).replace(/^cnTrend\(/m, "globalThis.__tt("), Object.assign(ctx, { __tt: d => { D = d; } }) && ctx);
+  let D = null; vm.runInContext(rd(fn).replace(/^cnTrend\(/m, "globalThis.__tt("), Object.assign(ctx, { __tt: d => { D = d; }, cnTiktok: d => { TKD = d; } }) && ctx);
   ok(D && D.S && Array.isArray(D.R) && D.R.length >= 1, "trending โครงสร้าง");
   const outs = Object.entries(D.S).map(([id, v]) => { ok(Array.isArray(v) && v[0] && /^https:\/\/[^\s<>"]+$/.test(v[1]) && /^\d{4}(-\d\d-\d\d)?$/.test(v[2]), "trending แหล่ง " + id + " ต้องมีชื่อสื่อ+https+วันที่เผยแพร่"); return [id, v[0]]; });
   const usedS = new Set(), seen = new Set(); let shown = 0, cityN = 0, hidJp = 0, hidNo = 0;
@@ -132,6 +133,28 @@ for (const c of ctx.CN) {
   [...Object.keys(D.S)].forEach(id => ok(usedS.has(id), "trending แหล่งไม่ได้ใช้ " + id));
   const code = rd("spots-cn.js"); ok(!/\br\.t\b/.test(code.slice(code.indexOf("const TT_D"), code.indexOf("function loadCnSpots"))), "trending ห้ามแสดงชื่อไทยถอดเสียง (t)");
   console.log("trending แถว", D.R.length, "แหล่ง", outs.length, "แสดงจุด", shown, "ภาพรวมเมือง", cityN, "ซ่อนญี่ปุ่น", hidJp, "ซ่อนอื่น", hidNo);
+}
+// ===== TikTok สาธารณะ (cnTiktok ในไฟล์เดียวกัน): เก็บเฉพาะชื่อ+เมือง+ลิงก์หน้าแท็ก+วันที่ · ห้ามแคปชัน/ชื่อผู้ใช้/ยอดวิว/อันดับ
+{
+  const fn = "spots-th-trending.js", raw = rd(fn);
+  ok(TKD && /^\d{4}-\d\d-\d\d$/.test(TKD.D) && Array.isArray(TKD.R) && TKD.R.length >= 1, "tiktok โครงสร้าง");
+  const KEYS = new Set(["z", "e", "co", "ci", "c", "m", "w", "u"]), seenK = new Set(); let shown = 0, merged = 0, fresh = 0, nomap = 0, hid = 0;
+  for (const r of TKD.R) {
+    const key = r.z + "|" + r.ci; ok(!seenK.has(key), "tiktok แถวซ้ำ " + key); seenK.add(key);
+    Object.keys(r).forEach(k => ok(KEYS.has(k), "tiktok คีย์ต้องห้าม " + k + " " + key));
+    ok(r.z && r.e && r.co && r.ci, "tiktok แถวไม่ครบ " + key);
+    ok(Array.isArray(r.u) && r.u.length >= 1 && r.u.every(u => /^https:\/\/www\.tiktok\.com\/tag\/[^\s<>"]+$/.test(u)), "tiktok ลิงก์ต้องเป็นหน้าแท็ก https เท่านั้น " + key);
+    ok(![r.z, r.e, r.co, r.ci].some(t => /[<>@]|ยอดวิว|ล้านวิว|\d\s*views?\b|likes?\b|อันดับ|ฮิตที่สุด|#\d/i.test(t)), "tiktok ห้ามมียอด/อันดับ/ชื่อผู้ใช้ในค่า " + key);
+    ok(r.w === undefined || Array.isArray(r.w) && r.w.length === 2 && r.w[0] > 70 && r.w[0] < 140 && r.w[1] > 15 && r.w[1] < 55, "tiktok พิกัดผิด " + key);
+    if (r.c) { ok(ctx.CITIES[r.c] && (ctx.CITIES[r.c].country || "cn") === "cn" && r.co === "จีน", "tiktok เมืองในแอปต้องเป็นจีน " + key); shown++;
+      if (r.m) { merged++; r.m.forEach(z => ok((ctx.SUGGEST[r.c] || []).some(s => s.zh === z), "tiktok m ไม่ตรงจุดเดิม " + z)); }
+      else { fresh++; ok(!(ctx.SUGGEST[r.c] || []).some(s => s.zh === r.z), "tiktok จุดใหม่ซ้ำจุดเดิม ต้องใส่ m " + key); if (!r.w) nomap++; } }
+    else { hid++; ok(r.co !== "ญี่ปุ่น", "tiktok ญี่ปุ่นต้องไม่มีเมืองในแอป " + key); }
+  }
+  ok(!/seen_text|caption|username|author|nickname|viewcount|view_count|likes?_?count|playCount|digg/i.test(raw.slice(raw.indexOf("cnTiktok("))), "tiktok ห้ามมีฟิลด์แคปชัน/ชื่อผู้ใช้/ยอดวิวในไฟล์ข้อมูล");
+  const code = rd("spots-cn.js"), pf = rd("placeform.js"); ok(code.includes("มีคนพูดถึงในแท็ก TikTok ไทย") && pf.includes("tkBadgeHTML"), "tiktok ป้ายต้องบอกตรงๆ ว่ามีคนพูดถึงในแท็ก TikTok ไทย");
+  const tkc = code.slice(code.indexOf("const tkLinks"), code.indexOf("function loadCnSpots")); ok(!/\.u\b.*(innerHTML|src=)/.test(tkc) && tkc.includes('rel="noopener"'), "tiktok ลิงก์ต้อง rel=noopener ไม่ฝังคลิป");
+  console.log("tiktok แถว", TKD.R.length, "แสดง", shown, "ติดป้ายจุดเดิม", merged, "จุดใหม่", fresh, "(ไม่มีพิกัด/รายการอย่างเดียว", nomap + ")", "ซ่อน", hid);
 }
 ok(total > 1100, "รวม " + total);
 console.log(bad ? "BAD " + bad : "OK " + total); process.exit(bad ? 1 : 0);

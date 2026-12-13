@@ -1633,4 +1633,9 @@ Object.assign(LANG_EN, {
   "ตัวเลขที่แหล่งอ้างเอง:": "Figures quoted by the source:",
   "แหล่งที่มา:": "Sources:",
   "ฮิตตามบทความและข่าวสาธารณะ ไม่ใช่ยอดวิวหรืออันดับจากโซเชียลมีเดีย": "Popular according to public articles and news, not view counts or rankings from social media",
+  "มีคนพูดถึงในแท็ก TikTok ไทย": "Mentioned in Thai TikTok hashtag pages",
+  "แท็กที่เห็นชื่อนี้:": "Hashtag pages where this name appeared:",
+  "เปิดดูเมื่อ:": "Viewed on:",
+  "จดชื่อจากหน้าแท็กสาธารณะที่เปิดได้โดยไม่ล็อกอิน ไม่ใช่ยอดวิว ไม่ใช่อันดับหรือความนิยม": "Names noted from public hashtag pages viewable without logging in. Not view counts, not a ranking, not a measure of popularity"
+
 });
