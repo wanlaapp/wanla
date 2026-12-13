@@ -8,11 +8,16 @@ const CN_SUB = {
   s: ["street_food_snack", "ของว่าง/สตรีทฟู้ด", "🥡"], r: ["regional_chinese", "อาหารท้องถิ่น", "🥘"], g: ["restaurant_general", "ร้านอาหารทั่วไป", "🍽️"],
   c: ["cafe", "คาเฟ่", "☕"], t: ["dessert_tea", "ของหวาน/ชา", "🧋"], k: ["bakery", "เบเกอรี่", "🥐"], p: ["bar_pub", "บาร์/ผับ", "🍺"],
   a: ["attraction", "จุดท่องเที่ยว", "📍"], i: ["historic", "โบราณสถาน", "🏛️"], m: ["museum", "พิพิธภัณฑ์", "🖼️"], w: ["park", "สวน/สวนสาธารณะ", "🌳"],
-  z: ["zoo", "สวนสัตว์", "🐼"], e: ["temple", "วัด/ศาลเจ้า", "⛩️"], y: ["theme_park", "สวนสนุก", "🎢"], v: ["viewpoint", "จุดชมวิว", "🌄"], l: ["gallery", "แกลเลอรี", "🎨"]
+  z: ["zoo", "สวนสัตว์", "🐼"], e: ["temple", "วัด/ศาลเจ้า", "⛩️"], y: ["theme_park", "สวนสนุก", "🎢"], v: ["viewpoint", "จุดชมวิว", "🌄"], l: ["gallery", "แกลเลอรี", "🎨"],
+  /* v130 เฉิงตูเชิงลึก: ประเภทอาหารเพิ่ม · ร้านชา/ชาไข่มุก · ถนน/ตลาด/ห้าง · เมืองโบราณ */
+  vg: ["vegetarian", "มังสวิรัติ", "🥗"], sf: ["seafood", "อาหารทะเล", "🦐"], ck: ["chicken", "ไก่", "🍗"], wn: ["western", "อาหารตะวันตก", "🍕"], as: ["asian_other", "อาหารเอเชียอื่นๆ", "🍱"],
+  j: ["tea_house", "ร้านชา", "🍵"], u: ["bubble_tea", "ชาไข่มุก", "🧋"], q: ["old_quarter", "ถนนคนเดิน/ย่านเก่า", "🏮"], x: ["food_street", "ตลาดกลางคืน/ถนนอาหาร", "🌙"],
+  o: ["mall", "ห้างสรรพสินค้า", "🏬"], f: ["market", "ตลาด/ของเก่า", "🧺"], ot: ["old_town", "เมืองโบราณ", "🏘️"], mt: ["mountain", "ภูเขา/ธรรมชาติ", "⛰️"]
 };
 const CN_SUBI = {}, CN_SUBL = {}; Object.values(CN_SUB).forEach(v => { CN_SUBI[v[0]] = v[2]; CN_SUBL[v[0]] = v[1]; });
 const CN_TAG = { e: "eat", c: "cafe", s: "see" };
 const cnIcon = s => (s && s.sub && CN_SUBI[s.sub]) || (s && TAGI[s.tag]) || "📍";
+const CN_DEEP = ["chengdu"];   // เมืองที่มี spots-cn-<เมือง>-deep.js (v130)
 const CN_LOAD = {};   // เมือง → true (โหลดแล้ว) | Promise
 const cnPending = c => CN_SPOT_CITIES.includes(c) && CN_LOAD[c] !== true;
 /* ไฟล์ข้อมูลเรียกฟังก์ชันนี้: ต่อท้าย SUGGEST[เมือง] (ข้ามชื่อจีนที่มีอยู่แล้ว) และฐานของ trending.js (กันถูกล้างตอนซ้อนข้อมูล OTA) */
@@ -47,6 +52,27 @@ function cnPhoto(city, rows) {
     });
   });
 }
+/* ===== เฉิงตูเชิงลึก (v130): ร้านอาหารแยกมื้อ/ประเภท คาเฟ่ ถนนคนเดิน ตลาดกลางคืน ช้อปปิ้ง =====
+   แถว = ดูหัวไฟล์ spots-cn-<เมือง>-deep.js · จุดใหม่ใส่ท้าย SUGGEST (+สำเนาใน TR_BASE กันถูกล้างตอนซ้อนข้อมูล OTA) · แถวติดป้าย (0/1=1) เติม กลุ่ม/มื้อ/รูป ให้ของเดิม
+   มื้อ = บิต 1 เช้า 2 กลางวัน 4 เย็น ใส่เฉพาะร้านที่ OSM ระบุเวลาเปิด · 0 = ไม่ระบุมื้อ (ไม่เดา) */
+const CN_DTAG = { e: "eat", c: "cafe", h: "shop", s: "see" };
+function cnDeep(city, rows) {
+  const lists = [SUGGEST[city] || (SUGGEST[city] = [])]; if (typeof TR_BASE !== "undefined" && TR_BASE[city]) lists.push(TR_BASE[city]);
+  const have = new Set(lists[0].map(s => s.zh));
+  rows.forEach(r => {
+    const ph = r[12] ? { f: r[12], a: r[13] || "", l: r[14] || "" } : null;
+    if (r[0] === 1) { lists.forEach(a => { const ex = a.find(s => s.zh === r[3]); if (!ex) return; if (r[8]) ex.wk = r[8]; if (r[7] && !ex.ml) ex.ml = r[7]; if (ph && !ex.ph) ex.ph = ph; if (r[15]) ex.pw = 1; }); return; }
+    if (have.has(r[3])) return; have.add(r[3]);
+    const sb = CN_SUB[r[2]] || CN_SUB.g, s = { tag: CN_DTAG[r[1]] || "see", sub: sb[0], name: r[10] || r[3], zh: r[3], en: r[4] || "", w: [r[5], r[6]], desc: sb[1] };
+    if (r[1] === "e" || r[1] === "c") s.ml = r[7] || 0;
+    if (r[8]) s.wk = r[8]; if (r[9]) s.hr = r[9];
+    if (r[10]) { s.th = 1; if (r[11]) s.tr = 1; }
+    if (ph) s.ph = ph; if (r[15]) s.pw = 1;
+    lists.forEach((a, k) => a.push(k ? Object.assign({}, s) : s));
+  });
+}
+/* มื้อที่ร้านเปิด (จาก OSM opening_hours) แสดงเป็นป้ายเล็ก · ไม่มีข้อมูลมื้อ = ไม่แสดงอะไร */
+const mealTagsHTML = m => `<span class="sg-ml">${m & 1 ? `<span class="sg-mt">🌅 <span>มื้อเช้า</span></span>` : ""}${m & 2 ? `<span class="sg-mt">☀️ <span>มื้อกลางวัน</span></span>` : ""}${m & 4 ? `<span class="sg-mt">🌙 <span>มื้อเย็น</span></span>` : ""}</span>`;
 const PH_URL = f => "https://commons.wikimedia.org/wiki/Special:FilePath/" + f + "?width=480";
 const PH_PAGE = f => "https://commons.wikimedia.org/wiki/File:" + f;
 /* การ์ดรูปตัวอย่าง: มีผู้ถ่ายครบ = โชว์รูป+เครดิต · ไม่มีผู้ถ่าย = ไม่โชว์รูป ใส่ลิงก์หน้าไฟล์แทน */
@@ -70,7 +96,12 @@ function loadCnSpots(city) {
     const el = document.createElement("script"); el.src = "spots-cn-" + city + ".js";
     el.onload = () => {   // ไฟล์มุมถ่ายรูปของเมืองโหลดต่อท้าย (ถ้าโหลดไม่ได้ก็ใช้ข้อมูลหลักได้ตามปกติ)
       const p = document.createElement("script"); p.src = "spots-cn-photo-" + city + ".js";
-      p.onload = p.onerror = () => { CN_LOAD[city] = true; res(); };
+      p.onload = p.onerror = () => {
+        if (!CN_DEEP.includes(city)) { CN_LOAD[city] = true; return res(); }   // v130: เมืองที่มีข้อมูลเชิงลึก (เฉิงตู) โหลดต่อท้าย · โหลดไม่ได้ก็ใช้ข้อมูลหลักได้ตามปกติ
+        const d = document.createElement("script"); d.src = "spots-cn-" + city + "-deep.js";
+        d.onload = d.onerror = () => { CN_LOAD[city] = true; res(); };
+        document.head.appendChild(d);
+      };
       document.head.appendChild(p);
     };
     el.onerror = () => { delete CN_LOAD[city]; res(); };   // ออฟไลน์และยังไม่เคยแคช = ใช้ชุดเดิม ลองใหม่ตอนเปิดครั้งหน้า

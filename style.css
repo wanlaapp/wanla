@@ -1242,3 +1242,9 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
 .pz-note,.pz-cr{font-size:13px;color:var(--muted);line-height:1.4;word-break:break-word}
 .pz-cr a{color:var(--accent-ink);text-decoration:underline;display:inline-block;min-height:24px}
 .pz-go{min-height:44px;margin-top:8px;align-self:flex-start;display:inline-flex;align-items:center;font-size:15px}
+
+/* v130 เฉิงตูเชิงลึก: ป้ายมื้อ · เวลาเปิด · หมายเหตุตัวกรอง */
+.sg-ml{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.sg-mt{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:var(--rp);padding:2px 8px;min-height:24px}
+.sg-hr{font-size:15px;color:var(--muted);margin-top:2px;word-break:break-word}
+.sg-nt{margin:0 0 8px;font-size:15px;color:var(--muted);line-height:1.4}
