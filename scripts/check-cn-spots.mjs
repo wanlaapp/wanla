@@ -68,7 +68,8 @@ for (const c of ctx.CN) {
       ok(["y", "p", "o"].includes(r.st), c + " trips รูปแบบการไปผิด " + r.z); ok(ctx.CN_SUB[r.sub], c + " trips sub ผิด " + r.z);
       ok(Array.isArray(r.tm) && r.tm.length === 2 && r.tm[0] && r.tm[1], c + " trips tm ต้องมีไทย+อังกฤษ " + r.z);
       ok(Array.isArray(r.tp) && r.tp.every(x => Array.isArray(x) && x.length === 5 && x[0] && x[1] && x[2]), c + " trips tp รูปแบบผิด " + r.z);
-      for (const k of ["bu", "iu"]) if (r[k]) { nLink++; ok(/^https?:\/\//.test(r[k]) && OFF.includes(new URL(r[k]).host), c + " trips ลิงก์ทางการนอกรายการ " + r.z + " " + r[k]); }
+      for (const k of ["bu", "iu"]) if (r[k]) { nLink++; ok(/^https:\/\//.test(r[k]) && OFF.includes(new URL(r[k]).host), c + " trips ลิงก์ทางการนอกรายการ " + r.z + " " + r[k]); }
+      for (const k of ["bu", "iu", "sr"]) ok(!r[k] || /^https:\/\//.test(r[k]), c + " trips ห้ามลิงก์ http " + r.z); for (const k of ["se", "sn"]) ok(!r[k] || r.sr && !/no sourced|no source|unverified/i.test(r[k]), c + " trips ฤดู/ข้อจำกัดไม่มีแหล่ง " + r.z);
       ok(r.sr && /^https:\/\//.test(r.sr), c + " trips ไม่มีแหล่งข้อมูล " + r.z);
       if (r.ph) { nPh++; ok(r.ph[0] && r.ph[1] && r.ph[1].length <= 60 && !/[\n<>@]|https?:|www\./i.test(r.ph[1]) && LIC.test(r.ph[2]), c + " trips เครดิตรูปไม่ครบ " + r.z); }
       if (r.th) ok(typeof r.th === "string" && r.th.length > 1, c + " trips ชื่อไทยผิด " + r.z);
