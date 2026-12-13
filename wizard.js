@@ -59,9 +59,12 @@ const wizDay = f => S.days.find((_, i) => tripISO(i) === f.date);
 function wizRelabel(old, ot, nt) { const d = wizDay(old); if (!d) return; const p = d.points.find(x => x.kind === "air" && x.leg === "flight" && x.legText === ot); if (p) p.legText = nt; }
 function wizUnplace(old, ot) {
   const d = wizDay(old); if (!d) return; const i = d.points.findIndex(x => x.kind === "air" && x.leg === "flight" && x.legText === ot); if (i < 0) return;
-  d.points.splice(i, 1);
-  const j = i - 1, pre = d.points[j];   // สนามบินต้นทางที่ลงไว้คู่กัน (ถ้าไม่ได้ใช้ต่อเครื่องกับเที่ยวอื่น)
-  if (pre && pre.kind === "air" && !pre.leg && pre.code === old.from && !(d.points[i] && d.points[i].kind === "air" && d.points[i].code === old.from)) d.points.splice(j, 1);
+  const others = (S.flights || []).filter(f => f !== old && f.date === old.date), p = d.points[i], nx = d.points[i + 1];
+  // จุดปลายทางของเที่ยวนี้: ถ้าเที่ยวอื่นวันเดียวกันยังออกจากสนามบินนี้ต่อ (ต่อเครื่อง) ให้เหลือเป็นสนามบินธรรมดา ไม่ลบ
+  if (nx && nx.kind === "air" && nx.leg === "flight" && others.some(f => f.from === old.to)) { delete p.leg; delete p.legText; }
+  else d.points.splice(i, 1);
+  const j = i - 1, pre = d.points[j];   // สนามบินต้นทางที่ลงไว้คู่กัน (ธรรมดา ไม่ใช่ปลายทางของเที่ยวอื่น) ถ้าไม่ใช่ต้นทางต่อเครื่องของเที่ยวอื่นให้ลบ
+  if (pre && pre.kind === "air" && !pre.leg && pre.code === old.from) d.points.splice(j, 1);
 }
 function wizBindFlight(t) {
   $("#wz-later").onclick = () => $("#dlg").close();
