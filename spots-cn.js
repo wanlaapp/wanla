@@ -157,7 +157,32 @@ if (typeof document !== "undefined" && document.addEventListener) document.addEv
   const t = e.target; if (!t || t.tagName !== "IMG" || !t.closest || !t.closest(".pz-img")) return;
   const b = t.parentNode; b.classList.add("pz-fail"); b.setAttribute("aria-hidden", "true"); b.textContent = "📸";
 }, true);
-function loadCnSpots(city) {
+/* คนไทยฮิต (ตามบทความ) v130: ไฟล์ spots-th-trending.js เก็บแถวทุกประเทศ · แสดงเฉพาะเมืองในแอปที่เปิดอยู่ · ติดป้ายที่จุดเดิม (ชื่อจีนตรงกัน) ไม่สร้างซ้ำ · ไม่ใช่ยอด TikTok ไม่มียอดวิว */
+const TT_D = { S: {}, R: [] }, TT_NOTE = {}; let TT_LOAD = null;
+function cnTrend(d) { Object.assign(TT_D.S, d.S || {}); TT_D.R.push(...(d.R || [])); }
+const ttOk = r => r && typeof r.c === "string" && (typeof cityShown !== "function" || cityShown(r.c));
+function cnTrendApply(city) {
+  const lists = [SUGGEST[city], typeof TR_BASE !== "undefined" ? TR_BASE[city] : null].filter(Boolean); if (!lists.length) return;
+  delete TT_NOTE[city]; lists.forEach(a => a.forEach(s => { delete s.tt; }));
+  TT_D.R.filter(r => ttOk(r) && r.c === city).forEach(r => {
+    if (r.k === "c") { TT_NOTE[city] = r; return; }
+    let hit = false; const zs = r.m || [r.z];
+    lists.forEach(a => { const s = a.find(x => zs.includes(x.zh)); if (s) { s.tt = r; hit = true; } });
+    if (!hit && Array.isArray(r.w)) lists.forEach(a => a.push({ tag: "see", sub: "attraction", name: r.z, zh: r.z, en: r.e || "", w: r.w, desc: "จุดท่องเที่ยว", tt: r }));   // ไม่ตรงจุดเดิม + มีพิกัด Wikidata = จุดใหม่ (ชื่อไทยถอดเสียงไม่แสดง) · ไม่มีพิกัด = ไม่เพิ่ม (ไม่เดา)
+  });
+}
+function loadTrendFile() {
+  if (TT_LOAD) return TT_LOAD;
+  return TT_LOAD = new Promise(res => { const el = document.createElement("script"); el.src = "spots-th-trending.js"; el.onload = () => res(); el.onerror = () => { TT_LOAD = null; res(); }; document.head.appendChild(el); });
+}
+const ttDate = d => d;
+const ttSrc = r => (r.sr || []).map(id => TT_D.S[id]).filter(x => x && /^https:\/\//.test(x[1])).map(x => `<a href="${esc(x[1])}" target="_blank" rel="noopener">${esc(x[0])}</a> · ${esc(ttDate(x[2]))}`).join("<br>");
+const ttBody = r => `<p class="tt-rs">${esc(LANG === "en" && r.re ? r.re : r.rs)}</p><p class="tt-ev">📊 <span>ตัวเลขที่แหล่งอ้างเอง:</span> ${r.ev ? esc(LANG === "en" && r.ee ? r.ee : r.ev) : TR_NA()}</p><p class="tt-sr">📰 <span>แหล่งที่มา:</span><br>${ttSrc(r)}</p><p class="sg-nt"><span>ฮิตตามบทความและข่าวสาธารณะ ไม่ใช่ยอดวิวหรืออันดับจากโซเชียลมีเดีย</span></p>`;
+const ttBadgeHTML = s => s.tt ? `<span class="pz-badge tt-b">🔥 <span>คนไทยฮิต (ตามบทความ)</span></span>` : "";
+const ttDetHTML = s => s.tt ? `<details class="tr-det tt-det"><summary><span>ทำไมคนไทยฮิต (ตามบทความ)</span></summary><div class="tr-r">${ttBody(s.tt)}</div></details>` : "";
+const ttNoteHTML = c => TT_NOTE[c] ? `<div class="tr-r tt-note"><b>🔥 <span>เมืองนี้คนไทยฮิต (ตามบทความ)</span></b>${ttBody(TT_NOTE[c])}</div>` : "";
+function loadCnSpots(city) { return cnLoadCity(city).then(loadTrendFile).then(() => cnTrendApply(city)); }
+function cnLoadCity(city) {
   if (!CN_SPOT_CITIES.includes(city) || CN_LOAD[city] === true) return Promise.resolve();
   if (CN_LOAD[city]) return CN_LOAD[city];
   return CN_LOAD[city] = new Promise(res => {

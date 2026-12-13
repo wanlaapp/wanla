@@ -108,5 +108,30 @@ for (const c of ctx.CN) {
     console.log(c, "nearby", rows.length, "ฐาน", Object.keys(per).length, "ไทย(medium)", nTh, "รูป", nPh, kb.toFixed(0) + "KB");
   }
 }
+// ===== คนไทยฮิต (ตามบทความ) (spots-th-trending.js, v130): แหล่งเป็น https+วันที่ · ชื่อสื่อในตัวเลข/เหตุผลต้องอยู่ใน sr ของแถวเดียวกัน · ไม่มียอดวิว/TikTok · ญี่ปุ่นไม่แสดง · ชื่อไทยถอดเสียงไม่แสดง · เติมแถวได้ ไม่ฮาร์ดโค้ดจำนวน
+{
+  const fn = "spots-th-trending.js"; ok(sw.includes(`"${fn}"`), "sw.js แคช " + fn); ok(!html.includes(fn), fn + " ต้องไม่อยู่ใน index.html");
+  const kb = fs.statSync(path.join(root, fn)).size / 1024; ok(kb < 80, "trending ไฟล์ใหญ่เกิน 80KB " + kb.toFixed(0));
+  let D = null; vm.runInContext(rd(fn).replace(/^cnTrend\(/m, "globalThis.__tt("), Object.assign(ctx, { __tt: d => { D = d; } }) && ctx);
+  ok(D && D.S && Array.isArray(D.R) && D.R.length >= 1, "trending โครงสร้าง");
+  const outs = Object.entries(D.S).map(([id, v]) => { ok(Array.isArray(v) && v[0] && /^https:\/\/[^\s<>"]+$/.test(v[1]) && /^\d{4}(-\d\d-\d\d)?$/.test(v[2]), "trending แหล่ง " + id + " ต้องมีชื่อสื่อ+https+วันที่เผยแพร่"); return [id, v[0]]; });
+  const usedS = new Set(), seen = new Set(); let shown = 0, cityN = 0, hidJp = 0, hidNo = 0;
+  const BAD = /tiktok|ติ๊กต็อก|ยอดวิว|ล้านวิว|views?\b/i;
+  for (const r of D.R) {
+    const key = r.z + "|" + r.ci; ok(r.z && r.rs && Array.isArray(r.sr) && r.sr.length, "trending แถวไม่ครบ " + key); ok(!seen.has(key), "trending แถวซ้ำ " + key); seen.add(key);
+    r.sr.forEach(id => { ok(D.S[id], "trending sr ไม่มีในตาราง " + id + " " + key); usedS.add(id); });
+    const mine = outs.filter(([id]) => r.sr.includes(id)).map(x => x[1]), other = outs.filter(([id]) => !r.sr.includes(id)).map(x => x[1]);
+    for (const t of [r.ev, r.ee]) if (t) { ok(mine.some(n => t.includes(n)), "trending ตัวเลขไม่มีชื่อแหล่งของแถว " + key); other.forEach(n => ok(!t.includes(n), "trending ชื่อแหล่งนอก sr " + n + " ใน " + key)); }
+    for (const t of [r.rs, r.re, r.ev, r.ee]) if (t) { ok(!(t === r.ev || t === r.ee ? /tiktok|ติ๊กต็อก/i : BAD).test(t), "trending ห้ามอ้าง TikTok/ยอดวิว " + key); ok(!/[<>]/.test(t), "trending มีแท็ก " + key); }
+    ok(r.w === undefined || Array.isArray(r.w) && r.w.length === 2 && r.w[0] > 70 && r.w[0] < 140 && r.w[1] > 15 && r.w[1] < 55 || !["จีน"].includes(r.co), "trending พิกัดผิด " + key);
+    if (r.co === "ญี่ปุ่น") { ok(!r.c, "trending ญี่ปุ่นต้องไม่มีเมืองในแอป " + key); hidJp++; }
+    if (r.c) { ok(ctx.CITIES[r.c] && (ctx.CITIES[r.c].country || "cn") === "cn" && r.co === "จีน", "trending เมืองในแอปต้องเป็นจีน " + key); ok(r.k === "c" || r.k === "p", "trending k ผิด " + key); ok(r.re, "trending ที่แสดงต้องมีคำแปลอังกฤษ re " + key);
+      ok(r.k === "c" || (r.m && r.m.length) || Array.isArray(r.w), "trending จุดต้องมี m หรือพิกัด " + key); r.k === "c" ? cityN++ : shown++;
+      if (r.m) r.m.forEach(z => ok((ctx.SUGGEST[r.c] || []).some(s => s.zh === z), "trending m ไม่ตรงจุดเดิม " + z)); } else if (r.co !== "ญี่ปุ่น") hidNo++;
+  }
+  [...Object.keys(D.S)].forEach(id => ok(usedS.has(id), "trending แหล่งไม่ได้ใช้ " + id));
+  const code = rd("spots-cn.js"); ok(!/\br\.t\b/.test(code.slice(code.indexOf("const TT_D"), code.indexOf("function loadCnSpots"))), "trending ห้ามแสดงชื่อไทยถอดเสียง (t)");
+  console.log("trending แถว", D.R.length, "แหล่ง", outs.length, "แสดงจุด", shown, "ภาพรวมเมือง", cityN, "ซ่อนญี่ปุ่น", hidJp, "ซ่อนอื่น", hidNo);
+}
 ok(total > 1100, "รวม " + total);
 console.log(bad ? "BAD " + bad : "OK " + total); process.exit(bad ? 1 : 0);

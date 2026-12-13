@@ -1627,4 +1627,10 @@ Object.assign(LANG_EN, {
   "อุทยาน/เขตอนุรักษ์": "Park / nature reserve",
   "เมืองเก่า/หมู่บ้าน": "Old town / village",
   "น้ำตก": "Waterfall",
+  "คนไทยฮิต (ตามบทความ)": "Popular with Thai travellers (per articles)",
+  "ทำไมคนไทยฮิต (ตามบทความ)": "Why Thai travellers like it (per articles)",
+  "เมืองนี้คนไทยฮิต (ตามบทความ)": "This city is popular with Thai travellers (per articles)",
+  "ตัวเลขที่แหล่งอ้างเอง:": "Figures quoted by the source:",
+  "แหล่งที่มา:": "Sources:",
+  "ฮิตตามบทความและข่าวสาธารณะ ไม่ใช่ยอดวิวหรืออันดับจากโซเชียลมีเดีย": "Popular according to public articles and news, not view counts or rankings from social media",
 });
