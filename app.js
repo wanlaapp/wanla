@@ -479,6 +479,10 @@ function renderNotes() {
       try {
         const o = JSON.parse($("#imp-t").value);
         if (Array.isArray(o.trips) && o.trips.length && o.trips.every(t => t && t.id && t.data && Array.isArray(t.data.days))) { ALL = o; o.trips.forEach(t => normalize(t.data)); if (!o.trips.some(t => t.id === o.active)) o.active = o.trips[0].id; setActiveData(activeTrip().data); }
+        else if (o && o.addTrip && o.addTrip.data && Array.isArray(o.addTrip.data.days) && o.addTrip.data.days.length) {   // ไฟล์ทริปเดียว: เพิ่มเป็นทริปใหม่ ไม่แทนที่ทริปเดิมในเครื่อง
+          const nt = o.addTrip; nt.id = uid("t"); nt.name = String(nt.name || "ทริปนำเข้า"); nt.start = nt.start || isoOf(new Date()); nt.city = nt.city || "chengdu"; normalize(nt.data);
+          ALL.trips.push(nt); ALL.active = nt.id; setActiveData(nt.data);
+        }
         else if (Array.isArray(o.days) && o.days.length) { setActiveData(o); }
         else throw 0;
         cur = 0; save(); $("#dlg").close(); renderAll(); toast("นำเข้าแล้ว");
