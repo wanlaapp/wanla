@@ -155,14 +155,16 @@ function aiTripPayload() {
 }
 /* ตรวจแผน: ทุก id อยู่ครั้งเดียว id ที่ไม่รู้จักทิ้ง id ที่หายไปคืนวันเดิมท้ายรายการ */
 function aiCheckPlan(res, ids) {
-  const seen = new Set(), days = S.days.map(() => ({ items: [], tips: [] }));
+  const seen = new Set(), un = new Set((res.unplaced || []).filter(x => x && ids[x.id]).map(x => x.id)), days = S.days.map(() => ({ items: [], tips: [], keep: [] }));
+  const unWhy = {}; (res.unplaced || []).forEach(x => { if (x && ids[x.id]) unWhy[x.id] = String(x.why || "").slice(0, 120); });
   (res.days || []).forEach(d => {
     const di = +d.day; if (!days[di]) return;
     days[di].tips = (d.tips || []).map(String).slice(0, 8); days[di].airAfter = !!d.airAfter;
-    (d.items || []).forEach(it => { if (ids[it.id] && !seen.has(it.id)) { seen.add(it.id); days[di].items.push({ id: it.id, stay: +it.stay > 0 ? Math.max(10, Math.min(300, Math.round(+it.stay))) : null, why: String(it.why || "").slice(0, 80) }); } });
+    (d.items || []).forEach(it => { if (ids[it.id] && !seen.has(it.id) && !un.has(it.id)) { seen.add(it.id); days[di].items.push({ id: it.id, stay: +it.stay > 0 ? Math.max(10, Math.min(300, Math.round(+it.stay))) : null, why: String(it.why || "").slice(0, 80) }); } });
   });
-  Object.keys(ids).forEach(id => { if (!seen.has(id)) days[ids[id].di].items.push({ id, stay: null, why: "" }); });
-  return { summary: String(res.summary || ""), days };
+  /* จุดที่ยังไม่มีวันลง: คงไว้วันเดิมท้ายวัน แยกจากแผนที่จัดแล้ว (พรีวิวแสดงแยก ไม่นับว่าผ่านเพดาน) */
+  Object.keys(ids).forEach(id => { if (seen.has(id)) return; if (un.has(id)) days[ids[id].di].keep.push({ id, why: unWhy[id] }); else days[ids[id].di].items.push({ id, stay: null, why: "" }); });
+  return { summary: String(res.summary || ""), days, unplaced: Array.from(un) };
 }
 let TM_WALK = 1.2;   // เดินได้ไกลสุด (กม.) ถ้าเลือก "เดินน้อย" ลดเหลือ 0.6
 const tMove = (a, b) => { const k = km(a, b); return k < TM_WALK ? k * 1.3 / 4.5 * 60 : k * 1.3 / 22 * 60 + 8; };
@@ -180,7 +182,8 @@ function autoPlan(ids) {
   });
   const emp = r.days.filter(d => !d.win).length, tot = Object.keys(ids).length;
   const summary = mv ? `ย้ายข้ามวัน ${mv} จุด จากเวลาบิน/ที่พักของแต่ละคืน (${r.moves.slice(0, 3).map(m => aiName(ids[m.id].p) + " DAY " + S.days[m.from].no + "→" + S.days[m.to].no).join(", ")}${mv > 3 ? " …" : ""}) แล้วเรียงลำดับในแต่ละวัน` : `จัดลำดับ ${tot} จุดตามเวลาบิน ที่พัก และเวลาเดินทาง${emp ? " · " + emp + " วันไม่มีเวลาเที่ยว" : ""}`;
-  return { summary, days };
+  const nUn = r.unplaced.length, extra = (nUn ? ` · ${nUn} จุดยังไม่มีวันลง (คงไว้วันเดิม): เลือกจังหวะเร็วขึ้นหรือเพิ่มวัน` : "") + (r.notes.length ? " · " + r.notes.join(" · ") : "");
+  return { summary: summary + extra, days, unplaced: r.unplaced };
 }
 function aiPlanStart() {
   if (gated("ai")) { show("ai"); return; }
@@ -190,9 +193,9 @@ function aiPlanStart() {
 }
 function aiPlanPreview(plan, ids) {
   const body = plan.days.map((d, di) => {
-    if (!d.items.length && !d.tips.length) return "";
+    if (!d.items.length && !d.tips.length && !(d.keep || []).length) return "";
     const rows = d.items.map((it, n) => { const x = ids[it.id]; return `<li><b>${n + 1}. ${esc(aiName(x.p))}</b>${x.di !== di ? ` <span class="ai-mv">↪ ย้ายจาก DAY ${esc(S.days[x.di].no)}</span>` : ""}${it.why || it.stay ? `<br><span class="mut">${esc(it.why)}${it.stay ? ` · อยู่ ~${fmtMin(it.stay)}` : ""}</span>` : ""}</li>`; }).join("");
-    return `<div class="ai-pd"><div class="ai-pd-h">DAY ${esc(S.days[di].no)} <span class="mut">${esc(S.days[di].title || "")}</span></div><ol>${rows}</ol>${d.tips.map(t => `<div class="ai-tip">💡 ${esc(t)}</div>`).join("")}</div>`;
+    return `<div class="ai-pd"><div class="ai-pd-h">DAY ${esc(S.days[di].no)} <span class="mut">${esc(S.days[di].title || "")}</span></div><ol>${rows}</ol>${(d.keep || []).length ? `<div class="ai-tip">⚠️ ยังไม่มีวันลง (คงไว้ที่วันนี้ ไม่อยู่ในแผนที่จัดแล้ว): ${d.keep.map(k => esc(aiName(ids[k.id].p))).join(", ")}</div>` : ""}${d.tips.map(t => `<div class="ai-tip">💡 ${esc(t)}</div>`).join("")}</div>`;
   }).join("");
   dlg(`<h3 style="margin-top:0">🤖 แผนที่แนะนำ</h3>${plan.summary ? `<p style="margin:0 0 8px;line-height:1.6">${esc(plan.summary)}</p>` : ""}<div class="ai-prev">${body}</div>
     <p class="mut" style="font-size:15px;margin:8px 0">เวลาเดินทางเป็นค่าประมาณ เวลาเปิด-ปิดตรวจกับสถานที่อีกครั้ง</p>
@@ -206,6 +209,7 @@ function aiApplyPlan(plan, ids) {
   const fixed = S.days.map(d => d.points.map((p, pi) => ({ p, pi })).filter(x => x.p.kind && x.p.kind !== "stop"));
   S.days.forEach((d, di) => {
     const pts = plan.days[di].items.map(it => { const p = Object.assign({}, ids[it.id].p); if (it.stay) p.stay = it.stay; return p; });
+    (plan.days[di].keep || []).forEach(k => pts.push(Object.assign({}, ids[k.id].p)));   // ยังไม่มีวันลง: คงวันเดิมท้ายวัน
     const late = plan.days[di].airAfter ? fixed[di].filter(x => x.p.kind === "air") : [];   // วันบินเย็น: เที่ยวก่อน แล้วค่อยไปสนามบิน
     fixed[di].filter(x => !late.includes(x)).forEach(x => pts.splice(Math.min(x.pi, pts.length), 0, x.p));   // สนามบิน/จุดพิเศษ คงตำแหน่งเดิม
     late.forEach(x => pts.push(x.p));

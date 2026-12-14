@@ -27,11 +27,15 @@ const AIPLAN = (function () {
     const blocks = days.map(() => []), why = days.map(() => []);
     const idx = iso => days.findIndex(d => d.iso === iso);
     (flights || []).forEach(f => {
-      if (f.dep == null && f.arr == null) return;   // ไม่มีเวลาบิน: ไม่เดา
+      /* INVARIANT: เที่ยวบินที่มีวันแต่ไม่มีเวลา = ไม่รู้เวลา → กันทั้งวันบิน (ไม่จัดที่เที่ยว) พร้อมเตือน ไม่เดาเวลา */
+      if (f.dep == null && f.arr == null) {
+        const u = idx(f.iso); if (u < 0) return;
+        blocks[u].push([0, 1440, f]); why[u].push(`ยังไม่มีเวลาบิน (${NA}) จึงไม่จัดที่เที่ยวในวันบิน`); return;
+      }
       const a = idx(f.iso), b = f.arrIso ? idx(f.arrIso) : a, buf = f.intl && f.toIn && !f.fromIn ? 90 : 45;
       const dep = f.fromIn && f.dep != null ? f.dep - (AIR_LEAD + AIR_TRAVEL) : 0, arr = f.toIn && f.arr != null ? f.arr + buf : 1440;
-      const noteDep = f.fromIn ? `ต้องถึงสนามบินก่อนบิน ${hhmm(f.dep)} ราว ${AIR_LEAD / 60} ชม. + เดินทางไปสนามบิน ~${AIR_TRAVEL} นาที (ประมาณ)` : "";
-      const noteArr = f.toIn ? `ถึงที่หมาย ${hhmm(f.arr)} + ผ่านตม./เดินทางเข้าเมือง ~${buf} นาที (ประมาณ)` : "";
+      const noteDep = f.fromIn ? (f.dep != null ? `ต้องถึงสนามบินก่อนบิน ${hhmm(f.dep)} ราว ${AIR_LEAD / 60} ชม. + เดินทางไปสนามบิน ~${AIR_TRAVEL} นาที (ประมาณ)` : `ยังไม่มีเวลาบินออก (${NA}) จึงไม่จัดที่เที่ยวในวันบิน`) : "";
+      const noteArr = f.toIn ? (f.arr != null ? `ถึงที่หมาย ${hhmm(f.arr)} + ผ่านตม./เดินทางเข้าเมือง ~${buf} นาที (ประมาณ)` : `ยังไม่มีเวลาถึง (${NA}) จึงไม่จัดที่เที่ยวต่อจากเที่ยวบินนี้`) : "";
       if (a >= 0 && (b < 0 || a === b)) { blocks[a].push([dep, a === b ? arr : 1440, f]); why[a].push(noteArr, noteDep); }
       else {
         if (a >= 0) { blocks[a].push([dep, 1440, f]); why[a].push(noteDep); }
@@ -76,6 +80,8 @@ const AIPLAN = (function () {
     });
   }
 
+  /* INVARIANT (check-ai-plan.mjs ตรวจทุกข้อ): ไม่เดาเวลา/พิกัด/ราคา · วันถึงดึก/บินเช้า/ไม่รู้เวลาบิน ไม่มีจุด · ทุกวันไม่เกินเพดานจังหวะ (PACE.max) และเวลา (cap)
+     · จุดที่ไม่มีวันรับได้ไปอยู่ unplaced (ไม่ยัดเกิน ไม่หาย ไม่ซ้ำ: จัดแล้ว + unplaced = ทั้งหมด) · ไม่มีที่พัก/ที่พักไม่รู้พิกัด = เตือน ไม่เดา */
   function plan(inp) {
     const days = inp.days, n = days.length, pace = PACE[inp.pace] || PACE.normal, walk = inp.walkKm || 1.2, mealW = inp.mealW || 0.6;
     const stays = inp.stays || [], wins = dayWindows(days, inp.flights), locs = dayLocs(days, stays, wins, inp.hint);
@@ -83,7 +89,8 @@ const AIPLAN = (function () {
     const start = days.map((d, i) => wins[i].s == null ? null : wins[i].s + locs[i].move);
     const all = []; days.forEach((d, di) => d.sights.forEach(s => all.push(Object.assign({ di }, s))));
     all.sort((a, b) => a.di - b.di || a.pi - b.pi);
-    const load = days.map(() => 0), cnt = days.map(() => 0), place = {}, moves = [], over = [];
+    const load = days.map(() => 0), cnt = days.map(() => 0), place = {}; let moves = []; const unplaced = [];
+    const unplace = (x, why) => { delete place[x.id]; moves = moves.filter(m => m.id !== x.id); unplaced.push({ id: x.id, from: x.di, why }); };
     /* ไม่ทราบพิกัดที่พักของวันนั้น: ใช้จุดที่วางไว้แล้วในวันนั้นเป็นหลัก (ไม่ใส่จุดต่างเมืองรวมวันเดียวกัน) */
     const placedNear = (x, d) => all.every(y => place[y.id] !== d || !y.ll || id0(y) === id0(x) || near(y.ll, x.ll));
     const id0 = y => y.id;
@@ -103,10 +110,8 @@ const AIPLAN = (function () {
       const order = days.map((_, d) => d).filter(d => d !== x.di && eligible(x, d, far)).sort((a, b) => Math.abs(a - x.di) - Math.abs(b - x.di) || load[a] - load[b]);
       const d = order.find(k => fits(x, k, far));
       if (d != null) { put(x, d, far); moves.push({ id: x.id, from: x.di, to: d, why: reasonOff(x, x.di), far }); return; }
-      const fallback = (eligible(x, x.di, far) ? [x.di] : []).concat(order);
-      const d2 = fallback.sort((a, b) => (load[a] / cap[a]) - (load[b] / cap[b]))[0];
-      if (d2 == null) { const d3 = days.map((_, k) => k).filter(k => cap[k] > 0).sort((a, b) => load[a] / cap[a] - load[b] / cap[b])[0]; if (d3 == null) { over.push(x.id); place[x.id] = x.di; return; } place[x.id] = d3; load[d3] += costOf(x, d3, far); cnt[d3]++; over.push(x.id); if (d3 !== x.di) moves.push({ id: x.id, from: x.di, to: d3, why: reasonOff(x, x.di), far }); return; }
-      place[x.id] = d2; load[d2] += costOf(x, d2, far); cnt[d2]++; over.push(x.id); if (d2 !== x.di) moves.push({ id: x.id, from: x.di, to: d2, why: reasonOff(x, x.di), far });
+      /* INVARIANT: ไม่มีวันไหนรับได้ตามเพดานจังหวะ/เวลา → ไม่ยัดเกินเพดาน เก็บเป็น "จุดที่ยังไม่มีวันลง" (ไม่หาย ไม่ซ้ำ) */
+      unplace(x, "ไม่มีวันไหนมีเวลา/จังหวะเหลือพอ (" + reasonOff(x, x.di) + ")");
     });
 
     /* เรียงลำดับในแต่ละวัน (ใกล้สุด + สลับ 2-opt + มื้ออาหารตรงเวลา + ไม่เลยเวลานัด + จบก่อนสิ้นสุดช่วงเวลา) */
@@ -144,14 +149,15 @@ const AIPLAN = (function () {
     };
     /* ถ้าเรียงแล้วจบเลยช่วงเวลา: ย้ายจุดท้ายไปวันอื่นที่ยังมีที่ (ครั้งเดียวต่อจุด) */
     const shed = new Set(); let res = days.map((_, d) => orderDay(d));
-    for (let g = 0; g < 40; g++) {
-      const d = res.findIndex((r, i) => cap[i] > 0 && r.best.end > r.endLim + 1 && r.ord.some(x => !shed.has(x.id)));
+    for (let g = 0; g < 200; g++) {
+      const d = res.findIndex((r, i) => cap[i] > 0 && r.best.end > r.endLim + 1 && r.ord.length);
       if (d < 0) break;
-      const x = res[d].ord.slice().reverse().find(y => !shed.has(y.id)); shed.add(x.id);
-      const far = x.ll && !anyNear(x), alt = days.map((_, k) => k).filter(k => k !== d && eligible(x, k, far) && fits(x, k, far)).sort((a, b) => Math.abs(a - d) - Math.abs(b - d) || load[a] - load[b])[0];
-      if (alt == null) continue;
-      load[d] -= costOf(x, d, far); cnt[d]--; place[x.id] = alt; load[alt] += costOf(x, alt, far); cnt[alt]++;
-      const mv = moves.find(m => m.id === x.id); if (mv) { mv.to = alt; mv.why = mv.why; } else moves.push({ id: x.id, from: x.di, to: alt, why: `วัน ${d + 1} เรียงแล้วจบเกิน ${hhmm(res[d].endLim)}`, far });
+      const cand = res[d].ord.slice().reverse(), x = cand.find(y => !shed.has(y.id)) || cand[0], first = !shed.has(x.id); shed.add(x.id);
+      const far = x.ll && !anyNear(x), alt = !first ? null : days.map((_, k) => k).filter(k => k !== d && eligible(x, k, far) && fits(x, k, far)).sort((a, b) => Math.abs(a - d) - Math.abs(b - d) || load[a] - load[b])[0];
+      load[d] -= costOf(x, d, far); cnt[d]--;
+      if (alt == null) { unplace(x, `วัน ${d + 1} เรียงแล้วจบเกิน ${hhmm(res[d].endLim)} และไม่มีวันอื่นรับได้`); res[d] = orderDay(d); continue; }
+      place[x.id] = alt; load[alt] += costOf(x, alt, far); cnt[alt]++;
+      const mv = moves.find(m => m.id === x.id); if (mv) { mv.to = alt; if (alt === x.di) moves = moves.filter(m => m !== mv); } else moves.push({ id: x.id, from: x.di, to: alt, why: `วัน ${d + 1} เรียงแล้วจบเกิน ${hhmm(res[d].endLim)}`, far });
       res[d] = orderDay(d); res[alt] = orderDay(alt);
     }
     /* ผลลัพธ์ + เหตุผล + เคล็ดลับของแต่ละวัน */
@@ -175,14 +181,16 @@ const AIPLAN = (function () {
       else {
         if (w.note.length) tips.push(`ช่วงเที่ยววันนี้ ${hhmm(w.s)}–${hhmm(w.e)}: ${w.note.join(" · ")}`);
         locs[di].tips.forEach(x => tips.push(x));
-        if (items.some(it => it.id && over.includes(it.id))) tips.push("จุดบางจุดใส่เกินเวลาที่มี ลองลดเวลาหรือตัดบางจุด");
-        else if (r.best.end > r.endLim + 1) tips.push(`แผนแน่น จบราว ${hhmm(r.best.end)} เลยเวลาที่มี (${hhmm(r.endLim)})`);
+        if (r.best.end > r.endLim + 1) tips.push(`แผนแน่น จบราว ${hhmm(r.best.end)} เลยเวลาที่มี (${hhmm(r.endLim)})`);
       }
+      const un = unplaced.filter(u => u.from === di);
+      if (un.length) tips.push(`${un.length} จุดยังไม่มีวันลง (คงไว้ที่วันนี้ ไม่นับเป็นแผนที่จัดแล้ว): ${un[0].why} · เลือกจังหวะเร็วขึ้นหรือเพิ่มวัน แล้วจัดใหม่`);
       if (di < n - 1 && !stays[di]) tips.push(`คืนนี้ยังไม่มีข้อมูลที่พัก (${NA}) แอปไม่เดาที่พักให้`);
       if (r.loose.length) tips.push(`${r.loose.length} จุดยังไม่มีพิกัด (${NA}) แอปไม่เดาตำแหน่งให้`);
       return { day: di, items, tips, win: w.s == null ? null : { s: w.s, e: w.e, kind: w.kind }, end: r.ord.length ? Math.round(r.best.end) : null, tr: r.best.tr };
     });
-    return { days: out, moves, over, wins, locs, cap, load };
+    const notes = []; if (inp.skippedFlights > 0) notes.push(`มีเที่ยวบิน ${inp.skippedFlights} เที่ยวไม่มีวันที่/ต้นทาง/ปลายทาง จึงไม่ได้คิดเวลา (${NA})`);
+    return { days: out, moves, unplaced, notes, wins, locs, cap, load, cnt, max: pace.max };
   }
   return { plan, dayWindows, km, tFar, hhmm, NA, PACE };
 })();
@@ -221,13 +229,13 @@ function aiMoveHint(ll) {
   return best;
 }
 function aiBuildInput(ids) {
-  const pf = aiPrefs(), flights = [];
+  const pf = aiPrefs(), flights = []; let skippedFlights = 0;
   (S.flights || []).forEach(f => {
-    if (!f.date || !f.from || !f.to) return;
+    if (!f.date || !f.from || !f.to) { skippedFlights++; return; }   // ไม่มีวัน/ต้นทาง/ปลายทาง: ไม่เดา แต่แจ้งในสรุป
     const dep = toMin(f.dep), arr = toMin(f.arr), arrIso = arr != null && dep != null && arr < dep ? isoOf(new Date(parseISO(f.date).getTime() + 864e5)) : f.date;
     flights.push({ iso: f.date, dep, arr, arrIso, from: f.from, to: f.to, fromIn: apCountry(f.from) === tripCountry(), toIn: apCountry(f.to) === tripCountry(), intl: apCountry(f.from) !== apCountry(f.to) });
   });
   const days = S.days.map((d, di) => ({ iso: tripISO(di), start: toMin(d.startTime), sights: [] }));
   Object.keys(ids).forEach(id => { const x = ids[id]; days[x.di].sights.push({ id, pi: x.pi, ll: Array.isArray(x.p.ll) ? x.p.ll : null, tag: x.p.tag, stay: x.p.stay, at: toMin(x.p.at) }); });
-  return { days, stays: aiStaysOf(), flights, pace: pf.pace, walkKm: TM_WALK, hint: aiMoveHint };
+  return { days, stays: aiStaysOf(), flights, skippedFlights, pace: pf.pace, walkKm: TM_WALK, hint: aiMoveHint };
 }

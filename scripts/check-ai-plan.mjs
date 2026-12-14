@@ -3,7 +3,7 @@
 import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ctx = vm.createContext({});
-vm.runInContext(fs.readFileSync(path.join(root, "aiplan.js"), "utf8") + "\n;globalThis.__A = AIPLAN;", ctx);
+vm.runInContext(fs.readFileSync(process.env.AIPLAN_FILE || path.join(root, "aiplan.js"), "utf8") + "\n;globalThis.__A = AIPLAN;", ctx);
 const A = ctx.__A; let fail = 0, total = 0; const NA = "ยังไม่มีข้อมูลยืนยัน";
 const ok = (name, cond, extra) => { total++; if (!cond) { fail++; console.log("FAIL " + name + (extra ? " · " + extra : "")); } };
 
@@ -21,13 +21,19 @@ const tm = s => { const m = s.split(":"); return +m[0] * 60 + +m[1]; };
 const allIds = days => days.flatMap(d => d.sights.map(s => s.id));
 
 /* ตรวจร่วมทุกข้อ: ไม่มีจุดหายหรือซ้ำ · วันที่ไม่มีช่วงเวลาไม่มีจุด · จบไม่เลยช่วงเวลา */
-function common(name, inp, res, opts = {}) {
-  const want = allIds(inp.days).sort(), got = res.days.flatMap(d => d.items.map(i => i.id)).sort();
-  ok(name + ": ไม่หาย/ไม่ซ้ำ", want.length === got.length && want.every((x, i) => x === got[i]), want.length + " vs " + got.length);
+function common(name, inp, res) {
+  const want = allIds(inp.days).sort(), placed = res.days.flatMap(d => d.items.map(i => i.id)), un = res.unplaced.map(u => u.id), got = placed.concat(un).sort();
+  ok(name + ": ไม่หาย/ไม่ซ้ำ (จัดแล้ว + ยังไม่มีวันลง = ทั้งหมด)", want.length === got.length && want.every((x, i) => x === got[i]), want.length + " vs " + got.length);
+  ok(name + ": จุดที่ยังไม่มีวันลงไม่ปนในแผนที่จัดแล้ว", !un.some(id => placed.includes(id)));
+  ok(name + ": จุดที่ยังไม่มีวันลงมีเหตุผลและวันเดิมที่ถูกต้อง", res.unplaced.every(u => u.why && inp.days[u.from] && inp.days[u.from].sights.some(s => s.id === u.id)));
+  const max = A.PACE[inp.pace || "normal"].max;
   res.days.forEach(d => {
+    ok(name + ": วัน " + (d.day + 1) + " ไม่เกินเพดานจังหวะ " + max, d.items.length <= max, d.items.length + " จุด");
+    ok(name + ": วัน " + (d.day + 1) + " ภาระเวลาไม่เกินเวลาที่ใช้ได้", res.load[d.day] <= res.cap[d.day] + 0.5, Math.round(res.load[d.day]) + " > " + Math.round(res.cap[d.day]));
     if (!d.win) ok(name + ": วัน " + (d.day + 1) + " ไม่มีช่วงเวลา → ไม่มีจุด", d.items.length === 0, d.items.length + " จุด");
-    else if (!opts.allowOver && d.end != null) ok(name + ": วัน " + (d.day + 1) + " จบก่อนช่วงเวลา", d.end <= d.win.e + 1, A.hhmm(d.end) + " > " + A.hhmm(d.win.e));
+    else if (d.end != null) ok(name + ": วัน " + (d.day + 1) + " จบก่อนช่วงเวลา", d.end <= d.win.e + 1, A.hhmm(d.end) + " > " + A.hhmm(d.win.e));
   });
+  res.moves.forEach(mv => ok(name + ": ย้ายจุดมีเหตุผลและไปวันที่จัดจริง", mv.why && dayOf(res, mv.id) === mv.to && mv.from !== mv.to));
 }
 const dayOf = (res, id) => res.days.findIndex(d => d.items.some(i => i.id === id));
 const tipsOf = (res, d) => res.days[d].tips.join(" | ");
@@ -100,12 +106,14 @@ const tipsOf = (res, d) => res.days[d].tips.join(" | ");
   const maxOf = r => Math.max(...r.days.map(d => d.items.length)), res = {};
   ["slow", "normal", "fast"].forEach(p => {
     const days = mk(), inp = { days, stays: [hotelA, hotelA, hotelA, null], flights: [], pace: p }, r = A.plan(inp); res[p] = r;
-    common("7 " + p, inp, r, { allowOver: true });
-    ok("7 " + p + " ไม่เกินเพดานต่อวัน (หรือแจ้งว่าใส่ไม่พอ)", maxOf(r) <= A.PACE[p].max || r.over.length > 0, "max " + maxOf(r));
+    common("7 " + p, inp, r);
+    ok("7 " + p + " ไม่เกินเพดานต่อวันเด็ดขาด", maxOf(r) <= A.PACE[p].max, "max " + maxOf(r));
   });
-  ok("7 ช้า: ใส่ตามเพดาน 3/วัน ได้ 12 จุด ส่วนเกิน 2 จุดถูกแจ้ง · เร็วใส่ได้มากกว่าช้า", res.slow.days.reduce((a, d) => a + Math.min(3, d.items.length), 0) === 12 && res.slow.over.length === 2 && maxOf(res.fast) >= maxOf(res.slow));
-  ok("7 ช้าเกินที่ใส่ได้ → แจ้งว่าใส่ไม่พอ ไม่ตัดทิ้งเงียบๆ", res.slow.over.length > 0 && res.slow.days.flatMap(d => d.items).length === 14);
-  ok("7 ปกติ/เร็วใส่ครบ 14 จุด ไม่ล้น", res.fast.over.length === 0);
+  const placedN = r => r.days.reduce((a, d) => a + d.items.length, 0);
+  ok("7 ช้า: จัดได้ 12 จุด (เพดาน 3/วัน × 4 วัน) ที่เหลือ 2 จุดเป็น 'ยังไม่มีวันลง' ไม่ถูกยัดเกิน", placedN(res.slow) === 12 && res.slow.unplaced.length === 2 && maxOf(res.slow) === 3, placedN(res.slow) + "/" + res.slow.unplaced.length);
+  ok("7 ช้า: จุดที่ยังไม่มีวันลงมีป้ายเตือนที่วันเดิม + บอกให้เลือกจังหวะเร็วขึ้นหรือเพิ่มวัน", res.slow.unplaced.every(u => /ยังไม่มีวันลง/.test(tipsOf(res.slow, u.from)) && /เพิ่มวัน/.test(tipsOf(res.slow, u.from))), tipsOf(res.slow, 0));
+  ok("7 เร็วใส่ได้มากกว่าช้า", placedN(res.fast) > placedN(res.slow));
+  ok("7 ปกติ/เร็วจัดครบ 14 จุด ไม่มีจุดค้าง", res.fast.unplaced.length === 0 && placedN(res.fast) === 14 && res.normal.unplaced.length === 0);
 }
 /* ข้อ 8 ไม่มีข้อมูลที่พัก: แจ้งเตือนทุกคืน ไม่เดาที่พัก แต่ยังจัดที่เที่ยวให้ */
 {
@@ -146,7 +154,19 @@ const tipsOf = (res, d) => res.days[d].tips.join(" | ");
   const inp = { days, stays: [hn, null], flights: [{ iso: iso(0), dep: null, arr: null, arrIso: iso(0), from: "XXX", to: "YYY", fromIn: true, toIn: true, intl: false }], pace: "normal" };
   let r, err = ""; try { r = A.plan(inp); } catch (e) { err = String(e); }
   ok("11 ไม่พังเมื่อไม่ทราบพิกัดที่พัก/เวลาบิน", !err, err);
-  if (!err) { common("11", inp, r); ok("11 ไม่เดาช่วงเวลาจากเที่ยวบินที่ไม่มีเวลา (วันยังเที่ยวได้เต็มวัน)", r.days[0].win && r.days[0].win.s === 540 && r.days[0].win.e === 1320); }
+  if (!err) {
+    common("11", inp, r);
+    ok("11 เที่ยวบินมีวันแต่ไม่มีเวลา = ไม่รู้เวลา → วันบินไม่จัดที่เที่ยว", r.days[0].win === null && r.days[0].items.length === 0, JSON.stringify(r.days[0].win));
+    ok("11 เตือน 'ยังไม่มีเวลาบิน' และไม่แต่งเวลาขึ้นเอง (ไม่มี HH:MM ในเคล็ดลับวันบิน)", /ยังไม่มีเวลาบิน/.test(tipsOf(r, 0)) && !/\d{2}:\d{2}/.test(tipsOf(r, 0)), tipsOf(r, 0));
+    ok("11 จุดจากวันบินถูกย้ายไปวันที่มีเวลา พร้อมเหตุผล", r.days[1].items.length === 2 && r.moves.length === 2 && r.days[1].items.every(i => /ย้ายจาก DAY 1/.test(i.why)));
+    /* รู้เวลาออกอย่างเดียว/เวลาถึงอย่างเดียว: ส่วนที่ไม่รู้ต้องไม่โผล่เป็น 00:00 */
+    const half = A.plan(Object.assign({}, inp, { days: mkDays(2, { 0: [sa(0)] }), flights: [{ iso: iso(0), dep: tm("19:00"), arr: null, arrIso: iso(0), from: "XXX", to: "YYY", fromIn: true, toIn: true, intl: false }, { iso: iso(1), dep: null, arr: tm("20:00"), arrIso: iso(1), from: "XXX", to: "YYY", fromIn: false, toIn: true, intl: true }] }));
+    ok("11 รู้เวลาไม่ครบ: ไม่แต่ง 00:00 และไม่จัดที่เที่ยวเกินที่รู้", !half.days.some(d => /00:00/.test(d.tips.join("|"))) && half.days[1].items.length === 0 && half.days[1].win === null && half.days[0].win && half.days[0].win.e <= tm("19:00") - 180 + 1 && half.days[0].items.length === 1, half.days.map(d => d.tips.join("|")).join(" // "));
+    const half2 = A.plan(Object.assign({}, inp, { days: mkDays(2, { 0: [sa(0)] }), flights: [{ iso: iso(0), dep: null, arr: tm("10:00"), arrIso: iso(0), from: "XXX", to: "YYY", fromIn: true, toIn: true, intl: false }] }));
+    ok("11 ไม่รู้เวลาออก แต่รู้เวลาถึง: เตือน 'ยังไม่มีเวลาบินออก' ไม่แต่งเวลา และเที่ยวได้หลังถึงเท่านั้น", /ยังไม่มีเวลาบินออก/.test(tipsOf(half2, 0)) && !/00:00/.test(tipsOf(half2, 0)) && half2.days[0].win && half2.days[0].win.s >= tm("10:45"), tipsOf(half2, 0));
+    const hn2 = A.plan(Object.assign({}, inp, { skippedFlights: 2 }));
+    ok("11 เที่ยวบินที่ไม่มีวัน/ต้นทาง ถูกแจ้งในสรุป ไม่ข้ามเงียบ", hn2.notes.length === 1 && /2 เที่ยว/.test(hn2.notes[0]));
+  }
 }
 /* ข้อ 12 สุ่ม 300 ทริป (ค่าเริ่มคงที่ ได้ผลเดิมทุกครั้ง): กฎหลักต้องจริงทุกทริป */
 {
@@ -157,15 +177,21 @@ const tipsOf = (res, d) => res.days[d].tips.join(" | ");
     for (let i = 0; i < ns; i++) { const s = rnd() < 0.2 ? sb(ri(0, 5)) : sa(ri(0, 14), ["see", "eat", "cafe", "shop"][ri(0, 3)], rnd() < 0.1 ? { ll: null } : {}); const d = pile ? 0 : ri(0, n - 1); (byDay[d] = byDay[d] || []).push(s); }
     const days = mkDays(n, byDay), stays = Array.from({ length: n }, (_, i) => i === n - 1 ? null : rnd() < 0.15 ? null : rnd() < 0.25 ? hotelB : hotelA), flights = [];
     if (rnd() < 0.8) flights.push(flight(0, ri(300, 1200), ri(300, 1430), false, true)); if (rnd() < 0.6) flights.push(flight(ri(1, n - 1), ri(300, 1200), ri(300, 1430), true, rnd() < 0.5));
+    if (rnd() < 0.15) flights.push(Object.assign(flight(ri(0, n - 1), 0, 0, true, true), { dep: null, arr: null }));   // มีวันแต่ไม่มีเวลา
     const inp = { days, stays, flights, pace: ["slow", "normal", "fast"][ri(0, 2)] }, r = A.plan(inp); nTrips++;
-    const want = allIds(days).sort(), got = r.days.flatMap(d => d.items.map(i => i.id)).sort(); let why = "";
+    const want = allIds(days).sort(), got = r.days.flatMap(d => d.items.map(i => i.id)).concat(r.unplaced.map(u => u.id)).sort(); let why = "";
     if (want.join() !== got.join()) why = "หาย/ซ้ำ";
+    const pmax = A.PACE[inp.pace].max;
     r.days.forEach((d, i) => {
       if (!d.win && d.items.length) why = why || "วันไม่มีเวลามีจุด วัน " + (i + 1);
-      if (d.win && !r.over.length && d.end != null && d.end > d.win.e + 1) why = why || "จบเลยช่วงเวลา วัน " + (i + 1) + " " + A.hhmm(d.end) + ">" + A.hhmm(d.win.e);
-      d.items.forEach(it => { const sgt = days.flatMap(x => x.sights).find(x => x.id === it.id), c = r.locs[i].c; if (sgt.ll && c && A.km(c, sgt.ll) > 45 && !r.moves.some(m => m.id === it.id && m.far) && !r.days.some(() => false)) { const anyNear = r.locs.some((l, j) => r.cap[j] > 0 && l.c && A.km(l.c, sgt.ll) <= 45); if (anyNear && !r.over.includes(it.id)) why = why || "จุดอยู่ผิดเมือง วัน " + (i + 1); } });
+      if (d.items.length > pmax) why = why || "เกินเพดานจังหวะ วัน " + (i + 1) + " " + d.items.length + ">" + pmax;
+      if (r.load[i] > r.cap[i] + 0.5) why = why || "ภาระเกินเวลาที่ใช้ได้ วัน " + (i + 1);
+      if (d.win && d.end != null && d.end > d.win.e + 1) why = why || "จบเลยช่วงเวลา วัน " + (i + 1) + " " + A.hhmm(d.end) + ">" + A.hhmm(d.win.e);
+      /* จุดที่ไม่ใช่เมืองที่พักคืนนั้น (>45 กม. จากที่พัก) ต้องมีก็ต่อเมื่อไม่มีวันไหนที่พักใกล้จุดนั้นเลย (ทริปไปกลับ) */
+      d.items.forEach(it => { const sgt = days.flatMap(x => x.sights).find(x => x.id === it.id), c = r.locs[i].c; if (sgt.ll && c && A.km(c, sgt.ll) > 45) { const anyNear = r.locs.some((l, j) => r.cap[j] > 0 && l.c && A.km(l.c, sgt.ll) <= 45); if (anyNear) why = why || "จุดอยู่ผิดเมือง วัน " + (i + 1); } });
     });
-     if (why) { bad++; firstBad += (firstBad ? " ; " : "") + "ทริป " + k + ": " + why + " [" + r.days.map(d => d.win ? A.hhmm(d.win.s) + "-" + A.hhmm(d.win.e) + ":" + d.items.length : "x").join(" ") + " over" + r.over.length + " pace " + inp.pace + "]"; }
+    r.unplaced.forEach(u => { if (!u.why) why = why || "จุดค้างไม่มีเหตุผล"; });
+     if (why) { bad++; firstBad += (firstBad ? " ; " : "") + "ทริป " + k + ": " + why + " [" + r.days.map(d => d.win ? A.hhmm(d.win.s) + "-" + A.hhmm(d.win.e) + ":" + d.items.length : "x").join(" ") + " unplaced " + r.unplaced.length + " pace " + inp.pace + "]"; }
   }
   ok("12 สุ่ม " + nTrips + " ทริป ผ่านกฎทุกทริป", bad === 0, bad + " ทริปไม่ผ่าน · " + firstBad);
 }
