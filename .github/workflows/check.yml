@@ -35,6 +35,8 @@ jobs:
         run: node scripts/check-community.mjs
       - name: ข้อมูลเสริมที่เที่ยวจีน (รูป Commons + เครดิต + แหล่งอ้างอิง)
         run: node scripts/check-spot-extras.mjs
+      - name: AI จัดแผนอ่านเที่ยวบิน/ที่พัก แบ่งที่เที่ยวข้ามวัน (โจทย์ทดสอบ)
+        run: node scripts/check-ai-plan.mjs
       - name: ไฟล์ใน sw.js ครบ (build-www)
         run: node scripts/build-www.mjs
       - name: ติดตั้ง Chromium
