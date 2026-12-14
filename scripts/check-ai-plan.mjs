@@ -215,7 +215,7 @@ const tipsOf = (res, d) => res.days[d].tips.join(" | ");
   const d3 = mkDays(1, { 0: Array.from({ length: 12 }, (_, i) => sa(i)) }), r3 = A.plan({ days: d3, stays: [null], flights: [], pace: "slow" });
   ok("13 วันที่มีเวลาแต่ล้น: blocked = false และจุดค้างบอกข้อความของวันปกติ", r3.days[0].blocked === false && r3.days[0].kept.length > 0 && /คงไว้ที่วันนี้ ไม่นับเป็นแผนที่จัดแล้ว/.test(tipsOf(r3, 0)), tipsOf(r3, 0));
   /* หน้าพรีวิวจริง (members.js): ส่วน 'ค้างไว้' แยกจากรายการแผน และบอกวันที่ไม่มีเวลาเที่ยว (Playwright ตรวจในหน้าจริงอีกชั้น) */
-  const mem = fs.readFileSync(path.join(root, "members.js"), "utf8");
+  const mem = fs.readFileSync((process.env.MEMBERS_FILE || path.join(root, "members.js")), "utf8");
   ok("13 พรีวิวแสดงส่วน 'ค้างไว้ ... ไม่ใช่แผนของวันนี้' และ 'แผนของวันนี้ 0 จุด' แยกกัน", /ค้างไว้ \$\{keepN\} จุด \(ยังไม่มีวันลง ไม่ใช่แผนของวันนี้\)/.test(mem) && /แผนของวันนี้ 0 จุด/.test(mem) && /blocked: !d\.win/.test(mem));
 }
 
@@ -383,7 +383,7 @@ for (const pace of ["slow", "normal", "fast"]) {
 /* ข้อ 14.9 กติกาเดียวกันทั้งโค้ด/UI/เกณฑ์: ระยะ 45 กม. เมืองตรงกัน ทริปวันเที่ยวไกลมีเพดานและป้าย + ค่าที่ไม่ถูกต้องต้องไม่ถูกกลบเงียบ */
 {
   ok("14.9 ค่าคงที่: จุดปกติ ≤ 45 กม., ทริปวันเที่ยวไกล ≤ 150 กม.", A.NEAR_KM === 45 && A.DAYTRIP_KM === 150, A.NEAR_KM + "/" + A.DAYTRIP_KM);
-  const ui = fs.readFileSync(path.join(root, "members.js"), "utf8");
+  const ui = fs.readFileSync((process.env.MEMBERS_FILE || path.join(root, "members.js")), "utf8");
   ok("14.9 ข้อความ UI บอกเพดาน 45 กม. และ 150 กม. ตรงกับค่าคงที่", ui.includes("ห่างที่พักไม่เกิน " + A.NEAR_KM + " กม.") && ui.includes("ไม่เกิน " + A.DAYTRIP_KM + " กม. วันละ 1 จุด"));
   ok("14.9 พูลของการเติมไม่ดึงเมืองข้างเคียงตามระยะอีก (เมืองต้องตรงวันเท่านั้น)", !/CITIES\[k\]\.center/.test(ui.slice(ui.indexOf("async function aiFillStart"), ui.indexOf("function aiTipsHTML"))));
   /* เมืองข้างเคียง: จุดเมือง C อยู่ห่างที่พัก A แค่ ~3 กม. แต่คนละเมือง ต้องไม่ถูกเลือก */
@@ -416,7 +416,7 @@ for (const pace of ["slow", "normal", "fast"]) {
     const stays = Array.from({ length: n }, (_, i) => i === n - 1 ? null : rnd() < 0.12 ? null : rnd() < 0.3 ? hotelB : hotelA), flights = [];
     if (rnd() < 0.6) flights.push(flight(0, ri(300, 1200), ri(300, 1430), false, true)); if (rnd() < 0.5) flights.push(flight(ri(0, n - 1), ri(300, 1200), ri(300, 1430), true, rnd() < 0.5));
     if (rnd() < 0.12) flights.push(Object.assign(flight(ri(0, n - 1), 0, 0, true, true), { dep: null, arr: null }));
-    const dayCity = stays.map((h, i) => h === hotelB ? "B" : rnd() < 0.1 ? null : "A"), styles = ST.filter(() => rnd() < 0.35);
+    const dayCity = stays.map((h, i) => h === hotelB ? "B" : rnd() < 0.1 ? null : "A"), styles = (x => x.length ? x : ["food"])(ST.filter(() => rnd() < 0.35));
     const used = rnd() < 0.4 ? P.slice(0, ri(1, 6)).map(c => c.zh) : [];
     const inp = { days: mkDays(n, byDay), stays, flights, pace: ["slow", "normal", "fast"][ri(0, 2)], pool: P, styles, fillDays: Array.from({ length: n }, () => rnd() < 0.8), dayCity, used };
     nTrips++; let why = ""; try { const fr = FILL(inp); why = fillWhy(inp, fr); picksTotal += flat(fr).length; if (flat(fr).length) filled++;
@@ -428,5 +428,59 @@ for (const pace of ["slow", "normal", "fast"]) {
   ok("15 สุ่มเติมทริป " + nTrips + " ทริป ผ่านกฎทุกทริป", bad === 0, bad + " ทริปไม่ผ่าน · " + first.slice(0, 600));
   ok("15 การสุ่มเติมจริงหลายทริป (ไม่ใช่ผ่านเพราะไม่เติมอะไร)", filled >= 250 && picksTotal >= 1000, filled + " ทริป " + picksTotal + " จุด");
 }
-console.log(fail ? fail + " จาก " + total + " ข้อไม่ผ่าน" : "AI จัดแผนผ่านทุกข้อ (" + total + " เกณฑ์ใน 15 โจทย์)");
-process.exit(fail ? 1 : 0);
+/* ข้อ 16 เส้นทาง UI จริง (members.js aiFillStart รันใน vm จากซอร์สจริง): ค่าไม่ถูกต้องต้องหยุด+แจ้ง ห้ามกรอง/กลบเงียบแล้วเติมต่อ */
+{
+  const src = fs.readFileSync((process.env.MEMBERS_FILE || path.join(root, "members.js")), "utf8");
+  const cut = (re, what) => { const m = src.match(re); if (!m) { ok("16 หาซอร์ส " + what + " ใน members.js", false); return ""; } return m[0]; };
+  const code = [cut(/const FILL_STYLES = .*\n/, "FILL_STYLES"), cut(/function aiPrefs\(\) \{.*\n/, "aiPrefs"), cut(/let AI_PREF_RESET = .*\n/, "AI_PREF_RESET"), cut(/let AI_FILL = .*\n/, "AI_FILL"), cut(/let AI_FILL_BUSY = false;\nasync function aiFillStart\(\) \{[\s\S]*?\n\}\n/, "aiFillStart")].join("\n");
+  const mk = (over = {}) => {
+    const log = { toasts: [], fill: 0, render: 0, saved: 0 }, days = [0, 1, 2].map(i => ({ no: i + 1, points: [] }));
+    const c = vm.createContext(Object.assign({ log, ALL: {}, S: { days }, gated: () => false, show() {}, toast: m => log.toasts.push(String(m)), save: () => { log.saved++; }, renderAI: () => { log.render++; },
+      dayCity: di => "A", cityShown: () => true, SUGGEST: { A: [{}] }, cnPending: () => false, loadCnSpots: async () => {}, aiStaysOf: () => [], aiTripPayload: () => ({ ids: {} }), aiFillPool: () => [{}], aiBuildInput: () => ({}),
+      AIPLAN: { PACE: A.PACE, fill: () => { log.fill++; return { picks: [[], [], []], skipped: [] }; } }, autoPlan: () => ({}), aiCheckPlan: () => ({ days: [] }), aiPlanPreview() {}, CITIES: {} }, over));
+    vm.runInContext(code + "\n;globalThis.__go = aiFillStart; globalThis.__prefs = aiPrefs; globalThis.__F = () => AI_FILL;", c); return { c, log };
+  };
+  const run = async (setup) => { const { c, log } = mk(); c.__prefs(); setup(c, c.__prefs()); await c.__go(); return { c, log, p: c.ALL.aiPrefs }; };
+  (async () => {
+    let r = await run((c, p) => { p.fillStyles = ["food", "oldstyle"]; });
+    ok("16.1 UI: สไตล์ไม่รู้จัก 1 ตัวปนสไตล์ถูก: หยุด ไม่เติมต่อ", r.log.fill === 0, "fill=" + r.log.fill);
+    ok("16.1 UI: แจ้งผู้ใช้ชัด ระบุชื่อสไตล์ที่ไม่รู้จัก", r.log.toasts.length === 1 && /ไม่รู้จัก/.test(r.log.toasts[0]) && r.log.toasts[0].includes("oldstyle"), r.log.toasts.join("|"));
+    ok("16.1 UI: ลบสไตล์เก่าออกจากค่าที่บันทึกอย่างเปิดเผย (เหลือแต่สไตล์ถูก) + บันทึก + วาดการ์ดใหม่", JSON.stringify(r.p.fillStyles) === '["food"]' && r.log.saved >= 1 && r.log.render >= 1, JSON.stringify(r.p.fillStyles));
+    r = await run((c, p) => { p.fillStyles = ["nope"]; });
+    ok("16.2 UI: มีแต่สไตล์ไม่รู้จัก: หยุด แจ้ง และเคลียร์ค่าเสีย", r.log.fill === 0 && /ไม่รู้จัก/.test(r.log.toasts[0] || "") && r.p.fillStyles.length === 0, r.log.toasts.join("|"));
+    r = await run((c, p) => { p.fillStyles = ["food", "oldA", "oldB"]; });
+    ok("16.3 UI: สไตล์ไม่รู้จักหลายตัว: แจ้งทุกตัว", r.log.fill === 0 && r.log.toasts[0].includes("oldA") && r.log.toasts[0].includes("oldB"), r.log.toasts.join("|"));
+    r = await run((c, p) => { p.fillStyles = ["food", "oldstyle"]; }); await r.c.__go();
+    ok("16.4 UI: กดซ้ำหลังลบแล้ว: เติมต่อได้ตามปกติ (ไม่ค้าง)", r.log.fill === 1, "fill=" + r.log.fill);
+    r = await run((c, p) => { p.fillStyles = ["food", "photo"]; });
+    ok("16.5 UI: สไตล์ถูกทั้งหมด: เติมตามปกติ ไม่มีการแจ้งสไตล์ผิด", r.log.fill === 1 && !r.log.toasts.some(t => /ไม่รู้จัก/.test(t)), r.log.toasts.join("|"));
+    r = await run((c, p) => { p.fillStyles = []; });
+    ok("16.6 UI: ไม่เลือกสไตล์เลย: หยุด+แจ้ง", r.log.fill === 0 && /อย่างน้อย 1/.test(r.log.toasts[0] || ""), r.log.toasts.join("|"));
+    r = await run((c, p) => { p.pace = "turbo"; });
+    ok("16.7 UI: จังหวะไม่ถูกต้อง: หยุด+แจ้ง (ไม่กลบเป็นปกติ)", r.log.fill === 0 && /จังหวะไม่ถูกต้อง/.test(r.log.toasts[0] || ""), r.log.toasts.join("|"));
+    r = await run((c, p) => { c.ALL.aiPrefs.fillStyles = "oops"; });
+    ok("16.8 UI: ค่าสไตล์ที่บันทึกเสีย (ไม่ใช่รายการ): ไม่รีเซ็ตเงียบ แจ้ง+หยุด", r.log.fill === 0 && /เสีย/.test(r.log.toasts[0] || ""), r.log.toasts.join("|"));
+    { const { c, log } = mk(); c.__prefs(); c.ALL.aiPrefs.fillStyles = undefined; const p = c.__prefs(); await c.__go();
+      ok("16.9 UI: ผู้ใช้เก่าที่ยังไม่เคยเลือกสไตล์ (ไม่มีค่า): ใช้ค่าเริ่มต้นได้ ไม่ถือเป็นค่าเสีย", log.fill === 1 && JSON.stringify(p.fillStyles) === '["food","photo"]', log.toasts.join("|")); }
+    { const { c, log } = mk(); c.__prefs(); const af = c.__F(); af.from = 5; await c.__go();
+      ok("16.10 UI: ช่วงวันเกินจำนวนวันของทริป: หยุด+แจ้ง+รีเซ็ตช่วงวัน (ไม่ปรับเงียบ)", log.fill === 0 && /ช่วงวันที่/.test(log.toasts[0] || "") && af.from === null, log.toasts.join("|") + " from=" + af.from); }
+    { const { c, log } = mk(); c.__prefs(); const af = c.__F(); af.to = 1.5; await c.__go();
+      ok("16.11 UI: วันที่ไม่ใช่จำนวนเต็ม: หยุด+แจ้ง", log.fill === 0 && /ช่วงวันที่/.test(log.toasts[0] || ""), log.toasts.join("|")); }
+    { const { c, log } = mk(); c.__prefs(); const af = c.__F(); af.city = "Z"; await c.__go();
+      ok("16.12 UI: เมืองที่เลือกไม่อยู่ในทริปแล้ว: หยุด+แจ้ง+รีเซ็ตเมือง", log.fill === 0 && /เมืองที่เลือกไม่อยู่ในทริป/.test(log.toasts[0] || "") && af.city === "", log.toasts.join("|")); }
+    { const { c, log } = mk({ SUGGEST: {} }); c.__prefs(); await c.__go();
+      ok("16.13 UI: เมืองของวันที่เติมไม่มีข้อมูลที่เที่ยวในแอป: บอกตรงๆ (ไม่ใช่ 'ทริปเต็มแล้ว')", log.fill === 0 && /ยังไม่มีข้อมูลที่เที่ยว/.test(log.toasts[0] || ""), log.toasts.join("|")); }
+    { const { c, log } = mk({ cityShown: () => false }); c.__prefs(); await c.__go();
+      ok("16.14 UI: เมืองถูกซ่อน: บอกตรงๆ ไม่เติม", log.fill === 0 && /ถูกซ่อน/.test(log.toasts[0] || ""), log.toasts.join("|")); }
+    { const { c, log } = mk(); c.__prefs(); const sv = c.S.days; await c.__go(); const first = log.fill;
+      ok("16.15 UI: ล็อกกดซ้ำปล่อยคืนหลังจบ (เติมซ้ำได้)", first === 1 && (await c.__go(), log.fill === 2), "fill=" + log.fill); }
+    /* aiplan.js: ข้อมูลเข้าไม่ครบต้อง throw ไม่กลบเป็นค่าว่าง */
+    const thr2 = (f, re) => { try { f(); return false; } catch (e) { return re.test(String(e.message)); } };
+    ok("16.16 fill: ไม่มี styles/รายการว่าง throw ด้วยข้อความที่ถูก", thr2(() => A.fill(fillIn(1, { styles: [] })), /ต้องเลือกสไตล์/) && thr2(() => A.fill(fillIn(1, { styles: undefined })), /ต้องเลือกสไตล์/));
+    ok("16.17 fill: fillDays/dayCity/pool ขาดหรือความยาวไม่ครบ throw", thr2(() => A.fill(fillIn(2, { fillDays: undefined })), /fillDays/) && thr2(() => A.fill(fillIn(2, { fillDays: [true] })), /fillDays/) && thr2(() => A.fill(fillIn(2, { dayCity: ["A"] })), /dayCity/) && thr2(() => A.fill(fillIn(2, { dayCity: undefined })), /dayCity/) && thr2(() => A.fill(fillIn(1, { pool: undefined })), /pool/));
+    ok("16.18 plan: จังหวะไม่รู้จัก throw (ไม่กลบเป็นปกติ)", thr2(() => A.plan({ days: mkDays(1, {}), stays: [null], flights: [], pace: "turbo" }), /จังหวะไม่ถูกต้อง/) && thr2(() => A.plan({ days: mkDays(1, {}), stays: [null], flights: [] }), /จังหวะไม่ถูกต้อง/));
+    ok("16.19 UI ซอร์ส: aiPlanStart ตรวจจังหวะก่อนจัดแผน (ไม่ปล่อยให้ throw ดิบ)", /function aiPlanStart\(\) \{[\s\S]*?PACE\[aiPrefs\(\)\.pace\][\s\S]*?จังหวะไม่ถูกต้อง[\s\S]*?aiTripPayload/.test(src));
+    ok("16.20 UI ซอร์ส: aiFillStart ไม่มี .filter ทิ้งสไตล์เงียบๆ", !/styles = p\.fillStyles\.filter/.test(src));
+    console.log(fail ? fail + " จาก " + total + " ข้อไม่ผ่าน" : "AI จัดแผนผ่านทุกข้อ (" + total + " เกณฑ์ใน 16 โจทย์)"); process.exit(fail ? 1 : 0);
+  })();
+}

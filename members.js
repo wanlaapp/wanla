@@ -18,9 +18,10 @@ const dayCity = di => { const d = S.days[di]; return d && d.city && CITIES[d.cit
 
 const AI_PREFS = [["photo", "📸 เน้นถ่ายรูปสวย"], ["crowd", "👥 เลี่ยงคนเยอะ"], ["walk", "🚶 เดินน้อย"], ["food", "🍜 เน้นของกิน"], ["kids", "🧒 มีเด็ก/ผู้สูงอายุ"]];
 const FILL_STYLES = [["food", "🍜 กิน"], ["cafe", "☕ คาเฟ่"], ["photo", "📸 ถ่ายรูป"], ["nature", "🌿 ธรรมชาติ"], ["culture", "🏯 วัฒนธรรม"], ["shop", "🛍️ ช้อป"], ["daytrip", "🚌 ทริปนอกเมือง"], ["thai", "🇹🇭 ฮิตในหมู่คนไทย"]];
+let AI_PREF_RESET = false;   // true = ค่าสไตล์ที่บันทึกไว้เสียและถูกรีเซ็ต: aiFillStart ต้องแจ้งผู้ใช้
 let AI_FILL = { city: "", from: null, to: null };   // ตัวเลือกเติมทริป (ไม่เก็บถาวร)
 let AI_UNDO = null;   // แผนก่อนให้ AI จัด (กดย้อนกลับได้จนกว่าจะปิดแอป)
-function aiPrefs() { ALL.aiPrefs = ALL.aiPrefs || { pace: "normal", tags: ["photo"] }; if (!Array.isArray(ALL.aiPrefs.fillStyles)) ALL.aiPrefs.fillStyles = ["food", "photo"]; return ALL.aiPrefs; }
+function aiPrefs() { ALL.aiPrefs = ALL.aiPrefs || { pace: "normal", tags: ["photo"] }; if (!Array.isArray(ALL.aiPrefs.fillStyles)) { if (ALL.aiPrefs.fillStyles !== undefined) AI_PREF_RESET = true; ALL.aiPrefs.fillStyles = ["food", "photo"]; } return ALL.aiPrefs; }   // undefined = ผู้ใช้เก่ายังไม่เคยเลือก (ค่าเริ่มต้น) · ค่าเสีย = รีเซ็ตแล้วต้องแจ้ง (AI_PREF_RESET)
 function soonDialog(title, body) {
   dlg(`<h3 style="margin-top:0">${title}</h3><div class="pw-lock" style="margin-bottom:10px">⏳ กำลังเตรียมเปิดใช้</div><p style="margin:0 0 10px;line-height:1.6">${body}</p><div class="acts"><button class="btn" id="sn-x">เข้าใจแล้ว</button></div>`);
   document.getElementById("sn-x").onclick = () => document.getElementById("dlg").close();
@@ -191,6 +192,7 @@ function autoPlan(ids) {
 }
 function aiPlanStart() {
   if (gated("ai")) { show("ai"); return; }
+  if (!AIPLAN.PACE[aiPrefs().pace]) return toast("จังหวะไม่ถูกต้อง เลือกจังหวะใหม่");
   const { ids } = aiTripPayload();
   if (Object.keys(ids).length < 2) return toast("ต้องมีสถานที่ในทริปอย่างน้อย 2 ที่");
   aiPlanPreview(aiCheckPlan(autoPlan(ids), ids), ids);
@@ -234,7 +236,7 @@ function aiFillCardHTML(p) {
   const n = S.days.length, cs = []; S.days.forEach((_, di) => { const c = dayCity(di); if (c && !cs.includes(c)) cs.push(c); });
   const f = AI_FILL, from = f.from == null ? 0 : Math.min(+f.from, n - 1), to = f.to == null ? n - 1 : Math.min(+f.to, n - 1), opt = (v, sel, l) => `<option value="${v}"${sel ? " selected" : ""}>${esc(l)}</option>`;
   const dayOpts = sel => S.days.map((d, i) => opt(i, i === sel, "DAY " + d.no)).join("");
-  const pl = { slow: "สบายๆ", normal: "ปกติ", fast: "แน่นๆ" }[p.pace] || "ปกติ";
+  const pl = { slow: "สบายๆ", normal: "ปกติ", fast: "แน่นๆ" }[p.pace] || "ไม่ถูกต้อง (เลือกจังหวะใหม่)";
   return `<div class="card"><div class="panel" id="ai-fill-card">
     <h3 style="margin-top:0">✨ เติมทริปให้เอง</h3>
     <p class="mut" style="margin:0 0 8px;font-size:15px">เลือกเมือง วัน และสไตล์ แล้ว AI เลือกที่เที่ยว/ร้านอาหาร/คาเฟ่ที่มีพิกัดจริงในแอปใกล้ที่พักของแต่ละคืน มาเติมให้ แล้วจัดเวลาและเส้นทางให้ ดูแผนก่อนแล้วค่อยกดใช้ · ไม่ลบสถานที่ที่คุณใส่ไว้ · ไม่มีค่าใช้จ่ายเพิ่ม</p>
@@ -271,9 +273,15 @@ let AI_FILL_BUSY = false;
 async function aiFillStart() {
   if (gated("ai")) { show("ai"); return; }
   if (AI_FILL_BUSY) return;
-  const p = aiPrefs(), styles = p.fillStyles.filter(k => FILL_STYLES.some(x => x[0] === k)), n = S.days.length, f = AI_FILL;
+  const p = aiPrefs(), styles = p.fillStyles, n = S.days.length, f = AI_FILL;
+  if (AI_PREF_RESET) { AI_PREF_RESET = false; save(); renderAI(); return toast("ค่าสไตล์ที่บันทึกไว้เสีย จึงรีเซ็ตเป็น กิน+ถ่ายรูป แล้ว ตรวจสไตล์แล้วกดเติมอีกครั้ง"); }
+  const bad = styles.filter(k => !FILL_STYLES.some(x => x[0] === k));   // สไตล์ที่ไม่รู้จัก (เช่นค่าเก่าที่ถูกลบไปแล้ว): ห้ามกรองทิ้งเงียบๆ แล้วเติมต่อ
+  if (bad.length) { p.fillStyles = styles.filter(k => !bad.includes(k)); save(); renderAI(); return toast("พบสไตล์ที่ไม่รู้จัก (" + bad.map(String).join(", ") + ") ลบออกจากที่เลือกแล้ว ตรวจสไตล์แล้วกดเติมอีกครั้ง"); }
   if (!AIPLAN.PACE[p.pace]) return toast("จังหวะไม่ถูกต้อง เลือกจังหวะใหม่");
   if (!styles.length) return toast("เลือกสไตล์อย่างน้อย 1 อย่าง");
+  const okDay = v => v == null || (Number.isInteger(+v) && +v >= 0 && +v < n);
+  if (!okDay(f.from) || !okDay(f.to)) { AI_FILL.from = null; AI_FILL.to = null; renderAI(); return toast("ช่วงวันที่ที่เลือกไม่ตรงกับทริปแล้ว (จำนวนวันเปลี่ยน) รีเซ็ตเป็นทุกวัน ตรวจแล้วกดเติมอีกครั้ง"); }
+  if (f.city && !S.days.some((_, di) => dayCity(di) === f.city)) { AI_FILL.city = ""; renderAI(); return toast("เมืองที่เลือกไม่อยู่ในทริปแล้ว รีเซ็ตเป็นทุกเมือง ตรวจแล้วกดเติมอีกครั้ง"); }
   const a = f.from == null ? 0 : +f.from, b = f.to == null ? n - 1 : +f.to, lo = Math.min(a, b), hi = Math.max(a, b);
   const fillDays = S.days.map((_, di) => di >= lo && di <= hi && (!f.city || dayCity(di) === f.city));
   if (!fillDays.some(Boolean)) return toast("ไม่มีวันที่ตรงกับเมือง/ช่วงวันที่เลือก");
@@ -283,7 +291,8 @@ async function aiFillStart() {
     S.days.forEach((_, di) => {
       if (!fillDays[di]) return; const c = dayCity(di); if (c) cs.add(c);   // พูล = เฉพาะเมืองของวันที่เติม (ตัวเติมตรวจเมืองตรงกันด้วย จึงไม่ดึงเมืองข้างเคียง)
     });
-    const list = Array.from(cs).filter(c => SUGGEST[c] && cityShown(c));
+    const list = Array.from(cs).filter(c => SUGGEST[c] && cityShown(c)), lost = Array.from(cs).filter(c => !list.includes(c));   // เมืองที่ไม่มีข้อมูลที่เที่ยวในแอป/ถูกซ่อน: ต้องบอก ไม่ทำเป็นไม่มี
+    if (!list.length) return toast("เมืองที่เลือกยังไม่มีข้อมูลที่เที่ยวในแอป (หรือถูกซ่อนอยู่) จึงเติมให้ไม่ได้");
     await Promise.all(list.filter(c => typeof cnPending === "function" && cnPending(c)).map(c => loadCnSpots(c)));
     const { ids } = aiTripPayload(), used = [];
     S.days.forEach(d => d.points.forEach(q => { if (q.zh) used.push(q.zh); if (q.name) used.push(q.name); }));
@@ -295,6 +304,7 @@ async function aiFillStart() {
       const c = byKey[pk.key], id = "f" + (k++);
       ids[id] = { di, pi: 1000 + k, isNew: true, why: pk.why, p: { tag: c.tag, name: c.name, zh: c.zh, en: c.en || "", desc: c.desc || "", ll: c.ll } }; newIds.add(id);
     }));
+    const lostTxt = lost.length ? "เมืองที่ไม่มีข้อมูลในแอป ข้ามไป: " + lost.map(c => (CITIES[c] || {}).th || c).join(", ") : "";
     const skipTips = fr.skipped.filter(x => x.partial || /ไม่มีเวลาเที่ยว|ไม่ทราบที่พัก/.test(x.why));
     if (!newIds.size) {
       toast(skipTips.length ? "เติมไม่ได้: " + skipTips[0].why : "ทริปนี้เต็มตามจังหวะที่เลือกแล้ว ไม่มีที่ให้เติม");
@@ -308,7 +318,7 @@ async function aiFillStart() {
     if (!placed) { toast("เติมไม่ได้: ทุกวันเต็มเวลาหรือจังหวะแล้ว"); return; }
     skipTips.forEach(x => plan.days[x.day].tips.unshift("เติมไม่ครบ: " + x.why));
     const stl = FILL_STYLES.filter(([k2]) => styles.includes(k2)).map(([, l]) => l.replace(/^\S+\s/, "")).join(", ");
-    plan.summary = `✨ เติมให้ ${placed} จุด (สไตล์: ${stl} · จังหวะ${{ slow: "สบายๆ", normal: "ปกติ", fast: "แน่นๆ" }[p.pace] || "ปกติ"})${dropped ? ` · ${dropped} จุดที่เติมไม่ลงเวลา จึงไม่ใส่` : ""} · ` + plan.summary;
+    plan.summary = `✨ เติมให้ ${placed} จุด (สไตล์: ${stl} · จังหวะ${{ slow: "สบายๆ", normal: "ปกติ", fast: "แน่นๆ" }[p.pace]})${lostTxt ? " · " + lostTxt : ""}${dropped ? ` · ${dropped} จุดที่เติมไม่ลงเวลา จึงไม่ใส่` : ""} · ` + plan.summary;
     aiPlanPreview(plan, ids);
   } finally { AI_FILL_BUSY = false; }
 }

@@ -85,7 +85,8 @@ const AIPLAN = (function () {
   /* INVARIANT (check-ai-plan.mjs ตรวจทุกข้อ): ไม่เดาเวลา/พิกัด/ราคา · วันถึงดึก/บินเช้า/ไม่รู้เวลาบิน ไม่มีจุด · ทุกวันไม่เกินเพดานจังหวะ (PACE.max) และเวลา (cap)
      · จุดที่ไม่มีวันรับได้ไปอยู่ unplaced (ไม่ยัดเกิน ไม่หาย ไม่ซ้ำ: จัดแล้ว + unplaced = ทั้งหมด) · ไม่มีที่พัก/ที่พักไม่รู้พิกัด = เตือน ไม่เดา */
   function plan(inp) {
-    const days = inp.days, n = days.length, pace = PACE[inp.pace] || PACE.normal, walk = inp.walkKm || 1.2, mealW = inp.mealW || 0.6;
+    if (!PACE[inp.pace]) throw new Error("plan: จังหวะไม่ถูกต้อง " + inp.pace);
+    const days = inp.days, n = days.length, pace = PACE[inp.pace], walk = inp.walkKm || 1.2, mealW = inp.mealW || 0.6;
     const stays = inp.stays || [], wins = dayWindows(days, inp.flights), locs = dayLocs(days, stays, wins, inp.hint);
     const cap = days.map((d, i) => wins[i].s == null ? 0 : Math.max(0, (wins[i].e - wins[i].s - locs[i].move) * pace.use));
     const start = days.map((d, i) => wins[i].s == null ? null : wins[i].s + locs[i].move);
@@ -214,15 +215,19 @@ const AIPLAN = (function () {
   const llOk = ll => Array.isArray(ll) && ll.length === 2 && isFinite(ll[0]) && isFinite(ll[1]) && Math.abs(ll[0]) <= 180 && Math.abs(ll[1]) <= 90 && !(ll[0] === 0 && ll[1] === 0);
   function fill(inp) {
     if (!PACE[inp.pace] || !FILL_N[inp.pace]) throw new Error("fill: จังหวะไม่ถูกต้อง " + inp.pace);
-    (inp.styles || []).forEach(s => { if (!STYLE_OF[s]) throw new Error("fill: สไตล์ไม่ถูกต้อง " + s); });
-    const days = inp.days, n = days.length, pace = PACE[inp.pace], styles = (inp.styles || []).slice(), mealW = inp.mealW || 0.6;
+    if (!Array.isArray(inp.days)) throw new Error("fill: ไม่มีข้อมูลวัน (days)");
+    if (!Array.isArray(inp.styles) || !inp.styles.length) throw new Error("fill: ต้องเลือกสไตล์อย่างน้อย 1 อย่าง");
+    inp.styles.forEach(s => { if (!STYLE_OF[s]) throw new Error("fill: สไตล์ไม่ถูกต้อง " + s); });
+    ["fillDays", "dayCity"].forEach(k => { if (!Array.isArray(inp[k]) || inp[k].length !== inp.days.length) throw new Error("fill: " + k + " ต้องมีครบทุกวัน"); });
+    if (!Array.isArray(inp.pool)) throw new Error("fill: ไม่มีพูลที่เที่ยว (pool)");
+    const days = inp.days, n = days.length, pace = PACE[inp.pace], styles = inp.styles.slice(), mealW = inp.mealW || 0.6;
     const stays = inp.stays || [], wins = dayWindows(days, inp.flights), locs = dayLocs(days, stays, wins, inp.hint);
     const cap = days.map((d, i) => wins[i].s == null ? 0 : Math.max(0, (wins[i].e - wins[i].s - locs[i].move) * pace.use));
     const want0 = Math.min(FILL_N[inp.pace], pace.max);
     const taken = new Set((inp.used || []).map(normName).filter(Boolean)), takenKey = new Set();
     const cnt = days.map(d => d.sights.length), load = days.map(d => d.sights.reduce((a, s) => a + stayOf(s) + HOP, 0));
     const picks = days.map(() => []), skipped = [], notes = [];
-    const pool = (inp.pool || []).filter(c => c && c.key != null && llOk(c.ll) && !c.hidden && !(c.status && c.status !== "open") && (c.name || c.zh));
+    const pool = inp.pool.filter(c => c && c.key != null && llOk(c.ll) && !c.hidden && !(c.status && c.status !== "open") && (c.name || c.zh));
     const cost = (c, anchor) => stayOf(c) + HOP + (anchor && !near(anchor, c.ll) ? 2 * tFar(km(anchor, c.ll)) : 0);
     const complete = c => (c.hr ? 1 : 0);
     const sc = (c, last, eatN) => {
@@ -235,9 +240,9 @@ const AIPLAN = (function () {
     };
     const byKeyDay = k0 => { const c = pool.find(x => x.key === k0); return !!(c && c.day > 0); };
     for (let d = 0; d < n; d++) {
-      if (!(inp.fillDays || [])[d]) { skipped.push({ day: d, why: "ไม่ได้เลือกเติมวันนี้" }); continue; }
+      if (!inp.fillDays[d]) { skipped.push({ day: d, why: "ไม่ได้เลือกเติมวันนี้" }); continue; }
       if (cap[d] <= 0) { skipped.push({ day: d, why: "วันนี้ไม่มีเวลาเที่ยว" + (wins[d].note.length ? " (" + wins[d].note[0] + ")" : "") }); continue; }
-      const anchor = locs[d].c, city = (inp.dayCity || [])[d] || null;
+      const anchor = locs[d].c, city = inp.dayCity[d] || null;
       if (!city) { skipped.push({ day: d, why: `ไม่ทราบที่พัก/เมืองของวันนี้ (${NA}) จึงไม่เดาที่เที่ยวให้` }); continue; }   // INVARIANT: ทุกจุดที่เติมต้องตรงเมืองของวันนั้น (รู้ที่พักแล้วต้องใกล้ด้วย) ไม่รู้เมืองก็ไม่เติม
       const want = Math.max(0, Math.min(want0, pace.max) - cnt[d]); let last = anchor, eatN = 0, cafeN = 0;
       const maxEat = 2, maxCafe = styles.includes("cafe") ? 2 : 1;

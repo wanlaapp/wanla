@@ -1667,5 +1667,10 @@ Object.assign(LANG_EN, {
   "ทริปนี้เต็มตามจังหวะที่เลือกแล้ว ไม่มีที่ให้เติม": "This trip is already full for the chosen pace, nothing to add",
   "เติมไม่ได้: ทุกวันเต็มเวลาหรือจังหวะแล้ว": "Could not fill: every day is full on time or pace",
   "จังหวะไม่ถูกต้อง เลือกจังหวะใหม่": "Invalid pace, please choose a pace again",
-  "ระยะ: จุดปกติต้องอยู่เมืองเดียวกับวันนั้นและห่างที่พักไม่เกิน 45 กม. · สไตล์ทริปนอกเมืองเลือกจุดวันเที่ยวไกลได้ไม่เกิน 150 กม. วันละ 1 จุด และมีป้ายบอกระยะจากที่พักทุกครั้ง": "Distance: normal spots must be in the day's city and within 45 km of the hotel · the day-trip style may pick far day trips up to 150 km, one per day, always labelled with the distance from the hotel"
+  "ระยะ: จุดปกติต้องอยู่เมืองเดียวกับวันนั้นและห่างที่พักไม่เกิน 45 กม. · สไตล์ทริปนอกเมืองเลือกจุดวันเที่ยวไกลได้ไม่เกิน 150 กม. วันละ 1 จุด และมีป้ายบอกระยะจากที่พักทุกครั้ง": "Distance: normal spots must be in the day's city and within 45 km of the hotel · the day-trip style may pick far day trips up to 150 km, one per day, always labelled with the distance from the hotel",
+  "ค่าสไตล์ที่บันทึกไว้เสีย จึงรีเซ็ตเป็น กิน+ถ่ายรูป แล้ว ตรวจสไตล์แล้วกดเติมอีกครั้ง": "Saved style choices were corrupted and were reset to Food + Photo. Check the styles, then tap Fill again",
+  "ช่วงวันที่ที่เลือกไม่ตรงกับทริปแล้ว (จำนวนวันเปลี่ยน) รีเซ็ตเป็นทุกวัน ตรวจแล้วกดเติมอีกครั้ง": "The chosen day range no longer fits the trip (day count changed). Reset to all days; check, then tap Fill again",
+  "เมืองที่เลือกไม่อยู่ในทริปแล้ว รีเซ็ตเป็นทุกเมือง ตรวจแล้วกดเติมอีกครั้ง": "The chosen city is no longer in the trip. Reset to all cities; check, then tap Fill again",
+  "เมืองที่เลือกยังไม่มีข้อมูลที่เที่ยวในแอป (หรือถูกซ่อนอยู่) จึงเติมให้ไม่ได้": "The chosen city has no spot data in the app yet (or is hidden), so it cannot be filled",
+  "ไม่ถูกต้อง (เลือกจังหวะใหม่)": "invalid (pick a pace again)"
 });
