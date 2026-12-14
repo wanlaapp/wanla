@@ -17,8 +17,10 @@ const mm2 = n => { n = Math.round(n); return String(Math.floor(n / 60) % 24).pad
 const dayCity = di => { const d = S.days[di]; return d && d.city && CITIES[d.city] ? d.city : cityOf(activeTrip()); };
 
 const AI_PREFS = [["photo", "📸 เน้นถ่ายรูปสวย"], ["crowd", "👥 เลี่ยงคนเยอะ"], ["walk", "🚶 เดินน้อย"], ["food", "🍜 เน้นของกิน"], ["kids", "🧒 มีเด็ก/ผู้สูงอายุ"]];
+const FILL_STYLES = [["food", "🍜 กิน"], ["cafe", "☕ คาเฟ่"], ["photo", "📸 ถ่ายรูป"], ["nature", "🌿 ธรรมชาติ"], ["culture", "🏯 วัฒนธรรม"], ["shop", "🛍️ ช้อป"], ["daytrip", "🚌 ทริปนอกเมือง"], ["thai", "🇹🇭 ฮิตในหมู่คนไทย"]];
+let AI_FILL = { city: "", from: null, to: null };   // ตัวเลือกเติมทริป (ไม่เก็บถาวร)
 let AI_UNDO = null;   // แผนก่อนให้ AI จัด (กดย้อนกลับได้จนกว่าจะปิดแอป)
-function aiPrefs() { ALL.aiPrefs = ALL.aiPrefs || { pace: "normal", tags: ["photo"] }; return ALL.aiPrefs; }
+function aiPrefs() { ALL.aiPrefs = ALL.aiPrefs || { pace: "normal", tags: ["photo"] }; if (!Array.isArray(ALL.aiPrefs.fillStyles)) ALL.aiPrefs.fillStyles = ["food", "photo"]; return ALL.aiPrefs; }
 function soonDialog(title, body) {
   dlg(`<h3 style="margin-top:0">${title}</h3><div class="pw-lock" style="margin-bottom:10px">⏳ กำลังเตรียมเปิดใช้</div><p style="margin:0 0 10px;line-height:1.6">${body}</p><div class="acts"><button class="btn" id="sn-x">เข้าใจแล้ว</button></div>`);
   document.getElementById("sn-x").onclick = () => document.getElementById("dlg").close();
@@ -45,6 +47,7 @@ function renderAI() {
     <h3>✅ ข้อมูลที่ AI จะใช้ (ดูได้แล้วตอนนี้)</h3>
     <p class="mut" style="font-size:15px;margin:0 0 6px">เวลาพระอาทิตย์คำนวณจากใจกลางเมือง เป็นค่าประมาณ ใช้วางแผนถ่ายรูปช่วงแสงเช้า-เย็นได้</p>
     ${days}</div></div>
+  ${aiFillCardHTML(p)}
   ${typeof ptCardHTML === "function" ? ptCardHTML() : ""}
   <div class="card"><div class="panel">
     <h3 style="margin-top:0">🎬 AI อ่านรีวิว คลิป และรูป</h3>
@@ -114,6 +117,7 @@ function bindAI() {
   document.querySelectorAll("[data-aipace]").forEach(b => b.onclick = () => { p.pace = b.dataset.aipace; save(); renderAI(); });
   g("ai-plan").onclick = aiPlanStart;
   if (g("ai-undo")) g("ai-undo").onclick = aiUndo;
+  aiFillBind();
   g("tk-ai").onclick = () => { const t = g("tk-t").value.trim(); if (t.length < 4) return toast("วางข้อความรีวิวก่อน"); aiqSend("text", t.slice(0, 6000)); };
   g("aiq-file").onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) aiqSend("clip", f); };
   document.querySelectorAll("[data-aiqphoto]").forEach(inp => inp.onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) aiqSend(inp.dataset.aiqphoto, f); });
@@ -159,7 +163,7 @@ function aiCheckPlan(res, ids) {
   const unWhy = {}; (res.unplaced || []).forEach(x => { if (x && ids[x.id]) unWhy[x.id] = String(x.why || "").slice(0, 120); });
   (res.days || []).forEach(d => {
     const di = +d.day; if (!days[di]) return;
-    days[di].tips = (d.tips || []).map(String).slice(0, 8); days[di].airAfter = !!d.airAfter;
+    days[di].tips = (d.tips || []).map(String).slice(0, 8); days[di].airAfter = !!d.airAfter; days[di].blocked = !!d.blocked;
     (d.items || []).forEach(it => { if (ids[it.id] && !seen.has(it.id) && !un.has(it.id)) { seen.add(it.id); days[di].items.push({ id: it.id, stay: +it.stay > 0 ? Math.max(10, Math.min(300, Math.round(+it.stay))) : null, why: String(it.why || "").slice(0, 80) }); } });
   });
   /* จุดที่ยังไม่มีวันลง: คงไว้วันเดิมท้ายวัน แยกจากแผนที่จัดแล้ว (พรีวิวแสดงแยก ไม่นับว่าผ่านเพดาน) */
@@ -178,7 +182,7 @@ function autoPlan(ids) {
     const ci = CITIES[dayCity(di)], sun = iso && ci && d.win ? sunTimes(iso, ci.center[0], ci.center[1], COUNTRIES[ci.country].utc) : null, cr = iso && d.win && typeof crowdsOn === "function" ? crowdsOn(iso, holViewForDay(di)).sort((x, y) => y.lv - x.lv)[0] || null : null;
     if (sun && its.some(x => ids[x.id].p.tag === "see")) tips.push(`แสงเย็นสวย ${mm2(sun.set - 60)}–${mm2(sun.set)} เหมาะกับจุดถ่ายรูป`);
     if (cr && cr.lv >= 2) tips.push(String(cr.txt).replace(/^🇨🇳 /, ""));
-    return { day: di, items: its.map(x => ({ id: x.id, stay: null, why: x.why })), tips, airAfter: !!(d.win && d.win.kind === "pre") };
+    return { day: di, items: its.map(x => ({ id: x.id, stay: null, why: x.why })), tips, blocked: !d.win, airAfter: !!(d.win && d.win.kind === "pre") };
   });
   const emp = r.days.filter(d => !d.win).length, tot = Object.keys(ids).length;
   const summary = mv ? `ย้ายข้ามวัน ${mv} จุด จากเวลาบิน/ที่พักของแต่ละคืน (${r.moves.slice(0, 3).map(m => aiName(ids[m.id].p) + " DAY " + S.days[m.from].no + "→" + S.days[m.to].no).join(", ")}${mv > 3 ? " …" : ""}) แล้วเรียงลำดับในแต่ละวัน` : `จัดลำดับ ${tot} จุดตามเวลาบิน ที่พัก และเวลาเดินทาง${emp ? " · " + emp + " วันไม่มีเวลาเที่ยว" : ""}`;
@@ -194,8 +198,8 @@ function aiPlanStart() {
 function aiPlanPreview(plan, ids) {
   const body = plan.days.map((d, di) => {
     if (!d.items.length && !d.tips.length && !(d.keep || []).length) return "";
-    const rows = d.items.map((it, n) => { const x = ids[it.id]; return `<li><b>${n + 1}. ${esc(aiName(x.p))}</b>${x.di !== di ? ` <span class="ai-mv">↪ ย้ายจาก DAY ${esc(S.days[x.di].no)}</span>` : ""}${it.why || it.stay ? `<br><span class="mut">${esc(it.why)}${it.stay ? ` · อยู่ ~${fmtMin(it.stay)}` : ""}</span>` : ""}</li>`; }).join("");
-    return `<div class="ai-pd"><div class="ai-pd-h">DAY ${esc(S.days[di].no)} <span class="mut">${esc(S.days[di].title || "")}</span></div><ol>${rows}</ol>${(d.keep || []).length ? `<div class="ai-tip">⚠️ ยังไม่มีวันลง (คงไว้ที่วันนี้ ไม่อยู่ในแผนที่จัดแล้ว): ${d.keep.map(k => esc(aiName(ids[k.id].p))).join(", ")}</div>` : ""}${d.tips.map(t => `<div class="ai-tip">💡 ${esc(t)}</div>`).join("")}</div>`;
+    const keepN = (d.keep || []).length, rows = d.items.map((it, n) => { const x = ids[it.id]; return `<li><b>${n + 1}. ${esc(aiName(x.p))}</b>${x.isNew ? ` <span class="ai-new">✨ เติมให้</span>` : ""}${!x.isNew && x.di !== di ? ` <span class="ai-mv">↪ ย้ายจาก DAY ${esc(S.days[x.di].no)}</span>` : ""}${it.why || it.stay ? `<br><span class="mut">${esc(it.why)}${it.stay ? ` · อยู่ ~${fmtMin(it.stay)}` : ""}</span>` : ""}</li>`; }).join("");
+    return `<div class="ai-pd"><div class="ai-pd-h">DAY ${esc(S.days[di].no)} <span class="mut">${esc(S.days[di].title || "")}</span></div><ol>${rows}</ol>${!d.items.length && d.blocked ? `<div class="ai-tip">🚫 วันนี้ไม่มีเวลาเที่ยว (แผนของวันนี้ 0 จุด)</div>` : ""}${keepN ? `<div class="ai-keep"><b>📌 ค้างไว้ ${keepN} จุด (ยังไม่มีวันลง ไม่ใช่แผนของวันนี้)</b>${d.blocked ? `<br><span class="mut">วันนี้เที่ยวไม่ได้ จุดนี้แค่ถูกเก็บไว้ที่วันเดิมท้ายรายการ ไม่ได้ถูกจัดเวลา</span>` : ""}<br>${d.keep.map(k => esc(aiName(ids[k.id].p))).join(", ")}</div>` : ""}${d.tips.map(t => `<div class="ai-tip">💡 ${esc(t)}</div>`).join("")}</div>`;
   }).join("");
   dlg(`<h3 style="margin-top:0">🤖 แผนที่แนะนำ</h3>${plan.summary ? `<p style="margin:0 0 8px;line-height:1.6">${esc(plan.summary)}</p>` : ""}<div class="ai-prev">${body}</div>
     <p class="mut" style="font-size:15px;margin:8px 0">เวลาเดินทางเป็นค่าประมาณ เวลาเปิด-ปิดตรวจกับสถานที่อีกครั้ง</p>
@@ -224,6 +228,89 @@ function aiUndo() {
   const old = JSON.parse(AI_UNDO);
   S.days.forEach((d, i) => { if (!old[i]) return; d.points = old[i].points; if (old[i].aiTips) d.aiTips = old[i].aiTips; else delete d.aiTips; });
   AI_UNDO = null; save(); renderAll(); renderAI(); toast("ย้อนเป็นแผนเดิมแล้ว");
+}
+/* ----- เติมทริปให้เอง: เลือกที่เที่ยว/ร้านจากข้อมูลในแอป (มีพิกัดจริงเท่านั้น) ลงวันที่เลือก แล้วให้ AI จัดเวลา/เส้นทางต่อ ผ่านหน้าพรีวิว "ใช้แผนนี้" และย้อนกลับได้ ----- */
+function aiFillCardHTML(p) {
+  const n = S.days.length, cs = []; S.days.forEach((_, di) => { const c = dayCity(di); if (c && !cs.includes(c)) cs.push(c); });
+  const f = AI_FILL, from = f.from == null ? 0 : Math.min(+f.from, n - 1), to = f.to == null ? n - 1 : Math.min(+f.to, n - 1), opt = (v, sel, l) => `<option value="${v}"${sel ? " selected" : ""}>${esc(l)}</option>`;
+  const dayOpts = sel => S.days.map((d, i) => opt(i, i === sel, "DAY " + d.no)).join("");
+  const pl = { slow: "สบายๆ", normal: "ปกติ", fast: "แน่นๆ" }[p.pace] || "ปกติ";
+  return `<div class="card"><div class="panel" id="ai-fill-card">
+    <h3 style="margin-top:0">✨ เติมทริปให้เอง</h3>
+    <p class="mut" style="margin:0 0 8px;font-size:15px">เลือกเมือง วัน และสไตล์ แล้ว AI เลือกที่เที่ยว/ร้านอาหาร/คาเฟ่ที่มีพิกัดจริงในแอปใกล้ที่พักของแต่ละคืน มาเติมให้ แล้วจัดเวลาและเส้นทางให้ ดูแผนก่อนแล้วค่อยกดใช้ · ไม่ลบสถานที่ที่คุณใส่ไว้ · ไม่มีค่าใช้จ่ายเพิ่ม</p>
+    <label class="flab">เมือง</label>
+    <select id="fill-city" class="inp"><option value="">ทุกเมืองในทริป</option>${cs.map(c => opt(c, f.city === c, (CITIES[c] || {}).th || c)).join("")}</select>
+    <label class="flab">ช่วงวันที่เติม</label>
+    <div class="acts" style="gap:6px"><select id="fill-from" class="inp">${dayOpts(from)}</select><span class="mut">ถึง</span><select id="fill-to" class="inp">${dayOpts(to)}</select></div>
+    <label class="flab">สไตล์ (เลือกได้หลายอย่าง)</label>
+    <div class="ai-tags">${FILL_STYLES.map(([k, l]) => `<button class="${p.fillStyles.includes(k) ? "on" : ""}" data-fillstyle="${k}">${l}</button>`).join("")}</div>
+    <label class="flab">จังหวะ</label><div class="ai-tags">${[["slow", "สบายๆ"], ["normal", "ปกติ"], ["fast", "แน่นๆ"]].map(([k, l]) => `<button class="${p.pace === k ? "on" : ""}" data-aipace="${k}">${l}</button>`).join("")}</div>
+    <p class="mut" style="font-size:14px;margin:6px 0 0">จังหวะที่เลือก: ${pl} · จุดที่ข้อมูลไม่ครบ (เช่น ยังไม่มีเวลาเปิด-ปิด) จะถูกเลือกหลังจุดที่ครบ และบอกว่า "ยังไม่มีข้อมูลยืนยัน"</p>
+    <div class="acts" style="margin-top:10px"><button class="btn primary" id="ai-fill" style="--c:var(--accent)">✨ เติมทริปให้เอง</button></div></div></div>`;
+}
+function aiFillBind() {
+  const g = id => document.getElementById(id); if (!g("ai-fill")) return;
+  document.querySelectorAll("[data-fillstyle]").forEach(b => b.onclick = () => { const p = aiPrefs(), k = b.dataset.fillstyle, i = p.fillStyles.indexOf(k); if (i >= 0) p.fillStyles.splice(i, 1); else p.fillStyles.push(k); save(); renderAI(); });
+  g("fill-city").onchange = e => { AI_FILL.city = e.target.value; };
+  g("fill-from").onchange = e => { AI_FILL.from = +e.target.value; };
+  g("fill-to").onchange = e => { AI_FILL.to = +e.target.value; };
+  g("ai-fill").onclick = aiFillStart;
+}
+const FILL_SKIP = /机场|航站楼|火车站|高铁站|[东南西北]站$/;
+function aiFillPool(cities) {
+  const out = [];
+  cities.forEach(c => (SUGGEST[c] || []).forEach((s, i) => {
+    if (!["see", "eat", "cafe", "shop"].includes(s.tag) || FILL_SKIP.test(s.zh || "")) return;
+    const ll = suggestLL(s); if (!ll) return;   // ไม่มีพิกัดจริง = ไม่เลือก ไม่เดาให้
+    out.push({ key: c + "#" + i, city: c, tag: s.tag, sub: s.sub, ll, name: s.name, zh: s.zh, en: s.en, desc: s.desc, day: s.day > 0 ? +s.day : 0, th: s.th, tr: s.tr, photo: s.photo, ps: s.ps, hr: s.hr, status: s.status, hidden: !cityShown(c) });
+  }));
+  return out;
+}
+let AI_FILL_BUSY = false;
+async function aiFillStart() {
+  if (gated("ai")) { show("ai"); return; }
+  if (AI_FILL_BUSY) return;
+  const p = aiPrefs(), styles = p.fillStyles.slice(), n = S.days.length, f = AI_FILL;
+  if (!styles.length) return toast("เลือกสไตล์อย่างน้อย 1 อย่าง");
+  const a = f.from == null ? 0 : +f.from, b = f.to == null ? n - 1 : +f.to, lo = Math.min(a, b), hi = Math.max(a, b);
+  const fillDays = S.days.map((_, di) => di >= lo && di <= hi && (!f.city || dayCity(di) === f.city));
+  if (!fillDays.some(Boolean)) return toast("ไม่มีวันที่ตรงกับเมือง/ช่วงวันที่เลือก");
+  AI_FILL_BUSY = true;
+  try {
+    const stays = aiStaysOf(), cs = new Set();
+    S.days.forEach((_, di) => {
+      if (!fillDays[di]) return; const c = dayCity(di); if (c) cs.add(c);
+      const at = stays[di] || stays[di - 1];
+      if (at && at.ll) Object.keys(CITIES).forEach(k => { const ctr = CITIES[k].center; if (ctr && AIPLAN.km(ctr, at.ll) <= 60) cs.add(k); });
+    });
+    const list = Array.from(cs).filter(c => SUGGEST[c] && cityShown(c));
+    await Promise.all(list.filter(c => typeof cnPending === "function" && cnPending(c)).map(c => loadCnSpots(c)));
+    const { ids } = aiTripPayload(), used = [];
+    S.days.forEach(d => d.points.forEach(q => { if (q.zh) used.push(q.zh); if (q.name) used.push(q.name); }));
+    const pool = aiFillPool(list), inp = aiBuildInput(ids);
+    inp.pool = pool; inp.styles = styles; inp.fillDays = fillDays; inp.used = used; inp.dayCity = S.days.map((_, di) => dayCity(di));
+    const fr = AIPLAN.fill(inp), byKey = {}; pool.forEach(c => { byKey[c.key] = c; });
+    const newIds = new Set(); let k = 0;
+    fr.picks.forEach((arr, di) => arr.forEach(pk => {
+      const c = byKey[pk.key], id = "f" + (k++);
+      ids[id] = { di, pi: 1000 + k, isNew: true, why: pk.why, p: { tag: c.tag, name: c.name, zh: c.zh, en: c.en || "", desc: c.desc || "", ll: c.ll } }; newIds.add(id);
+    }));
+    const skipTips = fr.skipped.filter(x => x.partial || /ไม่มีเวลาเที่ยว|ไม่ทราบที่พัก/.test(x.why));
+    if (!newIds.size) {
+      toast(skipTips.length ? "เติมไม่ได้: " + skipTips[0].why : "ทริปนี้เต็มตามจังหวะที่เลือกแล้ว ไม่มีที่ให้เติม");
+      return;
+    }
+    const plan = aiCheckPlan(autoPlan(ids), ids);
+    let dropped = 0;
+    plan.days.forEach(d => { const k0 = (d.keep || []).length; d.keep = (d.keep || []).filter(x => !newIds.has(x.id)); dropped += k0 - d.keep.length; });
+    plan.days.forEach(d => d.items.forEach(it => { if (ids[it.id].isNew) it.why = ids[it.id].why + (it.why ? " · " + it.why : ""); }));
+    const placed = plan.days.reduce((s2, d) => s2 + d.items.filter(it => ids[it.id].isNew).length, 0);
+    if (!placed) { toast("เติมไม่ได้: ทุกวันเต็มเวลาหรือจังหวะแล้ว"); return; }
+    skipTips.forEach(x => plan.days[x.day].tips.unshift("เติมไม่ครบ: " + x.why));
+    const stl = FILL_STYLES.filter(([k2]) => styles.includes(k2)).map(([, l]) => l.replace(/^\S+\s/, "")).join(", ");
+    plan.summary = `✨ เติมให้ ${placed} จุด (สไตล์: ${stl} · จังหวะ${{ slow: "สบายๆ", normal: "ปกติ", fast: "แน่นๆ" }[p.pace] || "ปกติ"})${dropped ? ` · ${dropped} จุดที่เติมไม่ลงเวลา จึงไม่ใส่` : ""} · ` + plan.summary;
+    aiPlanPreview(plan, ids);
+  } finally { AI_FILL_BUSY = false; }
 }
 function aiTipsHTML(day) {
   return day && day.aiTips && day.aiTips.length ? `<div class="ai-tips-day">${day.aiTips.map(t => `<div>💡 ${esc(t)}</div>`).join("")}</div>` : "";
