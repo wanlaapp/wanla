@@ -108,8 +108,8 @@ function bookReadDialog() {
         const it = items[+card.dataset.i];
         if (it.type === "flight") {
           const old = it.no && S.flights.find(f => f.no === it.no && f.date === it.date), n = Object.assign({}, it); delete n.type;
-          if (old) Object.keys(n).forEach(k => { if (n[k]) old[k] = n[k]; }); else S.flights.push(n);
-          if (setDays) plan += addFlightsToDays([n]); cnt++;
+          if (old) { const m = Object.assign({}, old); Object.keys(n).forEach(k => { if (n[k]) m[k] = n[k]; }); flApply(old, m); } else S.flights.push(n);
+          if (setDays) plan += addFlightsToDays([old || n]); cnt++;
         } else if (it.type === "train") {
           const r = brRead(card, it); if (!r.no && !r.from) return;
           S.bookings.push({ d: [r.date ? dmyOf(r.date) : "", r.dep].filter(Boolean).join(" "), t: ["🚄 " + r.no, r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "", r.arr ? "ถึง " + r.arr : "", r.seat ? "ที่นั่ง " + r.seat : "", r.ref ? "รหัส " + r.ref : ""].filter(Boolean).join(" · ") }); cnt++;

@@ -210,10 +210,10 @@ function flightForm(i) {
   dlg(`<h3 style="margin-top:0">${editing ? "แก้ไขเที่ยวบิน" : "เพิ่มเที่ยวบิน"}</h3><div id="fl-one">${flFieldsHTML(f, "fo")}</div>${editing ? "" : ADDDAY_HTML}
     <div class="acts" style="margin-top:12px"><button class="btn primary" id="fl-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="fl-x">ยกเลิก</button>${editing ? `<button class="btn ghost" id="fl-del" style="color:var(--danger)">ลบ</button>` : ""}</div>`);
   $("#fl-x").onclick = () => $("#dlg").close();
-  if (editing) $("#fl-del").onclick = () => confirmDlg("ลบเที่ยวบิน " + (f.no || "") + "?", () => { S.flights.splice(i, 1); save(); renderAll(); });
+  if (editing) $("#fl-del").onclick = () => confirmDlg("ลบเที่ยวบิน " + (f.no || "") + "?", () => { flRemove(i); save(); renderAll(); });
   $("#fl-ok").onclick = () => {
     const n = flRead($("#fl-one")); if (!n.no && !n.from) return toast("ใส่เลขไฟลต์หรือต้นทาง");
-    if (editing) Object.assign(S.flights[i], n); else S.flights.push(n);
+    if (editing) flApply(S.flights[i], n); else S.flights.push(n);
     const added = !editing && $("#fl-day").checked ? addFlightsToDays([n]) : 0;
     save(); $("#dlg").close(); renderAll(); toast(added ? "บันทึกแล้ว และใส่สนามบินลงวันบิน" : "บันทึกแล้ว");
   };
@@ -238,7 +238,7 @@ function flightImport() {
       if (!picked.length) return toast("ยังไม่ได้เลือกเที่ยวบิน");
       picked.forEach(n => {   // ไฟลต์+วันเดียวกันที่มีอยู่แล้ว = อัปเดตเฉพาะช่องที่มีค่า
         const old = n.no && S.flights.find(f => f.no === n.no && f.date === n.date);
-        if (old) Object.keys(n).forEach(k => { if (n[k]) old[k] = n[k]; }); else S.flights.push(n);
+        if (old) { const m = Object.assign({}, old); Object.keys(n).forEach(k => { if (n[k]) m[k] = n[k]; }); flApply(old, m); } else S.flights.push(n);
       });
       const added = $("#fl-day").checked ? addFlightsToDays(picked) : 0;
       save(); $("#dlg").close(); renderAll(); toast("บันทึก " + picked.length + " เที่ยวบิน" + (added ? " และใส่สนามบินลงวันบินแล้ว" : ""));
@@ -246,6 +246,30 @@ function flightImport() {
   };
 }
 
+/* จุดสนามบินในวันบินเป็น "สำเนา" ของ S.flights (แผนที่/ป้ายนับ/เส้นบิน/การ์ดล่างแผนที่อ่านจากจุดในวัน) ดังนั้นทุกครั้งที่ลบ/แก้เที่ยวบินต้องซิงก์จุดพวกนี้ตามด้วยทางนี้ทางเดียว */
+const flLegText = f => (f.no ? f.no + " · " : "") + f.from + " → " + f.to;
+const flDayOf = f => (S.days || []).find((_, i) => tripISO(i) === f.date);
+function flFindLeg(f, ot) {   // จุดปลายทางของเที่ยวนี้ในวันบิน (ข้อความตรงเป๊ะ หรือขึ้นต้นด้วยเลขไฟลต์เหมือนที่ addFlightsToDays ใช้ตรวจ)
+  const d = flDayOf(f); if (!d || !f.to) return null; ot = ot || flLegText(f);
+  return d.points.find(p => p.kind === "air" && p.leg === "flight" && p.code === f.to && (p.legText === ot || (f.no && String(p.legText || "").startsWith(f.no)))) || null;
+}
+function flUnplace(f, ot) {   // เอาจุดสนามบินของเที่ยวนี้ออกจากวัน (ต้นทางที่ลงคู่กันออกด้วย ยกเว้นยังเป็นต้นทางต่อเครื่องของเที่ยวอื่น)
+  const d = flDayOf(f), p = flFindLeg(f, ot); if (!d || !p) return false; const i = d.points.indexOf(p);
+  const others = (S.flights || []).filter(x => x !== f && x.date === f.date), nx = d.points[i + 1];
+  if (nx && nx.kind === "air" && nx.leg === "flight" && others.some(x => x.from === f.to)) { delete p.leg; delete p.legText; }
+  else d.points.splice(i, 1);
+  const pre = d.points[i - 1]; if (pre && pre.kind === "air" && !pre.leg && pre.code === f.from) d.points.splice(i - 1, 1);
+  return true;
+}
+function flApply(f, n) {   // แก้เที่ยวบิน f ให้เป็นค่า n แล้วซิงก์จุดในวัน: เส้นทางเดิม = เปลี่ยนป้ายเลขไฟลต์ · เส้นทาง/วันเปลี่ยน = เอาจุดเก่าออกแล้วลงใหม่ (เฉพาะถ้าเดิมเคยลงในวัน)
+  const fk = x => [x.no, x.date, x.from, x.to].join("|"), same = fk(f) === fk(n), sameRoute = f.date === n.date && f.from === n.from && f.to === n.to;
+  const ot = flLegText(f), p = same ? null : flFindLeg(f, ot);
+  if (p && sameRoute) { Object.assign(f, n); p.legText = flLegText(f); return; }
+  if (p) flUnplace(f, ot);
+  Object.assign(f, n);
+  if (p) addFlightsToDays([f]);
+}
+function flRemove(i) { const f = S.flights[i]; if (!f) return; flUnplace(f, flLegText(f)); S.flights.splice(i, 1); }
 /* ใส่สนามบินลงวันที่ตรงกับวันบิน (ข้ามถ้าวันนั้นมีสนามบินนี้อยู่แล้ว) คืนจำนวนวันที่เปลี่ยน */
 function addFlightsToDays(list) {
   let changed = 0;

@@ -724,10 +724,11 @@ document.addEventListener("click", e => {
 
 /* v113: การ์ดสนามบิน (วันแรก = มาถึง · วันสุดท้าย = ขากลับ) ข้อมูลเฉพาะที่ตรวจแหล่งได้ · ตัวเลขที่แหล่งไม่ตรงกันใส่ "ไม่ยืนยัน" */
 function airportCodesForDay(di) {
-  const last = di === S.days.length - 1, out = [];
-  flightsForDay(di).forEach(x => { const c = last ? x.f.from : x.f.to; if (c && AIRPORTS[c] && !out.includes(c)) out.push(c); });
+  const last = di === S.days.length - 1, out = [], fl = flightsForDay(di);
+  /* แหล่งเดียว: วันที่มีเที่ยวบิน = คำนวณจากเที่ยวบินที่เหลือจริงเท่านั้น (จุดสนามบินในวันเป็นสำเนา อาจค้างจากเที่ยวที่ลบ) · วันที่ไม่มีเที่ยวบิน = ใช้สนามบินที่ผู้ใช้ปักไว้เอง */
+  if (fl.length) fl.forEach(x => { const c = last ? x.f.from : x.f.to; if (c && AIRPORTS[c] && !out.includes(c)) out.push(c); });
+  else { const d = S.days[di]; (d.points || []).concat(d.end ? [d.end] : []).forEach(p => { if (p.kind === "air" && AIRPORTS[p.code] && !out.includes(p.code)) out.push(p.code); }); }
   const d = S.days[di];
-  (d.points || []).concat(d.end ? [d.end] : []).forEach(p => { if (p.kind === "air" && AIRPORTS[p.code] && !out.includes(p.code)) out.push(p.code); });
   if (!out.length) { const city = d.city || cityOf(activeTrip()); if (city === "chengdu") out.push("CTU", "TFU"); else if (city === "tokyo") out.push("NRT", "HND"); else if (city === "sendai") out.push("SDJ"); }
   return out;
 }
