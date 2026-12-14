@@ -200,8 +200,9 @@ const AIPLAN = (function () {
      inp = { days, stays, flights, pace, hint, pool, styles, fillDays:[bool], dayCity:[city|null], used:[ชื่อที่มีในทริปแล้ว], mealW }
      pool = [{ key, city, tag, sub, ll:[lng,lat] (พิกัดจริงที่แปลงแล้ว), name, zh, day(กม.ถ้าเป็นทริปนอกเมือง), th, tr, photo, ps, hr, hidden, status }]
      INVARIANT (check-ai-plan.mjs ตรวจทุกข้อ, ข้อ 13-14): ไม่เลือกจุดที่ไม่มีพิกัดจริง/ซ่อนอยู่/ปิด · ไม่ซ้ำกันเองและไม่ซ้ำของที่มีอยู่ ·
-     ไม่เกินเพดานจังหวะของวัน (รวมจุดที่มีอยู่) และเวลาที่ใช้ได้ · อยู่ใกล้ที่พักคืนนั้น (ไม่รู้พิกัดที่พัก = ต้องเมืองตรงกัน) · วันที่ไม่มีเวลาเที่ยว/ไม่ได้เลือก ไม่ถูกเติม
+     ไม่เกินเพดานจังหวะของวัน (รวมจุดที่มีอยู่) และเวลาที่ใช้ได้ · เมืองตรงกับวันนั้นเสมอ (ไม่รู้เมือง = ไม่เติม) และถ้ารู้พิกัดที่พักต้องห่างไม่เกิน NEAR_KM (ทริปวันเที่ยวไกลไม่เกิน DAYTRIP_KM มีป้ายระยะ) · วันที่ไม่มีเวลาเที่ยว/ไม่ได้เลือก ไม่ถูกเติม
      · ข้อมูลไม่ครบ (ไม่มีเวลาเปิด-ปิด) เลือกหลังจุดที่ครบเสมอเมื่อคะแนนอื่นเท่ากัน และบอกว่า "ยังไม่มีข้อมูลยืนยัน" */
+  /* ระยะจากที่พัก: จุดปกติ ≤ NEAR_KM (45 กม.) และต้องเป็นเมืองเดียวกับวันนั้น · 'ทริปวันเที่ยวไกล' (day>0 + เลือกสไตล์ทริปนอกเมือง) ได้ NEAR_KM < ระยะ ≤ DAYTRIP_KM (150 กม.) มีป้ายบอกระยะในเหตุผลของจุดนั้นเสมอ */
   const FILL_N = { slow: 3, normal: 4, fast: 6 }, DAYTRIP_KM = 150;
   const STYLE_OF = {
     food: c => c.tag === "eat", cafe: c => c.tag === "cafe", photo: c => !!(c.photo || c.ps) || c.sub === "viewpoint",
@@ -212,10 +213,12 @@ const AIPLAN = (function () {
   const normName = s => String(s || "").toLowerCase().replace(/[\s·・\-_,.，。]/g, "").replace(/[(（][^)）]*[)）]/g, "");
   const llOk = ll => Array.isArray(ll) && ll.length === 2 && isFinite(ll[0]) && isFinite(ll[1]) && Math.abs(ll[0]) <= 180 && Math.abs(ll[1]) <= 90 && !(ll[0] === 0 && ll[1] === 0);
   function fill(inp) {
-    const days = inp.days, n = days.length, pace = PACE[inp.pace] || PACE.normal, styles = (inp.styles || []).filter(s => STYLE_OF[s]), mealW = inp.mealW || 0.6;
+    if (!PACE[inp.pace] || !FILL_N[inp.pace]) throw new Error("fill: จังหวะไม่ถูกต้อง " + inp.pace);
+    (inp.styles || []).forEach(s => { if (!STYLE_OF[s]) throw new Error("fill: สไตล์ไม่ถูกต้อง " + s); });
+    const days = inp.days, n = days.length, pace = PACE[inp.pace], styles = (inp.styles || []).slice(), mealW = inp.mealW || 0.6;
     const stays = inp.stays || [], wins = dayWindows(days, inp.flights), locs = dayLocs(days, stays, wins, inp.hint);
     const cap = days.map((d, i) => wins[i].s == null ? 0 : Math.max(0, (wins[i].e - wins[i].s - locs[i].move) * pace.use));
-    const want0 = Math.min(FILL_N[inp.pace] || FILL_N.normal, pace.max);
+    const want0 = Math.min(FILL_N[inp.pace], pace.max);
     const taken = new Set((inp.used || []).map(normName).filter(Boolean)), takenKey = new Set();
     const cnt = days.map(d => d.sights.length), load = days.map(d => d.sights.reduce((a, s) => a + stayOf(s) + HOP, 0));
     const picks = days.map(() => []), skipped = [], notes = [];
@@ -235,7 +238,7 @@ const AIPLAN = (function () {
       if (!(inp.fillDays || [])[d]) { skipped.push({ day: d, why: "ไม่ได้เลือกเติมวันนี้" }); continue; }
       if (cap[d] <= 0) { skipped.push({ day: d, why: "วันนี้ไม่มีเวลาเที่ยว" + (wins[d].note.length ? " (" + wins[d].note[0] + ")" : "") }); continue; }
       const anchor = locs[d].c, city = (inp.dayCity || [])[d] || null;
-      if (!anchor && !city) { skipped.push({ day: d, why: `ไม่ทราบที่พัก/เมืองของวันนี้ (${NA}) จึงไม่เดาที่เที่ยวให้` }); continue; }
+      if (!city) { skipped.push({ day: d, why: `ไม่ทราบที่พัก/เมืองของวันนี้ (${NA}) จึงไม่เดาที่เที่ยวให้` }); continue; }   // INVARIANT: ทุกจุดที่เติมต้องตรงเมืองของวันนั้น (รู้ที่พักแล้วต้องใกล้ด้วย) ไม่รู้เมืองก็ไม่เติม
       const want = Math.max(0, Math.min(want0, pace.max) - cnt[d]); let last = anchor, eatN = 0, cafeN = 0;
       const maxEat = 2, maxCafe = styles.includes("cafe") ? 2 : 1;
       for (let k = 0; k < want; k++) {
@@ -243,8 +246,9 @@ const AIPLAN = (function () {
         pool.forEach(c => {
           if (takenKey.has(c.key) || taken.has(normName(c.zh)) || taken.has(normName(c.name))) return;
           const isDay = c.day > 0;
-          if (isDay) { if (!styles.includes("daytrip") || cnt[d] > 0 || !anchor || km(anchor, c.ll) > DAYTRIP_KM || km(anchor, c.ll) <= NEAR_KM || (city && c.city !== city)) return; }
-          else if (anchor ? !near(anchor, c.ll) : c.city !== city) return;
+          if (c.city !== city) return;
+          if (isDay) { if (!styles.includes("daytrip") || cnt[d] > 0 || !anchor || km(anchor, c.ll) > DAYTRIP_KM || km(anchor, c.ll) <= NEAR_KM) return; }
+          else if (anchor && !near(anchor, c.ll)) return;
           if (c.tag === "eat" && eatN >= maxEat) return; if (c.tag === "cafe" && cafeN >= maxCafe) return;
           if (load[d] + cost(c, anchor) > cap[d]) return;   // เพดานจังหวะบังคับที่ want (= เป้า − จุดที่มีอยู่ ≤ pace.max − จุดที่มีอยู่)
           cands.push(c);
@@ -260,14 +264,15 @@ const AIPLAN = (function () {
         if (best.tag === "eat") eatN++; if (best.tag === "cafe") cafeN++;
         const isTrip = best.day > 0;
         const why = styles.filter(st => STYLE_OF[st](best)).map(st => STYLE_LABEL[st]);
-        picks[d].push({ key: best.key, why: (why.length ? "เข้ากับสไตล์: " + why.join(", ") : "เติมให้ตามจังหวะของวัน") + (best.hr ? "" : " · เวลาเปิด-ปิด: " + NA) });
+        const farTxt = isTrip ? `ทริปวันเที่ยวไกล: ห่างที่พักราว ${Math.ceil(km(anchor, best.ll))} กม. (ไกลกว่าจุดปกติ ใช้เวลาทั้งวัน) · ` : "";
+        picks[d].push({ key: best.key, far: isTrip ? Math.ceil(km(anchor, best.ll)) : 0, why: farTxt + (why.length ? "เข้ากับสไตล์: " + why.join(", ") : "เติมให้ตามจังหวะของวัน") + (best.hr ? "" : " · เวลาเปิด-ปิด: " + NA) });
         if (isTrip) break;   // ทริปนอกเมืองใช้เวลาทั้งวัน: วันนั้นไม่เติมอย่างอื่นต่อ
       }
       if (picks[d].length < want && !(picks[d][0] && byKeyDay(picks[d][0].key))) skipped.push({ day: d, why: picks[d].length ? `เติมได้ ${picks[d].length} จากที่ตั้งใจ ${want} จุด (ข้อมูลที่มีพิกัดจริงใกล้ที่พักมีไม่พอ)` : `ไม่พบที่เที่ยวที่มีพิกัดจริงใกล้ที่พักของวันนี้ (${NA})`, partial: true });
     }
     return { picks, skipped, notes, cap, load, cnt, max: pace.max, wins, locs };
   }
-  return { plan, fill, dayWindows, km, tFar, hhmm, NA, PACE, STYLE_LABEL, FILL_N };
+  return { plan, fill, dayWindows, km, tFar, hhmm, NA, PACE, STYLE_LABEL, FILL_N, NEAR_KM, DAYTRIP_KM };
 })();
 
 /* ===== ส่วนอ่านข้อมูลทริปจริง (ใช้ตอนรันในแอปเท่านั้น) ===== */

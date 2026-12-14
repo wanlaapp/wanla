@@ -238,6 +238,7 @@ function aiFillCardHTML(p) {
   return `<div class="card"><div class="panel" id="ai-fill-card">
     <h3 style="margin-top:0">✨ เติมทริปให้เอง</h3>
     <p class="mut" style="margin:0 0 8px;font-size:15px">เลือกเมือง วัน และสไตล์ แล้ว AI เลือกที่เที่ยว/ร้านอาหาร/คาเฟ่ที่มีพิกัดจริงในแอปใกล้ที่พักของแต่ละคืน มาเติมให้ แล้วจัดเวลาและเส้นทางให้ ดูแผนก่อนแล้วค่อยกดใช้ · ไม่ลบสถานที่ที่คุณใส่ไว้ · ไม่มีค่าใช้จ่ายเพิ่ม</p>
+    <p class="mut" style="margin:0 0 8px;font-size:14px">ระยะ: จุดปกติต้องอยู่เมืองเดียวกับวันนั้นและห่างที่พักไม่เกิน 45 กม. · สไตล์ทริปนอกเมืองเลือกจุดวันเที่ยวไกลได้ไม่เกิน 150 กม. วันละ 1 จุด และมีป้ายบอกระยะจากที่พักทุกครั้ง</p>
     <label class="flab">เมือง</label>
     <select id="fill-city" class="inp"><option value="">ทุกเมืองในทริป</option>${cs.map(c => opt(c, f.city === c, (CITIES[c] || {}).th || c)).join("")}</select>
     <label class="flab">ช่วงวันที่เติม</label>
@@ -270,7 +271,8 @@ let AI_FILL_BUSY = false;
 async function aiFillStart() {
   if (gated("ai")) { show("ai"); return; }
   if (AI_FILL_BUSY) return;
-  const p = aiPrefs(), styles = p.fillStyles.slice(), n = S.days.length, f = AI_FILL;
+  const p = aiPrefs(), styles = p.fillStyles.filter(k => FILL_STYLES.some(x => x[0] === k)), n = S.days.length, f = AI_FILL;
+  if (!AIPLAN.PACE[p.pace]) return toast("จังหวะไม่ถูกต้อง เลือกจังหวะใหม่");
   if (!styles.length) return toast("เลือกสไตล์อย่างน้อย 1 อย่าง");
   const a = f.from == null ? 0 : +f.from, b = f.to == null ? n - 1 : +f.to, lo = Math.min(a, b), hi = Math.max(a, b);
   const fillDays = S.days.map((_, di) => di >= lo && di <= hi && (!f.city || dayCity(di) === f.city));
@@ -279,9 +281,7 @@ async function aiFillStart() {
   try {
     const stays = aiStaysOf(), cs = new Set();
     S.days.forEach((_, di) => {
-      if (!fillDays[di]) return; const c = dayCity(di); if (c) cs.add(c);
-      const at = stays[di] || stays[di - 1];
-      if (at && at.ll) Object.keys(CITIES).forEach(k => { const ctr = CITIES[k].center; if (ctr && AIPLAN.km(ctr, at.ll) <= 60) cs.add(k); });
+      if (!fillDays[di]) return; const c = dayCity(di); if (c) cs.add(c);   // พูล = เฉพาะเมืองของวันที่เติม (ตัวเติมตรวจเมืองตรงกันด้วย จึงไม่ดึงเมืองข้างเคียง)
     });
     const list = Array.from(cs).filter(c => SUGGEST[c] && cityShown(c));
     await Promise.all(list.filter(c => typeof cnPending === "function" && cnPending(c)).map(c => loadCnSpots(c)));

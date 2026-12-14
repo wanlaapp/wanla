@@ -235,6 +235,8 @@ const mkPool = () => {
   return P;
 };
 const fillIn = (n, o = {}) => Object.assign({ days: mkDays(n, {}), stays: Array.from({ length: n }, (_, i) => i === n - 1 ? null : hotelA), flights: [], pace: "normal", pool: mkPool(), styles: ["food", "photo"], fillDays: Array(n).fill(true), dayCity: Array(n).fill("A"), used: [] }, o);
+/* INVARIANT: ถ้า fill throw ต้องนับเป็น FAIL ของเกณฑ์นั้น (ไม่ทำให้ทั้งชุดหยุด ชุด mutation จะได้รันต่อจนจบ) แล้วคืนผลว่างให้เกณฑ์ที่เหลือตรวจต่อ */
+const FILL = inp => { try { return A.fill(inp); } catch (e) { ok("fill ไม่ควร throw: " + String(e.message).slice(0, 120), false); return { picks: inp.days.map(() => []), skipped: [], notes: [], cap: inp.days.map(() => 0), load: inp.days.map(() => 0), cnt: inp.days.map(() => 0), max: 0, wins: [], locs: inp.days.map(() => ({ c: null })) }; } };
 const flat = fr => fr.picks.flatMap((a, d) => a.map(p => Object.assign({ d }, p)));
 const poolBy = (pool, key) => pool.find(c => c.key === key);
 /* INVARIANT รวมของ fill: ใช้กับข้อ 14 และสุ่มข้อ 15 (คืนข้อความเหตุผลที่ผิด หรือ "") */
@@ -248,8 +250,16 @@ function fillWhy(inp, fr) {
     if (seenK.has(p.key)) return "เลือกซ้ำ " + p.key; seenK.add(p.key);
     const nz = c.zh.toLowerCase().replace(/\s/g, ""); if (seenN.has(nz)) return "ชื่อซ้ำ (กับของที่มีอยู่หรือที่เลือกแล้ว) " + c.zh; seenN.add(nz);
     const anchor = fr.locs[p.d].c;
-    if (c.day > 0) { if (!inp.styles.includes("daytrip")) return "ทริปนอกเมืองโดยไม่ได้เลือกสไตล์"; if (anchor && A.km(anchor, c.ll) > 150) return "ทริปนอกเมืองไกลเกิน 150 กม."; }
-    else if (anchor ? A.km(anchor, c.ll) > 45 : c.city !== inp.dayCity[p.d]) return "ไม่ใกล้ที่พักคืนนั้น/ผิดเมือง " + c.zh + " วัน " + (p.d + 1);
+    if (c.city !== inp.dayCity[p.d]) return "ผิดเมือง " + c.zh + " (" + c.city + " ไม่ใช่ " + inp.dayCity[p.d] + ") วัน " + (p.d + 1);   // ทุกจุดต้องตรงเมืองของวันนั้น ไม่ว่ารู้ที่พักหรือไม่
+    if (c.day > 0) {
+      if (!inp.styles.includes("daytrip")) return "ทริปนอกเมืองโดยไม่ได้เลือกสไตล์";
+      if (!anchor) return "ทริปนอกเมืองโดยไม่รู้ที่พัก (บอกระยะไม่ได้)";
+      const kk = A.km(anchor, c.ll); if (kk > 150) return "ทริปวันเที่ยวไกลเกินเพดาน 150 กม. (" + Math.ceil(kk) + ")"; if (kk <= 45) return "ทริปวันเที่ยวไกลที่ห่างไม่เกิน 45 กม. ไม่ควรถูกเลือกเป็นทริปวันเที่ยวไกล";
+      if (p.far !== Math.ceil(kk) || !new RegExp("ทริปวันเที่ยวไกล: ห่างที่พักราว " + Math.ceil(kk) + " กม\\.").test(p.why)) return "ทริปวันเที่ยวไกลไม่มีป้ายระยะที่ตรงจริง (" + p.far + " / " + p.why + ")";
+    } else {
+      if (anchor && A.km(anchor, c.ll) > 45) return "จุดปกติห่างที่พักเกิน 45 กม. " + c.zh + " วัน " + (p.d + 1);
+      if (p.far || /ทริปวันเที่ยวไกล/.test(p.why)) return "จุดปกติมีป้ายทริปวันเที่ยวไกล";
+    }
     if (!inp.fillDays[p.d]) return "เติมวันที่ไม่ได้เลือก " + (p.d + 1);
     if (fr.cap[p.d] <= 0) return "เติมวันที่ไม่มีเวลาเที่ยว " + (p.d + 1);
     if (!c.hr && !new RegExp(NA).test(p.why)) return "จุดที่ไม่มีเวลาเปิด-ปิดไม่บอกว่า " + NA;
@@ -264,7 +274,7 @@ function fillWhy(inp, fr) {
 }
 /* ท่อเต็ม: fill → ผนวกจุดใหม่ → plan → ไม่มีจุดเดิมหาย (จุดใหม่จะไปอยู่ในแผนหรือค้างก็ได้ แต่ไม่หาย/ซ้ำ) */
 function pipeline(inp) {
-  const fr = A.fill(inp), days = inp.days.map(d => ({ iso: d.iso, start: d.start, sights: d.sights.slice() })); let k = 0;
+  const fr = FILL(inp), days = inp.days.map(d => ({ iso: d.iso, start: d.start, sights: d.sights.slice() })); let k = 0;
   fr.picks.forEach((arr, d) => arr.forEach(p => { const c = poolBy(inp.pool, p.key); days[d].sights.push({ id: "F" + (k++), pi: 1000 + k, ll: c.ll, tag: c.tag, stay: null, at: null, isNew: true }); }));
   const pin = { days, stays: inp.stays, flights: inp.flights, pace: inp.pace }, r = A.plan(pin);
   return { fr, pin, r, k };
@@ -272,7 +282,7 @@ function pipeline(inp) {
 
 /* ข้อ 14.1 ทริปว่าง: เติมทุกวัน ไม่เกินเพดาน ใกล้ที่พัก ไม่ซ้ำ */
 for (const pace of ["slow", "normal", "fast"]) {
-  const inp = fillIn(3, { pace }), fr = A.fill(inp), all = flat(fr);
+  const inp = fillIn(3, { pace }), fr = FILL(inp), all = flat(fr);
   ok("14.1 ทริปว่าง จังหวะ " + pace + ": เติมได้จริงทุกวัน", fr.picks.every(a => a.length > 0), fr.picks.map(a => a.length).join(","));
   ok("14.1 ทริปว่าง จังหวะ " + pace + ": จำนวนต่อวัน = เป้าของจังหวะ", fr.picks.every(a => a.length === Math.min(A.FILL_N[pace], A.PACE[pace].max)), fr.picks.map(a => a.length).join(","));
   const why = fillWhy(inp, fr); ok("14.1 ทริปว่าง จังหวะ " + pace + ": กฎรวมผ่าน", why === "", why);
@@ -293,43 +303,43 @@ for (const pace of ["slow", "normal", "fast"]) {
   const want = allIds(pl.pin.days.map(d => ({ sights: d.sights.filter(s => !s.isNew) }))).sort(), got = pl.r.days.flatMap(d => d.items.map(i => i.id)).concat(pl.r.unplaced.map(u => u.id)).filter(id => !/^F/.test(id)).sort();
   ok("14.2 จุดเดิมทุกจุดยังอยู่ (จัดแล้ว หรือค้าง) ไม่ถูกลบ", want.join() === got.join(), want.length + " vs " + got.length);
   const slow = fillIn(2, { pace: "slow" }); slow.days = mkDays(2, { 0: [sa(0), sa(1)] });
-  ok("14.2 จังหวะสบายๆ มีอยู่ 2 จุด เติมได้อีก 1", A.fill(slow).picks[0].length === 1);
+  ok("14.2 จังหวะสบายๆ มีอยู่ 2 จุด เติมได้อีก 1", FILL(slow).picks[0].length === 1);
   const full = fillIn(1, { pace: "slow" }); full.days = mkDays(1, { 0: [sa(0), sa(1), sa(2), sa(3)] });
-  ok("14.2 เต็มเกินเป้าแล้ว ไม่เติม ไม่ลบ", A.fill(full).picks[0].length === 0);
+  ok("14.2 เต็มเกินเป้าแล้ว ไม่เติม ไม่ลบ", FILL(full).picks[0].length === 0);
 }
 /* ข้อ 14.3 หลายเมือง: ที่พักคืนไหนเมืองนั้น */
 {
-  const inp = fillIn(5, { stays: [hotelA, hotelA, hotelB, hotelB, null], dayCity: ["A", "A", "B", "B", "B"] }), fr = A.fill(inp);
+  const inp = fillIn(5, { stays: [hotelA, hotelA, hotelB, hotelB, null], dayCity: ["A", "A", "B", "B", "B"] }), fr = FILL(inp);
   const why = fillWhy(inp, fr); ok("14.3 หลายเมือง: กฎรวมผ่าน", why === "", why);
   flat(fr).forEach(p => { const c = poolBy(inp.pool, p.key), hotel = p.d < 2 ? hotelA : hotelB; ok("14.3 วัน " + (p.d + 1) + " จุดอยู่ใกล้ที่พักคืนนั้น (" + c.city + ")", A.km(hotel.ll, c.ll) <= 45 && c.city === (p.d < 2 ? "A" : "B")); });
   ok("14.3 วันที่เมือง B ได้จุดจากเมือง B", fr.picks[2].length > 0 && fr.picks[3].length > 0);
-  const nb = fillIn(2, { stays: [null, null], dayCity: ["B", "B"] }), fb = A.fill(nb);
+  const nb = fillIn(2, { stays: [null, null], dayCity: ["B", "B"] }), fb = FILL(nb);
   ok("14.3 ไม่ทราบที่พัก: ใช้เมืองของวัน (B) เท่านั้น", fb.picks.every(a => a.length > 0) && flat(fb).every(p => poolBy(nb.pool, p.key).city === "B"), JSON.stringify(fb.picks.map(a => a.length)));
-  const nc = fillIn(2, { stays: [null, null], dayCity: [null, null] }), fc = A.fill(nc);
+  const nc = fillIn(2, { stays: [null, null], dayCity: [null, null] }), fc = FILL(nc);
   ok("14.3 ไม่ทราบทั้งที่พักและเมือง: ไม่เดา ไม่เติม + บอก 'ยังไม่มีข้อมูลยืนยัน'", flat(fc).length === 0 && fc.skipped.filter(s => new RegExp("ไม่ทราบที่พัก/เมือง.*" + NA).test(s.why)).length === 2, JSON.stringify(fc.skipped));
 }
 /* ข้อ 14.4 ไม่มีพิกัด/ซ่อน/ปิด: ห้ามเลือก */
 {
   const P = mkPool(); P.forEach((c, i) => { if (i % 3 === 0) c.ll = null; else if (i % 3 === 1) c.hidden = true; });
   P.push(sp("A", CA, 90, "see", "park", { ll: [0, 0] }), sp("A", CA, 91, "see", "park", { ll: [NaN, 30] }), sp("A", CA, 92, "eat", "noodle", { status: "temp_closed" }), sp("A", CA, 93, "eat", "noodle", { status: "closed" }));
-  const inp = fillIn(3, { pool: P }), fr = A.fill(inp), why = fillWhy(inp, fr);
+  const inp = fillIn(3, { pool: P }), fr = FILL(inp), why = fillWhy(inp, fr);
   ok("14.4 ไม่เลือกจุดไม่มีพิกัด/พิกัด 0,0/NaN/ซ่อน/ปิด", why === "" && flat(fr).length > 0, why);
-  const none = fillIn(2, { pool: mkPool().map(c => Object.assign(c, { ll: null })) }), fn = A.fill(none);
+  const none = fillIn(2, { pool: mkPool().map(c => Object.assign(c, { ll: null })) }), fn = FILL(none);
   ok("14.4 ทุกจุดไม่มีพิกัด: ไม่เติมอะไร ไม่เดาพิกัด และบอก 'ยังไม่มีข้อมูลยืนยัน'", flat(fn).length === 0 && fn.skipped.some(s => new RegExp(NA).test(s.why)), JSON.stringify(fn.skipped));
   const hid = fillIn(2, { pool: mkPool().map(c => Object.assign(c, { hidden: true })) });
-  ok("14.4 ทุกจุดอยู่ในหมวดที่ซ่อน (เช่น ญี่ปุ่น): ไม่เติม", flat(A.fill(hid)).length === 0);
+  ok("14.4 ทุกจุดอยู่ในหมวดที่ซ่อน (เช่น ญี่ปุ่น): ไม่เติม", flat(FILL(hid)).length === 0);
 }
 /* ข้อ 14.4b คีย์ซ้ำ / ร้านอาหารล้วน: ห้ามเลือกคีย์เดียวกันสองครั้ง ห้ามเกินเพดานมื้อต่อวัน */
 {
   const P = mkPool().slice(0, 4).map((c, i) => Object.assign(c, { key: "DUP", zh: "ชื่อไม่ซ้ำ" + i + "区", name: "ไม่ซ้ำ" + i }));
-  const inp = fillIn(1, { pool: P, pace: "fast" }), fr = A.fill(inp);
+  const inp = fillIn(1, { pool: P, pace: "fast" }), fr = FILL(inp);
   ok("14.4b จุดที่คีย์เดียวกันถูกเลือกได้ครั้งเดียว", flat(fr).length === 1, String(flat(fr).length));
-  const E = mkPool().filter(c => c.tag === "eat"), eatDay = st => A.fill(fillIn(1, { pool: E, pace: "fast", styles: st })).picks[0].length;
+  const E = mkPool().filter(c => c.tag === "eat"), eatDay = st => FILL(fillIn(1, { pool: E, pace: "fast", styles: st })).picks[0].length;
   ok("14.4b ร้านอาหารล้วน: ไม่เกิน 2 ร้านต่อวัน ทั้งสไตล์กินและไม่ใช่สไตล์กิน", eatDay(["thai"]) === 2 && eatDay(["food"]) === 2, eatDay(["thai"]) + "," + eatDay(["food"]));
 }
 /* ข้อ 14.5 สไตล์ต่างกัน ผลต่างกัน + ตรงสไตล์จริง + ผลคงที่ */
 {
-  const run = st => flat(A.fill(fillIn(3, { styles: st, pace: "normal" })));
+  const run = st => flat(FILL(fillIn(3, { styles: st, pace: "normal" })));
   const food = run(["food"]), shop = run(["shop"]), nature = run(["nature"]), cafe = run(["cafe"]), photo = run(["photo"]), cult = run(["culture"]), thai = run(["thai"]), P = mkPool();
   const sig = a => a.map(p => p.key).sort().join(",");
   const sigs = [food, shop, nature, cafe, photo, cult, thai].map(sig);
@@ -347,28 +357,53 @@ for (const pace of ["slow", "normal", "fast"]) {
 /* ข้อ 14.6 ข้อมูลไม่ครบ เลือกหลังจุดที่ครบ */
 {
   const a = sp("A", CA, 1, "see", "attraction", { hr: "" }), b = sp("A", CA, 1, "see", "attraction", { hr: "08:00-17:00", zh: "ครบถ้วน区", name: "complete-spot" }); b.key = "A#z-complete"; a.key = "A#a-partial";   // คีย์ของจุดไม่ครบเรียงก่อน เพื่อให้แยกจากการตัดสินด้วยคีย์
-  const inp = fillIn(1, { pool: [a, b], styles: ["culture"], pace: "slow" }), p = flat(A.fill(inp));
+  const inp = fillIn(1, { pool: [a, b], styles: ["culture"], pace: "slow" }), p = flat(FILL(inp));
   ok("14.6 ข้อมูลเท่ากัน จุดที่มีเวลาเปิด-ปิดมาก่อน", p.length === 2 && p[0].key === "A#z-complete", JSON.stringify(p.map(x => x.key)));
   ok("14.6 จุดที่ไม่มีเวลาเปิด-ปิดบอก 'ยังไม่มีข้อมูลยืนยัน'", /ยังไม่มีข้อมูลยืนยัน/.test(p.find(x => x.key === "A#a-partial").why) && !/ยังไม่มีข้อมูลยืนยัน/.test(p.find(x => x.key === "A#z-complete").why));
 }
 /* ข้อ 14.7 วันที่ไม่ควรเติม */
 {
-  const inp = fillIn(3, { days: mkDays(3, {}), stays: [hotelA, hotelA, null], flights: [flight(0, tm("15:05"), tm("23:00"), false, true)], fillDays: [true, false, true] }), fr = A.fill(inp);
+  const inp = fillIn(3, { days: mkDays(3, {}), stays: [hotelA, hotelA, null], flights: [flight(0, tm("15:05"), tm("23:00"), false, true)], fillDays: [true, false, true] }), fr = FILL(inp);
   ok("14.7 วันถึงดึก (ไม่มีเวลา) ไม่เติม พร้อมเหตุผล", fr.picks[0].length === 0 && fr.skipped.some(s => s.day === 0 && /ไม่มีเวลาเที่ยว/.test(s.why)), JSON.stringify(fr.skipped));
   ok("14.7 วันที่ไม่ได้เลือก ไม่เติม", fr.picks[1].length === 0 && fr.skipped.some(s => s.day === 1 && /ไม่ได้เลือก/.test(s.why)));
   ok("14.7 วันที่เลือกและมีเวลา เติมตามปกติ", fr.picks[2].length > 0);
-  const f2 = fillIn(2, { flights: [{ iso: iso(0), dep: null, arr: null, arrIso: iso(0), from: "XXX", to: "YYY", fromIn: true, toIn: true, intl: false }] }), r2 = A.fill(f2);
+  const f2 = fillIn(2, { flights: [{ iso: iso(0), dep: null, arr: null, arrIso: iso(0), from: "XXX", to: "YYY", fromIn: true, toIn: true, intl: false }] }), r2 = FILL(f2);
   ok("14.7 เที่ยวบินไม่มีเวลา: ไม่เติมวันบิน (ไม่เดาเวลา)", r2.picks[0].length === 0 && r2.picks[1].length > 0);
 }
 /* ข้อ 14.8 ทริปนอกเมือง */
 {
-  const far200 = sp("A", off(CA, 1.6, 0), 3, "see", "mountain", { day: 153 }), a = fillIn(3, { styles: ["food"] }), b = fillIn(3, { styles: ["daytrip"] }); b.pool.push(far200); const ra = A.fill(a), rb = A.fill(b);
+  const far200 = sp("A", off(CA, 1.6, 0), 3, "see", "mountain", { day: 153 }), a = fillIn(3, { styles: ["food"] }), b = fillIn(3, { styles: ["daytrip"] }); b.pool.push(far200); const ra = FILL(a), rb = FILL(b);
   ok("14.8 ทริปนอกเมืองไกลเกิน 150 กม. (~153 กม. ที่เวลายังพอ) ไม่ถูกเลือก (แม้เลือกสไตล์)", !flat(rb).some(p => p.key === far200.key) && A.km(hotelA.ll, far200.ll) > 150);
   ok("14.8 วันที่ไปทริปนอกเมือง = ทริปนั้นจุดเดียว (ใช้เวลาทั้งวัน ไม่เติมอย่างอื่นพ่วง)", rb.picks.every(arr => !arr.some(p => poolBy(b.pool, p.key).day > 0) || arr.length === 1));
   ok("14.8 ไม่เลือกสไตล์ทริปนอกเมือง = ไม่เลือกทริปนอกเมือง", !flat(ra).some(p => poolBy(a.pool, p.key).day > 0));
   ok("14.8 เลือกสไตล์ทริปนอกเมือง = มีทริปนอกเมือง ไม่เกิน 1 ต่อวัน", flat(rb).some(p => poolBy(b.pool, p.key).day > 0) && rb.picks.every(arr => arr.filter(p => poolBy(b.pool, p.key).day > 0).length <= 1));
   const w = fillWhy(b, rb); ok("14.8 กฎรวมผ่าน", w === "", w);
   const pl = pipeline(b); common("14.8 ท่อเต็มทริปนอกเมือง", pl.pin, pl.r);
+}
+/* ข้อ 14.9 กติกาเดียวกันทั้งโค้ด/UI/เกณฑ์: ระยะ 45 กม. เมืองตรงกัน ทริปวันเที่ยวไกลมีเพดานและป้าย + ค่าที่ไม่ถูกต้องต้องไม่ถูกกลบเงียบ */
+{
+  ok("14.9 ค่าคงที่: จุดปกติ ≤ 45 กม., ทริปวันเที่ยวไกล ≤ 150 กม.", A.NEAR_KM === 45 && A.DAYTRIP_KM === 150, A.NEAR_KM + "/" + A.DAYTRIP_KM);
+  const ui = fs.readFileSync(path.join(root, "members.js"), "utf8");
+  ok("14.9 ข้อความ UI บอกเพดาน 45 กม. และ 150 กม. ตรงกับค่าคงที่", ui.includes("ห่างที่พักไม่เกิน " + A.NEAR_KM + " กม.") && ui.includes("ไม่เกิน " + A.DAYTRIP_KM + " กม. วันละ 1 จุด"));
+  ok("14.9 พูลของการเติมไม่ดึงเมืองข้างเคียงตามระยะอีก (เมืองต้องตรงวันเท่านั้น)", !/CITIES\[k\]\.center/.test(ui.slice(ui.indexOf("async function aiFillStart"), ui.indexOf("function aiTipsHTML"))));
+  /* เมืองข้างเคียง: จุดเมือง C อยู่ห่างที่พัก A แค่ ~3 กม. แต่คนละเมือง ต้องไม่ถูกเลือก */
+  const P = mkPool(); for (let i = 0; i < 12; i++) P.push(sp("C", off(hotelA.ll, 0.01, 0.01), i, i % 2 ? "eat" : "see", "park", { th: 1, photo: 1 }));
+  const inp = fillIn(3, { pool: P, pace: "fast", styles: ["food", "photo", "thai", "nature"] }), fr = FILL(inp);
+  ok("14.9 มีจุดเมืองอื่นใกล้ที่พัก (<45 กม.) ก็ไม่เลือก", A.km(hotelA.ll, P[P.length - 1].ll) < 10 && flat(fr).length > 0 && !flat(fr).some(p => poolBy(P, p.key).city === "C") && fillWhy(inp, fr) === "", fillWhy(inp, fr));
+  const onlyC = fillIn(2, { pool: P.filter(c => c.city === "C") }), fC = FILL(onlyC);
+  ok("14.9 มีแต่จุดเมืองอื่น: ไม่เติมอะไร (ไม่ใช้ระยะอย่างเดียวแทนเมือง)", flat(fC).length === 0);
+  /* รู้ที่พักแต่ไม่รู้เมืองของวัน: ไม่เติม ไม่เดาเมืองจากที่พัก */
+  const nc = fillIn(2, { dayCity: [null, null] }), fn = FILL(nc);
+  ok("14.9 รู้ที่พักแต่ไม่รู้เมืองของวัน: ไม่เติม + บอก 'ยังไม่มีข้อมูลยืนยัน'", flat(fn).length === 0 && fn.skipped.filter(s => new RegExp("ไม่ทราบที่พัก/เมือง.*" + NA).test(s.why)).length === 2, JSON.stringify(fn.skipped));
+  /* ทริปวันเที่ยวไกล: ป้ายระยะตรงจริง */
+  const d2 = fillIn(3, { styles: ["daytrip"] }), r2 = FILL(d2), dt = flat(r2).filter(p => poolBy(d2.pool, p.key).day > 0);
+  ok("14.9 ทริปวันเที่ยวไกลมีป้ายระยะจากที่พักที่ตรงจริงและอยู่ในช่วง (45,150]", dt.length > 0 && dt.every(p => { const kk = Math.ceil(A.km(hotelA.ll, poolBy(d2.pool, p.key).ll)); return p.far === kk && kk > 45 && kk <= 150 && p.why.includes("ทริปวันเที่ยวไกล: ห่างที่พักราว " + kk + " กม."); }), JSON.stringify(dt));
+  ok("14.9 ทริปวันเที่ยวไกลในเมืองอื่น (คนละเมืองกับวัน) ไม่ถูกเลือก", (() => { const x = fillIn(3, { styles: ["daytrip"] }); x.pool.forEach(c => { if (c.day > 0) c.city = "C"; }); return flat(FILL(x)).every(p => !(poolBy(x.pool, p.key).day > 0)); })());
+  ok("14.9 ทริปวันเที่ยวไกลที่ไม่รู้ที่พัก ไม่ถูกเลือก (บอกระยะไม่ได้)", (() => { const x = fillIn(3, { styles: ["daytrip"], stays: [null, null, null] }); return flat(FILL(x)).every(p => !(poolBy(x.pool, p.key).day > 0)); })());
+  /* ค่าที่ไม่ถูกต้องต้อง throw ไม่ถูกกลบด้วยค่าเริ่มต้นเงียบๆ */
+  const thr = (f, re) => { try { f(); return false; } catch (e) { return re.test(String(e.message)); } };   // ต้อง throw ด้วยข้อความที่ถูกต้อง (ไม่ใช่พังเพราะเรื่องอื่น)
+  ok("14.9 จังหวะที่ไม่รู้จัก: throw (ไม่กลบเป็นปกติ)", thr(() => A.fill(fillIn(1, { pace: "turbo" })), /จังหวะไม่ถูกต้อง/) && thr(() => A.fill(fillIn(1, { pace: undefined })), /จังหวะไม่ถูกต้อง/));
+  ok("14.9 สไตล์ที่ไม่รู้จัก: throw (ไม่ข้ามเงียบ)", thr(() => A.fill(fillIn(1, { styles: ["food", "nope"] })), /สไตล์ไม่ถูกต้อง/));
 }
 /* ข้อ 15 สุ่มเติมทริป 400 ทริป (ค่าเริ่มคงที่): กฎรวมต้องจริงทุกทริป + ท่อเต็มไม่ทำจุดหาย/ซ้ำ/เกินเพดาน */
 {
@@ -384,7 +419,7 @@ for (const pace of ["slow", "normal", "fast"]) {
     const dayCity = stays.map((h, i) => h === hotelB ? "B" : rnd() < 0.1 ? null : "A"), styles = ST.filter(() => rnd() < 0.35);
     const used = rnd() < 0.4 ? P.slice(0, ri(1, 6)).map(c => c.zh) : [];
     const inp = { days: mkDays(n, byDay), stays, flights, pace: ["slow", "normal", "fast"][ri(0, 2)], pool: P, styles, fillDays: Array.from({ length: n }, () => rnd() < 0.8), dayCity, used };
-    nTrips++; let why = ""; try { const fr = A.fill(inp); why = fillWhy(inp, fr); picksTotal += flat(fr).length; if (flat(fr).length) filled++;
+    nTrips++; let why = ""; try { const fr = FILL(inp); why = fillWhy(inp, fr); picksTotal += flat(fr).length; if (flat(fr).length) filled++;
       const pl = pipeline(inp), want = allIds(pl.pin.days).sort(), got = pl.r.days.flatMap(d => d.items.map(i => i.id)).concat(pl.r.unplaced.map(u => u.id)).sort(); if (want.join() !== got.join()) why = why || "ท่อเต็ม: จุดหาย/ซ้ำ";
       const max = A.PACE[inp.pace].max; pl.r.days.forEach((d, i) => { if (d.items.length > max) why = why || "ท่อเต็มเกินเพดาน วัน " + (i + 1); if (!d.win && d.items.length) why = why || "ท่อเต็ม: วันไม่มีเวลามีจุด"; });
     } catch (e) { why = "พัง: " + e; }

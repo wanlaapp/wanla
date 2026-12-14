@@ -1665,5 +1665,7 @@ Object.assign(LANG_EN, {
   "🚫 วันนี้ไม่มีเวลาเที่ยว (แผนของวันนี้ 0 จุด)": "🚫 No sightseeing time today (0 stops planned)",
   "วันนี้เที่ยวไม่ได้ จุดนี้แค่ถูกเก็บไว้ที่วันเดิมท้ายรายการ ไม่ได้ถูกจัดเวลา": "No sightseeing today. These places are only kept at the end of their original day, not scheduled.",
   "ทริปนี้เต็มตามจังหวะที่เลือกแล้ว ไม่มีที่ให้เติม": "This trip is already full for the chosen pace, nothing to add",
-  "เติมไม่ได้: ทุกวันเต็มเวลาหรือจังหวะแล้ว": "Could not fill: every day is full on time or pace"
+  "เติมไม่ได้: ทุกวันเต็มเวลาหรือจังหวะแล้ว": "Could not fill: every day is full on time or pace",
+  "จังหวะไม่ถูกต้อง เลือกจังหวะใหม่": "Invalid pace, please choose a pace again",
+  "ระยะ: จุดปกติต้องอยู่เมืองเดียวกับวันนั้นและห่างที่พักไม่เกิน 45 กม. · สไตล์ทริปนอกเมืองเลือกจุดวันเที่ยวไกลได้ไม่เกิน 150 กม. วันละ 1 จุด และมีป้ายบอกระยะจากที่พักทุกครั้ง": "Distance: normal spots must be in the day's city and within 45 km of the hotel · the day-trip style may pick far day trips up to 150 km, one per day, always labelled with the distance from the hotel"
 });
