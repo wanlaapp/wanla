@@ -236,11 +236,7 @@ function flightImport() {
     $("#fl-save").onclick = () => {
       const picked = [...box.querySelectorAll(".fl-pick")].filter(x => x.querySelector(".fl-use").checked).map(flRead).filter(f => f.no || f.from);
       if (!picked.length) return toast("ยังไม่ได้เลือกเที่ยวบิน");
-      picked.forEach(n => {   // ไฟลต์+วันเดียวกันที่มีอยู่แล้ว = อัปเดตเฉพาะช่องที่มีค่า
-        const old = n.no && S.flights.find(f => f.no === n.no && f.date === n.date);
-        if (old) { const m = Object.assign({}, old); Object.keys(n).forEach(k => { if (n[k]) m[k] = n[k]; }); flApply(old, m); } else S.flights.push(n);
-      });
-      const added = $("#fl-day").checked ? addFlightsToDays(picked) : 0;
+      const added = flImportPicked(picked, $("#fl-day").checked);
       save(); $("#dlg").close(); renderAll(); toast("บันทึก " + picked.length + " เที่ยวบิน" + (added ? " และใส่สนามบินลงวันบินแล้ว" : ""));
     };
   };
@@ -278,6 +274,15 @@ function flApply(f, n) {   // แก้เที่ยวบิน f ให้�
   if (p) addFlightsToDays([f]);
 }
 function flRemove(i) { const f = S.flights[i]; if (!f) return; flUnplace(f, flLegText(f)); S.flights.splice(i, 1); }
+/* นำเข้าเที่ยวบินจากตั๋ว: ไฟลต์+วันเดียวกันที่มีอยู่แล้ว = อัปเดตเฉพาะช่องที่มีค่า (ผ่าน flApply) · ลงวันด้วย "เที่ยวบินตัวจริงใน S.flights" (old หรือ n ที่ push แล้ว) ไม่ใช่สำเนา ไม่งั้น syn ผูกกับ id ที่ไม่มีใน S.flights แล้วลบเที่ยวบินไม่ออก */
+function flImportPicked(picked, withDay) {
+  const placed = [];
+  picked.forEach(n => {
+    const old = n.no && S.flights.find(f => f.no === n.no && f.date === n.date);
+    if (old) { const m = Object.assign({}, old); Object.keys(n).forEach(k => { if (n[k]) m[k] = n[k]; }); flApply(old, m); placed.push(old); } else { S.flights.push(n); placed.push(n); }
+  });
+  return withDay ? addFlightsToDays(placed) : 0;
+}
 /* ใส่สนามบินลงวันที่ตรงกับวันบิน (ข้ามถ้าวันนั้นมีสนามบินนี้อยู่แล้ว) คืนจำนวนวันที่เปลี่ยน */
 function addFlightsToDays(list) {
   let changed = 0;

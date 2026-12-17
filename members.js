@@ -494,8 +494,8 @@ function aiqAddTicket(r) {
   if (r.type === "flight" && (r.number || r.from)) {
     const n = { no: String(r.number || "").replace(/\s+/g, "").toUpperCase(), date: r.date || "", from: String(r.from || "").toUpperCase().slice(0, 3), to: String(r.to || "").toUpperCase().slice(0, 3), dep: r.time || "", arr: r.end_time || "", seat: r.seat || "", pnr: r.ref || "" };
     const old = n.no && S.flights.find(f => f.no === n.no && f.date === n.date);
-    if (old) Object.keys(n).forEach(k => { if (n[k]) old[k] = n[k]; }); else S.flights.push(n);
-    const added = typeof addFlightsToDays === "function" && /^[A-Z]{3}$/.test(n.from) && /^[A-Z]{3}$/.test(n.to) ? addFlightsToDays([n]) : 0;
+    if (old) { const m = Object.assign({}, old); Object.keys(n).forEach(k => { if (n[k]) m[k] = n[k]; }); flApply(old, m); } else S.flights.push(n);   // เปลี่ยนเส้นทางผ่าน flApply (เอาสนามบินเก่าออก) · ลงวันด้วยเที่ยวบินตัวจริงใน S.flights
+    const added = typeof addFlightsToDays === "function" && /^[A-Z]{3}$/.test(n.from) && /^[A-Z]{3}$/.test(n.to) ? addFlightsToDays([old || n]) : 0;
     return "เพิ่มเที่ยวบิน " + (n.no || "") + " แล้ว" + (added ? " และใส่สนามบินลงวันบิน" : "");
   }
   if (r.type === "hotel" && typeof brSaveHotel === "function" && (r.place_zh || r.number)) {

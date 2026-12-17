@@ -3,7 +3,7 @@
 import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const rd = (env, f) => fs.readFileSync(process.env[env] || path.join(root, f), "utf8");
-const FL = rd("FLIGHTS_FILE", "flights.js"), APP = rd("APP_FILE", "app.js"), WIZ = rd("WIZ_FILE", "wizard.js"), SH = rd("SHARED_FILE", "shared-core.js");
+const FL = rd("FLIGHTS_FILE", "flights.js"), APP = rd("APP_FILE", "app.js"), WIZ = rd("WIZ_FILE", "wizard.js"), SH = rd("SHARED_FILE", "shared-core.js"), MEM = rd("MEMBERS_FILE", "members.js");
 let fail = 0, total = 0; const ok = (n, c, x) => { total++; if (!c) { fail++; console.log("FAIL " + n + (x ? " · " + x : "")); } };
 /* ดึงซอร์สของ const/function ตามชื่อ (นับวงเล็บให้ครบ) */
 function grab(src, name, opt) {
@@ -20,12 +20,12 @@ function grab(src, name, opt) {
   }
   return src.slice(m.index + m[1].length, i) + "\n";
 }
-const code = [["AIRPORTS", FL], ["apInfo", FL], ["apName", FL], ["AP_JP", FL], ["apCountry", FL], ["apLL", FL], ["flSort", FL], ["flightsForDay", FL], ["flLegText", FL], ["flDayOf", FL], ["flId", FL, 1], ["flMine", FL, 1], ["flMark", FL, 1], ["flFindLeg", FL], ["flUnplace", FL], ["flApply", FL], ["flRemove", FL], ["addFlightsToDays", FL],
+const code = [["AIRPORTS", FL], ["apInfo", FL], ["apName", FL], ["AP_JP", FL], ["apCountry", FL], ["apLL", FL], ["flSort", FL], ["flightsForDay", FL], ["flLegText", FL], ["flDayOf", FL], ["flId", FL, 1], ["flMine", FL, 1], ["flMark", FL, 1], ["flFindLeg", FL], ["flUnplace", FL], ["flApply", FL], ["flRemove", FL], ["addFlightsToDays", FL], ["flImportPicked", FL], ["aiqAddTicket", MEM],
   ["wizLeg", WIZ], ["wizDay", WIZ], ["wizUnplace", WIZ], ["airportCodesForDay", APP], ["stClone", SH], ["stIsHotel", SH], ["stStripHotels", SH], ["stRouteOnly", SH], ["stPointLists", SH], ["stSafeDay", SH], ["stReinjectHotels", SH]].map(([n, s, o]) => grab(s, n, o)).join("\n");
 const mkCtx = () => {
   const S = { start: "2027-01-01", flights: [], days: Array.from({ length: 6 }, (_, i) => ({ no: i + 1, title: "วันที่ " + (i + 1), points: [] })) };
-  const c = vm.createContext({ S, GEO: { wgs2gcj: x => x }, tripISO: i => { const d = new Date(Date.UTC(2027, 0, 1 + i)); return d.toISOString().slice(0, 10); }, tripCountry: () => "cn", cityOf: () => "x", activeTrip: () => ({}) });
-  vm.runInContext(code + "\n;globalThis.__api = { flApply, flRemove, addFlightsToDays, airportCodesForDay, flightsForDay, wizUnplace, flLegText, stSafeDay, stReinjectHotels };", c); return { c, S, A: c.__api };
+  const c = vm.createContext({ S, GEO: { wgs2gcj: x => x }, tripISO: i => { const d = new Date(Date.UTC(2027, 0, 1 + i)); return d.toISOString().slice(0, 10); }, dmyOf: x => x, brSaveHotel: () => 0, TK_TYPE: {}, tripCountry: () => "cn", cityOf: () => "x", activeTrip: () => ({}) });
+  vm.runInContext(code + "\n;globalThis.__api = { flApply, flRemove, addFlightsToDays, flImportPicked, aiqAddTicket, airportCodesForDay, flightsForDay, wizUnplace, flLegText, stSafeDay, stReinjectHotels };", c); return { c, S, A: c.__api };
 };
 const LAST = 5;   // วันสุดท้าย = 6 ม.ค. (index 5) ใช้วันที่สมมติ ไม่ใช่ทริปจริง
 const F = { a: { no: "XX100", date: "2027-01-06", from: "SZX", to: "BKK", dep: "09:10", arr: "11:10" }, b: { no: "YY200", date: "2027-01-06", from: "TFU", to: "BKK", dep: "13:22", arr: "16:00" }, c: { no: "ZZ300", date: "2027-01-06", from: "BKK", to: "CNX", dep: "18:00", arr: "19:10" } };
@@ -183,6 +183,29 @@ for (const [label, order] of [["23b ไปแล้วกลับ", [R1, R2]], 
   addOne(x, { no: "XX880", date: "2027-01-06", from: "CTU", to: "TFU", dep: "09:00", arr: "10:00" });
   const t = pts(x.S).find(q => q.syn && q.syn.includes(g.id) && q.code === "TFU");
   ok("23g จุดก่อนต้นทางไม่ถูกยึด (ไม่ย้อนกลับ)", cnt(x.S, "TFU") === 2 && !t.leg && legTxt(x.S, "TFU") === "XX880", codesOf(x.S).join(",") + JSON.stringify(t)); }
+/* 24 นำเข้าตั๋ว: ลงวันด้วยเที่ยวบินตัวจริงใน S.flights (ไม่ใช่สำเนา) และเปลี่ยนเส้นทางผ่าน flApply · 24a/24b = ตัวอ่านตั๋วข้อความ (flImportPicked) · 24c/24d = ตัวอ่านตั๋ว AI (aiqAddTicket ใน members.js) */
+const IP = { no: "XX900", date: "2027-01-06", from: "SZX", to: "TFU", dep: "08:00", arr: "10:00" };
+{ const x = mkCtx(); x.A.flImportPicked([Object.assign({}, IP)], true);   // 24a เที่ยวใหม่ ยังไม่เคยลงวัน
+  const f = x.S.flights[0], mine = pts(x.S).filter(q => q.syn && q.syn.includes(f.id)).length;
+  ok("24a นำเข้าตั๋ว: จุดสนามบินผูกกับ id ของเที่ยวใน S.flights", x.S.flights.length === 1 && !!f.id && mine === 2, "mine=" + mine + " codes=" + codesOf(x.S).join(","));
+  x.A.flRemove(0); ok("24a ลบเที่ยวที่นำเข้า: ไม่มีสนามบินค้าง", codesOf(x.S).length === 0 && legsOf(x.S) === 0, codesOf(x.S).join(",")); }
+{ const x = mkCtx(); addOne(x, IP); x.A.flImportPicked([Object.assign({}, IP, { to: "CTU", arr: "11:00" })], true);   // 24b เที่ยวเดิม เปลี่ยนเส้นทางตอนนำเข้า
+  ok("24b นำเข้าทับเที่ยวเดิม: สนามบินเก่า (TFU) ไม่ค้าง", codesOf(x.S).join() === "SZX,CTU" && x.S.flights.length === 1 && legsOf(x.S) === 1, codesOf(x.S).join(",")); chk("24b", x.S, x.A);
+  x.A.flRemove(0); ok("24b ลบแล้วไม่ค้าง", codesOf(x.S).length === 0, codesOf(x.S).join(",")); }
+{ const x = mkCtx(); x.A.aiqAddTicket({ type: "flight", number: "xx 900", date: "2027-01-06", from: "szx", to: "tfu", time: "08:00", end_time: "10:00" });   // 24c ตัวอ่านตั๋ว AI เที่ยวใหม่
+  const f = x.S.flights[0], mine = pts(x.S).filter(q => q.syn && q.syn.includes(f.id)).length;
+  ok("24c ตั๋ว AI: จุดสนามบินผูกกับ id ของเที่ยวใน S.flights", !!f.id && mine === 2, "mine=" + mine + " codes=" + codesOf(x.S).join(","));
+  x.A.flRemove(0); ok("24c ลบเที่ยวจากตั๋ว AI: ไม่มีสนามบินค้าง", codesOf(x.S).length === 0 && legsOf(x.S) === 0, codesOf(x.S).join(",")); }
+{ const x = mkCtx(); addOne(x, IP); x.A.aiqAddTicket({ type: "flight", number: "XX900", date: "2027-01-06", from: "SZX", to: "CTU", time: "08:00", end_time: "11:00" });   // 24d ตั๋ว AI เที่ยวเดิม เปลี่ยนเส้นทาง
+  ok("24d ตั๋ว AI ทับเที่ยวเดิมเส้นทางใหม่: สนามบินเก่า (TFU) ไม่ค้าง", codesOf(x.S).join() === "SZX,CTU" && x.S.flights.length === 1 && x.S.flights[0].to === "CTU" && legsOf(x.S) === 1, codesOf(x.S).join(",")); chk("24d", x.S, x.A);
+  x.A.flRemove(0); ok("24d ลบแล้วไม่ค้าง", codesOf(x.S).length === 0, codesOf(x.S).join(",")); }
+for (const [label, run] of [["24f ตั๋วข้อความ", x => x.A.flImportPicked([Object.assign({}, IP, { arr: "10:30" })], true)], ["24g ตั๋ว AI", x => x.A.aiqAddTicket({ type: "flight", number: "XX900", date: "2027-01-06", from: "SZX", to: "TFU", time: "08:00", end_time: "10:30" })]]) {
+  const x = mkCtx(); x.S.flights.push(Object.assign({}, IP)); run(x);   // เที่ยวเดิมอยู่ใน S.flights แต่ยังไม่เคยลงวัน: ต้องผูกกับ id ของเที่ยวตัวจริง ไม่ใช่สำเนา
+  const f = x.S.flights[0], mine = pts(x.S).filter(q => q.syn && q.syn.includes(f.id)).length, all = pts(x.S).filter(q => q.syn).length;
+  ok(label + ": เที่ยวเดิมยังไม่ลงวัน จุดผูกกับ id ใน S.flights", x.S.flights.length === 1 && mine === 2 && all === 2, "mine=" + mine + " all=" + all);
+  x.A.flRemove(0); ok(label + ": ลบเที่ยวแล้วไม่มีสนามบินค้าง", codesOf(x.S).length === 0 && legsOf(x.S) === 0, codesOf(x.S).join(","));
+}
+ok("24e ซอร์ส: ตัวอ่านตั๋ว (ข้อความ/AI) ไม่เขียนทับเที่ยวเดิมตรงๆ และส่งเที่ยวตัวจริงเข้า addFlightsToDays", /flImportPicked\(picked,/.test(FL) && !/addFlightsToDays\(picked\)/.test(FL) && /flApply\(old, m\)/.test(MEM.slice(MEM.indexOf("function aiqAddTicket"), MEM.indexOf("function aiqAddTicket") + 1500)) && /addFlightsToDays\(\[old \|\| n\]\)/.test(MEM));
 ok("19 ซอร์ส: ไม่อนุมานจากรูปแบบจุด (ต้องผ่าน flMine/syn เท่านั้น)", !/pre\.code === f\.from|!pre\.leg/.test(FL) && /flMine\(p, f\)/.test(FL.slice(FL.indexOf("function flUnplace"), FL.indexOf("function flApply"))));
 /* 11 ซอร์ส: ปุ่มลบเที่ยวบินเรียกตัวซิงก์ ไม่ splice ตรงๆ */
 ok("11 ซอร์ส: ปุ่มลบเรียก flRemove", /fl-del"\)\.onclick[^\n]*flRemove\(i\)/.test(FL) && !/fl-del"\)\.onclick[^\n]*S\.flights\.splice/.test(FL));
