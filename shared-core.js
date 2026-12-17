@@ -30,7 +30,7 @@ const stPointLists = d => ["points", "after", "extra"].filter(k => Array.isArray
 /* วันที่ปลอดภัยต่อการส่ง: ไม่มีโรงแรม ไม่มีเลขเที่ยวบิน (ใช้ทั้งตอนส่งและตอนรับ) */
 function stSafeDay(day) {
   const d = stStripHotels(day);
-  stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air" && p.legText) p.legText = stRouteOnly(p.legText); }));
+  stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") { delete p.syn; if (p.legText) p.legText = stRouteOnly(p.legText); } }));   // syn = รหัสเที่ยวบินในเครื่อง ไม่ส่งออก
   return d;
 }
 /* ข้อมูลจากเซิร์ฟเวอร์: เก็บเฉพาะเมตา วัน (ปลอดภัย) และหมวดที่อนุญาต ทิ้งใบจอง/เที่ยวบิน/โรงแรมที่ค้างจากรุ่นเก่า */
@@ -47,9 +47,10 @@ function stReinjectHotels(localDay, d) {
   if (stIsHotel(localDay.end) && !d.end) d.end = stClone(localDay.end);
   const hs = (localDay.after || []).filter(stIsHotel);
   if (hs.length) { const have = new Set((d.after || []).filter(stIsHotel).map(p => p.zh || p.name)); d.after = (d.after || []).concat(stClone(hs.filter(p => !have.has(p.zh || p.name)))); }
-  /* v128: คืนเลขเที่ยวบินในป้ายจุดสนามบินของเครื่องนี้ (เก็บเป็นคิวต่อคีย์ code|route กันหลายเที่ยวบินเส้นทางเดียวกันในวันเดียวเขียนทับกัน) */
-  const full = new Map(); stPointLists(localDay).forEach(l => l.forEach(p => { if (p && p.kind === "air" && p.legText) { const k = (p.code || "") + "|" + stRouteOnly(p.legText); if (!full.has(k)) full.set(k, []); full.get(k).push(p.legText); } }));
-  if (full.size) stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air" && p.legText) { const q = full.get((p.code || "") + "|" + stRouteOnly(p.legText)); if (q && q.length) p.legText = q.shift(); } }));
+  /* v128: คืนเลขเที่ยวบินในป้ายจุดสนามบินของเครื่องนี้ (เก็บเป็นคิวต่อคีย์ code|route กันหลายเที่ยวบินเส้นทางเดียวกันในวันเดียวเขียนทับกัน) · v129: คืนเครื่องหมาย syn ด้วย (ทั้งต้นทางและปลายทาง) เพื่อให้ลบเที่ยวบินแล้วจุดที่ซิงก์ยังถูกเอาออกได้ */
+  const full = new Map(), akey = p => (p.code || "") + "|" + (p.legText ? stRouteOnly(p.legText) : "");
+  stPointLists(localDay).forEach(l => l.forEach(p => { if (p && p.kind === "air" && (p.legText || p.syn)) { const k = akey(p); if (!full.has(k)) full.set(k, []); full.get(k).push({ t: p.legText, syn: p.syn }); } }));
+  if (full.size) stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") { const q = full.get(akey(p)); if (q && q.length) { const x = q.shift(); if (x.t) p.legText = x.t; if (x.syn) p.syn = stClone(x.syn); } } }));
   return d;
 }
 

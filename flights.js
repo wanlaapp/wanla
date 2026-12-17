@@ -249,17 +249,25 @@ function flightImport() {
 /* จุดสนามบินในวันบินเป็น "สำเนา" ของ S.flights (แผนที่/ป้ายนับ/เส้นบิน/การ์ดล่างแผนที่อ่านจากจุดในวัน) ดังนั้นทุกครั้งที่ลบ/แก้เที่ยวบินต้องซิงก์จุดพวกนี้ตามด้วยทางนี้ทางเดียว */
 const flLegText = f => (f.no ? f.no + " · " : "") + f.from + " → " + f.to;
 const flDayOf = f => (S.days || []).find((_, i) => tripISO(i) === f.date);
-function flFindLeg(f, ot) {   // จุดปลายทางของเที่ยวนี้ในวันบิน (ข้อความตรงเป๊ะ หรือขึ้นต้นด้วยเลขไฟลต์เหมือนที่ addFlightsToDays ใช้ตรวจ)
-  const d = flDayOf(f); if (!d || !f.to) return null; ot = ot || flLegText(f);
-  return d.points.find(p => p.kind === "air" && p.leg === "flight" && p.code === f.to && (p.legText === ot || (f.no && String(p.legText || "").startsWith(f.no)))) || null;
+/* เครื่องหมายที่มา: จุดสนามบินที่ซิงก์จากเที่ยวบินมี syn = [id เที่ยวบินที่อ้างถึง] ส่วนจุดที่ผู้ใช้ปักเองไม่มี syn จึงไม่มีวันถูกลบจากการลบ/แก้เที่ยวบิน
+   (ทริปเก่าที่ซิงก์ไว้ก่อนมีเครื่องหมายไม่ถูกเดาลบ ผู้ใช้ลบเองได้) · สองเที่ยวใช้จุดเดียวกัน (ต่อเครื่อง) = จุดเดียวมีหลาย id ลบเมื่อไม่มีเที่ยวใดอ้างอิงแล้วเท่านั้น */
+const flId = f => f.id || (f.id = "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+const flMine = (p, f) => !!(p && p.kind === "air" && f && f.id && Array.isArray(p.syn) && p.syn.includes(f.id));
+const flMark = (p, f) => { flId(f); if (!Array.isArray(p.syn)) p.syn = []; if (!p.syn.includes(f.id)) p.syn.push(f.id); };
+function flFindLeg(f, ot) {   // จุดปลายทางของเที่ยวนี้ที่ซิงก์ไว้ (มีเครื่องหมายของเที่ยวนี้ + ข้อความตรงเป๊ะ หรือขึ้นต้นด้วยเลขไฟลต์เหมือนที่ addFlightsToDays ใช้ตรวจ)
+  if (!f || !f.id || !f.to) return null; ot = ot || flLegText(f);
+  for (const d of S.days || []) { const p = (d.points || []).find(p => flMine(p, f) && p.leg === "flight" && p.code === f.to && (p.legText === ot || (f.no && String(p.legText || "").startsWith(f.no)))); if (p) return p; }
+  return null;
 }
-function flUnplace(f, ot) {   // เอาจุดสนามบินของเที่ยวนี้ออกจากวัน (ต้นทางที่ลงคู่กันออกด้วย ยกเว้นยังเป็นต้นทางต่อเครื่องของเที่ยวอื่น)
-  const d = flDayOf(f), p = flFindLeg(f, ot); if (!d || !p) return false; const i = d.points.indexOf(p);
-  const others = (S.flights || []).filter(x => x !== f && x.date === f.date), nx = d.points[i + 1];
-  if (nx && nx.kind === "air" && nx.leg === "flight" && others.some(x => x.from === f.to)) { delete p.leg; delete p.legText; }
-  else d.points.splice(i, 1);
-  const pre = d.points[i - 1]; if (pre && pre.kind === "air" && !pre.leg && pre.code === f.from) d.points.splice(i - 1, 1);
-  return true;
+function flUnplace(f, ot) {   // เอาเครื่องหมายของเที่ยวนี้ออกจากจุดที่ซิงก์ไว้ จุดที่ไม่มีเที่ยวใดอ้างอิงแล้วถึงลบ · จุดไม่มีเครื่องหมาย (ผู้ใช้ปักเอง/ทริปเก่า) ไม่แตะ
+  const leg = flFindLeg(f, ot); let hit = false;
+  (S.days || []).forEach(d => (d.points || []).slice().forEach(p => {
+    if (!flMine(p, f)) return; hit = true;
+    p.syn = p.syn.filter(x => x !== f.id);
+    if (p.syn.length) { if (p === leg) { delete p.leg; delete p.legText; } }   // ยังเป็นต้นทางต่อเครื่องของอีกเที่ยว: เหลือเป็นสนามบินเฉยๆ
+    else d.points.splice(d.points.indexOf(p), 1);
+  }));
+  return hit;
 }
 function flApply(f, n) {   // แก้เที่ยวบิน f ให้เป็นค่า n แล้วซิงก์จุดในวัน: เส้นทางเดิม = เปลี่ยนป้ายเลขไฟลต์ · เส้นทาง/วันเปลี่ยน = เอาจุดเก่าออกแล้วลงใหม่ (เฉพาะถ้าเดิมเคยลงในวัน)
   const fk = x => [x.no, x.date, x.from, x.to].join("|"), same = fk(f) === fk(n), sameRoute = f.date === n.date && f.from === n.from && f.to === n.to;
@@ -280,14 +288,15 @@ function addFlightsToDays(list) {
     if (air.some(p => p.leg === "flight" && p.legText && f.no && p.legText.startsWith(f.no))) return;   // เพิ่มไปแล้ว
     const mk = (c, extra) => { const a = apInfo(c), ll = apLL(c); const p = Object.assign({ kind: "air", code: c, name: a ? a[2] : c, zh: a ? a[3] : c }, extra); if (ll) p.ll = ll; return p; };
     const last = air[air.length - 1], chain = last && last.code === f.from && day.points[day.points.length - 1] === last;
+    flId(f);
     const pts = [];
-    if (chain) { if (f.dep) last.desc = (last.desc ? last.desc + " · " : "") + "ต่อเครื่อง " + f.dep; }
-    else pts.push(mk(f.from, { desc: f.dep ? "ออก " + f.dep : "" }));
-    pts.push(mk(f.to, { desc: f.arr ? "ถึง " + f.arr : "", leg: "flight", legText }));
+    if (chain) { if (f.dep) last.desc = (last.desc ? last.desc + " · " : "") + "ต่อเครื่อง " + f.dep; if (Array.isArray(last.syn)) flMark(last, f); }   // ต่อกับจุดที่ซิงก์ไว้ = อ้างอิงร่วม · ต่อกับจุดที่ผู้ใช้ปักเอง = ไม่ติดเครื่องหมาย
+    else pts.push(mk(f.from, { desc: f.dep ? "ออก " + f.dep : "", syn: [f.id] }));
+    pts.push(mk(f.to, { desc: f.arr ? "ถึง " + f.arr : "", leg: "flight", legText, syn: [f.id] }));
     const tc = tripCountry(), inbound = apCountry(f.from) !== tc && apCountry(f.to) === tc, outbound = apCountry(f.from) === tc && apCountry(f.to) !== tc;
     let lead = 0; while (lead < day.points.length && day.points[lead].kind === "air") lead++;
     if (inbound) {   // v115: ขาเข้าจากนอกประเทศของทริป = ต้นวันเสมอ (ไม่ต่อท้ายที่เที่ยว ไม่งั้นระบบคิดว่าต้องขับกลับต้นทาง)
-      if (lead && day.points[lead - 1].code === f.from) { if (f.dep) day.points[lead - 1].desc = (day.points[lead - 1].desc ? day.points[lead - 1].desc + " · " : "") + "ต่อเครื่อง " + f.dep; day.points.splice(lead, 0, pts[pts.length - 1]); }
+      if (lead && day.points[lead - 1].code === f.from) { if (Array.isArray(day.points[lead - 1].syn)) flMark(day.points[lead - 1], f); if (f.dep) day.points[lead - 1].desc = (day.points[lead - 1].desc ? day.points[lead - 1].desc + " · " : "") + "ต่อเครื่อง " + f.dep; day.points.splice(lead, 0, pts[pts.length - 1]); }
       else day.points.unshift(...pts);
     }
     else if (outbound || chain || !(f.dep && f.dep < "12:00") || !day.points.length) day.points.push(...pts); else day.points.unshift(...pts);   // ขาออกนอกประเทศ = ท้ายวัน · อื่นๆ บินเช้า = ต้นวัน บินบ่าย/เย็น = ท้ายวัน
