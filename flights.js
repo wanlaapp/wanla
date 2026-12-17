@@ -292,8 +292,12 @@ function addFlightsToDays(list) {
     const isSyn = p => p.kind === "air" && Array.isArray(p.syn) && p.syn.length > 0;
     const last = air[air.length - 1], chainLast = last && last.code === f.from && day.points[day.points.length - 1] === last;
     const so = day.points.filter(p => isSyn(p) && p.code === f.from).pop(), org = chainLast ? last : so, chain = !!org;
-    const oi = org ? day.points.indexOf(org) : -1, dd = day.points.find((p, i) => isSyn(p) && p.code === f.to && !p.leg && i > oi);   // ต้องอยู่หลังต้นทาง (ไม่ใช่ไปกลับวันเดียวกัน)
     flId(f);
+    /* ปลายทางที่ผูกซ้ำได้ = จุดซิงก์รหัสตรง ไม่มีขาบิน อยู่หลังต้นทาง และ "เป็นต้นทางของเที่ยวอื่นที่บินต่อจริง" เท่านั้น (เที่ยว g คนละ id วันเดียวกัน ออกจาก f.to หลังเวลาที่ f ถึง มีเครื่องหมาย g.id บนจุดนี้ และมีขาบินของ g อยู่หลังจุดนี้)
+       ขากลับ/เที่ยวซ้ำ/จุดซิงก์รหัสเดียวกันของเที่ยวอื่นที่ไม่ใช่ต่อเครื่อง = ไม่ยึด สร้างจุดใหม่ */
+    const oi = org ? day.points.indexOf(org) : -1;
+    const ownsOut = (p, i) => (S.flights || []).some(g => g && g.id && g.id !== f.id && g.date === f.date && g.from === f.to && (!g.dep || !f.arr || g.dep >= f.arr) && p.syn.includes(g.id) && day.points.some((q, j) => j > i && q.leg === "flight" && flMine(q, g)));
+    const dd = day.points.find((p, i) => isSyn(p) && p.code === f.to && !p.leg && !p.syn.includes(f.id) && i > oi && ownsOut(p, i));
     const pts = [];
     if (chain) { if (f.dep) org.desc = (org.desc ? org.desc + " · " : "") + "ต่อเครื่อง " + f.dep; if (isSyn(org)) flMark(org, f); }   // ต่อกับจุดที่ซิงก์ไว้ = อ้างอิงร่วม · ต่อกับจุดที่ผู้ใช้ปักเอง = ไม่ติดเครื่องหมาย
     else pts.push(mk(f.from, { desc: f.dep ? "ออก " + f.dep : "", syn: [f.id] }));
