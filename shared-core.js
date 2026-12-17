@@ -30,7 +30,7 @@ const stPointLists = d => ["points", "after", "extra"].filter(k => Array.isArray
 /* วันที่ปลอดภัยต่อการส่ง: ไม่มีโรงแรม ไม่มีเลขเที่ยวบิน (ใช้ทั้งตอนส่งและตอนรับ) */
 function stSafeDay(day) {
   const d = stStripHotels(day);
-  stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") { delete p.syn; if (p.legText) p.legText = stRouteOnly(p.legText); } }));   // syn = รหัสเที่ยวบินในเครื่อง ไม่ส่งออก
+  stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") { if (Array.isArray(p.syn) && p.syn.length) p.sy = 1; delete p.syn; if (p.legText) p.legText = stRouteOnly(p.legText); } }));   // syn = รหัสเที่ยวบินในเครื่อง ไม่ส่งออก ส่งแค่ธง sy:1 บอกว่าจุดนี้ซิงก์จากเที่ยวบิน (ตอนรับคืน syn ให้เฉพาะจุดที่มีธงนี้ จุดผู้ใช้ไม่มีธงจึงไม่มีวันรับ syn)
   return d;
 }
 /* ข้อมูลจากเซิร์ฟเวอร์: เก็บเฉพาะเมตา วัน (ปลอดภัย) และหมวดที่อนุญาต ทิ้งใบจอง/เที่ยวบิน/โรงแรมที่ค้างจากรุ่นเก่า */
@@ -42,15 +42,20 @@ function stCleanRemote(rem) {
 }
 /* หลังรับวันจากเซิร์ฟเวอร์ (ที่ไม่มีโรงแรม) เอาโรงแรมของวันเดียวกันในเครื่องใส่คืน ไม่ให้โรงแรมในเครื่องหาย */
 function stReinjectHotels(localDay, d) {
-  if (!localDay) return d;
+  const dropSy = () => stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") delete p.sy; }));
+  if (!localDay) { dropSy(); return d; }
   if (stIsHotel(localDay.start) && !d.start) d.start = stClone(localDay.start);
   if (stIsHotel(localDay.end) && !d.end) d.end = stClone(localDay.end);
   const hs = (localDay.after || []).filter(stIsHotel);
   if (hs.length) { const have = new Set((d.after || []).filter(stIsHotel).map(p => p.zh || p.name)); d.after = (d.after || []).concat(stClone(hs.filter(p => !have.has(p.zh || p.name)))); }
   /* v128: คืนเลขเที่ยวบินในป้ายจุดสนามบินของเครื่องนี้ (เก็บเป็นคิวต่อคีย์ code|route กันหลายเที่ยวบินเส้นทางเดียวกันในวันเดียวเขียนทับกัน) · v129: คืนเครื่องหมาย syn ด้วย (ทั้งต้นทางและปลายทาง) เพื่อให้ลบเที่ยวบินแล้วจุดที่ซิงก์ยังถูกเอาออกได้ */
-  const full = new Map(), akey = p => (p.code || "") + "|" + (p.legText ? stRouteOnly(p.legText) : "");
-  stPointLists(localDay).forEach(l => l.forEach(p => { if (p && p.kind === "air" && (p.legText || p.syn)) { const k = akey(p); if (!full.has(k)) full.set(k, []); full.get(k).push({ t: p.legText, syn: p.syn }); } }));
-  if (full.size) stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") { const q = full.get(akey(p)); if (q && q.length) { const x = q.shift(); if (x.t) p.legText = x.t; if (x.syn) p.syn = stClone(x.syn); } } }));
+  const tq = new Map(), sq = new Map(), akey = p => (p.code || "") + "|" + (p.legText ? stRouteOnly(p.legText) : ""), push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
+  stPointLists(localDay).forEach(l => l.forEach(p => { if (p && p.kind === "air") { if (p.legText) push(tq, akey(p), p.legText); if (Array.isArray(p.syn) && p.syn.length) push(sq, akey(p), p.syn); } }));
+  stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") {
+    const t = tq.get(akey(p)); if (t && t.length) { const x = t.shift(); if (x) p.legText = x; }
+    if (p.sy) { const q = sq.get(akey(p)); if (q && q.length) p.syn = stClone(q.shift()); }   // v129b: คืน syn เฉพาะจุดที่มีธง sy (ซิงก์จากเที่ยวบิน) จุดผู้ใช้ปักเองไม่มีธง ไม่รับ syn
+  } }));
+  dropSy();
   return d;
 }
 

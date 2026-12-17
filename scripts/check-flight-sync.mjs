@@ -105,6 +105,41 @@ const userCount = (S, code, di = LAST) => pts(S, di).filter(p => p.kind === "air
 { const g1 = { no: "XX810", date: "2027-01-06", from: "CNX", to: "BKK", dep: "08:00", arr: "09:30" }, g2 = { no: "XX820", date: "2027-01-06", from: "BKK", to: "CTU", dep: "11:00", arr: "14:30" };   // 20b ขาเข้า: ต้นวันมีสนามบินต่อเครื่อง แต่มีจุดอื่นอยู่ท้ายวันแล้ว (ไม่ใช่ต่อเครื่องท้ายวัน)
   const x = mkCtx(); const f1 = Object.assign({}, g1), f2 = Object.assign({}, g2); x.S.flights.push(f1); x.A.addFlightsToDays([f1]); x.S.days[LAST].points.push({ kind: "stop", no: 1, name: "ร้านสมมติ" }); x.S.flights.push(f2); x.A.addFlightsToDays([f2]);
   ok("20b ก่อนลบ: BKK ใช้ร่วมกัน 1 จุด", codesOf(x.S).join() === "CNX,BKK,CTU", codesOf(x.S).join(",")); x.A.flRemove(0); ok("20b ลบเที่ยวแรก: BKK ยังอยู่เพราะเที่ยวต่อยังอ้างอิง", codesOf(x.S).join() === "BKK,CTU" && !pts(x.S)[0].leg, codesOf(x.S).join(",")); }
+/* 21 ต่อเครื่องเพิ่มไม่เรียงลำดับ (GPT รอบ 3): B→C เพิ่มก่อน แล้วค่อยเพิ่ม A→B ต้องผูก B เดิม ไม่สร้างซ้ำ ลบเมื่อไม่มีเที่ยวใดอ้างเท่านั้น */
+const H1 = { no: "XX700", date: "2027-01-06", from: "SZX", to: "TFU", dep: "08:00", arr: "10:00" }, H2 = { no: "XX710", date: "2027-01-06", from: "TFU", to: "CTU", dep: "12:00", arr: "14:00" };
+const addOne = (x, f, between) => { const o = Object.assign({}, f); x.S.flights.push(o); if (between) between(x); x.A.addFlightsToDays([o]); return o; };
+const cnt = (S, c) => pts(S).filter(p => p.kind === "air" && p.code === c).length;
+for (const [label, order, stop] of [["21a B→C ก่อน A→B", [H2, H1], false], ["21b A→B ก่อน B→C", [H1, H2], false], ["21c B→C ก่อน A→B มีจุดคั่น", [H2, H1], true]]) {
+  const mk2 = () => { const x = mkCtx(); order.forEach((f, k) => addOne(x, f, k === 1 && stop ? (y => y.S.days[LAST].points.splice(1, 0, { kind: "stop", no: 1, name: "ร้านสมมติ" })) : null)); return x; };
+  { const x = mk2(); ok(label + ": TFU ไม่ซ้ำ (จุดเดียวใช้ร่วม)", cnt(x.S, "TFU") === 1 && cnt(x.S, "SZX") === 1 && cnt(x.S, "CTU") === 1, codesOf(x.S).join(","));
+    ok(label + ": ลำดับ SZX,TFU,CTU และมี 2 เที่ยวบนแผนที่", codesOf(x.S).join() === "SZX,TFU,CTU" && legsOf(x.S) === 2, codesOf(x.S).join(",") + " legs " + legsOf(x.S));
+    ok(label + ": TFU อ้างถึงทั้งสองเที่ยว", pts(x.S).find(p => p.code === "TFU").syn.length === 2); }
+  { const x = mk2(); x.A.flRemove(x.S.flights.findIndex(f => f.no === "XX700")); ok(label + " ลบ A→B: เหลือ TFU,CTU (TFU ไม่หาย ไม่มีขา)", codesOf(x.S).join() === "TFU,CTU" && legsOf(x.S) === 1 && !pts(x.S).find(p => p.code === "TFU").leg, codesOf(x.S).join(",") + " legs " + legsOf(x.S));
+    x.A.flRemove(0); ok(label + " ลบเที่ยวที่เหลือ: ไม่มีสนามบินค้าง", codesOf(x.S).length === 0, codesOf(x.S).join(",")); }
+  { const x = mk2(); x.A.flRemove(x.S.flights.findIndex(f => f.no === "XX710")); ok(label + " ลบ B→C: เหลือ SZX,TFU (TFU ยังเป็นปลายทางของ A→B)", codesOf(x.S).join() === "SZX,TFU" && legsOf(x.S) === 1 && pts(x.S).find(p => p.code === "TFU").leg === "flight", codesOf(x.S).join(",") + " legs " + legsOf(x.S));
+    x.A.flRemove(0); ok(label + " ลบเที่ยวที่เหลือ: ไม่มีสนามบินค้าง", codesOf(x.S).length === 0, codesOf(x.S).join(",")); }
+}
+{ const x = mkCtx(); x.S.days[LAST].points.push(user("TFU")); addOne(x, H2); addOne(x, H1);   // 21d จุดผู้ใช้ TFU ไม่รับ syn และไม่ถูกลบ
+  ok("21d จุดผู้ใช้ TFU ไม่ติด syn", pts(x.S).filter(p => p.code === "TFU" && !p.syn).length >= 1 && pts(x.S).filter(p => p.code === "TFU" && !p.syn).every(p => !p.leg), pts(x.S).map(p => p.code + ":" + (p.syn ? "S" : "u")).join(","));
+  x.A.flRemove(0); x.A.flRemove(0); ok("21d ลบเที่ยวทั้งหมด: เหลือเฉพาะ TFU ของผู้ใช้", codesOf(x.S).join() === "TFU" && userCount(x.S, "TFU") === 1, codesOf(x.S).join(",")); }
+{ const x = mkCtx(); addOne(x, H2); x.S.days[LAST].points.unshift(user("SZX")); addOne(x, H1);   // 21e ผู้ใช้ปัก SZX ไว้ต้นวัน ต้นทาง A ที่ซิงก์ก็ SZX: ลบเที่ยวแล้วจุดผู้ใช้อยู่
+  x.A.flRemove(x.S.flights.findIndex(f => f.no === "XX700")); ok("21e ลบ A→B: SZX ของผู้ใช้อยู่ TFU ยังอยู่เพราะ B→C", codesOf(x.S).join() === "SZX,TFU,CTU" && userCount(x.S, "SZX") === 1, codesOf(x.S).join(",")); }
+{ const x = mkCtx(); addOne(x, H1); x.S.days[LAST].points.push({ kind: "stop", no: 1, name: "ร้านสมมติ" }); addOne(x, H2);   // 21f A→B ก่อน มีจุดคั่นท้ายวัน แล้ว B→C: B ไม่ใช่จุดสุดท้าย ต้องผูก B เดิมไม่ซ้ำ
+  ok("21f มีจุดคั่น: TFU ไม่ซ้ำ ผูกสองเที่ยว", cnt(x.S, "TFU") === 1 && pts(x.S).find(p => p.code === "TFU").syn.length === 2 && codesOf(x.S).join() === "SZX,TFU,CTU", codesOf(x.S).join(","));
+  x.A.flRemove(0); ok("21f ลบ A→B: TFU ยังอยู่เพราะ B→C", codesOf(x.S).join() === "TFU,CTU", codesOf(x.S).join(",")); x.A.flRemove(0); ok("21f ลบหมด: ไม่มีสนามบินค้าง จุดคั่นอยู่", codesOf(x.S).length === 0 && pts(x.S).length === 1); }
+/* 22 แชร์/รับทริป: คืน syn เฉพาะจุดที่ซิงก์ (มีธง sy) จุดผู้ใช้ที่รหัส/เส้นทางเดียวกัน ทั้งก่อนและหลังจุดซิงก์ ห้ามรับ syn */
+for (const [label, build] of [
+  ["22a ผู้ใช้ TFU ก่อนจุดซิงก์", (x, f) => { x.S.days[LAST].points.push(user("TFU"), { kind: "stop", no: 1, name: "ร้านสมมติ" }); addOne(x, f); }],
+  ["22b ผู้ใช้ TFU หลังจุดซิงก์", (x, f) => { addOne(x, f); x.S.days[LAST].points.push(user("TFU")); }],
+  ["22c ผู้ใช้ TFU ทั้งก่อนและหลัง", (x, f) => { x.S.days[LAST].points.push(user("TFU"), { kind: "stop", no: 1, name: "ร้านสมมติ" }); addOne(x, f); x.S.days[LAST].points.push({ kind: "stop", no: 2, name: "ร้านสมมติ2" }, user("TFU")); }],
+]) {
+  const x = mkCtx(); build(x, F.b);
+  const safe = x.A.stSafeDay(JSON.parse(JSON.stringify(x.S.days[LAST]))), back = x.A.stReinjectHotels(x.S.days[LAST], JSON.parse(JSON.stringify(safe)));
+  const nUser = pts(x.S).filter(p => p.kind === "air" && !p.syn).length, nSyn = pts(x.S).filter(p => p.syn).length;
+  ok(label + ": รับกลับแล้วจุดผู้ใช้ไม่มี syn จุดซิงก์ได้ syn ครบ", back.points.length === x.S.days[LAST].points.length && back.points.every((p, i) => !!p.syn === !!x.S.days[LAST].points[i].syn && (!p.syn || JSON.stringify(p.syn) === JSON.stringify(x.S.days[LAST].points[i].syn))) && !JSON.stringify(back).includes('"sy"'), JSON.stringify(back.points.map(p => p.code + ":" + (p.syn ? "S" : "u"))));
+  x.S.days[LAST] = back; x.A.flRemove(0); ok(label + ": ลบเที่ยวบินหลังรับ จุดผู้ใช้อยู่ครบ จุดซิงก์ออก", codesOf(x.S).length === nUser && userCount(x.S, "TFU") === nUser, codesOf(x.S).join(","));
+  const remoteOnly = x.A.stReinjectHotels(undefined, JSON.parse(JSON.stringify(safe))); ok(label + ": รับทริปที่ไม่มีวันในเครื่อง ไม่ทิ้งธง sy", !JSON.stringify(remoteOnly).includes('"sy"') && !JSON.stringify(remoteOnly).includes('"syn"'));
+}
 ok("19 ซอร์ส: ไม่อนุมานจากรูปแบบจุด (ต้องผ่าน flMine/syn เท่านั้น)", !/pre\.code === f\.from|!pre\.leg/.test(FL) && /flMine\(p, f\)/.test(FL.slice(FL.indexOf("function flUnplace"), FL.indexOf("function flApply"))));
 /* 11 ซอร์ส: ปุ่มลบเที่ยวบินเรียกตัวซิงก์ ไม่ splice ตรงๆ */
 ok("11 ซอร์ส: ปุ่มลบเรียก flRemove", /fl-del"\)\.onclick[^\n]*flRemove\(i\)/.test(FL) && !/fl-del"\)\.onclick[^\n]*S\.flights\.splice/.test(FL));

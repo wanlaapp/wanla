@@ -287,11 +287,22 @@ function addFlightsToDays(list) {
     const legText = (f.no ? f.no + " · " : "") + f.from + " → " + f.to;
     if (air.some(p => p.leg === "flight" && p.legText && f.no && p.legText.startsWith(f.no))) return;   // เพิ่มไปแล้ว
     const mk = (c, extra) => { const a = apInfo(c), ll = apLL(c); const p = Object.assign({ kind: "air", code: c, name: a ? a[2] : c, zh: a ? a[3] : c }, extra); if (ll) p.ll = ll; return p; };
-    const last = air[air.length - 1], chain = last && last.code === f.from && day.points[day.points.length - 1] === last;
+    /* ต่อเครื่อง: ต้นทาง = จุดสุดท้ายของวันที่รหัสตรง (เดิม) หรือจุดที่ซิงก์ไว้แล้ว (มี syn) รหัสตรงที่ไหนก็ได้ในวัน (เพิ่มไม่เรียงลำดับ/มีจุดคั่น) · ปลายทาง = จุดที่ซิงก์ไว้แล้วรหัสตรงที่ยังไม่มีขาบิน (เป็นต้นทางของอีกเที่ยว)
+       ใช้จุดเดิมซ้ำ ไม่สร้างซ้ำ · จุดที่ไม่มี syn (ผู้ใช้ปักเอง/ทริปเก่า) ไม่ถูกแตะและไม่รับ syn เด็ดขาด ยกเว้นเป็นจุดสุดท้ายที่ต่อเครื่อง (พฤติกรรมเดิม ไม่ติดเครื่องหมาย) */
+    const isSyn = p => p.kind === "air" && Array.isArray(p.syn) && p.syn.length > 0;
+    const last = air[air.length - 1], chainLast = last && last.code === f.from && day.points[day.points.length - 1] === last;
+    const so = day.points.filter(p => isSyn(p) && p.code === f.from).pop(), org = chainLast ? last : so, chain = !!org;
+    const oi = org ? day.points.indexOf(org) : -1, dd = day.points.find((p, i) => isSyn(p) && p.code === f.to && !p.leg && i > oi);   // ต้องอยู่หลังต้นทาง (ไม่ใช่ไปกลับวันเดียวกัน)
     flId(f);
     const pts = [];
-    if (chain) { if (f.dep) last.desc = (last.desc ? last.desc + " · " : "") + "ต่อเครื่อง " + f.dep; if (Array.isArray(last.syn)) flMark(last, f); }   // ต่อกับจุดที่ซิงก์ไว้ = อ้างอิงร่วม · ต่อกับจุดที่ผู้ใช้ปักเอง = ไม่ติดเครื่องหมาย
+    if (chain) { if (f.dep) org.desc = (org.desc ? org.desc + " · " : "") + "ต่อเครื่อง " + f.dep; if (isSyn(org)) flMark(org, f); }   // ต่อกับจุดที่ซิงก์ไว้ = อ้างอิงร่วม · ต่อกับจุดที่ผู้ใช้ปักเอง = ไม่ติดเครื่องหมาย
     else pts.push(mk(f.from, { desc: f.dep ? "ออก " + f.dep : "", syn: [f.id] }));
+    if (dd) {   // ปลายทางมีอยู่แล้ว (ซิงก์จากเที่ยว B→C ที่เพิ่มก่อน): ผูกเที่ยวนี้เข้าจุดเดิม ใส่ต้นทางไว้หน้า ไม่สร้างซ้ำ
+      flMark(dd, f); dd.leg = "flight"; dd.legText = legText; if (f.arr) dd.desc = (dd.desc ? dd.desc + " · " : "") + "ถึง " + f.arr;
+      if (pts.length) day.points.splice(day.points.indexOf(dd), 0, ...pts);
+      if (/^วันที่ \d+$/.test(day.title || "")) day.title = "✈ " + apName(f.from).split(" ")[0] + " → " + apName(f.to).split(" ")[0];
+      changed++; return;
+    }
     pts.push(mk(f.to, { desc: f.arr ? "ถึง " + f.arr : "", leg: "flight", legText, syn: [f.id] }));
     const tc = tripCountry(), inbound = apCountry(f.from) !== tc && apCountry(f.to) === tc, outbound = apCountry(f.from) === tc && apCountry(f.to) !== tc;
     let lead = 0; while (lead < day.points.length && day.points[lead].kind === "air") lead++;
