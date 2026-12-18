@@ -1758,5 +1758,20 @@ Object.assign(LANG_EN, {
   "ซ่อนข้อมูลติดต่อในแคปชันให้แล้ว": "Contact details were removed from your caption",
   "ที่เก็บฉบับร่างเต็ม โพสต์นี้จึงไม่ได้บันทึก": "Draft storage is full, so this post was not saved",
   "ปิดหน้าต่างโพสต์": "Close post window",
-  "ฉบับร่าง": "Draft"
+  "ฉบับร่าง": "Draft",
+  "คอมมูนิตี้": "Community",
+  "โพสต์ขึ้นคอมมูนิตี้": "Post to community",
+  "โพสต์ขึ้นคอมมูนิตี้แล้ว": "Posted to community",
+  "กำลังลบ…": "Deleting…",
+  "กำลังโหลดฟีด…": "Loading feed…",
+  "ยังไม่มีโพสต์ในคอมมูนิตี้": "No community posts yet",
+  "ลบบนคอมมูนิตี้ไม่สำเร็จ ลองใหม่เมื่อเชื่อมต่อได้": "Could not delete it from the community, try again when connected",
+  "เข้าสู่ระบบก่อนจึงจะโพสต์ขึ้นคอมมูนิตี้ได้ (ฉบับร่างยังอยู่ในเครื่อง)": "Sign in to post to the community (your draft stays on this device)",
+  "ยังไม่ได้เชื่อมเซิร์ฟเวอร์ ฉบับร่างยังอยู่ในเครื่อง": "No server connected. Your draft stays on this device",
+  "คอมมูนิตี้ยังปิดอยู่ ฉบับร่างยังอยู่ในเครื่อง": "Community is off. Your draft stays on this device",
+  "คอมมูนิตี้ยังไม่พร้อมบนเซิร์ฟเวอร์ (รอเปิดใช้งาน) ฉบับร่างยังอยู่ในเครื่อง": "Community is not ready on the server yet. Your draft stays on this device",
+  "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่ ฉบับร่างยังอยู่ในเครื่อง": "Cannot reach the server. Check your internet and try again. Your draft stays on this device",
+  "โพสต์บ่อยเกินไป ลองใหม่พรุ่งนี้": "Too many posts. Try again tomorrow",
+  "โพสต์นี้ส่งขึ้นคอมมูนิตี้ไม่ได้": "This post cannot be sent to the community",
+  "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง ฉบับร่างยังอยู่ในเครื่อง": "Could not send. Try again. Your draft stays on this device"
 });

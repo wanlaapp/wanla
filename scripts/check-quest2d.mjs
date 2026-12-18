@@ -59,7 +59,7 @@ ok("มินิภารกิจมีทุกประเภท", ["see", "e
 const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 ok("ไม่เรียกเครือข่าย", !/\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts)\b|https?:\/\//.test(code));
 ok("ไม่เขียน S.done / ไม่แก้จุดในทริป", !/\bS\.done\b/.test(code) && !/\.points\s*(\.\s*(push|splice|pop|shift|unshift|sort|reverse)|=[^=])/.test(code) && !/\bS\.[a-z]+\s*=[^=]/.test(code) && !/((?<![.\w])(save|persist|saveS)\(|localStorage\.setItem\(\s*["']cd-)/.test(code));
-ok("ไม่แตะ gate / แฟลก", !/gated\(|sharedTripsOn|japanOn/.test(code) && !/communityOn\s*=[^=]/.test(code) && (code.match(/communityOn/g) || []).length === 1);
+ok("ไม่แตะ gate / แฟลก", !/gated\(|sharedTripsOn|japanOn/.test(code) && !/communityOn\s*=[^=]/.test(code));
 ok("ไม่ใช้ eval/Function", !/\beval\s*\(|new Function/.test(code));
 ok("เก็บความคืบหน้าในเครื่องคีย์เฉพาะ", /localStorage\.setItem\(KEY,/.test(code) && /"wanla-quest2d-v1"/.test(code));
 ok("ค่าจากทริป (ชื่อ) ผ่าน esc ก่อนลง innerHTML", /esc\(p\.name \|\| p\.zh\)/.test(code) && /esc\(d\.short\)/.test(code));
@@ -71,7 +71,7 @@ const sw = read("sw.js"), idx = read("index.html"), cfg = read("config.js");
 ok("quest2d.js อยู่ใน FILES ของ sw.js", /FILES = \[[^\]]*"quest2d\.js"/.test(sw));
 ok("CACHE ยังเป็น cd-trip-v129 (ห้าม bump)", /CACHE = "cd-trip-v129"/.test(sw));
 ok("index.html โหลด quest2d.js หลัง app.js", idx.indexOf("quest2d.js") > idx.indexOf('src="app.js"') && idx.indexOf("quest2d.js") > 0);
-ok("แฟลกยัง false", /sharedTripsOn:\s*false/.test(cfg) && /communityOn:\s*false/.test(cfg) && /japanOn:\s*false/.test(cfg));
+ok("แฟลก: sharedTripsOn/japanOn ยัง false · communityOn เปิดเฉพาะ branch ทดลองนี้ (main ต้อง false)", /sharedTripsOn:\s*false/.test(cfg) && /communityOn:\s*true/.test(cfg) && /japanOn:\s*false/.test(cfg));
 // 6) EN: ทุกข้อความไทยที่ส่งผ่าน tx(...) และตารางมินิภารกิจ/ชื่อเลเวล ต้องมีคำแปล
 const en = fs.readdirSync(root).filter(f => /^lang-en.*\.js$/.test(f)).map(read).join("\n");
 const has = k => en.includes(JSON.stringify(k) + ":");
@@ -167,5 +167,46 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   const mk3 = () => { const log = [], texts = []; const o = new Proxy({}, { get(_, k) { if (k === "log") return log; if (k === "texts") return texts; if (k === "createLinearGradient") return () => ({ addColorStop() {} }); if (k === "measureText") return t => ({ width: String(t).length * 20 }); return (...a) => { log.push(k); if (k === "fillText") texts.push(a[0]); }; }, set() { return true; } }); return o; };
   const cv = mk3(); let e3 = null; try { C.paintPost(cv, p, null); C.paintPost(cv, p, { naturalWidth: 640, naturalHeight: 480 }); } catch (e) { e3 = e; }
   ok("โพสต์(รันจริง): paintPost วาดได้ทั้งมี/ไม่มีรูป มี Lv. และ CHECKED IN (" + (e3 && e3.message) + ")", !e3 && cv.texts.includes("Lv.2") && cv.texts.includes("CHECKED IN") && cv.log.includes("drawImage"));
+}
+
+// ===== 12. คอมมูนิตี้จริง: SQL + ตัวเชื่อม Supabase (quest2d-net.js) =====
+{
+  const net = fs.readFileSync(new URL("../quest2d-net.js", import.meta.url), "utf8"), sql = fs.readFileSync(new URL("../supabase/quest-checkins.sql", import.meta.url), "utf8");
+  const netCode = net.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  ok("SQL: เปิด RLS + ถอนสิทธิ์ anon บนตาราง + แทรก/ลบเฉพาะ user_id = auth.uid() + ไม่มี update", /alter table public\.quest_checkins enable row level security/.test(sql) && /revoke all on public\.quest_checkins from anon, authenticated/.test(sql) && /grant select, insert, delete on public\.quest_checkins to authenticated/.test(sql) && /create policy "qc insert"[^;]*with check \(user_id = auth\.uid\(\) and not hidden\)/.test(sql) && /create policy "qc delete"[^;]*using \(user_id = auth\.uid\(\)\)/.test(sql) && !/for update/.test(sql));
+  ok("SQL: ไม่เก็บอีเมล/ชื่อ/พิกัด/ชื่อทริป และฟีดสาธารณะไม่เปิด user_id", !/\b(email|lat|lng|latitude|longitude|trip_name|author_name|phone)\b/i.test(sql.replace(/--.*$/gm, "")) && !/q\.user_id,/.test(sql.split("select q.id")[1].split("from public.quest_checkins q")[0].replace(/\(q\.user_id = auth\.uid\(\)\) as mine/, "")) && /\(q\.user_id = auth\.uid\(\)\) as mine/.test(sql));
+  ok("SQL: ซ่อนเวลาจริง = บังคับเป็นเที่ยงคืน UTC · รูปต้องอยู่ในโฟลเดอร์ของเจ้าของ · จำกัดโพสต์ต่อวัน", /quest_checkins_time_hidden check \(not hide_exact_time/.test(sql) && /quest_checkins_path_owner/.test(sql) && /interval '24 hours'/.test(sql));
+  ok("SQL: bucket สาธารณะอ่านอย่างเดียว jpeg ≤300KB · อัป/ลบ/ลิสต์เฉพาะโฟลเดอร์ตัวเอง", /'quest-checkins', 'quest-checkins', true, 307200, array\['image\/jpeg'\]/.test(sql) && /"qci insert"[^;]*foldername\(name\)\)\[1\] = auth\.uid\(\)::text/.test(sql) && /"qci delete"[^;]*foldername\(name\)\)\[1\] = auth\.uid\(\)::text/.test(sql));
+  ok("SQL: รันซ้ำได้ ไม่ลบข้อมูลเดิม (ไม่มี drop table/truncate/delete from) และไม่แตะตารางชุมชนเดิม", !/drop table|truncate|delete from|alter table public\.community/i.test(sql) && /create table if not exists public\.quest_checkins/.test(sql));
+  ok("ตัวเชื่อม: ไม่มี service_role/eval · ไม่แตะตารางชุมชนเดิม · เรียกเฉพาะ quest_checkins / quest_feed / bucket quest-checkins", !/service_role|eval\(|new Function/.test(netCode) && !/community_posts|community-photos|community_likes/.test(netCode) && (netCode.match(/\/rest\/v1\/[a-z_]+/g) || []).every(p => /quest_checkins|quest_feed/.test(p)));
+  ok("ตัวเชื่อม: โพสต์ส่งเฉพาะ 8 ฟิลด์มาตรฐาน (ไม่มีอีเมล/ชื่อ/id ผู้ใช้ในเนื้อหา)", /body: \{ spot_name: post\.spotName, city: post\.city, lv: post\.lv, xp: post\.xp, caption: post\.caption, photo_path: path, hide_exact_time: post\.hideExactTime === true, checked_at: post\.createdAt \}/.test(netCode));
+  ok("ตัวเชื่อม: ถูกโหลดใน index.html และ sw.js FILES · quest2d.js เองยังไม่มี fetch", /quest2d-net\.js/.test(fs.readFileSync(new URL("../index.html", import.meta.url), "utf8")) && /"quest2d-net\.js"/.test(fs.readFileSync(new URL("../sw.js", import.meta.url), "utf8")) && !/\bfetch\(/.test(code));
+  // รันจริงด้วยของปลอม
+  const calls = [];
+  const mkEnv = (over) => { const env = Object.assign({ console, JSON, Math, Object, Array, String, Number, Promise, Uint8Array, Date, atob: s => Buffer.from(s, "base64").toString("binary"), crypto: { getRandomValues: a => { a.fill(171); return a; } }, AbortController, setTimeout, clearTimeout, encodeURIComponent,
+    CFG: { communityOn: true, supabaseUrl: "https://x.example", supabaseAnonKey: "k" }, ACCT: { id: "11111111-2222-3333-4444-555555555555", email: "secret@mail.com", name: "secret", access: "T" }, acctToken: async () => "T",
+    sb: async (p, o) => { calls.push({ p, o }); return env.__sb ? env.__sb(p, o) : (o && o.method === "POST" && /quest_checkins/.test(p) ? [{ id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" }] : o && o.method === "DELETE" ? null : []); },
+    fetch: async (u, o) => { calls.push({ u, o }); return { ok: true, status: 200 }; } }, over || {}); env.globalThis = env; env.window = env; vm.createContext(env); vm.runInContext(net, env); return env; };
+  const good = "data:image/jpeg;base64,/9j/4AAQSkZJRg==", P = C.toPost({ spotName: "ตลาด", city: "x", lv: 2, xp: 300, caption: "สวย", photoDataUrl: good, now: Date.UTC(2026, 4, 3, 5) });
+  const run = async (fn) => { try { return await fn(); } catch (e) { return { threw: String(e) }; } };
+  const e1 = mkEnv({ CFG: { communityOn: false, supabaseUrl: "https://x.example", supabaseAnonKey: "k" } });
+  const r1 = await run(() => e1.Q2DNet.publish(P)), f1 = await run(() => e1.Q2DNet.feed());
+  ok("ตัวเชื่อม(รันจริง): communityOn=false → ไม่ยิงเครือข่าย ตอบ community_off ทั้งโพสต์/ฟีด", r1.reason === "community_off" && f1.reason === "community_off" && calls.length === 0);
+  const r2 = await run(() => mkEnv({ ACCT: null }).Q2DNet.publish(P)), r3 = await run(() => mkEnv({ ACCT: { id: "x", demo: true } }).Q2DNet.publish(P)), r4 = await run(() => mkEnv({ CFG: { communityOn: true } }).Q2DNet.publish(P));
+  ok("ตัวเชื่อม(รันจริง): ยังไม่ล็อกอิน/บัญชีเดโม่ → guest · ไม่มี Supabase → no_backend · ไม่ยิงเครือข่าย ไม่ throw", r2.reason === "guest" && r3.reason === "guest" && r4.reason === "no_backend" && calls.length === 0);
+  const eN = mkEnv(); eN.__sb = async () => { const e = new Error("Could not find the table 'public.quest_checkins' in the schema cache"); e.status = 404; e.code = "PGRST205"; throw e; };
+  const r5 = await run(() => eN.Q2DNet.publish(P)), f5 = await run(() => eN.Q2DNet.feed());
+  ok("ตัวเชื่อม(รันจริง): ยังไม่ได้รัน SQL (ตารางไม่มี) → not_ready ไม่ throw และลบรูปที่อัปไปแล้วคืน", r5.reason === "not_ready" && f5.reason === "not_ready" && calls.some(c => c.o && c.o.method === "DELETE" && /storage\/v1\/object\/quest-checkins/.test(c.p)));
+  const eO = mkEnv(); eO.__sb = async () => { const e = new Error("net"); e.net = true; throw e; }; eO.fetch = async () => { throw new Error("Failed to fetch"); };
+  const r6 = await run(() => eO.Q2DNet.publish(P)), f6 = await run(() => eO.Q2DNet.feed());
+  ok("ตัวเชื่อม(รันจริง): ออฟไลน์ → offline ไม่ throw", r6.reason === "offline" && f6.reason === "offline");
+  calls.length = 0; const eS = mkEnv(), r7 = await run(() => eS.Q2DNet.publish(P));
+  const up = calls.find(c => c.u), ins = calls.find(c => c.p && /quest_checkins/.test(c.p));
+  ok("ตัวเชื่อม(รันจริง): โพสต์สำเร็จ → อัปรูป JPEG ไปโฟลเดอร์ user_id แล้ว insert เฉพาะ 8 ฟิลด์ ไม่มีอีเมล/ชื่อ (" + JSON.stringify(r7).slice(0, 80) + ")", r7.ok === true && /\/storage\/v1\/object\/quest-checkins\/11111111-2222-3333-4444-555555555555\/[0-9a-f]{32}\.jpg$/.test(up.u) && up.o.headers["Content-Type"] === "image/jpeg" && JSON.stringify(Object.keys(ins.o.body).sort()) === JSON.stringify(["caption", "checked_at", "city", "hide_exact_time", "lv", "photo_path", "spot_name", "xp"]) && !/secret/.test(JSON.stringify(ins.o)) && /T00:00:00\.000Z$/.test(ins.o.body.checked_at));
+  const eF = mkEnv(); eF.__sb = async () => [{ id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", spot_name: "ก", city: "ข", lv: 3, xp: 5, caption: "c", photo_path: "x/../../evil.jpg", hide_exact_time: true, checked_at: "2026-05-03T00:00:00Z", mine: true, user_id: "leak" }, { id: "bad", spot_name: "x" }, null, { id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeee1", spot_name: 5 }];
+  const f7 = await run(() => eF.Q2DNet.feed());
+  ok("ตัวเชื่อม(รันจริง): ฟีดกรองแถวเสีย/พาธรูปแปลกทิ้ง และไม่ส่ง user_id ต่อ", f7.ok && f7.rows.length === 1 && f7.rows[0].photo === "" && !("user_id" in f7.rows[0]) && f7.rows[0].mine === true);
+  calls.length = 0; const eR = mkEnv(), r8 = await run(() => eR.Q2DNet.remove("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", "11111111-2222-3333-4444-555555555555/" + "ab".repeat(16) + ".jpg")), r9 = await run(() => eR.Q2DNet.remove("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", "99999999-2222-3333-4444-555555555555/" + "ab".repeat(16) + ".jpg"));
+  ok("ตัวเชื่อม(รันจริง): ลบโพสต์ = ลบไฟล์ก่อนลบแถว · ไม่ยอมลบไฟล์ของโฟลเดอร์คนอื่น · id แปลกถูกปฏิเสธ", r8.ok === true && calls[0].p === "/storage/v1/object/quest-checkins" && /quest_checkins\?id=eq\./.test(calls[1].p) && !calls.slice(2).some(c => c.o && c.o.body && c.o.body.prefixes && c.o.body.prefixes.some(x => x.startsWith("99999999"))) && (await run(() => eR.Q2DNet.remove("1;drop", ""))).ok === false);
 }
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

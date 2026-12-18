@@ -57,7 +57,7 @@ vm.runInContext("cmMount(); (typeof renderCommunity)", ctx);
 const off = vm.runInContext("({on:cmFlag()})", ctx);
 ok(off.on === false && !calls.includes("create") && !calls.includes("net") && !calls.includes("ls"), "แฟล็กปิด: ไม่สร้างแท็บ/หน้าชุมชน ไม่เรียกเครือข่าย ไม่เขียนข้อมูลในเครื่อง");
 const idx = read("index.html"); ok(!/v-community|tab-community|data-v="community"/.test(idx), "index.html ไม่มีแท็บชุมชนติดมา (สร้างด้วย JS เมื่อเปิดแฟล็กเท่านั้น)");
-const cfg = read("config.js"); ok(/communityOn:\s*false/.test(cfg), "config.js: communityOn ปิดเป็นค่าเริ่มต้น");
+const cfg = read("config.js"); ok(/communityOn:\s*(true|false)/.test(cfg), "config.js: communityOn เป็น boolean (feat/quest-2d ทดลองเปิด true · main ต้อง false · โค้ดข้างบนทดสอบกรณีปิดด้วย ctx จำลอง)");
 const sw = read("sw.js"); ok(["community-core.js", "community.js", "terms.html"].every(f => sw.includes('"' + f + '"')), "sw.js FILES มีไฟล์ใหม่ครบ (ใช้ออฟไลน์ได้)");
 ok(fs.existsSync(path.join(root, "terms.html")) && /ฉบับร่าง/.test(read("terms.html")), "terms.html มีอยู่ และระบุชัดว่าเป็นฉบับร่าง");
 ok(/cmPurgeMine/.test(read("accounts.js")), "ลบบัญชีเรียก cmPurgeMine ก่อน (ลบไฟล์รูปใน Storage)");

@@ -130,7 +130,7 @@
   }
   function saneDrafts(raw) {
     var r = []; if (!Array.isArray(raw)) return r;
-    raw.forEach(function (e) { if (r.length < 20 && e && typeof e === "object" && /^[a-z0-9]{3,24}$/.test(String(e.id)) && typeof e.k === "string" && e.k.length < 240 && okPost(e.post)) { var p = e.post; r.push({ id: e.id, k: e.k, post: { kind: p.kind, spotName: p.spotName, city: p.city, lv: p.lv, xp: p.xp, caption: p.caption, photoDataUrl: p.photoDataUrl, hideExactTime: p.hideExactTime, createdAt: p.createdAt } }); } });
+    raw.forEach(function (e) { if (r.length < 20 && e && typeof e === "object" && /^[a-z0-9]{3,24}$/.test(String(e.id)) && typeof e.k === "string" && e.k.length < 240 && okPost(e.post)) { var p = e.post; r.push({ id: e.id, k: e.k, rid: /^[0-9a-f-]{36}$/.test(String(e.rid)) ? e.rid : "", rp: /^[0-9a-f-]{36}\/[0-9a-f]{32}\.jpg$/.test(String(e.rp)) ? e.rp : "", post: { kind: p.kind, spotName: p.spotName, city: p.city, lv: p.lv, xp: p.xp, caption: p.caption, photoDataUrl: p.photoDataUrl, hideExactTime: p.hideExactTime, createdAt: p.createdAt } }); } });
     return r;
   }
   /* ===== จบส่วนโพสต์ (แกนกลาง) ===== */
@@ -695,18 +695,18 @@
       ".q2-card{margin:8px 8px 0;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:14px;line-height:1.35;min-height:82px}.q2-card h3{margin:0 0 2px;font-size:17px;display:flex;align-items:center;gap:8px}.q2-no{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;background:var(--accent);color:#fff;font-size:14px;flex:0 0 auto}.q2-tg{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-weight:400;color:var(--muted)}.q2-card p{margin:0}.q2-card .st{color:var(--muted)}" +
       ".q2-ctl{display:flex;align-items:center;gap:10px;padding:8px 10px 10px}.q2-pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:3px}.q2-pad button{border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:18px;cursor:pointer;touch-action:none;padding:0}.q2-pad button:active{background:var(--accent);color:#fff}" +
       ".q2-act{flex:1;display:flex;flex-direction:column;gap:6px}.q2-act button{min-height:48px;border-radius:12px;border:2px solid var(--accent);background:var(--surface);font-size:16px;font-weight:600;cursor:pointer}.q2-act button.go{background:var(--accent);color:#fff}.q2-act button[aria-disabled=true]{opacity:.45}.q2-mini{background:none;border:0;font-size:13px;color:var(--muted);text-decoration:underline;min-height:28px;cursor:pointer}" +
-      ".q2-live{position:absolute;left:8px;right:8px;bottom:8px;width:max-content;max-width:calc(100% - 16px);margin:0 auto;text-wrap:balance;padding:5px 12px;border-radius:16px;text-align:center;line-height:1.25;pointer-events:none;font-weight:700;font-size:14px;background:var(--surface);color:var(--accent-ink);border:1px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}.q2-live:empty{display:none}.q2-act .q2-sharebtn{min-height:44px;font-size:15px;border-style:dashed}.q2-act .q2-sharebtn.hot{border-style:solid;box-shadow:0 0 0 3px rgba(240,122,69,.4);animation:q2pulse 1.4s ease-in-out infinite}@keyframes q2pulse{50%{box-shadow:0 0 0 7px rgba(240,122,69,.12)}}.q2-share{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(10,8,16,.95);padding:10px}.q2-share[hidden]{display:none}.q2-sh-in{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%;min-height:0;color:#fff}.q2-sh-in b{font-size:17px}.q2-sh-in img{flex:1 1 auto;min-height:0;max-width:100%;object-fit:contain;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}.q2-sh-btns{display:flex;gap:8px;width:100%}.q2-sh-btns button{flex:1;min-height:46px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:15px;font-weight:600;cursor:pointer}.q2-sh-btns button.go{background:var(--accent);border-color:var(--accent);color:#fff}.q2-sh-in p{margin:0;min-height:20px;font-size:13px;color:#F5CD7A;text-align:center}.q2-photo{display:flex;gap:8px;align-items:center}.q2-act .q2-photo .q2-photobtn{flex:1;min-height:44px;font-size:15px}.q2-photo img{width:44px;height:44px;object-fit:cover;border-radius:10px;border:2px solid var(--accent);flex:0 0 auto}.q2-photo img[hidden],.q2-photo .q2-mini[hidden]{display:none}.q2-act .q2-photo .q2-mini{min-height:44px;min-width:44px;border:0;background:none;padding:0 6px}.q2-row2{display:flex;gap:6px}.q2-act .q2-row2 .q2-sharebtn{flex:1;min-height:48px;font-size:14px;line-height:1.2;padding:4px 6px}.q2-act .q2-row2 .q2-postbtn{border-style:solid}.q2-post{align-items:stretch;justify-content:flex-start;background:rgba(10,8,16,.99)}.q2-po-in{display:flex;flex-direction:column;gap:8px;width:100%;min-height:0;color:#fff}.q2-po-tabs{display:flex;gap:6px}.q2-po-tabs button{flex:1;min-height:44px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:15px;font-weight:600;cursor:pointer}.q2-po-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}.q2-po-tabs .q2-po-x{flex:0 0 48px}.q2-po-body{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}.q2-po-body[hidden]{display:none}.q2-po-body label{font-size:14px;font-weight:600}.q2-po-body .go{min-height:48px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:#fff;font-size:16px;font-weight:600;cursor:pointer}.q2-po-body .go[aria-disabled=true]{opacity:.45}.q2-pcspot{display:flex;gap:10px;align-items:center;font-size:15px}.q2-pcspot img,.q2-pnophoto{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto;border:2px solid #F5CD7A;display:flex;align-items:center;justify-content:center;font-size:30px;background:#2E6F5E}.q2-pcspot small{display:block;color:#F5CD7A;font-size:13px}#q2-cap{width:100%;box-sizing:border-box;min-height:84px;border-radius:12px;border:2px solid #F5CD7A;padding:10px;font-size:16px;font-family:inherit;background:#fff;color:#1d1b20;resize:none}.q2-capn{text-align:right;font-size:12px;color:#d9d4e8}.q2-hide{display:flex;gap:10px;align-items:center;min-height:44px}.q2-hide input{width:26px;height:26px;flex:0 0 auto;accent-color:var(--accent)}.q2-hide small{display:block;font-weight:400;color:#d9d4e8;font-size:12px}.q2-pnote{margin:0;font-size:13px;color:#F5CD7A}.q2-pmsg{margin:0;min-height:20px;font-size:13px;color:#F5CD7A;text-align:center}.q2-feed{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;flex:1}.q2-pempty{text-align:center;color:#d9d4e8;margin:30px 0}.q2-pcard{border-radius:14px;border:1px solid rgba(245,205,122,.5);background:rgba(255,255,255,.08);overflow:hidden;flex:0 0 auto}.q2-pimg{position:relative;height:170px;background:#2E6F5E;display:flex;align-items:center;justify-content:center;font-size:56px}.q2-pimg img{width:100%;height:100%;object-fit:cover}.q2-plv{position:absolute;left:8px;top:8px;background:#C43E0C;color:#fff;font-style:normal;font-weight:700;font-size:14px;padding:2px 10px;border-radius:999px}.q2-pbody{padding:10px 12px;display:flex;flex-direction:column;gap:4px}.q2-pbody small{color:#F5CD7A}.q2-pbody p{margin:0;font-size:15px}.q2-pbody em{font-size:12px;color:#d9d4e8}.q2-pbtns{display:flex;gap:8px;margin-top:4px}.q2-pbtns button{flex:1;min-height:44px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:14px;font-weight:600;cursor:pointer}@media (prefers-reduced-motion:reduce){.q2-bar i{transition:none}.q2-act .q2-sharebtn.hot{animation:none}}";
+      ".q2-live{position:absolute;left:8px;right:8px;bottom:8px;width:max-content;max-width:calc(100% - 16px);margin:0 auto;text-wrap:balance;padding:5px 12px;border-radius:16px;text-align:center;line-height:1.25;pointer-events:none;font-weight:700;font-size:14px;background:var(--surface);color:var(--accent-ink);border:1px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}.q2-live:empty{display:none}.q2-act .q2-sharebtn{min-height:44px;font-size:15px;border-style:dashed}.q2-act .q2-sharebtn.hot{border-style:solid;box-shadow:0 0 0 3px rgba(240,122,69,.4);animation:q2pulse 1.4s ease-in-out infinite}@keyframes q2pulse{50%{box-shadow:0 0 0 7px rgba(240,122,69,.12)}}.q2-share{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(10,8,16,.95);padding:10px}.q2-share[hidden]{display:none}.q2-sh-in{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%;min-height:0;color:#fff}.q2-sh-in b{font-size:17px}.q2-sh-in img{flex:1 1 auto;min-height:0;max-width:100%;object-fit:contain;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}.q2-sh-btns{display:flex;gap:8px;width:100%}.q2-sh-btns button{flex:1;min-height:46px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:15px;font-weight:600;cursor:pointer}.q2-sh-btns button.go{background:var(--accent);border-color:var(--accent);color:#fff}.q2-sh-in p{margin:0;min-height:20px;font-size:13px;color:#F5CD7A;text-align:center}.q2-photo{display:flex;gap:8px;align-items:center}.q2-act .q2-photo .q2-photobtn{flex:1;min-height:44px;font-size:15px}.q2-photo img{width:44px;height:44px;object-fit:cover;border-radius:10px;border:2px solid var(--accent);flex:0 0 auto}.q2-photo img[hidden],.q2-photo .q2-mini[hidden]{display:none}.q2-act .q2-photo .q2-mini{min-height:44px;min-width:44px;border:0;background:none;padding:0 6px}.q2-row2{display:flex;gap:6px}.q2-act .q2-row2 .q2-sharebtn{flex:1;min-height:48px;font-size:14px;line-height:1.2;padding:4px 6px}.q2-act .q2-row2 .q2-postbtn{border-style:solid}.q2-post{align-items:stretch;justify-content:flex-start;background:rgba(10,8,16,.99)}.q2-po-in{display:flex;flex-direction:column;gap:8px;width:100%;min-height:0;color:#fff}.q2-po-tabs{display:flex;gap:6px}.q2-po-tabs button{flex:1;min-height:44px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:15px;font-weight:600;cursor:pointer}.q2-po-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}.q2-po-tabs .q2-po-x{flex:0 0 48px}.q2-po-body{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}.q2-po-body[hidden]{display:none}.q2-po-body label{font-size:14px;font-weight:600}.q2-po-body .go{min-height:48px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:#fff;font-size:16px;font-weight:600;cursor:pointer}.q2-po-body .go[aria-disabled=true]{opacity:.45}.q2-pcspot{display:flex;gap:10px;align-items:center;font-size:15px}.q2-pcspot img,.q2-pnophoto{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto;border:2px solid #F5CD7A;display:flex;align-items:center;justify-content:center;font-size:30px;background:#2E6F5E}.q2-pcspot small{display:block;color:#F5CD7A;font-size:13px}#q2-cap{width:100%;box-sizing:border-box;min-height:84px;border-radius:12px;border:2px solid #F5CD7A;padding:10px;font-size:16px;font-family:inherit;background:#fff;color:#1d1b20;resize:none}.q2-capn{text-align:right;font-size:12px;color:#d9d4e8}.q2-hide{display:flex;gap:10px;align-items:center;min-height:44px}.q2-hide input{width:26px;height:26px;flex:0 0 auto;accent-color:var(--accent)}.q2-hide small{display:block;font-weight:400;color:#d9d4e8;font-size:12px}.q2-pnote{margin:0;font-size:13px;color:#F5CD7A}.q2-pmsg{margin:0;min-height:20px;font-size:13px;color:#F5CD7A;text-align:center}.q2-feed{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;flex:1}.q2-pempty{text-align:center;color:#d9d4e8;margin:30px 0}.q2-pcard{border-radius:14px;border:1px solid rgba(245,205,122,.5);background:rgba(255,255,255,.08);overflow:hidden;flex:0 0 auto}.q2-pimg{position:relative;height:170px;background:#2E6F5E;display:flex;align-items:center;justify-content:center;font-size:56px}.q2-pimg img{width:100%;height:100%;object-fit:cover}.q2-plv{position:absolute;left:8px;top:8px;background:#C43E0C;color:#fff;font-style:normal;font-weight:700;font-size:14px;padding:2px 10px;border-radius:999px}.q2-pbody{padding:10px 12px;display:flex;flex-direction:column;gap:4px}.q2-pbody small{color:#F5CD7A}.q2-pbody p{margin:0;font-size:15px}.q2-pbody em{font-size:12px;color:#d9d4e8}.q2-pbtns{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}.q2-pdone{flex:1 0 100%;font-size:13px;color:#8be0a4;font-weight:600}.q2-pbtns .q2-ppub{flex:1 0 100%;background:var(--accent);border-color:var(--accent)}.q2-pbtns button{flex:1;min-height:44px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:14px;font-weight:600;cursor:pointer}@media (prefers-reduced-motion:reduce){.q2-bar i{transition:none}.q2-act .q2-sharebtn.hot{animation:none}}";
     document.head.appendChild(s);
   }
   /* ===== โพสต์ฉบับร่าง (หน้าจอ) ===== */
   function postHtml() {
     return '<div class="q2-share q2-post" id="q2-post" hidden role="dialog" aria-modal="true" aria-label="' + esc(tx("โพสต์ลงคอมมูนิตี้ (ฉบับร่าง)")) + '"><div class="q2-po-in">' +
-      '<div class="q2-po-tabs"><button type="button" data-q2="pvCompose" id="q2-tab-c">' + esc(tx("เขียนโพสต์")) + '</button><button type="button" data-q2="pvFeed" id="q2-tab-f"></button><button type="button" class="q2-po-x" data-q2="postClose" aria-label="' + esc(tx("ปิดหน้าต่างโพสต์")) + '">✕</button></div>' +
+      '<div class="q2-po-tabs"><button type="button" data-q2="pvCompose" id="q2-tab-c">' + esc(tx("เขียนโพสต์")) + '</button><button type="button" data-q2="pvFeed" id="q2-tab-f"></button><button type="button" data-q2="pvComm" id="q2-tab-m" hidden>' + esc(tx("คอมมูนิตี้")) + '</button><button type="button" class="q2-po-x" data-q2="postClose" aria-label="' + esc(tx("ปิดหน้าต่างโพสต์")) + '">✕</button></div>' +
       '<div class="q2-po-body" id="q2-pv-c"><div class="q2-pcspot" id="q2-pcspot"></div><label for="q2-cap">' + esc(tx("แคปชันสั้นๆ (ไม่บังคับ)")) + '</label><textarea id="q2-cap" rows="3" maxlength="' + CAPMAX + '" placeholder="' + esc(tx("เช่น ก๋วยเตี๋ยวอร่อยสุด ต้องมาลอง!")) + '"></textarea><div class="q2-capn" id="q2-capn"></div>' +
       '<label class="q2-hide" for="q2-hide"><input type="checkbox" id="q2-hide" checked><span>' + esc(tx("ซ่อนเวลาเช็กอินจริง")) + '<small>' + esc(tx("แสดงเฉพาะวันที่ ไม่แสดงเวลาจริง")) + '</small></span></label>' +
       '<p class="q2-pnote">📱 ' + esc(tx("บันทึกในเครื่อง (รอเปิดคอมมูนิตี้จริง)")) + '</p><button type="button" class="go" data-q2="postSave" id="q2-psave">' + esc(tx("บันทึกฉบับร่าง")) + '</button></div>' +
       '<div class="q2-po-body" id="q2-pv-f" hidden><p class="q2-pnote">📱 ' + esc(tx("บันทึกในเครื่อง (รอเปิดคอมมูนิตี้จริง)")) + '</p><div class="q2-feed" id="q2-feed"></div></div>' +
-      '<p class="q2-pmsg" id="q2-pmsg" aria-live="polite"></p></div></div>';
+      '<div class="q2-po-body" id="q2-pv-m" hidden><div class="q2-feed" id="q2-comm"></div></div><p class="q2-pmsg" id="q2-pmsg" aria-live="polite"></p></div></div>';
   }
   function pMsg(t) { var m = root.querySelector("#q2-pmsg"); if (m) m.textContent = t; }
   function loadPosts() { try { Q.posts = saneDrafts(JSON.parse(localStorage.getItem(POSTKEY) || "null")); } catch (e) { Q.posts = []; } }
@@ -726,9 +726,10 @@
     var b = root.querySelector("#q2-pb"); if (b) try { b.focus({ preventScroll: true }); } catch (e) { }
   }
   function setPostView(v) {
-    var c = root.querySelector("#q2-pv-c"), f = root.querySelector("#q2-pv-f"), tc = root.querySelector("#q2-tab-c"), tf = root.querySelector("#q2-tab-f");
-    c.hidden = v !== "c"; f.hidden = v !== "f"; tc.setAttribute("aria-pressed", String(v === "c")); tf.setAttribute("aria-pressed", String(v === "f")); tc.classList.toggle("on", v === "c"); tf.classList.toggle("on", v === "f");
-    tf.textContent = tx("ฟีดของฉัน") + " (" + Q.posts.length + ")"; pMsg(""); if (v === "c") renderCompose(); else renderFeed();
+    var c = root.querySelector("#q2-pv-c"), f = root.querySelector("#q2-pv-f"), m = root.querySelector("#q2-pv-m"), tc = root.querySelector("#q2-tab-c"), tf = root.querySelector("#q2-tab-f"), tm = root.querySelector("#q2-tab-m");
+    tm.hidden = !commOn(); tm.setAttribute("aria-pressed", String(v === "m")); tm.classList.toggle("on", v === "m");
+    c.hidden = v !== "c"; f.hidden = v !== "f"; m.hidden = v !== "m"; tc.setAttribute("aria-pressed", String(v === "c")); tf.setAttribute("aria-pressed", String(v === "f")); tc.classList.toggle("on", v === "c"); tf.classList.toggle("on", v === "f");
+    tf.textContent = tx("ฟีดของฉัน") + " (" + Q.posts.length + ")"; pMsg(""); if (v === "c") renderCompose(); else if (v === "f") renderFeed(); else renderComm();
   }
   function renderCompose() {
     var pi = postIdx(), s = Q.stops[pi]; if (!s) return; var k = keyOfStop(s.p), done = isDone(pi), ph = Q.photos[k] || "", ex = draftOf(k);
@@ -741,7 +742,7 @@
     var f = root.querySelector("#q2-feed"); if (!Q.posts.length) { f.innerHTML = '<p class="q2-pempty">' + esc(tx("ยังไม่มีโพสต์ฉบับร่าง")) + '</p>'; return; }
     f.innerHTML = Q.posts.map(function (d) {
       var p = d.post; return '<article class="q2-pcard"><div class="q2-pimg">' + (p.photoDataUrl ? '<img src="' + p.photoDataUrl + '" alt="' + esc(tx("รูปถ่ายสถานที่")) + '">' : '<span aria-hidden="true">🗺️</span>') + '<i class="q2-plv">Lv.' + p.lv + '</i></div><div class="q2-pbody"><b>' + esc(p.spotName) + '</b><small>📍 ' + esc([p.city, pdate(p)].filter(Boolean).join(" · ")) + '</small>' +
-        (p.caption ? '<p>' + esc(p.caption) + '</p>' : '') + '<em>' + esc(tx("ฉบับร่าง")) + ' · ' + esc(tx("บันทึกในเครื่อง (รอเปิดคอมมูนิตี้จริง)")) + '</em><div class="q2-pbtns"><button type="button" data-q2="postShare" data-id="' + esc(d.id) + '">' + esc(tx("แชร์การ์ดโพสต์")) + '</button><button type="button" data-q2="postDel" data-id="' + esc(d.id) + '">' + esc(tx("ลบโพสต์")) + '</button></div></div></article>';
+        (p.caption ? '<p>' + esc(p.caption) + '</p>' : '') + '<em>' + esc(tx("ฉบับร่าง")) + ' · ' + esc(tx("บันทึกในเครื่อง (รอเปิดคอมมูนิตี้จริง)")) + '</em><div class="q2-pbtns">' + (commOn() ? (d.rid ? '<span class="q2-pdone">✅ ' + esc(tx("โพสต์ขึ้นคอมมูนิตี้แล้ว")) + '</span>' : '<button type="button" class="q2-ppub" data-q2="postPub" data-id="' + esc(d.id) + '">☁️ ' + esc(tx("โพสต์ขึ้นคอมมูนิตี้")) + '</button>') : '') + '<button type="button" data-q2="postShare" data-id="' + esc(d.id) + '">' + esc(tx("แชร์การ์ดโพสต์")) + '</button><button type="button" data-q2="postDel" data-id="' + esc(d.id) + '">' + esc(tx("ลบโพสต์")) + '</button></div></div></article>';
     }).join("");
   }
   function savePostDraft() {
@@ -754,7 +755,48 @@
     if (!savePosts()) { Q.posts = prev; pMsg(tx("ที่เก็บฉบับร่างเต็ม โพสต์นี้จึงไม่ได้บันทึก")); return; }
     setPostView("f"); pMsg(cc.cleaned ? tx("ซ่อนข้อมูลติดต่อในแคปชันให้แล้ว") + " · " + tx("บันทึกฉบับร่างแล้ว") : tx("บันทึกฉบับร่างแล้ว"));
   }
-  function deletePost(id) { var n = Q.posts.length; Q.posts = Q.posts.filter(function (d) { return d.id !== id; }); if (Q.posts.length === n) return; savePosts(); setPostView("f"); pMsg(tx("ลบโพสต์แล้ว")); }
+  function commOn() { return !!(typeof CFG !== "undefined" && CFG && CFG.communityOn && G.Q2DNet); }
+  var NETMSG = { guest: "เข้าสู่ระบบก่อนจึงจะโพสต์ขึ้นคอมมูนิตี้ได้ (ฉบับร่างยังอยู่ในเครื่อง)", no_backend: "ยังไม่ได้เชื่อมเซิร์ฟเวอร์ ฉบับร่างยังอยู่ในเครื่อง", community_off: "คอมมูนิตี้ยังปิดอยู่ ฉบับร่างยังอยู่ในเครื่อง",
+    not_ready: "คอมมูนิตี้ยังไม่พร้อมบนเซิร์ฟเวอร์ (รอเปิดใช้งาน) ฉบับร่างยังอยู่ในเครื่อง", offline: "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่ ฉบับร่างยังอยู่ในเครื่อง", sign_in: "ไม่มีสิทธิ์โพสต์ ลองเข้าสู่ระบบใหม่",
+    limit: "โพสต์บ่อยเกินไป ลองใหม่พรุ่งนี้", bad_post: "โพสต์นี้ส่งขึ้นคอมมูนิตี้ไม่ได้", error: "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง ฉบับร่างยังอยู่ในเครื่อง" };
+  var netMsg = function (r) { return tx(NETMSG[r] || NETMSG.error); };
+  function deletePost(id) {
+    var d = null; Q.posts.forEach(function (x) { if (x.id === id) d = x; }); if (!d) return;
+    var fin2 = function () { Q.posts = Q.posts.filter(function (x) { return x.id !== id; }); savePosts(); setPostView("f"); pMsg(tx("ลบโพสต์แล้ว")); };
+    if (!d.rid || !commOn()) { fin2(); return; }
+    pMsg(tx("กำลังลบ…")); G.Q2DNet.remove(d.rid, d.rp).then(function (r) { if (r.ok || r.reason === "not_ready") fin2(); else pMsg(tx("ลบบนคอมมูนิตี้ไม่สำเร็จ ลองใหม่เมื่อเชื่อมต่อได้") + " · " + netMsg(r.reason)); });
+  }
+  var pubBusy = false;
+  function publishDraft(id) {
+    var d = null; Q.posts.forEach(function (x) { if (x.id === id) d = x; }); if (!d || d.rid || pubBusy) return;
+    if (!commOn()) { pMsg(netMsg("community_off")); return; }
+    pubBusy = true; pMsg(tx("กำลังโพสต์…"));
+    G.Q2DNet.publish(d.post).then(function (r) {
+      pubBusy = false; if (!Q.open) return;
+      if (r && r.ok) { d.rid = r.id; d.rp = r.path || ""; savePosts(); if (!root.querySelector("#q2-pv-f").hidden) renderFeed(); pMsg(tx("โพสต์ขึ้นคอมมูนิตี้แล้ว")); }
+      else pMsg(netMsg(r && r.reason));
+    }, function () { pubBusy = false; pMsg(netMsg("error")); });
+  }
+  function renderComm() {
+    var box = root.querySelector("#q2-comm"); if (!commOn()) { box.innerHTML = ""; return; }
+    box.innerHTML = '<p class="q2-pempty">' + esc(tx("กำลังโหลดฟีด…")) + '</p>';
+    G.Q2DNet.feed().then(function (r) {
+      if (!Q.open || root.querySelector("#q2-pv-m").hidden) return;
+      if (!r.ok) { box.innerHTML = '<p class="q2-pempty">' + esc(netMsg(r.reason)) + '</p>'; return; }
+      if (!r.rows.length) { box.innerHTML = '<p class="q2-pempty">' + esc(tx("ยังไม่มีโพสต์ในคอมมูนิตี้")) + '</p>'; return; }
+      box.innerHTML = r.rows.map(function (p) {
+        var u = p.photo ? G.Q2DNet.photoUrl(p.photo) : "", pp = { createdAt: p.at, hideExactTime: p.hide };
+        return '<article class="q2-pcard"><div class="q2-pimg">' + (u ? '<img src="' + esc(u) + '" alt="' + esc(tx("รูปถ่ายสถานที่")) + '" loading="lazy">' : '<span aria-hidden="true">🗺️</span>') + '<i class="q2-plv">Lv.' + p.lv + '</i></div><div class="q2-pbody"><b>' + esc(p.spotName) + '</b><small>📍 ' + esc([p.city, pdate(pp)].filter(Boolean).join(" · ")) + '</small>' +
+          (p.caption ? '<p>' + esc(p.caption) + '</p>' : '') + (p.mine ? '<div class="q2-pbtns"><button type="button" data-q2="commDel" data-id="' + esc(p.id) + '" data-path="' + esc(p.photo) + '">' + esc(tx("ลบโพสต์")) + '</button></div>' : '') + '</div></article>';
+      }).join("");
+    });
+  }
+  function commDelete(id, path) {
+    pMsg(tx("กำลังลบ…")); G.Q2DNet.remove(id, path).then(function (r) {
+      if (r.ok) { Q.posts.forEach(function (d) { if (d.rid === id) { d.rid = ""; d.rp = ""; } }); savePosts(); pMsg(tx("ลบโพสต์แล้ว")); renderComm(); }
+      else pMsg(netMsg(r.reason));
+    });
+  }
   function dlBlob(b) { var u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = "wanla-post.png"; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
   function deliverPost(b) {
     var f; try { f = new File([b], "wanla-post.png", { type: "image/png" }); } catch (e) { dlBlob(b); pMsg(tx("บันทึกรูปแล้ว")); return; }
@@ -841,6 +883,9 @@
     else if (a === "pvFeed") setPostView("f");
     else if (a === "postSave") savePostDraft();
     else if (a === "postDel") deletePost(b.dataset.id);
+    else if (a === "pvComm") setPostView("m");
+    else if (a === "postPub") publishDraft(b.dataset.id);
+    else if (a === "commDel") commDelete(b.dataset.id, b.dataset.path);
     else if (a === "postShare") sharePost(b.dataset.id);
     else if (a === "photo") { if (!Q.stops.length) { say(tx("ยังไม่มีด่านให้ลุย")); return; } var fb = root.querySelector("#q2-file"); if (fb) fb.click(); }
     else if (a === "photoDel") removePhoto();
@@ -1013,9 +1058,9 @@
     setPublisher: function (fn) { publisher = typeof fn === "function" ? fn : null; },
     publish: function (post) {
       if (!(typeof CFG !== "undefined" && CFG && CFG.communityOn)) return Promise.resolve({ ok: false, reason: "community_off" });
-      if (!publisher) return Promise.resolve({ ok: false, reason: "no_backend" });
+      var pub = publisher || (G.Q2DNet && G.Q2DNet.publish); if (!pub) return Promise.resolve({ ok: false, reason: "no_backend" });
       if (!okPost(post)) return Promise.resolve({ ok: false, reason: "bad_post" });
-      try { return Promise.resolve(publisher(JSON.parse(JSON.stringify(post)))).then(function (r) { return { ok: !!(r && r.ok !== false), result: r }; }, function () { return { ok: false, reason: "error" }; }); } catch (e) { return Promise.resolve({ ok: false, reason: "error" }); }
+      try { return Promise.resolve(pub(JSON.parse(JSON.stringify(post)))).then(function (r) { var good = !!(r && r.ok !== false); return good ? { ok: true, result: r } : { ok: false, reason: String((r && r.reason) || "error"), result: r }; }, function () { return { ok: false, reason: "error" }; }); } catch (e) { return Promise.resolve({ ok: false, reason: "error" }); }
     }
   };
 
