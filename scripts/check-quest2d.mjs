@@ -81,4 +81,11 @@ const tt = code.match(/TITLES = \[([^\]]*)\]/); if (tt) for (const v of tt[1].ma
 need.add("เดินสำรวจรอบๆ จุดนี้สักรอบ"); need.add("จุดแวะ");
 const miss = [...need].filter(k => /[\u0E00-\u0E7F]/.test(k) && !has(k)); ok("ข้อความ UI มีคำแปลอังกฤษครบ (ขาด: " + miss.join(" | ") + ")", miss.length === 0);
 ok("ไม่แก้ค่า en เดิม: คีย์ใหม่อยู่ท้าย lang-en-extra.js", read("lang-en-extra.js").lastIndexOf('"ตำนานแห่งเมือง"') > read("lang-en-extra.js").lastIndexOf('"ไม่ถูกต้อง (เลือกจังหวะใหม่)"'));
+// 7) แก้ผลตรวจจอ (Gemini): 5 จุด
+ok("1) mount() เรียก css() ให้ปุ่มทางเข้ามีสไตล์", /function mount\(\)\s*\{[\s\S]*?css\(\);[\s\S]*?insertAdjacentElement/.test(code));
+ok("2) สีปุ่มฐานใช้ :where (specificity ต่ำ) และปุ่มที่เลือก/เช็กอินเป็น #fff", /:where\(#q2d\) button\{[^}]*color:inherit/.test(code) && !/#q2d button\{[^}]*color:inherit/.test(code.replace(/:where\(#q2d\) button/g, "")) && /\.q2-days button\.on\{[^}]*color:#fff/.test(code) && /\.q2-act button\.go\{[^}]*color:#fff/.test(code));
+const iL = code.indexOf('id="q2-live"'); const stageHtml = iL > code.indexOf('class="q2-stage"') && iL < code.indexOf('id="q2-card"') ? "id=\"q2-live\"" : "";
+ok("3) แถบข้อความ q2-live อยู่ในกรอบ stage และเป็น pill มีพื้นหลัง", /id="q2-live"/.test(stageHtml) && (code.match(/id="q2-live"/g) || []).length === 1 && /\.q2-live\{[^}]*border-radius:999px[^}]*background:var\(--surface\)/.test(code) && !/\.q2-live\{[^}]*top:56px/.test(code));
+ok("4) ข้อความลอยบน canvas ถูก clamp ขอบ X", /measureText\(f\.t\)/.test(code) && /Math\.min\(Q\.w - hw/.test(code) && /strokeText\(f\.t, fx,/.test(code));
+ok("5) setDay ล้างข้อความค้าง และวัน 0 ด่านปิดปุ่มเดิน/แจ้งว่ายังไม่มีด่าน", /function setDay[\s\S]*?clearTimeout\(say\.t\)[\s\S]*?#q2-live[\s\S]*?textContent = ""/.test(code) && /if \(!Q\.stops\.length\) \{ say\(tx\("ยังไม่มีด่านให้ลุย"\)\)/.test(code) && /nx\.setAttribute\("aria-disabled", "true"\)/.test(code));
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

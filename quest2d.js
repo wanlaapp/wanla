@@ -239,7 +239,7 @@
     // เอฟเฟกต์ฉลอง
     Q.parts.forEach(function (p) { CX.globalAlpha = Math.max(0, Math.min(1, p.life * 1.6)); CX.fillStyle = p.c; if (p.star) { CX.save(); CX.translate(p.x, p.y); CX.rotate(p.rot); CX.fillRect(-p.s, -p.s / 3, p.s * 2, p.s * .66); CX.fillRect(-p.s / 3, -p.s, p.s * .66, p.s * 2); CX.restore(); } else CX.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s * .6); });
     CX.globalAlpha = 1;
-    Q.floats.forEach(function (f) { CX.globalAlpha = Math.max(0, Math.min(1, f.life * 1.4)); CX.fillStyle = f.c; CX.font = "700 " + f.sz + "px Kanit, system-ui, sans-serif"; CX.textAlign = "center"; CX.textBaseline = "middle"; CX.strokeStyle = "rgba(0,0,0,.45)"; CX.lineWidth = 3; CX.strokeText(f.t, f.x, f.y); CX.fillText(f.t, f.x, f.y); });
+    Q.floats.forEach(function (f) { CX.globalAlpha = Math.max(0, Math.min(1, f.life * 1.4)); CX.fillStyle = f.c; CX.font = "700 " + f.sz + "px Kanit, system-ui, sans-serif"; CX.textAlign = "center"; CX.textBaseline = "middle"; CX.strokeStyle = "rgba(0,0,0,.45)"; CX.lineWidth = 3; var hw = CX.measureText(f.t).width / 2 + 6, fx = Math.max(hw, Math.min(Q.w - hw, f.x)); CX.strokeText(f.t, fx, f.y); CX.fillText(f.t, fx, f.y); });
     CX.globalAlpha = 1;
   }
 
@@ -293,7 +293,7 @@
     var s = document.createElement("style"); s.id = "q2d-css";
     s.textContent = ".q2d-entry{display:flex;align-items:center;gap:8px;margin:8px 12px 2px;padding:10px 14px;min-height:44px;border:2px solid var(--accent);border-radius:12px;background:var(--accent-2,#FFE8D8);color:var(--accent-ink,#8A3A12);font:600 16px var(--font);cursor:pointer;width:calc(100% - 24px);text-align:left}.q2d-entry small{margin-left:auto;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff}" +
       "#q2d{position:fixed;inset:0;z-index:2500;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font-family:var(--font);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);overflow:hidden}#q2d[hidden]{display:none}" +
-      "#q2d button{font-family:inherit;color:inherit}" +
+      ":where(#q2d) button{font-family:inherit;color:inherit}" +
       ".q2-top{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:48px;border-bottom:1px solid var(--line)}.q2-top b{font-size:18px}.q2-x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:18px;cursor:pointer}.q2-beta{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--accent);color:#fff}.q2-xp{margin-left:auto;font-size:14px;text-align:right;line-height:1.15}.q2-xp i{display:block;font-style:normal;font-size:12px;color:var(--muted)}" +
       ".q2-days{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;min-height:44px;scrollbar-width:none}.q2-days button{flex:0 0 auto;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;cursor:pointer}.q2-days button.on{background:var(--accent);border-color:var(--accent);color:#fff}.q2-days small{opacity:.8;margin-left:4px}" +
       ".q2-prog{display:flex;align-items:center;gap:8px;padding:2px 12px 6px;font-size:14px}.q2-bar{flex:1;height:10px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}.q2-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#F07A45,#F5CD7A);transition:width .4s}" +
@@ -302,7 +302,7 @@
       ".q2-card{margin:8px 8px 0;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:14px;line-height:1.35;min-height:82px}.q2-card h3{margin:0 0 2px;font-size:17px;display:flex;align-items:center;gap:8px}.q2-no{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;background:var(--accent);color:#fff;font-size:14px;flex:0 0 auto}.q2-tg{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-weight:400;color:var(--muted)}.q2-card p{margin:0}.q2-card .st{color:var(--muted)}" +
       ".q2-ctl{display:flex;align-items:center;gap:10px;padding:8px 10px 10px}.q2-pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:3px}.q2-pad button{border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:18px;cursor:pointer;touch-action:none;padding:0}.q2-pad button:active{background:var(--accent);color:#fff}" +
       ".q2-act{flex:1;display:flex;flex-direction:column;gap:6px}.q2-act button{min-height:48px;border-radius:12px;border:2px solid var(--accent);background:var(--surface);font-size:16px;font-weight:600;cursor:pointer}.q2-act button.go{background:var(--accent);color:#fff}.q2-act button[aria-disabled=true]{opacity:.45}.q2-mini{background:none;border:0;font-size:13px;color:var(--muted);text-decoration:underline;min-height:28px;cursor:pointer}" +
-      ".q2-live{position:absolute;left:0;right:0;top:56px;text-align:center;pointer-events:none;font-weight:700;color:var(--accent-ink)}@media (prefers-reduced-motion:reduce){.q2-bar i{transition:none}}";
+      ".q2-live{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:5px 14px;border-radius:999px;text-align:center;pointer-events:none;font-weight:700;font-size:14px;background:var(--surface);color:var(--accent-ink);border:1px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}.q2-live:empty{display:none}@media (prefers-reduced-motion:reduce){.q2-bar i{transition:none}}";
     document.head.appendChild(s);
   }
   function build() {
@@ -310,10 +310,10 @@
     css(); root = document.createElement("div"); root.id = "q2d"; root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", tx("ลุยเมือง 2D"));
     root.innerHTML = '<div class="q2-top"><button class="q2-x" type="button" data-q2="close" aria-label="' + esc(tx("ปิด")) + '">✕</button><b>' + esc(tx("ลุยเมือง 2D")) + '</b><span class="q2-beta">' + esc(tx("ทดลอง")) + '</span><span class="q2-xp" id="q2-xp"></span></div>' +
       '<div class="q2-days" id="q2-days"></div><div class="q2-prog"><div class="q2-bar"><i id="q2-bar"></i></div><span id="q2-ptxt"></span></div>' +
-      '<div class="q2-stage" id="q2-stage"><canvas id="q2-cv" role="img" aria-label="' + esc(tx("แผนที่เมือง 2D")) + '"></canvas><div class="q2-empty" id="q2-empty" hidden></div></div>' +
+      '<div class="q2-stage" id="q2-stage"><canvas id="q2-cv" role="img" aria-label="' + esc(tx("แผนที่เมือง 2D")) + '"></canvas><div class="q2-empty" id="q2-empty" hidden></div><div class="q2-live" id="q2-live" role="status" aria-live="polite"></div></div>' +
       '<div class="q2-card" id="q2-card"></div>' +
       '<div class="q2-ctl"><div class="q2-pad" id="q2-pad"><span></span><button type="button" data-dir="u" aria-label="' + esc(tx("เดินขึ้น")) + '" style="grid-column:2">▲</button><span></span><button type="button" data-dir="l" aria-label="' + esc(tx("เดินซ้าย")) + '">◀</button><span></span><button type="button" data-dir="r" aria-label="' + esc(tx("เดินขวา")) + '">▶</button><span></span><button type="button" data-dir="d" aria-label="' + esc(tx("เดินลง")) + '" style="grid-column:2">▼</button></div>' +
-      '<div class="q2-act"><button type="button" data-q2="next">' + esc(tx("เดินลุยด่านถัดไป")) + '</button><button type="button" class="go" data-q2="checkin" id="q2-ci">' + esc(tx("เช็กอินด่านนี้!")) + '</button></div></div><div class="q2-live" id="q2-live" aria-live="polite"></div>';
+      '<div class="q2-act"><button type="button" data-q2="next">' + esc(tx("เดินลุยด่านถัดไป")) + '</button><button type="button" class="go" data-q2="checkin" id="q2-ci">' + esc(tx("เช็กอินด่านนี้!")) + '</button></div></div>';
     document.body.appendChild(root); CV = root.querySelector("#q2-cv"); CX = CV.getContext("2d");
     root.addEventListener("click", onClick);
     var pad = root.querySelector("#q2-pad");
@@ -341,7 +341,7 @@
     var b = e.target.closest && e.target.closest("[data-q2]"); if (!b) { var ch = e.target.closest && e.target.closest("[data-q2day]"); if (ch) setDay(+ch.dataset.q2day); return; }
     var a = b.dataset.q2;
     if (a === "close") close();
-    else if (a === "next") { var i = nextTarget(); if (i >= 0) walkTo(i); else say(tx("ครบทุกด่านของวันนี้แล้ว!")); }
+    else if (a === "next") { if (!Q.stops.length) { say(tx("ยังไม่มีด่านให้ลุย")); return; } var i = nextTarget(); if (i >= 0) walkTo(i); else say(tx("ครบทุกด่านของวันนี้แล้ว!")); }
     else if (a === "checkin") doCheckin();
     else if (a === "reset") { var now = Date.now(); if (now - Q.resetAt < 3500) { var keys = Q.stops.map(function (s) { return keyOfStop(s.p); }); resetDay(Q.store, dKey(), keys); saveStore(); Q.resetAt = 0; Q.sel = 0; syncUI(); say(tx("ล้างความคืบหน้าของวันนี้แล้ว")); } else { Q.resetAt = now; syncUI(); } }
     else if (a === "nextday") { for (var k = 1; k < S.days.length; k++) { var di = (Q.day + k) % S.days.length; if (dayStopCount(di) > 0) { setDay(di); return; } } setDay((Q.day + 1) % S.days.length); }
@@ -363,7 +363,7 @@
   var dayStopCount = function (di) { var d = S.days[di], n = 0; try { (typeof sequence === "function" ? sequence(d) : d.points).forEach(function (p) { if (isStop(p)) n++; }); } catch (e) { } return n; };
   function setDay(di) {
     if (!(di >= 0 && di < S.days.length)) return;
-    Q.day = di; Q.path = []; Q.held = {}; buildStops(); var f = 0; for (var i = 0; i < Q.stops.length; i++) if (!isDone(i)) { f = i; break; } Q.sel = f; Q.sceneKey = ""; fit(false); syncUI();
+    Q.day = di; Q.path = []; Q.held = {}; clearTimeout(say.t); Q.msg = ""; var lv = root.querySelector("#q2-live"); if (lv) lv.textContent = ""; buildStops(); var f = 0; for (var i = 0; i < Q.stops.length; i++) if (!isDone(i)) { f = i; break; } Q.sel = f; Q.sceneKey = ""; fit(false); syncUI();
   }
   function fit(keep) {
     var st = root.querySelector("#q2-stage"), w = Math.max(200, Math.round(st.clientWidth)), h = Math.max(160, Math.round(st.clientHeight)), fx = Q.w ? Q.ch.x / Q.w : 0, fy = Q.h ? Q.ch.y / Q.h : 0;
@@ -380,23 +380,24 @@
     root.querySelector("#q2-days").innerHTML = S_.map(function (d, i) { var n = dayStopCount(i), dd = 0; if (i === Q.day) dd = dn; else { try { (typeof sequence === "function" ? sequence(d) : d.points).forEach(function (p) { if (isStop(p) && Q.store.done[stopKey(tripId(), d, p)]) dd++; }); } catch (e) { } } return '<button type="button" class="' + (i === Q.day ? "on" : "") + '" data-q2day="' + i + '" aria-pressed="' + (i === Q.day) + '">' + esc(d.short) + '<small>' + dd + "/" + n + "</small></button>"; }).join("");
     root.querySelector("#q2-bar").style.width = tot ? Math.round(dn / tot * 100) + "%" : "0%";
     root.querySelector("#q2-ptxt").textContent = tx("เช็กอินแล้ว") + " " + dn + "/" + tot + " " + (typeof LANG !== "undefined" && LANG === "en" ? "stages" : "ด่าน");
-    var empty = root.querySelector("#q2-empty"), card = root.querySelector("#q2-card"), ci = root.querySelector("#q2-ci");
+    var empty = root.querySelector("#q2-empty"), card = root.querySelector("#q2-card"), ci = root.querySelector("#q2-ci"), nx = root.querySelector('[data-q2="next"]');
     if (!tot) {
       empty.hidden = false; empty.innerHTML = '<span style="font-size:42px" aria-hidden="true">🗺️</span><b>' + esc(tx("วันนี้ยังไม่มีจุดเที่ยว")) + '</b><span>' + esc(tx("เพิ่มที่เที่ยวในวันนี้ก่อน หรือสลับไปวันอื่น")) + '</span><button type="button" class="go" data-q2="nextday" style="min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:#fff;font-size:16px;font-weight:600;cursor:pointer">' + esc(tx("ไปวันถัดไป")) + '</button>';
-      card.innerHTML = '<p class="st">' + esc(tx("ยังไม่มีด่านให้ลุย")) + '</p>'; ci.setAttribute("aria-disabled", "true"); return;
+      card.innerHTML = '<p class="st">' + esc(tx("ยังไม่มีด่านให้ลุย")) + '</p>'; ci.setAttribute("aria-disabled", "true"); nx.setAttribute("aria-disabled", "true"); nx.textContent = tx("เดินลุยด่านถัดไป"); return;
     }
+    nx.setAttribute("aria-disabled", "false");
     empty.hidden = true;
     var s = Q.stops[Q.sel] || Q.stops[0], p = s.p, done = isDone(Q.sel), nr = near(Q.sel), t = s.t, time = t && (t.arr != null || t.dep != null) ? "🕘 " + hm(t.arr != null ? t.arr : t.dep) + (t.dep != null && t.arr != null ? "–" + hm(t.dep) : "") : "🕘 " + tx("ยังไม่กำหนดเวลา");
     var stt = done ? "✅ " + tx("เช็กอินแล้ว") : nr ? "📍 " + tx("ถึงแล้ว พร้อมเช็กอิน") : Q.ch.walk ? "🚶 " + tx("กำลังเดินไปด่านนี้…") : "🧭 " + tx("เดินไปที่หมุดก่อน");
     card.innerHTML = '<h3><span class="q2-no">' + (Q.sel + 1) + '</span><span>' + esc(p.name || p.zh) + '</span><span class="q2-tg">' + esc(tx(TAGNAME[p.tag] || "จุดแวะ")) + '</span></h3><p>' + esc(time) + '</p><p>🎯 ' + esc(tx("มินิภารกิจ")) + ': ' + esc(tx(missionOf(p))) + '</p><p class="st">' + esc(stt) + ' <button type="button" class="q2-mini" data-q2="reset">' + esc(Q.resetAt && Date.now() - Q.resetAt < 3500 ? tx("แตะอีกครั้งเพื่อล้าง") : tx("ล้างวันนี้")) + '</button></p>';
     ci.setAttribute("aria-disabled", done || !nr ? "true" : "false");
-    root.querySelector('[data-q2="next"]').textContent = tx(nextTarget() === Q.sel && !near(Q.sel) && !done ? "เดินไปด่านนี้" : "เดินลุยด่านถัดไป");
+    nx.textContent = tx(nextTarget() === Q.sel && !near(Q.sel) && !done ? "เดินไปด่านนี้" : "เดินลุยด่านถัดไป");
   }
 
   function open() {
     if (typeof S === "undefined" || !S.days || !S.days.length) return;
     build(); loadStore(); Q.open = true; root.hidden = false; document.documentElement.style.overflow = "hidden"; root.setAttribute("aria-label", tx("ลุยเมือง 2D"));
-    Q.day = typeof cur === "number" && S.days[cur] ? cur : 0; Q.held = {}; Q.until = {}; Q.parts = []; Q.floats = [];
+    Q.day = typeof cur === "number" && S.days[cur] ? cur : 0; Q.held = {}; Q.until = {}; Q.parts = []; Q.floats = []; clearTimeout(say.t); Q.msg = ""; root.querySelector("#q2-live").textContent = "";
     buildStops(); var f = 0; for (var i = 0; i < Q.stops.length; i++) if (!isDone(i)) { f = i; break; } Q.sel = f; Q.sceneKey = "";
     fit(false); syncUI(); Q.last = 0; if (!Q.raf) Q.raf = requestAnimationFrame(loop);
     var x = root.querySelector(".q2-x"); try { x.focus({ preventScroll: true }); } catch (e) { }
@@ -408,6 +409,7 @@
     var v = document.getElementById("v-days"); if (!v) return;
     var head = v.querySelector(".day-head");
     if (!head || v.querySelector(".q2d-entry")) return;
+    css();
     var b = document.createElement("button"); b.type = "button"; b.className = "q2d-entry"; b.setAttribute("data-q2d-open", "1");
     b.innerHTML = '<span aria-hidden="true">🎮</span><span>' + esc(tx("ลุยเมือง 2D")) + '</span><small>' + esc(tx("ทดลอง")) + '</small>';
     head.insertAdjacentElement("afterend", b);
