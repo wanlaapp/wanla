@@ -6,6 +6,10 @@
 	<string>th</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>ใช้ตำแหน่งเมื่อคุณกดปุ่ม 📍 เพื่อแสดงว่าคุณอยู่ตรงไหนบนแผนที่ และหาสถานีรถไฟฟ้าใกล้ตัว ตำแหน่งใช้ในเครื่องเท่านั้น ไม่ถูกบันทึกหรือส่งออก</string>
+	<key>NSCameraUsageDescription</key>
+	<string>ใช้กล้องเมื่อคุณกดปุ่ม "แนบรูปถ่ายสถานที่" ตอนเช็กอิน รูปถูกย่อและล้างข้อมูลตำแหน่งในรูปก่อนเก็บ และเก็บในเครื่องจนกว่าคุณจะกดโพสต์เอง</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ใช้เมื่อคุณเลือกรูปจากคลังภาพเพื่อแนบกับการเช็กอิน แอปอ่านเฉพาะรูปที่คุณเลือก ไม่ส่งออกจนกว่าคุณจะกดโพสต์เอง</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDisplayName</key>

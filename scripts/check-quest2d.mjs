@@ -209,4 +209,18 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   calls.length = 0; const eR = mkEnv(), r8 = await run(() => eR.Q2DNet.remove("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", "11111111-2222-3333-4444-555555555555/" + "ab".repeat(16) + ".jpg")), r9 = await run(() => eR.Q2DNet.remove("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", "99999999-2222-3333-4444-555555555555/" + "ab".repeat(16) + ".jpg"));
   ok("ตัวเชื่อม(รันจริง): ลบโพสต์ = ลบไฟล์ก่อนลบแถว · ไม่ยอมลบไฟล์ของโฟลเดอร์คนอื่น · id แปลกถูกปฏิเสธ", r8.ok === true && calls[0].p === "/storage/v1/object/quest-checkins" && /quest_checkins\?id=eq\./.test(calls[1].p) && !calls.slice(2).some(c => c.o && c.o.body && c.o.body.prefixes && c.o.body.prefixes.some(x => x.startsWith("99999999"))) && (await run(() => eR.Q2DNet.remove("1;drop", ""))).ok === false);
 }
+// ===== 13. พร้อมทำแอป Android/iOS (สิทธิ์กล้อง/รูป, safe-area, ปุ่มย้อนกลับ, รวมเข้า www) =====
+{
+  const plist = read("ios/App/App/Info.plist"), man = read("android/app/src/main/AndroidManifest.xml"), swSrc = read("sw.js"), idx = read("index.html"), cap = JSON.parse(read("capacitor.config.json"));
+  ok("Info.plist มีคำอธิบายสิทธิ์กล้องและคลังรูป (ไม่ว่าง)", /<key>NSCameraUsageDescription<\/key>\s*<string>[^<]{10,}<\/string>/.test(plist) && /<key>NSPhotoLibraryUsageDescription<\/key>\s*<string>[^<]{10,}<\/string>/.test(plist));
+  ok("Info.plist ไม่ขอสิทธิ์ไมค์/รายชื่อ/ตำแหน่งตลอดเวลาเกินจำเป็น", !/NSMicrophoneUsageDescription|NSContactsUsageDescription|NSLocationAlways/.test(plist));
+  ok("AndroidManifest มี CAMERA และกล้องไม่บังคับ", /permission\.CAMERA/.test(man) && /hardware\.camera"\s+android:required="false"/.test(man) && /fileprovider/.test(man));
+  ok("AndroidManifest ไม่ขอ storage/ไมค์/พิกัดเบื้องหลัง", !/READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|RECORD_AUDIO|ACCESS_BACKGROUND_LOCATION|READ_MEDIA/.test(man));
+  ok("ไฟล์ใหม่อยู่ใน sw.js FILES และ index.html (จึงเข้า www ตอน build-www)", ["quest2d.js", "quest2d-net.js"].every(x => swSrc.includes('"' + x + '"') && idx.includes('src="' + x + '"')));
+  ok("capacitor webDir = www", cap.webDir === "www");
+  ok("viewport-fit=cover (ใช้ safe-area ได้)", /viewport-fit=cover/.test(idx));
+  ok("หน้าเกม/การ์ดแชร์เคารพ safe-area บน-ล่าง", /#q2d\{[^}]*env\(safe-area-inset-top\)[^}]*env\(safe-area-inset-bottom\)/.test(code) && /\.q2-share\{[^}]*env\(safe-area-inset-top\)[^}]*env\(safe-area-inset-bottom\)/.test(code));
+  ok("ปุ่มย้อนกลับ: popstate ปิดโพสต์ → การ์ด → เกม", /addEventListener\("popstate", onBack\)/.test(code) && /function onBack\(\)[\s\S]{0,400}closePost\(\)[\s\S]{0,200}closeCard\(\)[\s\S]{0,200}close\(\)/.test(code) && /pushState\(\{ q2: 1 \}/.test(code));
+  ok("แชร์ไฟล์: navigator.share ไม่ได้ → บันทึกรูปแทน (ไม่ throw)", /canShare/.test(code) && /dlBlob\(/.test(code));
+}
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

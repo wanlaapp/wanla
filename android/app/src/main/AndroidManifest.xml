@@ -55,4 +55,7 @@
     <!-- แจ้งเตือนตามแผน (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- ถ่ายรูปแนบเช็กอิน (ตัวเลือกไฟล์ของ WebView ขอสิทธิ์ตอนกดเอง) · ไม่บังคับว่าต้องมีกล้อง -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>
