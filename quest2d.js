@@ -112,7 +112,7 @@
   /* ---------- หน้าจอ ---------- */
   var tx = function (s) { return typeof tl === "function" ? tl(s) : s; };
   var esc = escH;
-  var Q = { open: false, day: 0, sel: 0, store: emptyStore(), stops: [], pins: [], spawn: { x: 0, y: 0 }, w: 0, h: 0, ch: { x: 0, y: 0, face: 1, walk: 0 }, path: [], held: {}, until: {}, parts: [], floats: [], scene: null, sceneKey: "", raf: 0, last: 0, resetAt: 0, msg: "" };
+  var Q = { open: false, day: 0, sel: 0, store: emptyStore(), stops: [], pins: [], spawn: { x: 0, y: 0 }, w: 0, h: 0, ch: { x: 0, y: 0, face: 1, walk: 0, dir: "d" }, prints: [], dust: [], jump: 0, river: null, bridgeX: [], lamps: [], compass: null, stepAcc: 0, path: [], held: {}, until: {}, parts: [], floats: [], scene: null, sceneKey: "", raf: 0, last: 0, resetAt: 0, msg: "" };
   var CV, CX, DPR = 1, SPEED = 150;
 
   function loadStore() { try { Q.store = sane(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) { Q.store = emptyStore(); } }
@@ -158,82 +158,298 @@
     }
     return false;
   }
+  var NATURE = /ภูเขา|เขา|สวน|อุทยาน|ทะเลสาบ|แม่น้ำ|น้ำตก|ป่า|park|lake|mountain|river|garden|falls|forest/i, PHOTO = /จุดชมวิว|ชมวิว|ถ่ายรูป|view|photo|tower|หอ/i;
+  function iconOf(p) {
+    var nm = String(p && (p.name || "") + " " + (p && p.zh || ""));
+    if (p && p.tag === "eat") return "eat"; if (p && p.tag === "shop") return "shop"; if (p && p.tag === "cafe") return "cafe";
+    if (NATURE.test(nm)) return "nature"; if (PHOTO.test(nm)) return "photo"; return "temple";
+  }
+  /* ----- ชุดสีฉากผจญภัย (ทั้งหมดวาดบน Canvas ไม่ใช้รูป) ----- */
+  var AD = {
+    light: { river: "#8EC5D6", riverHi: "#D9F0F6", bank: "#D8C9A3", mount: ["#BFCDB6", "#A9BDA2"], snow: "#F6F8F3", wood: "#9B6B3F", woodD: "#6E4A2A", stone: "#CFC4AA", red: "#C8402A", gold: "#E3A92F", bamboo: "#7FB35B", bambooD: "#5E9443", pine: "#4F8A57", trail: "#D2572B", cloud: "#FFFFFF" },
+    dark: { river: "#27485A", riverHi: "#5E93AA", bank: "#17120E", mount: ["#2A3640", "#34444E"], snow: "#5C7080", wood: "#7A5230", woodD: "#47301B", stone: "#5E5042", red: "#C8402A", gold: "#F5CD7A", bamboo: "#3F6B3A", bambooD: "#2C4F2A", pine: "#2F5A3A", trail: "#F0925F", cloud: "#8FA3B5" }
+  };
+  function lampGlow(x, px, py, r, a) {
+    var g = x.createRadialGradient(px, py, 1, px, py, r); g.addColorStop(0, "rgba(255,196,102," + a + ")"); g.addColorStop(1, "rgba(255,196,102,0)");
+    x.save(); x.globalCompositeOperation = "lighter"; x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); x.restore();
+  }
   function buildScene() {
-    var dark = isDark(), P = PAL[dark ? "dark" : "light"], day = curDay(), key = dKey() + "|" + Q.w + "x" + Q.h + "|" + dark;
+    var dark = isDark(), P = PAL[dark ? "dark" : "light"], A = AD[dark ? "dark" : "light"], day = curDay(), key = dKey() + "|" + Q.w + "x" + Q.h + "|" + dark;
     if (Q.sceneKey === key && Q.scene) return;
     var c = document.createElement("canvas"); c.width = Math.round(Q.w * DPR); c.height = Math.round(Q.h * DPR);
     var x = c.getContext("2d"); x.scale(DPR, DPR);
-    var R = rng(key), w = Q.w, h = Q.h, roads = [];
+    var R = rng(key), w = Q.w, h = Q.h, roads = [], keyPts = Q.pins.concat([Q.spawn]);
+    Q.river = null; Q.bridgeX = []; Q.lamps = [];
     for (var i = 1; i < Q.pins.length; i++) { var rt = route(Q.pins[i - 1], Q.pins[i]); for (var k = 1; k < rt.length; k++) roads.push([rt[k - 1].x, rt[k - 1].y, rt[k].x, rt[k].y]); }
     if (Q.pins.length) { var rs = route(Q.spawn, Q.pins[0]); for (var k2 = 1; k2 < rs.length; k2++) roads.push([rs[k2 - 1].x, rs[k2 - 1].y, rs[k2].x, rs[k2].y]); }
+    var nearKey = function (px, py, d) { for (var q = 0; q < keyPts.length; q++) if (Math.hypot(keyPts[q].x - px, keyPts[q].y - py) < d) return true; return false; };
     x.fillStyle = P.ground; x.fillRect(0, 0, w, h);
-    // ถนนตารางจางๆ (มุมเมือง)
     var gx = 54 + Math.floor(R() * 14), gy = 54 + Math.floor(R() * 14), ox = Math.floor(R() * 30), oy = Math.floor(R() * 30);
     x.fillStyle = P.block;
     for (var yy = oy - gy; yy < h; yy += gy) for (var xx = ox - gx; xx < w; xx += gx) x.fillRect(xx + 6, yy + 6, gx - 12, gy - 12);
+    // ทิวเขาไกลๆ ริมขอบบน
+    for (var ml = 0; ml < 2; ml++) {
+      x.fillStyle = A.mount[ml]; x.beginPath(); x.moveTo(0, 0); var mx = -10;
+      while (mx < w + 20) { var mh = (ml ? 9 : 14) + R() * (ml ? 10 : 16); x.lineTo(mx + 12 + R() * 8, mh); mx += 26 + R() * 18; x.lineTo(mx, 4 + R() * 5); }
+      x.lineTo(w, 0); x.closePath(); x.fill();
+    }
+    x.fillStyle = A.snow; for (var sn = 0; sn < 4; sn++) { var sxn = 14 + R() * (w - 28); x.beginPath(); x.moveTo(sxn - 5, 12); x.lineTo(sxn, 5); x.lineTo(sxn + 5, 12); x.closePath(); x.globalAlpha = .7; x.fill(); x.globalAlpha = 1; }
     var occ = [];
     var free = function (rc, padR) {
       if (rc.x < 6 || rc.y < 6 || rc.x + rc.w > w - 6 || rc.y + rc.h > h - 6) return false;
       if (rectHitsRoads(rc, roads, 13)) return false;
-      var pts = Q.pins.concat([Q.spawn]);
-      for (var q = 0; q < pts.length; q++) if (pts[q].x > rc.x - padR && pts[q].x < rc.x + rc.w + padR && pts[q].y > rc.y - padR && pts[q].y < rc.y + rc.h + padR) return false;
+      for (var q = 0; q < keyPts.length; q++) if (keyPts[q].x > rc.x - padR && keyPts[q].x < rc.x + rc.w + padR && keyPts[q].y > rc.y - padR && keyPts[q].y < rc.y + rc.h + padR) return false;
       for (var o = 0; o < occ.length; o++) { var b = occ[o]; if (rc.x < b.x + b.w + 4 && rc.x + rc.w + 4 > b.x && rc.y < b.y + b.h + 4 && rc.y + rc.h + 4 > b.y) return false; }
       return true;
     };
-    // แม่น้ำ/บึงเล็กๆ ไม่ชนถนน
-    for (var t = 0; t < 12 && occ.length < 1; t++) { var wr = { x: 10 + R() * (w - 90), y: 10 + R() * (h - 60), w: 48 + R() * 30, h: 26 + R() * 16 }; if (free(wr, 24)) { occ.push(wr); x.fillStyle = P.water; x.beginPath(); x.ellipse(wr.x + wr.w / 2, wr.y + wr.h / 2, wr.w / 2, wr.h / 2, 0, 0, 7); x.fill(); } }
+    // แม่น้ำคดเคี้ยวขวางเมือง + สะพานไม้ตรงที่ถนนข้าม (เลือกแนวที่ไม่ทับหมุด/ถนนแนวนอน)
+    var yr = -1;
+    for (var tr = 0; tr < 30 && yr < 0; tr++) {
+      var cy = 64 + R() * Math.max(1, h - 128), okr = h > 190;
+      for (var q1 = 0; q1 < keyPts.length && okr; q1++) if (Math.abs(keyPts[q1].y - cy) < 36) okr = false;
+      for (var q2 = 0; q2 < roads.length && okr; q2++) { var s2 = roads[q2]; if (Math.abs(s2[1] - s2[3]) < 1 && Math.abs(s2[1] - cy) < 28) okr = false; }
+      if (okr) yr = cy;
+    }
+    if (yr >= 0) {
+      var ph0 = R() * 6, wy = function (xv) { return yr + Math.sin(xv / 23 + ph0) * 3; };
+      var band = function (wd, col) { x.strokeStyle = col; x.lineWidth = wd; x.lineCap = "butt"; x.beginPath(); for (var xv = -6; xv <= w + 6; xv += 6) { if (xv === -6) x.moveTo(xv, wy(xv)); else x.lineTo(xv, wy(xv)); } x.stroke(); };
+      band(28, A.bank); band(22, A.river); occ.push({ x: 0, y: yr - 16, w: w, h: 32 }); Q.river = { y: yr, ph: ph0 };
+    } else {
+      for (var t = 0; t < 12 && occ.length < 1; t++) { var wr = { x: 10 + R() * (w - 90), y: 10 + R() * (h - 60), w: 48 + R() * 30, h: 26 + R() * 16 }; if (free(wr, 24)) { occ.push(wr); x.fillStyle = P.water; x.beginPath(); x.ellipse(wr.x + wr.w / 2, wr.y + wr.h / 2, wr.w / 2, wr.h / 2, 0, 0, 7); x.fill(); } }
+    }
     // สวน
     var parks = 0;
-    for (var t2 = 0; t2 < 40 && parks < 3; t2++) {
+    for (var t2 = 0; t2 < 40 && parks < 2; t2++) {
       var pr = { x: 8 + R() * (w - 70), y: 8 + R() * (h - 60), w: 44 + R() * 26, h: 36 + R() * 22 };
       if (!free(pr, 22)) continue;
       occ.push(pr); parks++; x.fillStyle = P.park; x.beginPath(); x.ellipse(pr.x + pr.w / 2, pr.y + pr.h / 2, pr.w / 2, pr.h / 2, 0, 0, 7); x.fill();
       x.fillStyle = P.tree; for (var tt = 0; tt < 4; tt++) { x.beginPath(); x.arc(pr.x + 10 + R() * (pr.w - 20), pr.y + 8 + R() * (pr.h - 16), 4.5, 0, 7); x.fill(); }
     }
-    // ถนนของเส้นทางเควสต์
+    // เส้นทางหิน + เส้นประแผนที่ผจญภัย
     var strokeRoads = function (wd, col, dash) { x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = col; x.lineWidth = wd; x.setLineDash(dash || []); x.beginPath(); roads.forEach(function (s) { x.moveTo(s[0], s[1]); x.lineTo(s[2], s[3]); }); x.stroke(); };
-    strokeRoads(22, P.edge); strokeRoads(18, P.road); strokeRoads(2, P.dash, [7, 7]); x.setLineDash([]);
-    // อาคาร
+    strokeRoads(22, P.edge); strokeRoads(18, P.road);
+    x.fillStyle = A.stone; x.globalAlpha = dark ? .55 : .8;
+    roads.forEach(function (s) {
+      var L = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.floor(L / 8);
+      for (var m = 0; m < n; m++) { var u = (m + .5) / n, off = (R() - .5) * 11; var px = s[0] + (s[2] - s[0]) * u, py = s[1] + (s[3] - s[1]) * u; if (Math.abs(s[2] - s[0]) < 1) px += off; else py += off; x.beginPath(); x.ellipse(px, py, 2.6 + R() * 1.6, 1.8 + R(), 0, 0, 7); x.fill(); }
+    });
+    x.globalAlpha = 1;
+    x.globalAlpha = dark ? .85 : .9; strokeRoads(2.4, A.trail, [2, 8]); x.setLineDash([]); x.globalAlpha = 1;
+    // สะพานไม้ข้ามแม่น้ำ
+    if (Q.river) roads.forEach(function (s) {
+      if (Math.abs(s[0] - s[2]) > 1) return;
+      var ya = Math.min(s[1], s[3]), yb = Math.max(s[1], s[3]); if (!(ya < yr - 12 && yb > yr + 12)) return;
+      var bx = s[0], by0 = yr - 19, by1 = yr + 19; Q.bridgeX.push(bx);
+      x.fillStyle = A.wood; x.fillRect(bx - 14, by0, 28, by1 - by0);
+      x.strokeStyle = A.woodD; x.lineWidth = 1.2; for (var pl = by0 + 4; pl < by1; pl += 5) { x.beginPath(); x.moveTo(bx - 14, pl); x.lineTo(bx + 14, pl); x.stroke(); }
+      x.strokeStyle = A.woodD; x.lineWidth = 3; x.beginPath(); x.moveTo(bx - 14, by0); x.lineTo(bx - 14, by1); x.moveTo(bx + 14, by0); x.lineTo(bx + 14, by1); x.stroke();
+      x.fillStyle = A.red; [by0, by1].forEach(function (yy2) { x.fillRect(bx - 16.5, yy2 - 2.5, 5, 5); x.fillRect(bx + 11.5, yy2 - 2.5, 5, 5); });
+    });
+    // อาคาร (บางหลังเป็นหลังคาทรงวัด/เมืองท่องเที่ยว)
     var placed = 0;
-    for (var t3 = 0; t3 < 220 && placed < 34; t3++) {
+    for (var t3 = 0; t3 < 220 && placed < 26; t3++) {
       var bw = 20 + Math.floor(R() * 26), bh = 18 + Math.floor(R() * 24), br = { x: 8 + R() * (w - bw - 16), y: 8 + R() * (h - bh - 16), w: bw, h: bh };
       if (!free(br, 20)) continue;
       occ.push(br); placed++;
       x.fillStyle = P.bld[Math.floor(R() * P.bld.length)]; x.fillRect(br.x, br.y + 5, br.w, br.h - 5);
-      x.fillStyle = P.roof; x.fillRect(br.x - 1, br.y, br.w + 2, 7);
-      x.fillStyle = P.win; for (var wy = br.y + 11; wy < br.y + br.h - 4; wy += 8) for (var wx = br.x + 4; wx < br.x + br.w - 4; wx += 8) if (R() > .35) x.fillRect(wx, wy, 3.5, 3.5);
+      if (R() < .38) {
+        x.fillStyle = A.red; x.beginPath(); x.moveTo(br.x - 6, br.y + 5); x.quadraticCurveTo(br.x + 1, br.y + 6, br.x + 4, br.y - 1); x.lineTo(br.x + br.w - 4, br.y - 1); x.quadraticCurveTo(br.x + br.w - 1, br.y + 6, br.x + br.w + 6, br.y + 5); x.lineTo(br.x + br.w + 2, br.y + 8); x.lineTo(br.x - 2, br.y + 8); x.closePath(); x.fill();
+        x.fillStyle = A.gold; x.fillRect(br.x - 1, br.y + 8, br.w + 2, 2);
+      } else { x.fillStyle = P.roof; x.fillRect(br.x - 1, br.y, br.w + 2, 7); }
+      x.fillStyle = P.win; for (var wy2 = br.y + 12; wy2 < br.y + br.h - 4; wy2 += 8) for (var wx = br.x + 4; wx < br.x + br.w - 4; wx += 8) if (R() > .35) x.fillRect(wx, wy2, 3.5, 3.5);
     }
-    // จุดเริ่มต้น (เต็นท์/ธง)
+    // แผงตลาดโคมไฟ
+    var stalls = 0;
+    for (var t4 = 0; t4 < 120 && stalls < 3; t4++) {
+      var sr = { x: 8 + R() * (w - 40), y: 14 + R() * (h - 44), w: 28, h: 22 };
+      if (!free(sr, 18)) continue;
+      occ.push(sr); stalls++;
+      x.fillStyle = A.woodD; x.fillRect(sr.x + 2, sr.y + 11, 3, 11); x.fillRect(sr.x + sr.w - 5, sr.y + 11, 3, 11);
+      x.fillStyle = A.wood; x.fillRect(sr.x + 2, sr.y + 15, sr.w - 4, 5);
+      for (var st = 0; st < 5; st++) { x.fillStyle = st % 2 ? "#FFF4D6" : A.red; x.beginPath(); x.moveTo(sr.x + st * (sr.w / 5), sr.y + 12); x.lineTo(sr.x + 2 + st * (sr.w / 5), sr.y + 2); x.lineTo(sr.x + 2 + (st + 1) * (sr.w / 5), sr.y + 2); x.lineTo(sr.x + (st + 1) * (sr.w / 5), sr.y + 12); x.closePath(); x.fill(); }
+      [0.2, 0.5, 0.8].forEach(function (u) { var lx = sr.x + sr.w * u, ly = sr.y + 15; x.strokeStyle = A.woodD; x.lineWidth = 1; x.beginPath(); x.moveTo(lx, sr.y + 12); x.lineTo(lx, ly - 2); x.stroke(); if (dark) lampGlow(x, lx, ly, 13, .55); x.fillStyle = "#E63B2E"; x.beginPath(); x.ellipse(lx, ly, 2.8, 3.4, 0, 0, 7); x.fill(); x.fillStyle = A.gold; x.fillRect(lx - 1, ly - 4.2, 2, 1.4); });
+    }
+    // ไผ่/ต้นไม้ริมขอบฉาก
+    var trees = 0;
+    for (var t5 = 0; t5 < 260 && trees < 12; t5++) {
+      var side = R(), tx0, ty0;
+      if (side < .4) { tx0 = 10 + R() * 18; ty0 = 18 + R() * (h - 36); } else if (side < .8) { tx0 = w - 28 + R() * 18; ty0 = 18 + R() * (h - 36); } else { tx0 = 14 + R() * (w - 28); ty0 = h - 26 + R() * 14; }
+      var tr2 = { x: tx0 - 9, y: ty0 - 12, w: 18, h: 24 }; if (!free(tr2, 16)) continue;
+      occ.push(tr2); trees++; var kind = Math.floor(R() * 3);
+      x.fillStyle = "rgba(0,0,0,.18)"; x.beginPath(); x.ellipse(tx0, ty0 + 11, 9, 3, 0, 0, 7); x.fill();
+      if (kind === 0) { for (var bs = -1; bs <= 1; bs++) { var bx2 = tx0 + bs * 5, bh2 = 18 + R() * 7; x.strokeStyle = A.bamboo; x.lineWidth = 3; x.lineCap = "round"; x.beginPath(); x.moveTo(bx2, ty0 + 10); x.lineTo(bx2 + bs, ty0 + 10 - bh2); x.stroke(); x.strokeStyle = A.bambooD; x.lineWidth = 1; for (var jn = 4; jn < bh2; jn += 5) { x.beginPath(); x.moveTo(bx2 - 2 + bs * jn / bh2, ty0 + 10 - jn); x.lineTo(bx2 + 2 + bs * jn / bh2, ty0 + 10 - jn); x.stroke(); } x.fillStyle = A.bamboo; x.beginPath(); x.ellipse(bx2 + bs * 4 + 3, ty0 - bh2 + 14, 5, 1.8, .5, 0, 7); x.fill(); } }
+      else if (kind === 1) { x.fillStyle = A.woodD; x.fillRect(tx0 - 1.5, ty0 + 2, 3, 9); x.fillStyle = P.tree; x.beginPath(); x.arc(tx0, ty0 - 2, 9, 0, 7); x.fill(); x.fillStyle = P.park; x.beginPath(); x.arc(tx0 - 3, ty0 - 5, 4, 0, 7); x.fill(); }
+      else { x.fillStyle = A.woodD; x.fillRect(tx0 - 1.5, ty0 + 6, 3, 5); x.fillStyle = A.pine; for (var lv = 0; lv < 3; lv++) { x.beginPath(); x.moveTo(tx0 - 9 + lv * 1.5, ty0 + 7 - lv * 7); x.lineTo(tx0, ty0 - 7 - lv * 7 + 7); x.lineTo(tx0 + 9 - lv * 1.5, ty0 + 7 - lv * 7); x.closePath(); x.fill(); } }
+    }
+    // โคมไฟถนน (โหมดมืดส่องแสงอุ่น)
+    var lampN = 0;
+    roads.forEach(function (s) {
+      var L = Math.hypot(s[2] - s[0], s[3] - s[1]); if (L < 56) return;
+      var ux = (s[2] - s[0]) / L, uy = (s[3] - s[1]) / L, nx = -uy, ny = ux;
+      for (var d = 34, sd = 1; d < L - 26 && lampN < 9; d += 74, sd = -sd) {
+        var lx = s[0] + ux * d + nx * 16 * sd, ly = s[1] + uy * d + ny * 16 * sd;
+        if (lx < 10 || ly < 16 || lx > w - 10 || ly > h - 8 || nearKey(lx, ly, 26)) continue;
+        if (Q.river && Math.abs(ly - yr) < 24) continue;
+        var blocked = false; for (var o = 0; o < occ.length && !blocked; o++) { var b = occ[o]; if (lx > b.x - 2 && lx < b.x + b.w + 2 && ly > b.y - 2 && ly < b.y + b.h + 2) blocked = true; }
+        if (blocked) continue;
+        lampN++; Q.lamps.push({ x: lx, y: ly - 14 });
+        x.fillStyle = "rgba(0,0,0,.2)"; x.beginPath(); x.ellipse(lx, ly + 1, 4, 1.6, 0, 0, 7); x.fill();
+        x.strokeStyle = A.woodD; x.lineWidth = 2; x.beginPath(); x.moveTo(lx, ly); x.lineTo(lx, ly - 13); x.stroke();
+        if (dark) lampGlow(x, lx, ly - 14, 30, .5);
+        x.fillStyle = A.gold; x.beginPath(); x.arc(lx, ly - 14, 3.4, 0, 7); x.fill(); x.strokeStyle = A.woodD; x.lineWidth = 1; x.stroke();
+      }
+    });
+    // ซุ้มประตูแบบเมืองท่องเที่ยว คร่อมถนนช่วงที่ยาวที่สุด
+    var best = null, bl = 0; roads.forEach(function (s) { var L = Math.hypot(s[2] - s[0], s[3] - s[1]); if (L > bl) { bl = L; best = s; } });
+    if (best && bl >= 70) {
+      var gxp = (best[0] + best[2]) / 2, gyp = (best[1] + best[3]) / 2, vert = Math.abs(best[0] - best[2]) < 1;
+      if (!(Q.river && Math.abs(gyp - yr) < 30) && !nearKey(gxp, gyp, 26)) {
+        x.save(); x.translate(gxp, gyp); if (!vert) x.rotate(-Math.PI / 2);
+        x.fillStyle = "rgba(0,0,0,.18)"; x.fillRect(-16, 2, 4, 3); x.fillRect(12, 2, 4, 3);
+        x.fillStyle = A.red; x.fillRect(-16, -10, 4, 13); x.fillRect(12, -10, 4, 13);
+        x.fillRect(-17, -7, 34, 4);
+        x.beginPath(); x.moveTo(-21, -10); x.quadraticCurveTo(-14, -9, -10, -16); x.lineTo(10, -16); x.quadraticCurveTo(14, -9, 21, -10); x.lineTo(17, -7); x.lineTo(-17, -7); x.closePath(); x.fill();
+        x.fillStyle = A.gold; x.fillRect(-9, -5.5, 18, 2); x.fillRect(-17, -11, 34, 1.6);
+        x.restore();
+      }
+    }
+    // ป้ายบอกทางไม้: ตรงจุดเริ่มต้นและโค้งของเส้นทาง
+    var signs = 0, bends = [];
+    for (var pi = 1; pi < Q.pins.length; pi++) { var rb = route(Q.pins[pi - 1], Q.pins[pi]); for (var kb = 1; kb < rb.length - 1; kb++) bends.push({ x: rb[kb].x, y: rb[kb].y, tx: Q.pins[pi].x, ty: Q.pins[pi].y }); }
+    if (Q.pins.length) bends.unshift({ x: Q.spawn.x + 6, y: Q.spawn.y - 26, tx: Q.pins[0].x, ty: Q.pins[0].y });
+    bends.forEach(function (bd) {
+      if (signs >= 3) return;
+      var sx = bd.x + (bd.x < w / 2 ? 17 : -17), sy = bd.y + (bd.y < h / 2 ? 17 : -17) + 4;
+      if (bd.y === Q.spawn.y - 26) { sx = bd.x; sy = bd.y; }
+      if (sx < 18 || sx > w - 18 || sy < 20 || sy > h - 10 || nearKey(sx, sy, 24) || (Q.river && Math.abs(sy - yr) < 26)) return;
+      if (rectHitsRoads({ x: sx - 9, y: sy - 14, w: 18, h: 15 }, roads, 10)) return;
+      var ang = Math.atan2(bd.ty - sy, bd.tx - sx), dirR = Math.cos(ang) >= 0 ? 1 : -1;
+      signs++; x.fillStyle = A.woodD; x.fillRect(sx - 1.5, sy - 13, 3, 14);
+      x.fillStyle = A.wood; x.beginPath(); if (dirR > 0) { x.moveTo(sx - 9, sy - 13); x.lineTo(sx + 6, sy - 13); x.lineTo(sx + 11, sy - 9.5); x.lineTo(sx + 6, sy - 6); x.lineTo(sx - 9, sy - 6); } else { x.moveTo(sx + 9, sy - 13); x.lineTo(sx - 6, sy - 13); x.lineTo(sx - 11, sy - 9.5); x.lineTo(sx - 6, sy - 6); x.lineTo(sx + 9, sy - 6); } x.closePath(); x.fill(); x.strokeStyle = A.woodD; x.lineWidth = 1; x.stroke();
+    });
+    // จุดเริ่มต้น (เต็นท์ + ธง)
     var sp = Q.spawn; x.fillStyle = P.edge; x.beginPath(); x.ellipse(sp.x, sp.y + 12, 15, 5, 0, 0, 7); x.fill();
     x.fillStyle = "#E4572E"; x.beginPath(); x.moveTo(sp.x - 14, sp.y + 10); x.lineTo(sp.x, sp.y - 8); x.lineTo(sp.x + 14, sp.y + 10); x.closePath(); x.fill();
     x.fillStyle = P.ink; x.fillRect(sp.x - 2, sp.y + 2, 4, 8);
+    // เข็มทิศมุมแผนที่ (เลือกมุมที่ห่างหมุดมากสุด ไม่ทับหมุด/ปุ่ม/ข้อความแจ้ง)
+    var cs = [[24, 24], [w - 24, 24], [w - 24, h - 24], [24, h - 24]], cb = null, cd = 0;
+    cs.forEach(function (p) { var md = 1e9; keyPts.forEach(function (k) { md = Math.min(md, Math.hypot(k.x - p[0], k.y - p[1])); }); if (md > cd) { cd = md; cb = p; } });
+    Q.compass = null;
+    if (cb && cd >= 34) {
+      var cx = cb[0], cy2 = cb[1]; Q.compass = { x: cx, y: cy2 };
+      x.globalAlpha = .92; x.fillStyle = P.pop; x.beginPath(); x.arc(cx, cy2, 14, 0, 7); x.fill(); x.strokeStyle = A.wood; x.lineWidth = 2; x.stroke();
+      x.fillStyle = A.red; x.beginPath(); x.moveTo(cx, cy2 - 11); x.lineTo(cx + 3.6, cy2); x.lineTo(cx - 3.6, cy2); x.closePath(); x.fill();
+      x.fillStyle = P.ink; x.beginPath(); x.moveTo(cx, cy2 + 11); x.lineTo(cx + 3.6, cy2); x.lineTo(cx - 3.6, cy2); x.closePath(); x.fill();
+      x.fillStyle = P.ink; x.font = "700 7px Kanit, system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("N", cx, cy2 - 6.5 + (cy2 < 40 ? 0 : 0)); x.globalAlpha = 1;
+    }
     Q.scene = c; Q.sceneKey = key;
   }
 
+  /* ----- หมุดด่าน: ไอคอนตามหมวด + ธง/แสงเป้าหมาย ----- */
+  function drawIcon(x, kind, px, py) {
+    x.save(); x.translate(px, py); x.fillStyle = "#fff"; x.strokeStyle = "#fff"; x.lineWidth = 1.8; x.lineCap = "round"; x.lineJoin = "round";
+    if (kind === "temple") { x.beginPath(); x.moveTo(-9, -1); x.lineTo(-4.5, -5); x.lineTo(4.5, -5); x.lineTo(9, -1); x.closePath(); x.fill(); x.beginPath(); x.moveTo(-5.5, -5.5); x.lineTo(-2.5, -9.5); x.lineTo(2.5, -9.5); x.lineTo(5.5, -5.5); x.closePath(); x.fill(); x.fillRect(-4.5, -1, 9, 8); }
+    else if (kind === "nature") { x.beginPath(); x.moveTo(-10, 7); x.lineTo(-3, -6); x.lineTo(2, 2); x.lineTo(5, -2); x.lineTo(10, 7); x.closePath(); x.fill(); x.beginPath(); x.arc(5.5, -7, 2.3, 0, 7); x.fill(); }
+    else if (kind === "eat") { x.beginPath(); x.arc(0, 0, 8, 0, Math.PI); x.closePath(); x.fill(); x.beginPath(); x.moveTo(-3, -3); x.lineTo(4, -10); x.moveTo(0, -3); x.lineTo(7, -9); x.stroke(); }
+    else if (kind === "shop") { x.fillRect(-7, -2, 14, 10); x.beginPath(); x.arc(0, -2, 4.5, Math.PI, 0); x.stroke(); }
+    else if (kind === "cafe") { x.fillRect(-6, -3, 10, 10); x.beginPath(); x.arc(5, 1.5, 3.4, -1.4, 1.4); x.stroke(); x.beginPath(); x.moveTo(-3, -5); x.quadraticCurveTo(-1.5, -7, -3, -9); x.moveTo(1, -5); x.quadraticCurveTo(2.5, -7, 1, -9); x.stroke(); }
+    else { x.fillRect(-9, -4, 18, 12); x.fillRect(-4, -7, 8, 3.2); x.globalCompositeOperation = "destination-out"; x.beginPath(); x.arc(0, 2, 4, 0, 7); x.fill(); x.globalCompositeOperation = "source-over"; x.beginPath(); x.arc(0, 2, 2, 0, 7); x.fill(); }
+    x.restore();
+  }
   function drawPin(x, pin, i, t, P) {
-    var tag = Q.stops[i].p.tag, col = TAGC[tag] || "#7A6A5A", done = isDone(i), cur = i === Q.sel, r = 15;
-    if (cur && !done) { var k = reduced() ? 0 : Math.sin(t / 260) * 3; x.strokeStyle = col; x.globalAlpha = .35; x.lineWidth = 3; x.beginPath(); x.arc(pin.x, pin.y, r + 7 + k, 0, 7); x.stroke(); x.globalAlpha = 1; }
+    var p = Q.stops[i].p, col = TAGC[p.tag] || "#7A6A5A", done = isDone(i), cur = i === Q.sel, r = 16, bobv = reduced() ? 0 : Math.sin(t / 240);
+    if (cur && !done) {   // แสงเป้าหมาย + ลูกศรลอย
+      var gl = x.createRadialGradient(pin.x, pin.y, 4, pin.x, pin.y, 38 + bobv * 3); gl.addColorStop(0, "rgba(255,214,120,.55)"); gl.addColorStop(1, "rgba(255,214,120,0)");
+      x.fillStyle = gl; x.beginPath(); x.arc(pin.x, pin.y, 42, 0, 7); x.fill();
+      x.strokeStyle = col; x.globalAlpha = .4; x.lineWidth = 3; x.beginPath(); x.arc(pin.x, pin.y, r + 7 + bobv * 3, 0, 7); x.stroke(); x.globalAlpha = 1;
+      var up = pin.y > 52, ay = up ? pin.y - r - 9 + bobv * 3 : pin.y + r + 11 - bobv * 3, dd = up ? 1 : -1;
+      x.fillStyle = "#F5CD7A"; x.strokeStyle = "#3B1D0E"; x.lineWidth = 1.6; x.beginPath(); x.moveTo(pin.x, ay + 6 * dd); x.lineTo(pin.x - 6, ay - 3 * dd); x.lineTo(pin.x + 6, ay - 3 * dd); x.closePath(); x.fill(); x.stroke();
+    }
     x.fillStyle = "rgba(0,0,0,.28)"; x.beginPath(); x.ellipse(pin.x, pin.y + r + 1, r * .8, 4, 0, 0, 7); x.fill();
     x.fillStyle = done ? "#3FA34D" : col; x.beginPath(); x.arc(pin.x, pin.y, r, 0, 7); x.fill();
     x.lineWidth = cur ? 3.5 : 2.5; x.strokeStyle = done ? "#F5CD7A" : P.pop; x.stroke();
-    x.fillStyle = "#fff"; x.font = "700 14px Kanit, system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
-    if (done) { x.strokeStyle = "#fff"; x.lineWidth = 3; x.lineCap = "round"; x.beginPath(); x.moveTo(pin.x - 6, pin.y + 0); x.lineTo(pin.x - 1.5, pin.y + 5); x.lineTo(pin.x + 6.5, pin.y - 5); x.stroke(); }
-    else x.fillText(String(i + 1), pin.x, pin.y + 1);
+    if (done) {
+      x.strokeStyle = "#fff"; x.lineWidth = 3.2; x.lineCap = "round"; x.beginPath(); x.moveTo(pin.x - 6, pin.y); x.lineTo(pin.x - 1.5, pin.y + 5); x.lineTo(pin.x + 6.5, pin.y - 5); x.stroke();
+      var fw = reduced() ? 0 : Math.sin(t / 160) * 2.2;   // ธงปักด่านที่เช็กอินแล้ว
+      x.strokeStyle = "#6E4A2A"; x.lineWidth = 2; x.beginPath(); x.moveTo(pin.x + 14, pin.y + 9); x.lineTo(pin.x + 14, pin.y - 17); x.stroke();
+      x.fillStyle = "#F5CD7A"; x.beginPath(); x.moveTo(pin.x + 14, pin.y - 17); x.lineTo(pin.x + 25 + fw, pin.y - 13); x.lineTo(pin.x + 14, pin.y - 8); x.closePath(); x.fill(); x.strokeStyle = "#8A5A12"; x.lineWidth = 1; x.stroke();
+    } else {
+      drawIcon(x, iconOf(p), pin.x, pin.y);
+      x.fillStyle = P.pop; x.strokeStyle = col; x.lineWidth = 1.6; x.beginPath(); x.arc(pin.x + 12, pin.y - 12, 7.5, 0, 7); x.fill(); x.stroke();
+      x.fillStyle = col === "#E9A23B" ? "#7A4A00" : col; x.font = "700 10px Kanit, system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(String(i + 1), pin.x + 12, pin.y - 11.5);
+    }
   }
+
+  /* ----- นักสำรวจ 2D: หมวกนักสำรวจ เป้ กล้อง ผ้าพันคอปลิว หันได้ 4 ทิศ ท่ากระโดดดีใจ ----- */
   function drawChar(x, t) {
-    var c = Q.ch, bob = c.walk ? Math.abs(Math.sin(t / 90)) * 2.2 : 0, sw = c.walk ? Math.sin(t / 90) * 5 : 0, f = c.face;
-    x.fillStyle = "rgba(0,0,0,.3)"; x.beginPath(); x.ellipse(c.x, c.y + 13, 10, 4, 0, 0, 7); x.fill();
-    x.fillStyle = "#3B2A6B"; x.fillRect(c.x - 5 + sw * .6, c.y + 4 - bob, 4, 9); x.fillRect(c.x + 1 - sw * .6, c.y + 4 - bob, 4, 9);   // ขา
-    x.fillStyle = "#F07A45"; x.fillRect(c.x - 7, c.y - 8 - bob, 14, 13);                                                           // ตัว
-    x.fillStyle = "#8C4A2A"; x.fillRect(f > 0 ? c.x - 11 : c.x + 7, c.y - 7 - bob, 4, 9);                    // เป้
-    x.fillStyle = "#F2C9A0"; x.beginPath(); x.arc(c.x, c.y - 14 - bob, 7, 0, 7); x.fill();                                          // หัว
-    x.fillStyle = "#2B1B10"; x.fillRect(c.x - 7, c.y - 22 - bob, 14, 4); x.fillRect(c.x - 9, c.y - 19 - bob, 18, 2.5);              // หมวก
-    x.fillStyle = "#2B1B10"; x.fillRect(c.x + 2.5 * f - 1, c.y - 15 - bob, 2, 2.5);                                                 // ตา
+    var c = Q.ch, wk = c.walk, ph = t / 85, sw = wk ? Math.sin(ph) : 0, bob = wk ? Math.abs(Math.sin(ph)) * 2 : 0, f = c.face || 1, dir = c.dir || "d", side = dir === "l" || dir === "r";
+    var jp = Q.jump > 0 ? Math.abs(Math.sin((1 - Q.jump / .7) * Math.PI)) * (reduced() ? 4 : 15) : 0, up = Q.jump > 0;
+    var X = c.x, Y = c.y - bob - jp, wv = Math.sin(t / 110) * (wk ? 3.2 : 1.4);
+    x.fillStyle = "rgba(0,0,0," + (.3 - jp * .008) + ")"; x.beginPath(); x.ellipse(c.x, c.y + 13, 10 - jp * .3, 4 - jp * .1, 0, 0, 7); x.fill();
+    var SK = "#F2C9A0", JK = "#F07A45", PT = "#4B3B6B", BR = "#8C4A2A", HAT = "#C9A66B", HB = "#B2402A", SC = "#D93A2B";
+    // ขา
+    x.fillStyle = PT;
+    if (side) { x.fillRect(X - 3 + sw * 4.5, Y + 4, 4, 9 - Math.max(0, -sw) * 2); x.fillRect(X - 1 - sw * 4.5, Y + 4, 4, 9 - Math.max(0, sw) * 2); x.fillStyle = "#2B1B10"; x.fillRect(X - 3 + sw * 4.5 + (f > 0 ? 1 : -1), Y + 11, 4, 2.2); x.fillRect(X - 1 - sw * 4.5 + (f > 0 ? 1 : -1), Y + 11, 4, 2.2); }
+    else { var la = up ? 0 : sw * 2.4; x.fillRect(X - 5.5, Y + 4 + la, 4.4, 9 - la * .3); x.fillRect(X + 1.1, Y + 4 - la, 4.4, 9 + la * .3); x.fillStyle = "#2B1B10"; x.fillRect(X - 5.5, Y + 11.6 + la, 4.4, 2); x.fillRect(X + 1.1, Y + 11.6 - la, 4.4, 2); }
+    // เป้ (ด้านหลัง) / สายเป้ (ด้านหน้า)
+    if (dir === "u") { x.fillStyle = BR; x.fillRect(X - 6.5, Y - 8, 13, 12); x.fillStyle = "#6E3A1F"; x.fillRect(X - 6.5, Y - 8, 13, 4); x.fillStyle = "#E4B04A"; x.fillRect(X - 1, Y - 4, 2, 3); x.fillStyle = "#3E7A5A"; x.fillRect(X - 7.5, Y - 10.5, 15, 3.2); }
+    else if (side) { var bxk = f > 0 ? X - 12.5 : X + 6.5; x.fillStyle = BR; x.fillRect(bxk, Y - 7, 6, 11); x.fillStyle = "#6E3A1F"; x.fillRect(bxk, Y - 7, 6, 3.4); x.fillStyle = "#3E7A5A"; x.fillRect(bxk - .5, Y - 10, 7, 3.2); }
+    // ตัว (เสื้อแจ็กเก็ต)
+    x.fillStyle = JK; x.fillRect(side ? X - 5.5 : X - 7, Y - 8, side ? 11 : 14, 13);
+    x.fillStyle = "rgba(0,0,0,.13)"; x.fillRect(side ? X - 5.5 : X - 7, Y + 2, side ? 11 : 14, 3);
+    if (dir === "d") { x.fillStyle = "#6E3A1F"; x.fillRect(X - 5.5, Y - 8, 2, 11); x.fillRect(X + 3.5, Y - 8, 2, 11); x.fillStyle = "#1E1E26"; x.fillRect(X - 4.5, Y - 1.5, 9, 6); x.fillStyle = "#9AD0E8"; x.beginPath(); x.arc(X, Y + 1.5, 2, 0, 7); x.fill(); x.fillStyle = "#1E1E26"; x.fillRect(X - 2, Y - 3, 4, 2); }
+    else if (side) { x.fillStyle = "#1E1E26"; var cmx = f > 0 ? X + 1 : X - 8; x.fillRect(cmx, Y - 1, 7, 5.5); x.fillStyle = "#9AD0E8"; x.beginPath(); x.arc(f > 0 ? X + 6.5 : X - 7.5, Y + 1.8, 1.8, 0, 7); x.fill(); }
+    // แขน
+    x.fillStyle = JK;
+    if (up) { x.fillRect(X - 10.5, Y - 17, 3.4, 11); x.fillRect(X + 7.1, Y - 17, 3.4, 11); x.fillStyle = SK; x.fillRect(X - 10.5, Y - 19, 3.4, 3); x.fillRect(X + 7.1, Y - 19, 3.4, 3); }
+    else if (side) { var ax = X - 1.5 + sw * 3.5 * f; x.fillRect(ax, Y - 7, 3.4, 9); x.fillStyle = SK; x.fillRect(ax, Y + 1.5, 3.4, 2.5); }
+    else { x.fillRect(X - 10.5, Y - 7 - sw * 1.6, 3.4, 9); x.fillRect(X + 7.1, Y - 7 + sw * 1.6, 3.4, 9); x.fillStyle = SK; x.fillRect(X - 10.5, Y + 1.5 - sw * 1.6, 3.4, 2.5); x.fillRect(X + 7.1, Y + 1.5 + sw * 1.6, 3.4, 2.5); }
+    // ผ้าพันคอ + ชายปลิวตามจังหวะเดิน
+    x.fillStyle = SC; x.fillRect(side ? X - 5 : X - 6.5, Y - 9.6, side ? 10 : 13, 3.4);
+    x.beginPath();
+    if (side) { var tdx = -f; x.moveTo(X + tdx * 4, Y - 9); x.lineTo(X + tdx * (13 + wv), Y - 10 + wv * .7); x.lineTo(X + tdx * (12 + wv), Y - 5.5 + wv); x.lineTo(X + tdx * 3, Y - 6.5); }
+    else if (dir === "u") { x.moveTo(X + 2, Y - 8); x.lineTo(X + 7 + wv, Y - 1); x.lineTo(X + 3 + wv, Y + 1.5); x.lineTo(X - 1, Y - 6.5); }
+    else { x.moveTo(X + 3, Y - 7); x.lineTo(X + 8 + wv, Y + 1); x.lineTo(X + 4 + wv, Y + 3); x.lineTo(X + 1, Y - 5); }
+    x.closePath(); x.fill();
+    // หัว
+    x.fillStyle = SK; x.beginPath(); x.arc(X, Y - 14.5, 6.6, 0, 7); x.fill();
+    if (dir === "u") { x.fillStyle = "#4A2E1C"; x.beginPath(); x.arc(X, Y - 14.5, 6.6, 0, 7); x.fill(); }
+    else if (dir === "d") { x.fillStyle = "#2B1B10"; x.fillRect(X - 3.4, Y - 15, 2, 2.6); x.fillRect(X + 1.4, Y - 15, 2, 2.6); x.fillStyle = "#D9856B"; x.fillRect(X - 1.2, Y - 11.4, 2.4, 1.2); }
+    else { x.fillStyle = "#2B1B10"; x.fillRect(X + (f > 0 ? 1.8 : -3.8), Y - 15, 2, 2.6); x.fillStyle = "#4A2E1C"; x.fillRect(f > 0 ? X - 6.5 : X + 2.5, Y - 17, 4, 6); }
+    // หมวกนักสำรวจ
+    x.fillStyle = HAT; x.beginPath(); x.ellipse(X, Y - 19.5, 10.5, 3.3, 0, 0, 7); x.fill();
+    x.fillStyle = HAT; x.beginPath(); x.moveTo(X - 6.5, Y - 19.5); x.quadraticCurveTo(X - 6.5, Y - 27, X, Y - 27); x.quadraticCurveTo(X + 6.5, Y - 27, X + 6.5, Y - 19.5); x.closePath(); x.fill();
+    x.fillStyle = HB; x.fillRect(X - 6.5, Y - 22, 13, 2.6);
+    x.fillStyle = "rgba(0,0,0,.14)"; x.beginPath(); x.ellipse(X, Y - 18.3, 10, 1.6, 0, 0, Math.PI); x.fill();
   }
   function draw(t) {
     if (!CX) return;
-    var P = pal(); CX.setTransform(DPR, 0, 0, DPR, 0, 0); CX.clearRect(0, 0, Q.w, Q.h);
+    var P = pal(), dark = isDark(), A = AD[dark ? "dark" : "light"], still = reduced(); CX.setTransform(DPR, 0, 0, DPR, 0, 0); CX.clearRect(0, 0, Q.w, Q.h);
     if (Q.scene) CX.drawImage(Q.scene, 0, 0, Q.w, Q.h);
+    // คลื่นแม่น้ำเคลื่อนไหว (เว้นตรงสะพาน)
+    if (Q.river) {
+      CX.strokeStyle = A.riverHi; CX.lineWidth = 1.6; CX.lineCap = "round"; CX.globalAlpha = dark ? .7 : .85;
+      for (var wi = 0; wi < 14; wi++) {
+        var wx = still ? wi * 29 + 9 : ((t / 38 + wi * 29) % (Q.w + 24)) - 12, wyy = Q.river.y + Math.sin(wx / 23 + Q.river.ph) * 3 + ((wi % 3) - 1) * 5.5, bad = false;
+        for (var bi = 0; bi < Q.bridgeX.length; bi++) if (Math.abs(wx - Q.bridgeX[bi]) < 20) bad = true;
+        if (bad) continue; CX.beginPath(); CX.moveTo(wx - 4, wyy); CX.quadraticCurveTo(wx - 2, wyy - 2, wx, wyy); CX.quadraticCurveTo(wx + 2, wyy + 2, wx + 4, wyy); CX.stroke();
+      }
+      CX.globalAlpha = 1;
+    }
+    // เมฆลอย (กลางวัน) / หิ่งห้อย+ดาว (กลางคืน) · อยู่ใต้หมุดและตัวละครเสมอ
+    if (!dark) {
+      CX.fillStyle = A.cloud; CX.globalAlpha = .5;
+      for (var ci = 0; ci < 3; ci++) { var cxp = still ? ci * 130 + 40 : ((t / (110 + ci * 40) + ci * 140) % (Q.w + 120)) - 60, cyp = 20 + ci * 11 + (ci === 1 ? 6 : 0); CX.beginPath(); CX.ellipse(cxp, cyp, 22, 7, 0, 0, 7); CX.ellipse(cxp - 12, cyp + 2, 13, 6, 0, 0, 7); CX.ellipse(cxp + 13, cyp + 2, 14, 6, 0, 0, 7); CX.fill(); }
+      CX.globalAlpha = 1;
+    } else {
+      for (var si = 0; si < 9; si++) { var sxp = (si * 53 + 17) % Math.max(60, Q.w - 10) + 5, syp = 5 + (si * 7) % 12, tw = still ? .8 : .45 + .45 * Math.sin(t / 420 + si * 1.7); CX.globalAlpha = tw; CX.fillStyle = "#FFF4D6"; CX.fillRect(sxp, syp, 1.8, 1.8); }
+      for (var fi = 0; fi < 8; fi++) { var fxp = (fi * 67 + 30) % Math.max(60, Q.w - 20) + 10 + (still ? 0 : Math.sin(t / 1300 + fi * 2.1) * 16), fyp = ((fi * 41 + 70) % Math.max(60, Q.h - 40)) + 14 + (still ? 0 : Math.cos(t / 1700 + fi) * 12); CX.globalAlpha = still ? .7 : .45 + .45 * Math.sin(t / 380 + fi * 1.3); lampGlow(CX, fxp, fyp, 7, .8); CX.fillStyle = "#E8FF9A"; CX.beginPath(); CX.arc(fxp, fyp, 1.4, 0, 7); CX.fill(); }
+      CX.globalAlpha = 1;
+    }
+    // รอยเท้า + ฝุ่น
+    Q.prints.forEach(function (f) { CX.globalAlpha = Math.max(0, f.life) * (dark ? .55 : .5); CX.fillStyle = dark ? "#0E0A07" : "#8C6B4A"; CX.beginPath(); CX.ellipse(f.x + f.side * 3, f.y, 2.1, 3, 0, 0, 7); CX.fill(); });
+    Q.dust.forEach(function (d) { CX.globalAlpha = Math.max(0, d.life) * .55; CX.fillStyle = dark ? "#8C7A66" : "#E9DAB8"; CX.beginPath(); CX.arc(d.x, d.y, d.r, 0, 7); CX.fill(); });
+    CX.globalAlpha = 1;
     Q.pins.forEach(function (p, i) { drawPin(CX, p, i, t, P); });
     drawChar(CX, t);
     // เอฟเฟกต์ฉลอง
@@ -262,12 +478,12 @@
     if (Q.held.u || now < (Q.until.u || 0)) dy -= 1; if (Q.held.d || now < (Q.until.d || 0)) dy += 1;
     if (dx || dy) {
       Q.path = []; var len = Math.hypot(dx, dy), s = SPEED * dt;
-      c.x = Math.min(Q.w - 10, Math.max(10, c.x + dx / len * s)); c.y = Math.min(Q.h - 14, Math.max(24, c.y + dy / len * s)); if (dx) c.face = dx > 0 ? 1 : -1; moving = true;
+      c.x = Math.min(Q.w - 10, Math.max(10, c.x + dx / len * s)); c.y = Math.min(Q.h - 14, Math.max(24, c.y + dy / len * s)); if (dx) c.face = dx > 0 ? 1 : -1; c.dir = Math.abs(dx) >= Math.abs(dy) && dx ? (dx > 0 ? "r" : "l") : (dy < 0 ? "u" : "d"); moving = true;
       var b = -1, bd = 22; Q.pins.forEach(function (p, i) { var d = Math.hypot(c.x - p.x, c.y - p.y); if (d < bd && !isDone(i)) { bd = d; b = i; } });
       if (b >= 0 && b !== Q.sel) { Q.sel = b; syncUI(); }
     } else if (Q.path.length) {
       var tg = Q.path[0], vx = tg.x - c.x, vy = tg.y - c.y, d = Math.hypot(vx, vy), st = SPEED * dt; moving = true;
-      if (Math.abs(vx) > .1) c.face = vx > 0 ? 1 : -1;
+      if (Math.abs(vx) > .1) c.face = vx > 0 ? 1 : -1; c.dir = Math.abs(vx) >= Math.abs(vy) ? (vx > 0 ? "r" : "l") : (vy < 0 ? "u" : "d");
       if (d <= st) { c.x = tg.x; c.y = tg.y; Q.path.shift(); if (!Q.path.length) { moving = false; syncUI(); } } else { c.x += vx / d * st; c.y += vy / d * st; }
     }
     var was = c.walk; c.walk = moving ? 1 : 0; if (was !== c.walk) syncUI();
@@ -278,6 +494,10 @@
   }
   function tickFx(dt) {
     var g = 260; Q.parts = Q.parts.filter(function (p) { p.vy += g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 5; p.life -= dt * (reduced() ? 1.6 : .8); return p.life > 0; });
+    if (Q.jump > 0) Q.jump = Math.max(0, Q.jump - dt);
+    Q.prints = Q.prints.filter(function (f) { f.life -= dt * .5; return f.life > 0; });
+    Q.dust = Q.dust.filter(function (d) { d.x += d.vx * dt; d.y += d.vy * dt; d.r += dt * 4; d.life -= dt * 1.8; return d.life > 0; });
+    if (Q.ch.walk) { Q.stepAcc += dt; if (Q.stepAcc > .16) { Q.stepAcc = 0; var cc = Q.ch; Q.stepSide = -(Q.stepSide || 1); if (Q.prints.length < 40) Q.prints.push({ x: cc.x, y: cc.y + 11, side: Q.stepSide, life: 1 }); if (!reduced() && Q.dust.length < 24) Q.dust.push({ x: cc.x - (cc.dir === "l" ? -4 : cc.dir === "r" ? 4 : 0), y: cc.y + 12, vx: (Math.random() - .5) * 14, vy: -6 - Math.random() * 6, r: 1.6 + Math.random() * 1.4, life: .8 }); } }
     Q.floats = Q.floats.filter(function (f) { f.y -= 28 * dt; f.life -= dt * .7; return f.life > 0; });
   }
   function loop(ts) {
@@ -353,7 +573,7 @@
     if (!near(i)) { say(tx("เดินไปที่หมุดก่อน แล้วค่อยเช็กอิน")); return; }
     var keys = Q.stops.map(function (z) { return keyOfStop(z.p); }), res = checkin(Q.store, keyOfStop(s.p), dKey(), keys, Date.now());
     saveStore(); var pin = Q.pins[i];
-    celebrate(pin.x, pin.y, res.dayDone);
+    celebrate(pin.x, pin.y, res.dayDone); Q.jump = .7;
     Q.floats.push({ x: pin.x, y: pin.y - 26, t: "+" + res.added + " XP", c: "#F5CD7A", sz: 20, life: 1 });
     if (res.bonus) Q.floats.push({ x: Q.w / 2, y: Q.h / 2, t: tx("ครบทุกด่าน!") + " +" + res.bonus + " XP", c: "#fff", sz: 22, life: 1.4 });
     say(res.dayDone ? tx("ครบทุกด่านของวันนี้แล้ว!") : tx("เช็กอินสำเร็จ!"));
@@ -397,7 +617,7 @@
   function open() {
     if (typeof S === "undefined" || !S.days || !S.days.length) return;
     build(); loadStore(); Q.open = true; root.hidden = false; document.documentElement.style.overflow = "hidden"; root.setAttribute("aria-label", tx("ลุยเมือง 2D"));
-    Q.day = typeof cur === "number" && S.days[cur] ? cur : 0; Q.held = {}; Q.until = {}; Q.parts = []; Q.floats = []; clearTimeout(say.t); Q.msg = ""; root.querySelector("#q2-live").textContent = "";
+    Q.day = typeof cur === "number" && S.days[cur] ? cur : 0; Q.held = {}; Q.until = {}; Q.parts = []; Q.floats = []; Q.prints = []; Q.dust = []; Q.jump = 0; clearTimeout(say.t); Q.msg = ""; root.querySelector("#q2-live").textContent = "";
     buildStops(); var f = 0; for (var i = 0; i < Q.stops.length; i++) if (!isDone(i)) { f = i; break; } Q.sel = f; Q.sceneKey = "";
     fit(false); syncUI(); Q.last = 0; if (!Q.raf) Q.raf = requestAnimationFrame(loop);
     var x = root.querySelector(".q2-x"); try { x.focus({ preventScroll: true }); } catch (e) { }
@@ -418,5 +638,5 @@
   var v0 = document.getElementById("v-days");
   if (v0) { new MutationObserver(function () { mount(); }).observe(v0, { childList: true }); mount(); }
 
-  G.Q2D = { open: open, close: close, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { return { open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk }, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, parts: Q.parts.length, xp: xpOf(Q.store) }; } };
+  G.Q2D = { open: open, close: close, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { return { open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk, dir: Q.ch.dir }, jump: Q.jump, prints: Q.prints.length, dust: Q.dust.length, compass: Q.compass, river: !!Q.river, bridges: Q.bridgeX.length, lamps: Q.lamps.length, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, parts: Q.parts.length, xp: xpOf(Q.store) }; } };
 })();

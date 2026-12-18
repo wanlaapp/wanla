@@ -88,4 +88,11 @@ const iL = code.indexOf('id="q2-live"'); const stageHtml = iL > code.indexOf('cl
 ok("3) แถบข้อความ q2-live อยู่ในกรอบ stage และเป็น pill มีพื้นหลัง", /id="q2-live"/.test(stageHtml) && (code.match(/id="q2-live"/g) || []).length === 1 && /\.q2-live\{[^}]*border-radius:999px[^}]*background:var\(--surface\)/.test(code) && !/\.q2-live\{[^}]*top:56px/.test(code));
 ok("4) ข้อความลอยบน canvas ถูก clamp ขอบ X", /measureText\(f\.t\)/.test(code) && /Math\.min\(Q\.w - hw/.test(code) && /strokeText\(f\.t, fx,/.test(code));
 ok("5) setDay ล้างข้อความค้าง และวัน 0 ด่านปิดปุ่มเดิน/แจ้งว่ายังไม่มีด่าน", /function setDay[\s\S]*?clearTimeout\(say\.t\)[\s\S]*?#q2-live[\s\S]*?textContent = ""/.test(code) && /if \(!Q\.stops\.length\) \{ say\(tx\("ยังไม่มีด่านให้ลุย"\)\)/.test(code) && /nx\.setAttribute\("aria-disabled", "true"\)/.test(code));
+// 8) อัปเกรดแนวผจญภัย
+ok("ผจญภัย: ตัวละครหันได้ 4 ทิศ (c.dir l/r/u/d) + หมวก/เป้/กล้อง/ผ้าพันคอปลิว", /c\.dir = /.test(code) && /dir === "u"/.test(code) && /dir === "d"/.test(code) && /HAT/.test(code) && /SC = "#D93A2B"/.test(code) && /wv = Math\.sin\(t \/ 110\)/.test(code));
+ok("ผจญภัย: ท่ากระโดดตอนเช็กอิน (Q.jump) + รอยเท้า/ฝุ่นจำกัดจำนวน", /Q\.jump = \.7/.test(code) && /Q\.prints\.length < 40/.test(code) && /Q\.dust\.length < 24/.test(code) && /if \(!reduced\(\) && Q\.dust/.test(code));
+ok("ผจญภัย: ฉากมีแม่น้ำ+สะพาน+โคมไฟ(เรืองแสงโหมดมืด)+ซุ้มประตู+แผงตลาด+ป้ายไม้+ภูเขา+ไผ่", /Q\.bridgeX\.push/.test(code) && /lampGlow\(x, lx, ly - 14/.test(code) && /A\.gold; x\.fillRect\(-9, -5\.5/.test(code) && /stalls < 3/.test(code) && /signs < 3|signs >= 3/.test(code) && /A\.mount\[ml\]/.test(code) && /A\.bamboo/.test(code));
+ok("ผจญภัย: เข็มทิศเลือกมุมที่ไม่ชนหมุด (cd >= 34) และไม่อยู่กลางบนที่ q2-live ใช้", /cd >= 34/.test(code) && /\[\[24, 24\], \[w - 24, 24\]/.test(code));
+ok("ผจญภัย: หมุดมีไอคอนตามหมวด + แสง/ลูกศรเป้าหมาย + ธงปักเมื่อเช็กอิน", /function iconOf/.test(code) && /drawIcon\(x, iconOf\(p\)/.test(code) && /if \(cur && !done\)/.test(code) && /x\.moveTo\(pin\.x \+ 14, pin\.y - 17\)/.test(code));
+ok("ผจญภัย: เมฆ/หิ่งห้อย/คลื่นน้ำเคารพ reduced-motion และไม่ขอเครือข่าย", /still = reduced\(\)/.test(code) && !/fetch\(|XMLHttpRequest|new Image|https?:\/\//.test(code.replace(/\/\/.*$/gm, "")));
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);
