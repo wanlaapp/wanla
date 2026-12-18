@@ -1729,5 +1729,14 @@ Object.assign(LANG_EN, {
   "แชร์ไม่ได้ ลองบันทึกรูปแทน": "Could not share, try saving the image",
   "เครื่องนี้แชร์ตรงไม่ได้ จึงบันทึกรูปให้แทน": "Sharing is not available here, so the image was saved",
   "สร้างการ์ดไม่สำเร็จ": "Could not create the card",
-  "ลุยเที่ยวแบบเกมกับ Wanla": "Play your trip like a game with Wanla"
+  "ลุยเที่ยวแบบเกมกับ Wanla": "Play your trip like a game with Wanla",
+  "📷 แนบรูปถ่ายสถานที่": "📷 Attach a photo of this place",
+  "📷 เปลี่ยนรูปถ่าย": "📷 Change photo",
+  "ลบรูป": "Remove photo",
+  "รูปถ่ายสถานที่": "Photo of this place",
+  "แนบรูปแล้ว": "Photo attached",
+  "ลบรูปแล้ว": "Photo removed",
+  "ไฟล์นี้ไม่ใช่รูปภาพ": "That file is not an image",
+  "ใช้รูปนี้ไม่ได้ ลองรูปอื่น": "Can't use this photo, try another one",
+  "พื้นที่เก็บในเครื่องเต็ม รูปนี้จึงไม่ได้บันทึก": "Device storage is full, so this photo was not saved"
 });

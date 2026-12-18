@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   var G = typeof globalThis !== "undefined" ? globalThis : window;
-  var KEY = "wanla-quest2d-v1", XP_STOP = 100, XP_DAY = 50, XP_LV = 300;
+  var KEY = "wanla-quest2d-v1", PKEY = "wanla-quest2d-photos-v1", PMAX = 160000, PHARD = 300000, XP_STOP = 100, XP_DAY = 50, XP_LV = 300;
 
   /* ---------- แกน (ล้วน ไม่แตะหน้าจอ) ---------- */
   function escH(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -100,6 +100,10 @@
   }
   function resetDay(st, dkey, allKeys) { allKeys.forEach(function (k) { delete st.done[k]; }); delete st.bonus[dkey]; }
 
+  /* รูปถ่ายประจำด่าน: เก็บแยกคีย์ เป็น JPEG data URL ที่ย่อแล้วเท่านั้น */
+  function okPhoto(v) { return typeof v === "string" && v.length < PHARD && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v); }
+  function sanePhotos(o) { var r = {}; if (o && typeof o === "object" && !Array.isArray(o)) Object.keys(o).forEach(function (k) { if (okPhoto(o[k])) r[k] = o[k]; }); return r; }
+
   var MISSION = { see: "ถ่ายรูปมุมที่ชอบ 1 ใบ", eat: "สั่งเมนูเด็ดของร้าน 1 อย่าง", shop: "หาของฝากที่ถูกใจ 1 ชิ้น", cafe: "จิบเครื่องดื่มพักเหนื่อยสักแก้ว" };
   var TAGNAME = { see: "เที่ยว", eat: "กิน", shop: "ช้อป", cafe: "คาเฟ่" };
   var missionOf = function (p) { return MISSION[p && p.tag] || "เดินสำรวจรอบๆ จุดนี้สักรอบ"; };
@@ -107,16 +111,51 @@
 
   var tx = function (s) { return typeof tl === "function" ? tl(s) : s; };
   var CARD_W = 1080, CARD_H = 1920, CFONT = "Kanit, system-ui, sans-serif";
-  G.Q2DCORE = { paintCard: function (c, I, scn) { paintCard(c, I, scn); }, layout: layout, route: route, rng: rng, esc: escH, emptyStore: emptyStore, sane: sane, stopKey: stopKey, dayKey: dayKey, xpOf: xpOf, levelOf: levelOf, titleOf: titleOf, checkin: checkin, resetDay: resetDay, missionOf: missionOf, isStop: isStop, XP_STOP: XP_STOP, XP_DAY: XP_DAY, XP_LV: XP_LV, KEY: KEY };
+  G.Q2DCORE = { paintCard: function (c, I, scn, photo) { paintCard(c, I, scn, photo); }, okPhoto: okPhoto, sanePhotos: sanePhotos, PKEY: PKEY, layout: layout, route: route, rng: rng, esc: escH, emptyStore: emptyStore, sane: sane, stopKey: stopKey, dayKey: dayKey, xpOf: xpOf, levelOf: levelOf, titleOf: titleOf, checkin: checkin, resetDay: resetDay, missionOf: missionOf, isStop: isStop, XP_STOP: XP_STOP, XP_DAY: XP_DAY, XP_LV: XP_LV, KEY: KEY };
 
   if (typeof document === "undefined") return;   // เทสต์แบบไม่มีหน้าจอหยุดแค่นี้
 
   /* ---------- หน้าจอ ---------- */
   var esc = escH;
-  var Q = { open: false, day: 0, sel: 0, store: emptyStore(), stops: [], pins: [], spawn: { x: 0, y: 0 }, w: 0, h: 0, ch: { x: 0, y: 0, face: 1, walk: 0, dir: "d", hd: -.8, ph: 0, h: 0 }, prints: [], dust: [], jump: 0, river: null, bridgeX: [], lamps: [], compass: null, stepAcc: 0, spins: [], hint: 0, drag: null, path: [], held: {}, until: {}, parts: [], floats: [], scene: null, sceneKey: "", raf: 0, last: 0, resetAt: 0, msg: "", stamp: null, lastDone: -1, cardBlob: null, cardUrl: "", cardInfo: null };
+  var Q = { open: false, day: 0, sel: 0, store: emptyStore(), stops: [], pins: [], spawn: { x: 0, y: 0 }, w: 0, h: 0, ch: { x: 0, y: 0, face: 1, walk: 0, dir: "d", hd: -.8, ph: 0, h: 0 }, prints: [], dust: [], jump: 0, river: null, bridgeX: [], lamps: [], compass: null, stepAcc: 0, spins: [], hint: 0, drag: null, path: [], held: {}, until: {}, parts: [], floats: [], scene: null, sceneKey: "", raf: 0, last: 0, resetAt: 0, msg: "", stamp: null, lastDone: -1, cardBlob: null, cardUrl: "", cardInfo: null, photos: {}, pimg: {} };
   var CV, CX, DPR = 1, SPEED = 150;
 
   function loadStore() { try { Q.store = sane(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) { Q.store = emptyStore(); } }
+  function loadPhotos() { try { Q.photos = sanePhotos(JSON.parse(localStorage.getItem(PKEY) || "null")); } catch (e) { Q.photos = {}; } Q.pimg = {}; Object.keys(Q.photos).forEach(function (k) { decodePhoto(k); }); }
+  function savePhotos() { try { localStorage.setItem(PKEY, JSON.stringify(Q.photos)); return true; } catch (e) { return false; } }
+  function decodePhoto(k) { var u = Q.photos[k]; if (!u) return null; var c = Q.pimg[k]; if (c && c.src === u) return c; var im = document.createElement("img"); im.onload = function () { if (Q.open && root) syncUI(); }; im.src = u; Q.pimg[k] = im; return im; }
+  function photoOf(i) { var st = Q.stops[i]; if (!st) return null; var k = keyOfStop(st.p), im = Q.photos[k] ? decodePhoto(k) : null; return im && im.complete && im.naturalWidth ? im : null; }
+  function shrinkPhoto(file, cb) {
+    var u; try { u = URL.createObjectURL(file); } catch (e) { cb(null); return; }
+    var im = document.createElement("img");
+    im.onload = function () {
+      var out = null; try {
+        var w = im.naturalWidth, h = im.naturalHeight, mx = [640, 480], q = [.78, .6];
+        if (w && h) for (var n = 0; n < 2 && !out; n++) {
+          var k = Math.min(1, mx[n] / Math.max(w, h)), cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+          var c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(im, 0, 0, cv.width, cv.height);
+          var d = cv.toDataURL("image/jpeg", q[n]); if (okPhoto(d) && (d.length <= PMAX || n === 1)) out = d;
+        }
+      } catch (e) { out = null; }
+      URL.revokeObjectURL(u); cb(out);
+    };
+    im.onerror = function () { URL.revokeObjectURL(u); cb(null); };
+    im.src = u;
+  }
+  function attachPhoto(file) {
+    var s = Q.stops[Q.sel]; if (!s) { say(tx("ยังไม่มีด่านให้ลุย")); return; }
+    if (!file || !/^image\//.test(file.type || "")) { say(tx("ไฟล์นี้ไม่ใช่รูปภาพ")); return; }
+    var k = keyOfStop(s.p);
+    shrinkPhoto(file, function (d) {
+      if (!d) { say(tx("ใช้รูปนี้ไม่ได้ ลองรูปอื่น")); return; }
+      var prev = Q.photos[k], ks = Object.keys(Q.photos); if (!prev && ks.length >= 40) { delete Q.photos[ks[0]]; delete Q.pimg[ks[0]]; }
+      Q.photos[k] = d; delete Q.pimg[k];
+      if (!savePhotos()) { if (prev) Q.photos[k] = prev; else delete Q.photos[k]; delete Q.pimg[k]; say(tx("พื้นที่เก็บในเครื่องเต็ม รูปนี้จึงไม่ได้บันทึก")); }
+      else say(tx("แนบรูปแล้ว"));
+      decodePhoto(k); syncUI();
+    });
+  }
+  function removePhoto() { var s = Q.stops[Q.sel]; if (!s) return; var k = keyOfStop(s.p); if (!Q.photos[k]) return; delete Q.photos[k]; delete Q.pimg[k]; savePhotos(); say(tx("ลบรูปแล้ว")); syncUI(); }
   function saveStore() { try { localStorage.setItem(KEY, JSON.stringify(Q.store)); } catch (e) { } }
   var tripId = function () { try { var t = typeof activeTrip === "function" ? activeTrip() : null; return t && t.id || "t"; } catch (e) { return "t"; } };
   var curDay = function () { return typeof S !== "undefined" && S.days ? S.days[Q.day] : null; };
@@ -625,7 +664,7 @@
       ".q2-card{margin:8px 8px 0;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:14px;line-height:1.35;min-height:82px}.q2-card h3{margin:0 0 2px;font-size:17px;display:flex;align-items:center;gap:8px}.q2-no{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;background:var(--accent);color:#fff;font-size:14px;flex:0 0 auto}.q2-tg{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-weight:400;color:var(--muted)}.q2-card p{margin:0}.q2-card .st{color:var(--muted)}" +
       ".q2-ctl{display:flex;align-items:center;gap:10px;padding:8px 10px 10px}.q2-pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:3px}.q2-pad button{border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:18px;cursor:pointer;touch-action:none;padding:0}.q2-pad button:active{background:var(--accent);color:#fff}" +
       ".q2-act{flex:1;display:flex;flex-direction:column;gap:6px}.q2-act button{min-height:48px;border-radius:12px;border:2px solid var(--accent);background:var(--surface);font-size:16px;font-weight:600;cursor:pointer}.q2-act button.go{background:var(--accent);color:#fff}.q2-act button[aria-disabled=true]{opacity:.45}.q2-mini{background:none;border:0;font-size:13px;color:var(--muted);text-decoration:underline;min-height:28px;cursor:pointer}" +
-      ".q2-live{position:absolute;left:8px;right:8px;bottom:8px;width:max-content;max-width:calc(100% - 16px);margin:0 auto;text-wrap:balance;padding:5px 12px;border-radius:16px;text-align:center;line-height:1.25;pointer-events:none;font-weight:700;font-size:14px;background:var(--surface);color:var(--accent-ink);border:1px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}.q2-live:empty{display:none}.q2-act .q2-sharebtn{min-height:44px;font-size:15px;border-style:dashed}.q2-act .q2-sharebtn.hot{border-style:solid;box-shadow:0 0 0 3px rgba(240,122,69,.4);animation:q2pulse 1.4s ease-in-out infinite}@keyframes q2pulse{50%{box-shadow:0 0 0 7px rgba(240,122,69,.12)}}.q2-share{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(10,8,16,.95);padding:10px}.q2-share[hidden]{display:none}.q2-sh-in{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%;min-height:0;color:#fff}.q2-sh-in b{font-size:17px}.q2-sh-in img{flex:1 1 auto;min-height:0;max-width:100%;object-fit:contain;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}.q2-sh-btns{display:flex;gap:8px;width:100%}.q2-sh-btns button{flex:1;min-height:46px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:15px;font-weight:600;cursor:pointer}.q2-sh-btns button.go{background:var(--accent);border-color:var(--accent);color:#fff}.q2-sh-in p{margin:0;min-height:20px;font-size:13px;color:#F5CD7A;text-align:center}@media (prefers-reduced-motion:reduce){.q2-bar i{transition:none}.q2-act .q2-sharebtn.hot{animation:none}}";
+      ".q2-live{position:absolute;left:8px;right:8px;bottom:8px;width:max-content;max-width:calc(100% - 16px);margin:0 auto;text-wrap:balance;padding:5px 12px;border-radius:16px;text-align:center;line-height:1.25;pointer-events:none;font-weight:700;font-size:14px;background:var(--surface);color:var(--accent-ink);border:1px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}.q2-live:empty{display:none}.q2-act .q2-sharebtn{min-height:44px;font-size:15px;border-style:dashed}.q2-act .q2-sharebtn.hot{border-style:solid;box-shadow:0 0 0 3px rgba(240,122,69,.4);animation:q2pulse 1.4s ease-in-out infinite}@keyframes q2pulse{50%{box-shadow:0 0 0 7px rgba(240,122,69,.12)}}.q2-share{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(10,8,16,.95);padding:10px}.q2-share[hidden]{display:none}.q2-sh-in{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%;min-height:0;color:#fff}.q2-sh-in b{font-size:17px}.q2-sh-in img{flex:1 1 auto;min-height:0;max-width:100%;object-fit:contain;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}.q2-sh-btns{display:flex;gap:8px;width:100%}.q2-sh-btns button{flex:1;min-height:46px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:15px;font-weight:600;cursor:pointer}.q2-sh-btns button.go{background:var(--accent);border-color:var(--accent);color:#fff}.q2-sh-in p{margin:0;min-height:20px;font-size:13px;color:#F5CD7A;text-align:center}.q2-photo{display:flex;gap:8px;align-items:center}.q2-act .q2-photo .q2-photobtn{flex:1;min-height:44px;font-size:15px}.q2-photo img{width:44px;height:44px;object-fit:cover;border-radius:10px;border:2px solid var(--accent);flex:0 0 auto}.q2-photo img[hidden],.q2-photo .q2-mini[hidden]{display:none}.q2-act .q2-photo .q2-mini{min-height:44px;min-width:44px;border:0;background:none;padding:0 6px}@media (prefers-reduced-motion:reduce){.q2-bar i{transition:none}.q2-act .q2-sharebtn.hot{animation:none}}";
     document.head.appendChild(s);
   }
   function build() {
@@ -636,10 +675,11 @@
       '<div class="q2-stage" id="q2-stage"><canvas id="q2-cv" role="img" aria-label="' + esc(tx("แผนที่เมือง 2D")) + '"></canvas><div class="q2-empty" id="q2-empty" hidden></div><div class="q2-live" id="q2-live" role="status" aria-live="polite"></div></div>' +
       '<div class="q2-card" id="q2-card"></div>' +
       '<div class="q2-ctl"><div class="q2-pad" id="q2-pad"><span></span><button type="button" data-dir="u" aria-label="' + esc(tx("เดินขึ้น")) + '" style="grid-column:2">▲</button><span></span><button type="button" data-dir="l" aria-label="' + esc(tx("เดินซ้าย")) + '">◀</button><span></span><button type="button" data-dir="r" aria-label="' + esc(tx("เดินขวา")) + '">▶</button><span></span><button type="button" data-dir="d" aria-label="' + esc(tx("เดินลง")) + '" style="grid-column:2">▼</button></div>' +
-      '<div class="q2-act"><button type="button" data-q2="next">' + esc(tx("เดินลุยด่านถัดไป")) + '</button><button type="button" class="go" data-q2="checkin" id="q2-ci">' + esc(tx("เช็กอินด่านนี้!")) + '</button><button type="button" class="q2-sharebtn" data-q2="share" id="q2-sh">' + esc(tx("📸 การ์ดแชร์โซเชียล")) + '</button></div></div>' +
+      '<div class="q2-act"><button type="button" data-q2="next">' + esc(tx("เดินลุยด่านถัดไป")) + '</button><button type="button" class="go" data-q2="checkin" id="q2-ci">' + esc(tx("เช็กอินด่านนี้!")) + '</button><div class="q2-photo"><button type="button" class="q2-photobtn" data-q2="photo" id="q2-pbtn"></button><img id="q2-pthumb" alt="' + esc(tx("รูปถ่ายสถานที่")) + '" hidden><button type="button" class="q2-mini" data-q2="photoDel" id="q2-pdel" hidden>' + esc(tx("ลบรูป")) + '</button><input type="file" accept="image/' + '*" id="q2-file" hidden></div><button type="button" class="q2-sharebtn" data-q2="share" id="q2-sh">' + esc(tx("📸 การ์ดแชร์โซเชียล")) + '</button></div></div>' +
       '<div class="q2-share" id="q2-share" hidden role="dialog" aria-modal="true" aria-label="' + esc(tx("การ์ดแชร์โซเชียล")) + '"><div class="q2-sh-in"><b>' + esc(tx("การ์ดแชร์โซเชียล")) + '</b><img id="q2-shimg" alt="' + esc(tx("ตัวอย่างการ์ดเช็กอิน")) + '"><div class="q2-sh-btns"><button type="button" class="go" data-q2="shareDo">' + esc(tx("แชร์")) + '</button><button type="button" data-q2="shareSave">' + esc(tx("บันทึกรูป PNG")) + '</button><button type="button" data-q2="shareClose">' + esc(tx("ปิดการ์ด")) + '</button></div><p id="q2-shmsg" aria-live="polite"></p></div></div>';
     document.body.appendChild(root); CV = root.querySelector("#q2-cv"); CX = CV.getContext("2d");
     root.addEventListener("click", onClick);
+    var fi = root.querySelector("#q2-file"); fi.addEventListener("change", function () { var f = fi.files && fi.files[0]; fi.value = ""; if (f) attachPhoto(f); });
     var pad = root.querySelector("#q2-pad");
     var dirOf = function (e) { var b = e.target.closest && e.target.closest("[data-dir]"); return b && b.dataset.dir; };
     pad.addEventListener("pointerdown", function (e) { var d = dirOf(e); if (!d) return; e.preventDefault(); Q.held[d] = true; Q.until[d] = performance.now() + 170; try { e.target.setPointerCapture(e.pointerId); } catch (x) { } });
@@ -676,6 +716,8 @@
     else if (a === "shareClose") closeCard();
     else if (a === "next") { if (!Q.stops.length) { say(tx("ยังไม่มีด่านให้ลุย")); return; } var i = nextTarget(); if (i >= 0) walkTo(i); else say(tx("ครบทุกด่านของวันนี้แล้ว!")); }
     else if (a === "checkin") doCheckin();
+    else if (a === "photo") { if (!Q.stops.length) { say(tx("ยังไม่มีด่านให้ลุย")); return; } var fb = root.querySelector("#q2-file"); if (fb) fb.click(); }
+    else if (a === "photoDel") removePhoto();
     else if (a === "reset") { var now = Date.now(); if (now - Q.resetAt < 3500) { var keys = Q.stops.map(function (s) { return keyOfStop(s.p); }); resetDay(Q.store, dKey(), keys); saveStore(); Q.resetAt = 0; Q.sel = 0; syncUI(); say(tx("ล้างความคืบหน้าของวันนี้แล้ว")); } else { Q.resetAt = now; syncUI(); } }
     else if (a === "nextday") { for (var k = 1; k < S.days.length; k++) { var di = (Q.day + k) % S.days.length; if (dayStopCount(di) > 0) { setDay(di); return; } } setDay((Q.day + 1) % S.days.length); }
   }
@@ -695,10 +737,10 @@
     var i = Q.lastDone >= 0 && Q.stops[Q.lastDone] && isDone(Q.lastDone) ? Q.lastDone : Q.sel, st = Q.stops[i] || Q.stops[0], p = st.p, d = S.days[Q.day], city = "";
     try { var ck = typeof tripCity === "function" ? tripCity() : ""; if (ck && typeof CITIES !== "undefined" && CITIES[ck]) city = tx(CITIES[ck].th); } catch (e) { }
     var xp = xpOf(Q.store), lv = levelOf(xp);
-    return { no: i + 1, name: String(p.name || p.zh || ""), city: city, date: String(d && d.short || ""), done: isDone(i), dn: doneCount(), tot: Q.stops.length, xp: xp, rank: rankText(), lv: lv.lv };
+    return { no: i + 1, name: String(p.name || p.zh || ""), city: city, date: String(d && d.short || ""), done: isDone(i), dn: doneCount(), tot: Q.stops.length, xp: xp, rank: rankText(), lv: lv.lv, hasPhoto: !!photoOf(i) };
   }
-  function makeCard() { var I = cardInfo(), cv = document.createElement("canvas"); cv.width = CARD_W; cv.height = CARD_H; paintCard(cv.getContext("2d"), I, snapScene()); Q.cardInfo = I; return cv; }
-  function paintCard(c, I, scn) {
+  function makeCard() { var I = cardInfo(), cv = document.createElement("canvas"); cv.width = CARD_W; cv.height = CARD_H; paintCard(cv.getContext("2d"), I, snapScene(), photoOf(I.no - 1)); Q.cardInfo = I; return cv; }
+  function paintCard(c, I, scn, photo) {
     var W = CARD_W, H = CARD_H;
     var bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#1B2A4A"); bg.addColorStop(.55, "#2E2250"); bg.addColorStop(1, "#4A2244"); c.fillStyle = bg; c.fillRect(0, 0, W, H);
     var gl = c.createRadialGradient(W * .85, 120, 10, W * .85, 120, 700); gl.addColorStop(0, "rgba(245,205,122,.32)"); gl.addColorStop(1, "rgba(245,205,122,0)"); c.fillStyle = gl; c.fillRect(0, 0, W, 900);
@@ -710,7 +752,11 @@
     c.fillStyle = "#F5CD7A"; c.font = "600 34px " + CFONT; c.textAlign = "right"; c.fillText(tx("ลุยเมือง 2D"), W - 60, 120);
     // ภาพฉาก 2D (ครอปกึ่งกลางให้เต็มกรอบ)
     var bx = 40, by = 230, bw = 1000, bh = 1000, k = Math.max(bw / scn.width, bh / scn.height), iw = scn.width * k, ih = scn.height * k;
-    c.save(); rrect(c, bx, by, bw, bh, 48); c.clip(); c.drawImage(scn, bx + (bw - iw) / 2, by + (bh - ih) / 2, iw, ih); c.restore();
+    c.save(); rrect(c, bx, by, bw, bh, 48); c.clip();
+    if (photo) { var pw0 = photo.naturalWidth || photo.width || bw, ph0 = photo.naturalHeight || photo.height || bh, pk = Math.max(bw / pw0, bh / ph0); c.drawImage(photo, bx + (bw - pw0 * pk) / 2, by + (bh - ph0 * pk) / 2, pw0 * pk, ph0 * pk); }   // รูปถ่ายสถานที่ที่ผู้ใช้แนบ เต็มกรอบ
+    else c.drawImage(scn, bx + (bw - iw) / 2, by + (bh - ih) / 2, iw, ih);
+    c.restore();
+    if (photo) { var mx = bx + 28, my = by + 28, ms = 270, mk = Math.max(ms / scn.width, ms / scn.height); c.save(); rrect(c, mx, my, ms, ms, 36); c.clip(); c.drawImage(scn, mx + (ms - scn.width * mk) / 2, my + (ms - scn.height * mk) / 2, scn.width * mk, scn.height * mk); c.restore(); c.strokeStyle = "#fff"; c.lineWidth = 8; rrect(c, mx, my, ms, ms, 36); c.stroke(); }   // แผนที่ 2D ย่อมุมซ้ายบน
     c.strokeStyle = "#F5CD7A"; c.lineWidth = 8; rrect(c, bx, by, bw, bh, 48); c.stroke();
     // ตราประทับ
     c.save(); c.translate(W / 2, by + bh - 130); c.rotate(-.14); var stT = I.done ? "CHECKED IN" : "EXPLORING", col = I.done ? "#D9362B" : "#1E8C7E";
@@ -791,6 +837,8 @@
     root.querySelector("#q2-days").innerHTML = S_.map(function (d, i) { var n = dayStopCount(i), dd = 0; if (i === Q.day) dd = dn; else { try { (typeof sequence === "function" ? sequence(d) : d.points).forEach(function (p) { if (isStop(p) && Q.store.done[stopKey(tripId(), d, p)]) dd++; }); } catch (e) { } } return '<button type="button" class="' + (i === Q.day ? "on" : "") + '" data-q2day="' + i + '" aria-pressed="' + (i === Q.day) + '">' + esc(d.short) + '<small>' + dd + "/" + n + "</small></button>"; }).join("");
     root.querySelector("#q2-bar").style.width = tot ? Math.round(dn / tot * 100) + "%" : "0%";
     root.querySelector("#q2-ptxt").textContent = tx("เช็กอินแล้ว") + " " + dn + "/" + tot + " " + (typeof LANG !== "undefined" && LANG === "en" ? "stages" : "ด่าน");
+    var pb = root.querySelector("#q2-pbtn"), pt = root.querySelector("#q2-pthumb"), pd = root.querySelector("#q2-pdel"), pst = Q.stops[Q.sel], pk = pst ? keyOfStop(pst.p) : "", ph = !!(pk && Q.photos[pk]);
+    pb.textContent = tx(ph ? "📷 เปลี่ยนรูปถ่าย" : "📷 แนบรูปถ่ายสถานที่"); pb.setAttribute("aria-disabled", tot ? "false" : "true"); pt.hidden = !ph; pd.hidden = !ph; if (ph) { if (pt.getAttribute("src") !== Q.photos[pk]) pt.src = Q.photos[pk]; } else pt.removeAttribute("src");
     var shb2 = root.querySelector("#q2-sh"); if (shb2) shb2.setAttribute("aria-disabled", tot ? "false" : "true");
     var empty = root.querySelector("#q2-empty"), card = root.querySelector("#q2-card"), ci = root.querySelector("#q2-ci"), nx = root.querySelector('[data-q2="next"]');
     if (!tot) {
@@ -808,7 +856,7 @@
 
   function open() {
     if (typeof S === "undefined" || !S.days || !S.days.length) return;
-    build(); loadStore(); Q.open = true; root.hidden = false; document.documentElement.style.overflow = "hidden"; root.setAttribute("aria-label", tx("ลุยเมือง 2D")); Q.hint = 0; Q.drag = null; Q.ch.ph = 0; Q.lvup = null;
+    build(); loadStore(); loadPhotos(); Q.open = true; root.hidden = false; document.documentElement.style.overflow = "hidden"; root.setAttribute("aria-label", tx("ลุยเมือง 2D")); Q.hint = 0; Q.drag = null; Q.ch.ph = 0; Q.lvup = null;
     Q.day = typeof cur === "number" && S.days[cur] ? cur : 0; Q.held = {}; Q.until = {}; Q.parts = []; Q.floats = []; Q.prints = []; Q.dust = []; Q.jump = 0; clearTimeout(say.t); Q.msg = ""; root.querySelector("#q2-live").textContent = "";
     buildStops(); var f = 0; for (var i = 0; i < Q.stops.length; i++) if (!isDone(i)) { f = i; break; } Q.sel = f; Q.sceneKey = "";
     fit(false); syncUI(); Q.last = 0; if (!Q.raf) Q.raf = requestAnimationFrame(loop);
@@ -830,5 +878,5 @@
   var v0 = document.getElementById("v-days");
   if (v0) { new MutationObserver(function () { mount(); }).observe(v0, { childList: true }); mount(); }
 
-  G.Q2D = { open: open, close: close, card: function () { return Q.cardInfo ? { info: Q.cardInfo, w: CARD_W, h: CARD_H, open: !!(root && !root.querySelector("#q2-share").hidden) } : null; }, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { var sc = Q.scene; return { open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk, dir: Q.ch.dir, hd: Q.ch.hd }, spins: Q.spins.map(function (p) { return { x: p.x, y: p.y, bx: p.bx, by: p.by }; }), objs: sc ? sc.objs.length : 0, cnt: sc ? sc.cnt : {}, jump: Q.jump, prints: Q.prints.length, dust: Q.dust.length, compass: Q.compass, hud: Q.hud || null, river: !!Q.river, bridges: Q.bridgeX.length, lamps: Q.lamps.length, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, stamp: !!Q.stamp, lvup: !!Q.lvup, parts: Q.parts.length, floats: Q.floats.map(function (f) { return f.t; }), xp: xpOf(Q.store), lv: levelOf(xpOf(Q.store)).lv }; } };
+  G.Q2D = { open: open, close: close, card: function () { return Q.cardInfo ? { info: Q.cardInfo, w: CARD_W, h: CARD_H, open: !!(root && !root.querySelector("#q2-share").hidden) } : null; }, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { var sc = Q.scene; return { open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk, dir: Q.ch.dir, hd: Q.ch.hd }, spins: Q.spins.map(function (p) { return { x: p.x, y: p.y, bx: p.bx, by: p.by }; }), objs: sc ? sc.objs.length : 0, cnt: sc ? sc.cnt : {}, jump: Q.jump, prints: Q.prints.length, dust: Q.dust.length, compass: Q.compass, hud: Q.hud || null, river: !!Q.river, bridges: Q.bridgeX.length, lamps: Q.lamps.length, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, stamp: !!Q.stamp, lvup: !!Q.lvup, parts: Q.parts.length, floats: Q.floats.map(function (f) { return f.t; }), xp: xpOf(Q.store), lv: levelOf(xpOf(Q.store)).lv, photos: Object.keys(Q.photos).length, photoHere: !!(Q.stops[Q.sel] && Q.photos[keyOfStop(Q.stops[Q.sel].p)]) }; } };
 })();
