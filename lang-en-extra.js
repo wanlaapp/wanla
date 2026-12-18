@@ -1716,5 +1716,18 @@ Object.assign(LANG_EN, {
   "แผนที่เมือง 3D": "3D city map",
   "หมุนกล้องซ้าย": "Rotate camera left",
   "หมุนกล้องขวา": "Rotate camera right",
-  "ลากนิ้วบนฉากเพื่อหมุนมุมกล้อง": "Drag on the scene to rotate the camera"
+  "ลากนิ้วบนฉากเพื่อหมุนมุมกล้อง": "Drag on the scene to rotate the camera",
+  "รีเซ็ตมุมกล้อง": "Reset camera",
+  "📸 การ์ดแชร์โซเชียล": "📸 Social share card",
+  "การ์ดแชร์โซเชียล": "Social share card",
+  "ตัวอย่างการ์ดเช็กอิน": "Check-in card preview",
+  "แชร์": "Share",
+  "บันทึกรูป PNG": "Save PNG image",
+  "ปิดการ์ด": "Close card",
+  "บันทึกรูปแล้ว": "Image saved",
+  "แชร์แล้ว": "Shared",
+  "แชร์ไม่ได้ ลองบันทึกรูปแทน": "Could not share, try saving the image",
+  "เครื่องนี้แชร์ตรงไม่ได้ จึงบันทึกรูปให้แทน": "Sharing is not available here, so the image was saved",
+  "สร้างการ์ดไม่สำเร็จ": "Could not create the card",
+  "ลุยเที่ยวแบบเกมกับ Wanla": "Play your trip like a game with Wanla"
 });

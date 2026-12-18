@@ -105,14 +105,15 @@
   var missionOf = function (p) { return MISSION[p && p.tag] || "เดินสำรวจรอบๆ จุดนี้สักรอบ"; };
   var isStop = function (p) { return !!p && (!p.kind || p.kind === "stop") && validLL(p); };
 
-  G.Q2DCORE = { layout: layout, route: route, rng: rng, esc: escH, emptyStore: emptyStore, sane: sane, stopKey: stopKey, dayKey: dayKey, xpOf: xpOf, levelOf: levelOf, titleOf: titleOf, checkin: checkin, resetDay: resetDay, missionOf: missionOf, isStop: isStop, XP_STOP: XP_STOP, XP_DAY: XP_DAY, XP_LV: XP_LV, KEY: KEY };
+  var tx = function (s) { return typeof tl === "function" ? tl(s) : s; };
+  var CARD_W = 1080, CARD_H = 1920, CFONT = "Kanit, system-ui, sans-serif";
+  G.Q2DCORE = { paintCard: function (c, I, scn) { paintCard(c, I, scn); }, layout: layout, route: route, rng: rng, esc: escH, emptyStore: emptyStore, sane: sane, stopKey: stopKey, dayKey: dayKey, xpOf: xpOf, levelOf: levelOf, titleOf: titleOf, checkin: checkin, resetDay: resetDay, missionOf: missionOf, isStop: isStop, XP_STOP: XP_STOP, XP_DAY: XP_DAY, XP_LV: XP_LV, KEY: KEY };
 
   if (typeof document === "undefined") return;   // เทสต์แบบไม่มีหน้าจอหยุดแค่นี้
 
   /* ---------- หน้าจอ ---------- */
-  var tx = function (s) { return typeof tl === "function" ? tl(s) : s; };
   var esc = escH;
-  var Q = { open: false, day: 0, sel: 0, store: emptyStore(), stops: [], pins: [], spawn: { x: 0, y: 0 }, w: 0, h: 0, ch: { x: 0, y: 0, face: 1, walk: 0, dir: "d", hd: -.8, ph: 0, h: 0 }, prints: [], dust: [], jump: 0, river: null, bridgeX: [], lamps: [], compass: null, stepAcc: 0, spins: [], hint: 0, drag: null, path: [], held: {}, until: {}, parts: [], floats: [], scene: null, sceneKey: "", raf: 0, last: 0, resetAt: 0, msg: "" };
+  var Q = { open: false, day: 0, sel: 0, store: emptyStore(), stops: [], pins: [], spawn: { x: 0, y: 0 }, w: 0, h: 0, ch: { x: 0, y: 0, face: 1, walk: 0, dir: "d", hd: -.8, ph: 0, h: 0 }, prints: [], dust: [], jump: 0, river: null, bridgeX: [], lamps: [], compass: null, stepAcc: 0, spins: [], hint: 0, drag: null, path: [], held: {}, until: {}, parts: [], floats: [], scene: null, sceneKey: "", raf: 0, last: 0, resetAt: 0, msg: "", stamp: null, lastDone: -1, cardBlob: null, cardUrl: "", cardInfo: null };
   var CV, CX, DPR = 1, SPEED = 150;
 
   function loadStore() { try { Q.store = sane(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) { Q.store = emptyStore(); } }
@@ -446,6 +447,27 @@
     });
   }
 
+  var RANKI = ["🥾", "🧭", "🏙️", "⭐", "👑"];
+  function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function star4(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.closePath(); c.fill(); }
+  function rankText() { var lv = levelOf(xpOf(Q.store)).lv; return RANKI[Math.min(RANKI.length, lv) - 1] + " " + tx(titleOf(lv)); }
+  function drawRank() {
+    var t = rankText(); CX.font = "700 12px Kanit, system-ui, sans-serif"; CX.textAlign = "left"; CX.textBaseline = "middle";
+    var w = CX.measureText(t).width + 18; CX.fillStyle = FD ? "rgba(20,14,10,.8)" : "rgba(255,253,246,.9)"; CX.strokeStyle = FD ? "#F5CD7A" : "#8A3A12"; CX.lineWidth = 1.4; rrect(CX, 10, 58, w, 24, 12); CX.fill(); CX.stroke();
+    CX.fillStyle = FD ? "#F5E6C8" : "#3A2412"; CX.fillText(t, 19, 70.5);
+  }
+  function drawStamp() {
+    var m = Q.stamp; if (!m) return; var a = m.age, W = Q.w, H = Q.h;
+    var sc = STILL ? 1 : a < .2 ? 2.4 - a / .2 * 1.4 : 1 + Math.max(0, .35 - (a - .2)) * .25, al = Math.min(1, a / .08) * (a > 1.9 ? Math.max(0, 1 - (a - 1.9) / .5) : 1);
+    CX.save(); CX.globalAlpha = Math.max(0, al);
+    if (!STILL && a < .7) { var rg = a / .7; CX.strokeStyle = "rgba(245,205,122," + (1 - rg) + ")"; CX.lineWidth = 4 * (1 - rg) + 1; CX.beginPath(); CX.arc(m.x, m.y, 14 + rg * 70, 0, 7); CX.stroke(); }
+    m.sp.forEach(function (p) { var d = STILL ? 30 : 16 + Math.min(1, a / .9) * p.d, r = (STILL ? 5 : 3 + 5 * Math.sin(Math.min(1, a / 1.2) * 3.14)) * p.s; CX.fillStyle = p.c; CX.globalAlpha = Math.max(0, al) * (STILL ? .8 : Math.max(0, 1 - a / 1.6)); star4(CX, m.x + Math.cos(p.a) * d, m.y + Math.sin(p.a) * d, r + 1); });
+    CX.globalAlpha = Math.max(0, al); CX.translate(W / 2, H * .42); CX.rotate(-.2); CX.scale(sc, sc);
+    CX.font = "900 30px Kanit, system-ui, sans-serif"; CX.textAlign = "center"; CX.textBaseline = "middle"; var tw = CX.measureText("CHECKED IN").width + 28;
+    CX.fillStyle = "rgba(255,255,255,.78)"; rrect(CX, -tw / 2, -26, tw, 52, 10); CX.fill(); CX.strokeStyle = "#D9362B"; CX.lineWidth = 4; CX.stroke(); CX.lineWidth = 1.5; rrect(CX, -tw / 2 + 5, -21, tw - 10, 42, 7); CX.stroke();
+    CX.fillStyle = "#D9362B"; CX.fillText("CHECKED IN", 0, 2);
+    CX.restore();
+  }
   function pinColor(i) { return TAGC[Q.stops[i].p.tag] || "#7A6A5A"; }
   function drawPinOverlay(i, t) {
     var p = Q.pins[i], col = pinColor(i), done = isDone(i), cur = i === Q.sel, g = pr(p.x, p.y, 0), b = pr(p.x, p.y, 68), r = Math.max(10, Math.min(15, 13 * b.k)), kind = iconOf(Q.stops[i].p.tag ? Q.stops[i].p : Q.stops[i].p), bob = STILL ? 0 : Math.sin(t / 240);
@@ -477,6 +499,7 @@
     if (FD) { sg.addColorStop(0, "#070B1A"); sg.addColorStop(.55, "#1B1A38"); sg.addColorStop(1, "#3A2B45"); } else { sg.addColorStop(0, "#86CBEA"); sg.addColorStop(.6, "#C9E8F2"); sg.addColorStop(1, "#F7E9CB"); }
     CX.fillStyle = sg; CX.fillRect(0, 0, W, H);
     if (!sc) return;
+    { var sx0 = W * .8 - CAM.yaw * 26, sy0 = 46, sgl = CX.createRadialGradient(sx0, sy0, 2, sx0, sy0, FD ? 70 : 120); sgl.addColorStop(0, FD ? "rgba(255,244,214,.55)" : "rgba(255,240,180,.95)"); sgl.addColorStop(1, "rgba(255,240,180,0)"); CX.fillStyle = sgl; CX.fillRect(0, 0, W, H * .5); CX.fillStyle = FD ? "#FFF4D6" : "#FFF6CF"; CX.beginPath(); CX.arc(sx0, sy0, FD ? 13 : 17, 0, 7); CX.fill(); }
     // ดาว/เมฆบนท้องฟ้า (เลื่อนตามการหมุนกล้อง)
     var par = CAM.yaw * 70;
     if (FD) { sc.stars.forEach(function (s, i) { var x = ((s[0] * (W + 140) - par) % (W + 140) + W + 140) % (W + 140) - 70; CX.globalAlpha = STILL ? .8 : .4 + .5 * Math.sin(t / 420 + i * 1.7); CX.fillStyle = "#FFF4D6"; CX.fillRect(x, 4 + s[1] * H * .5, 1.8, 1.8); }); CX.globalAlpha = 1; }
@@ -543,14 +566,20 @@
       glows.forEach(function (g) { lampGlow(CX, g[0], g[1], 30 * g[2], .5); });
       sc.flies.forEach(function (f) { var fx = f.x + (STILL ? 0 : Math.sin(t / 1300 + f.ph) * 14), fy = f.y + (STILL ? 0 : Math.cos(t / 1700 + f.ph) * 12), g = pr(fx, fy, f.h + (STILL ? 0 : Math.sin(t / 900 + f.ph) * 3)); CX.globalAlpha = STILL ? .7 : .45 + .45 * Math.sin(t / 380 + f.ph * 2); lampGlow(CX, g.x, g.y, 8, .8); CX.fillStyle = "#E8FF9A"; CX.beginPath(); CX.arc(g.x, g.y, 1.4, 0, 7); CX.fill(); }); CX.globalAlpha = 1;
     }
+    // หมอกระยะไกล + ขอบมืด (มิติแบบเกมใหม่)
+    var fg = CX.createLinearGradient(0, 0, 0, H * .5); fg.addColorStop(0, FD ? "rgba(46,36,84,.6)" : "rgba(214,234,244,.7)"); fg.addColorStop(1, "rgba(0,0,0,0)"); CX.fillStyle = fg; CX.fillRect(0, 0, W, H * .5);
+    var vg = CX.createRadialGradient(W / 2, H * .55, Math.min(W, H) * .42, W / 2, H * .55, Math.max(W, H) * .78); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, FD ? "rgba(0,0,0,.5)" : "rgba(70,40,20,.2)"); CX.fillStyle = vg; CX.fillRect(0, 0, W, H);
     // ป้ายหมุด (อยู่เหนือสิ่งก่อสร้างเสมอ เพื่อให้แตะง่าย)
     Q.pins.map(function (p, i) { return [rzOf(p.x, p.y), i]; }).sort(function (a, b) { return b[0] - a[0]; }).forEach(function (e) { drawPinOverlay(e[1], t); });
     // เข็มทิศมุมซ้ายบน (เข็มชี้ทิศเหนือตามการหมุนกล้อง)
+    if (!Q.snap) {
     var cx0 = 32, cy0 = 32, nv = [-CT.sy, -CT.cy * CT.sp]; CX.fillStyle = FD ? "rgba(20,14,10,.78)" : "rgba(255,253,246,.88)"; CX.strokeStyle = FD ? "#F5CD7A" : "#8A3A12"; CX.lineWidth = 1.6; CX.beginPath(); CX.arc(cx0, cy0, 19, 0, 7); CX.fill(); CX.stroke();
     var nl2 = Math.hypot(nv[0], nv[1]) || 1, ux = nv[0] / nl2, uy = nv[1] / nl2;
     CX.fillStyle = "#D9452E"; CX.beginPath(); CX.moveTo(cx0 + ux * 14, cy0 + uy * 14); CX.lineTo(cx0 - uy * 4.5, cy0 + ux * 4.5); CX.lineTo(cx0 + uy * 4.5, cy0 - ux * 4.5); CX.closePath(); CX.fill();
     CX.fillStyle = FD ? "#D8CBB8" : "#6B5A4A"; CX.beginPath(); CX.moveTo(cx0 - ux * 14, cy0 - uy * 14); CX.lineTo(cx0 - uy * 4.5, cy0 + ux * 4.5); CX.lineTo(cx0 + uy * 4.5, cy0 - ux * 4.5); CX.closePath(); CX.fill();
     Q.compass = { x: cx0, y: cy0, r: 19 };
+    drawRank(); }
+    drawStamp();
     // เอฟเฟกต์ฉลอง
     Q.parts.forEach(function (p) { CX.globalAlpha = Math.max(0, Math.min(1, p.life * 1.6)); CX.fillStyle = p.c; if (p.star) { CX.save(); CX.translate(p.x, p.y); CX.rotate(p.rot); CX.fillRect(-p.s, -p.s / 3, p.s * 2, p.s * .66); CX.fillRect(-p.s / 3, -p.s, p.s * .66, p.s * 2); CX.restore(); } else CX.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s * .6); });
     CX.globalAlpha = 1;
@@ -607,6 +636,7 @@
     var g = 260; Q.parts = Q.parts.filter(function (p) { p.vy += g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += dt * 5; p.life -= dt * (reduced() ? 1.6 : .8); return p.life > 0; });
     if (Q.jump > 0) Q.jump = Math.max(0, Q.jump - dt);
     if (Q.hint > 0) Q.hint = Math.max(0, Q.hint - dt);
+    if (Q.stamp) { Q.stamp.age += dt; if (Q.stamp.age > 2.4) Q.stamp = null; }
     Q.prints = Q.prints.filter(function (f) { f.life -= dt * .5; return f.life > 0; });
     Q.dust = Q.dust.filter(function (d) { d.x += d.vx * dt; d.y += d.vy * dt; d.h += d.vh * dt; d.r += dt * 3.5; d.life -= dt * 1.8; return d.life > 0; });
     if (Q.ch.walk) { Q.stepAcc += dt; if (Q.stepAcc > .16) { Q.stepAcc = 0; var cc = Q.ch, ca = Math.cos(cc.hd), sa = Math.sin(cc.hd); Q.stepSide = -(Q.stepSide || 1); if (Q.prints.length < 40) Q.prints.push({ x: cc.x - sa * Q.stepSide * 2.6, y: cc.y + ca * Q.stepSide * 2.6, side: Q.stepSide, life: 1 }); if (!reduced() && Q.dust.length < 24) Q.dust.push({ x: cc.x - ca * 5, y: cc.y - sa * 5, h: 1, vx: (Math.random() - .5) * 8 - ca * 6, vy: (Math.random() - .5) * 8 - sa * 6, vh: 5 + Math.random() * 6, r: 1.2 + Math.random() * 1.2, life: .8 }); } }
@@ -634,7 +664,7 @@
       ".q2-card{margin:8px 8px 0;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:14px;line-height:1.35;min-height:82px}.q2-card h3{margin:0 0 2px;font-size:17px;display:flex;align-items:center;gap:8px}.q2-no{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;background:var(--accent);color:#fff;font-size:14px;flex:0 0 auto}.q2-tg{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-weight:400;color:var(--muted)}.q2-card p{margin:0}.q2-card .st{color:var(--muted)}" +
       ".q2-ctl{display:flex;align-items:center;gap:10px;padding:8px 10px 10px}.q2-pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:3px}.q2-pad button{border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:18px;cursor:pointer;touch-action:none;padding:0}.q2-pad button:active{background:var(--accent);color:#fff}" +
       ".q2-act{flex:1;display:flex;flex-direction:column;gap:6px}.q2-act button{min-height:48px;border-radius:12px;border:2px solid var(--accent);background:var(--surface);font-size:16px;font-weight:600;cursor:pointer}.q2-act button.go{background:var(--accent);color:#fff}.q2-act button[aria-disabled=true]{opacity:.45}.q2-mini{background:none;border:0;font-size:13px;color:var(--muted);text-decoration:underline;min-height:28px;cursor:pointer}" +
-      ".q2-cam{position:absolute;top:8px;right:8px;display:flex;gap:6px}.q2-cam button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:20px;line-height:1;cursor:pointer;padding:0;box-shadow:0 1px 6px rgba(0,0,0,.25)}.q2-cam button:active{background:var(--accent);color:#fff}.q2-live{position:absolute;left:62px;right:100px;top:8px;width:max-content;max-width:calc(100% - 162px);margin:0 auto;text-wrap:balance;padding:5px 12px;border-radius:16px;text-align:center;line-height:1.25;pointer-events:none;font-weight:700;font-size:14px;background:var(--surface);color:var(--accent-ink);border:1px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}.q2-live:empty{display:none}@media (prefers-reduced-motion:reduce){.q2-bar i{transition:none}}";
+      ".q2-cam{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:6px}.q2-cam button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:20px;line-height:1;cursor:pointer;padding:0;box-shadow:0 1px 6px rgba(0,0,0,.25)}.q2-cam button:active{background:var(--accent);color:#fff}.q2-live{position:absolute;left:62px;right:62px;top:8px;width:max-content;max-width:calc(100% - 124px);margin:0 auto;text-wrap:balance;padding:5px 12px;border-radius:16px;text-align:center;line-height:1.25;pointer-events:none;font-weight:700;font-size:14px;background:var(--surface);color:var(--accent-ink);border:1px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}.q2-live:empty{display:none}.q2-cam button.rst{font-size:17px}.q2-act .q2-sharebtn{min-height:44px;font-size:15px;border-style:dashed}.q2-act .q2-sharebtn.hot{border-style:solid;box-shadow:0 0 0 3px rgba(240,122,69,.4);animation:q2pulse 1.4s ease-in-out infinite}@keyframes q2pulse{50%{box-shadow:0 0 0 7px rgba(240,122,69,.12)}}.q2-share{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(10,8,16,.95);padding:10px}.q2-share[hidden]{display:none}.q2-sh-in{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%;min-height:0;color:#fff}.q2-sh-in b{font-size:17px}.q2-sh-in img{flex:1 1 auto;min-height:0;max-width:100%;object-fit:contain;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}.q2-sh-btns{display:flex;gap:8px;width:100%}.q2-sh-btns button{flex:1;min-height:46px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:15px;font-weight:600;cursor:pointer}.q2-sh-btns button.go{background:var(--accent);border-color:var(--accent);color:#fff}.q2-sh-in p{margin:0;min-height:20px;font-size:13px;color:#F5CD7A;text-align:center}@media (prefers-reduced-motion:reduce){.q2-bar i{transition:none}.q2-act .q2-sharebtn.hot{animation:none}}";
     document.head.appendChild(s);
   }
   function build() {
@@ -642,10 +672,11 @@
     css(); root = document.createElement("div"); root.id = "q2d"; root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", tx("ลุยเมือง 3D"));
     root.innerHTML = '<div class="q2-top"><button class="q2-x" type="button" data-q2="close" aria-label="' + esc(tx("ปิด")) + '">✕</button><b>' + esc(tx("ลุยเมือง 3D")) + '</b><span class="q2-beta">' + esc(tx("ทดลอง")) + '</span><span class="q2-xp" id="q2-xp"></span></div>' +
       '<div class="q2-days" id="q2-days"></div><div class="q2-prog"><div class="q2-bar"><i id="q2-bar"></i></div><span id="q2-ptxt"></span></div>' +
-      '<div class="q2-stage" id="q2-stage"><canvas id="q2-cv" role="img" aria-label="' + esc(tx("แผนที่เมือง 3D")) + '"></canvas><div class="q2-cam"><button type="button" data-q2="camL" aria-label="' + esc(tx("หมุนกล้องซ้าย")) + '">⟲</button><button type="button" data-q2="camR" aria-label="' + esc(tx("หมุนกล้องขวา")) + '">⟳</button></div><div class="q2-empty" id="q2-empty" hidden></div><div class="q2-live" id="q2-live" role="status" aria-live="polite"></div></div>' +
+      '<div class="q2-stage" id="q2-stage"><canvas id="q2-cv" role="img" aria-label="' + esc(tx("แผนที่เมือง 3D")) + '"></canvas><div class="q2-cam"><button type="button" data-q2="camL" aria-label="' + esc(tx("หมุนกล้องซ้าย")) + '">⟲</button><button type="button" data-q2="camR" aria-label="' + esc(tx("หมุนกล้องขวา")) + '">⟳</button><button type="button" class="rst" data-q2="camO" aria-label="' + esc(tx("รีเซ็ตมุมกล้อง")) + '">◎</button></div><div class="q2-empty" id="q2-empty" hidden></div><div class="q2-live" id="q2-live" role="status" aria-live="polite"></div></div>' +
       '<div class="q2-card" id="q2-card"></div>' +
       '<div class="q2-ctl"><div class="q2-pad" id="q2-pad"><span></span><button type="button" data-dir="u" aria-label="' + esc(tx("เดินขึ้น")) + '" style="grid-column:2">▲</button><span></span><button type="button" data-dir="l" aria-label="' + esc(tx("เดินซ้าย")) + '">◀</button><span></span><button type="button" data-dir="r" aria-label="' + esc(tx("เดินขวา")) + '">▶</button><span></span><button type="button" data-dir="d" aria-label="' + esc(tx("เดินลง")) + '" style="grid-column:2">▼</button></div>' +
-      '<div class="q2-act"><button type="button" data-q2="next">' + esc(tx("เดินลุยด่านถัดไป")) + '</button><button type="button" class="go" data-q2="checkin" id="q2-ci">' + esc(tx("เช็กอินด่านนี้!")) + '</button></div></div>';
+      '<div class="q2-act"><button type="button" data-q2="next">' + esc(tx("เดินลุยด่านถัดไป")) + '</button><button type="button" class="go" data-q2="checkin" id="q2-ci">' + esc(tx("เช็กอินด่านนี้!")) + '</button><button type="button" class="q2-sharebtn" data-q2="share" id="q2-sh">' + esc(tx("📸 การ์ดแชร์โซเชียล")) + '</button></div></div>' +
+      '<div class="q2-share" id="q2-share" hidden role="dialog" aria-modal="true" aria-label="' + esc(tx("การ์ดแชร์โซเชียล")) + '"><div class="q2-sh-in"><b>' + esc(tx("การ์ดแชร์โซเชียล")) + '</b><img id="q2-shimg" alt="' + esc(tx("ตัวอย่างการ์ดเช็กอิน")) + '"><div class="q2-sh-btns"><button type="button" class="go" data-q2="shareDo">' + esc(tx("แชร์")) + '</button><button type="button" data-q2="shareSave">' + esc(tx("บันทึกรูป PNG")) + '</button><button type="button" data-q2="shareClose">' + esc(tx("ปิดการ์ด")) + '</button></div><p id="q2-shmsg" aria-live="polite"></p></div></div>';
     document.body.appendChild(root); CV = root.querySelector("#q2-cv"); CX = CV.getContext("2d");
     root.addEventListener("click", onClick);
     var pad = root.querySelector("#q2-pad");
@@ -661,7 +692,9 @@
   var KEYS = { ArrowUp: "u", ArrowDown: "d", ArrowLeft: "l", ArrowRight: "r", w: "u", s: "d", a: "l", d: "r", W: "u", S: "d", A: "l", D: "r" };
   function onKey(e) {
     if (!Q.open) return;
-    if (e.key === "Escape") { close(); return; }
+    var shw = root.querySelector("#q2-share");
+    if (e.key === "Escape") { if (shw && !shw.hidden) closeCard(); else close(); return; }
+    if (shw && !shw.hidden) return;
     var d = KEYS[e.key]; if (d) { e.preventDefault(); Q.held[d] = true; Q.until[d] = performance.now() + 170; }
   }
   /* ลากนิ้ว = หมุน/เอียงกล้อง · แตะหมุด = เดินไปหมุดนั้น */
@@ -686,11 +719,91 @@
     if (a === "close") close();
     else if (a === "camL") CAM.yawT -= .5;
     else if (a === "camR") CAM.yawT += .5;
+    else if (a === "camO") { CAM.yawT = .45; CAM.pitchT = .95; }
+    else if (a === "share") openCard();
+    else if (a === "shareDo") shareCard();
+    else if (a === "shareSave") { downloadCard(); shMsg(tx("บันทึกรูปแล้ว")); }
+    else if (a === "shareClose") closeCard();
     else if (a === "next") { if (!Q.stops.length) { say(tx("ยังไม่มีด่านให้ลุย")); return; } var i = nextTarget(); if (i >= 0) walkTo(i); else say(tx("ครบทุกด่านของวันนี้แล้ว!")); }
     else if (a === "checkin") doCheckin();
     else if (a === "reset") { var now = Date.now(); if (now - Q.resetAt < 3500) { var keys = Q.stops.map(function (s) { return keyOfStop(s.p); }); resetDay(Q.store, dKey(), keys); saveStore(); Q.resetAt = 0; Q.sel = 0; syncUI(); say(tx("ล้างความคืบหน้าของวันนี้แล้ว")); } else { Q.resetAt = now; syncUI(); } }
     else if (a === "nextday") { for (var k = 1; k < S.days.length; k++) { var di = (Q.day + k) % S.days.length; if (dayStopCount(di) > 0) { setDay(di); return; } } setDay((Q.day + 1) % S.days.length); }
   }
+  /* ===== การ์ดเช็กอินแชร์โซเชียล (1080x1920 · ออฟไลน์ · ไม่มีข้อมูลส่วนตัวของผู้ใช้) ===== */
+  function snapScene() {
+    var k = 3, oc = document.createElement("canvas"); oc.width = Q.w * k; oc.height = Q.h * k;
+    var sx = CX, sd = DPR, sh = Q.hint, shs = Q.stamp, shp = Q.parts, shf = Q.floats; CX = oc.getContext("2d"); DPR = k; Q.hint = 0; Q.snap = true; Q.stamp = null; Q.parts = []; Q.floats = [];
+    try { draw(performance.now()); } finally { CX = sx; DPR = sd; Q.hint = sh; Q.snap = false; Q.stamp = shs; Q.parts = shp; Q.floats = shf; }
+    return oc;
+  }
+  function wrapLines(c, text, maxW, maxLines) {
+    var out = [], cur = "", i; for (i = 0; i < text.length; i++) { var t = cur + text[i]; if (c.measureText(t).width > maxW && cur) { out.push(cur); cur = text[i]; if (out.length === maxLines) break; } else cur = t; }
+    if (out.length < maxLines && cur) out.push(cur); else if (out.length === maxLines && i < text.length) out[maxLines - 1] = out[maxLines - 1].replace(/.$/, "…");
+    return out;
+  }
+  function cardInfo() {
+    var i = Q.lastDone >= 0 && Q.stops[Q.lastDone] && isDone(Q.lastDone) ? Q.lastDone : Q.sel, st = Q.stops[i] || Q.stops[0], p = st.p, d = S.days[Q.day], city = "";
+    try { var ck = typeof tripCity === "function" ? tripCity() : ""; if (ck && typeof CITIES !== "undefined" && CITIES[ck]) city = tx(CITIES[ck].th); } catch (e) { }
+    var xp = xpOf(Q.store), lv = levelOf(xp);
+    return { no: i + 1, name: String(p.name || p.zh || ""), city: city, date: String(d && d.short || ""), done: isDone(i), dn: doneCount(), tot: Q.stops.length, xp: xp, rank: rankText(), lv: lv.lv };
+  }
+  function makeCard() { var I = cardInfo(), cv = document.createElement("canvas"); cv.width = CARD_W; cv.height = CARD_H; paintCard(cv.getContext("2d"), I, snapScene()); Q.cardInfo = I; return cv; }
+  function paintCard(c, I, scn) {
+    var W = CARD_W, H = CARD_H;
+    var bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#1B2A4A"); bg.addColorStop(.55, "#2E2250"); bg.addColorStop(1, "#4A2244"); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    var gl = c.createRadialGradient(W * .85, 120, 10, W * .85, 120, 700); gl.addColorStop(0, "rgba(245,205,122,.32)"); gl.addColorStop(1, "rgba(245,205,122,0)"); c.fillStyle = gl; c.fillRect(0, 0, W, 900);
+    for (var s = 0; s < 40; s++) { c.fillStyle = "rgba(255,244,214," + (.25 + (s % 5) * .1) + ")"; c.fillRect((s * 197) % W, 12 + (s * 83) % 170, 3, 3); }
+    // โลโก้ Wanla (วาดเอง) + ชื่อโหมด
+    c.fillStyle = "#F5CD7A"; c.beginPath(); c.arc(112, 120, 50, 0, 7); c.fill(); c.fillStyle = "#1B2A4A"; c.beginPath(); c.arc(112, 120, 40, 0, 7); c.fill();
+    c.fillStyle = "#D9452E"; c.beginPath(); c.moveTo(112, 84); c.lineTo(100, 124); c.lineTo(124, 124); c.closePath(); c.fill(); c.fillStyle = "#F4EBDD"; c.beginPath(); c.moveTo(112, 156); c.lineTo(100, 116); c.lineTo(124, 116); c.closePath(); c.fill();
+    c.fillStyle = "#fff"; c.font = "800 70px " + CFONT; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText("Wanla", 184, 112);
+    c.fillStyle = "#F5CD7A"; c.font = "600 34px " + CFONT; c.textAlign = "right"; c.fillText(tx("ลุยเมือง 3D"), W - 60, 120);
+    // ภาพฉาก 3D (ครอปกึ่งกลางให้เต็มกรอบ)
+    var bx = 40, by = 230, bw = 1000, bh = 1000, k = Math.max(bw / scn.width, bh / scn.height), iw = scn.width * k, ih = scn.height * k;
+    c.save(); rrect(c, bx, by, bw, bh, 48); c.clip(); c.drawImage(scn, bx + (bw - iw) / 2, by + (bh - ih) / 2, iw, ih); c.restore();
+    c.strokeStyle = "#F5CD7A"; c.lineWidth = 8; rrect(c, bx, by, bw, bh, 48); c.stroke();
+    // ตราประทับ
+    c.save(); c.translate(W / 2, by + bh - 130); c.rotate(-.14); var stT = I.done ? "CHECKED IN" : "EXPLORING", col = I.done ? "#D9362B" : "#1E8C7E";
+    c.font = "900 118px " + CFONT; c.textAlign = "center"; c.textBaseline = "middle"; var tw = c.measureText(stT).width + 90;
+    c.fillStyle = "rgba(255,255,255,.88)"; rrect(c, -tw / 2, -92, tw, 184, 26); c.fill(); c.strokeStyle = col; c.lineWidth = 12; c.stroke(); c.lineWidth = 4; rrect(c, -tw / 2 + 20, -72, tw - 40, 144, 14); c.stroke(); c.fillStyle = col; c.fillText(stT, 0, 8); c.restore();
+    c.fillStyle = "#fff"; c.globalAlpha = .9; [[150, 330, 30], [920, 400, 22], [880, 300, 16], [200, 520, 18]].forEach(function (q) { star4(c, q[0], q[1], q[2]); }); c.globalAlpha = 1;
+    // ข้อมูลด่าน
+    c.fillStyle = "rgba(255,255,255,.1)"; rrect(c, 40, 1270, 1000, 520, 40); c.fill(); c.strokeStyle = "rgba(245,205,122,.55)"; c.lineWidth = 3; c.stroke();
+    c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#F5CD7A"; c.font = "600 42px " + CFONT; var where = [I.city, I.date].filter(Boolean).join(" · "); c.fillText("📍 " + where, 90, 1356);
+    c.fillStyle = "#fff"; c.font = "800 84px " + CFONT; var tl2 = wrapLines(c, I.name, 900, 2); tl2.forEach(function (ln, n) { c.fillText(ln, 90, 1464 + n * 100); });
+    if (tl2.length === 1) { c.fillStyle = "#F5CD7A"; c.font = "700 50px " + CFONT; c.fillText("★ " + I.no + "/" + I.tot, 90, 1552); }
+    var py = 1630, pw = 900; c.fillStyle = "rgba(255,255,255,.2)"; rrect(c, 90, py, pw, 36, 18); c.fill(); var fr = I.tot ? I.dn / I.tot : 0; if (fr > 0) { var pg = c.createLinearGradient(90, 0, 990, 0); pg.addColorStop(0, "#F07A45"); pg.addColorStop(1, "#F5CD7A"); c.fillStyle = pg; rrect(c, 90, py, Math.max(36, pw * fr), 36, 18); c.fill(); }
+    c.fillStyle = "#fff"; c.font = "600 36px " + CFONT; c.fillText(tx("เช็กอินแล้ว") + " " + I.dn + "/" + I.tot + " " + (typeof LANG !== "undefined" && LANG === "en" ? "stages" : "ด่าน"), 90, 1736);
+    c.textAlign = "right"; c.fillStyle = "#F5CD7A"; c.fillText(I.rank + " · " + I.xp + " XP", 990, 1736);
+    c.textAlign = "center"; c.fillStyle = "rgba(255,255,255,.7)"; c.font = "500 34px " + CFONT; c.fillText(tx("ลุยเที่ยวแบบเกมกับ Wanla"), W / 2, 1856);
+  }
+  function shMsg(t) { var m = root.querySelector("#q2-shmsg"); if (m) m.textContent = t; }
+  function openCard() {
+    if (!Q.stops.length) { say(tx("ยังไม่มีด่านให้ลุย")); return; }
+    var cv; try { cv = makeCard(); } catch (e) { say(tx("สร้างการ์ดไม่สำเร็จ")); return; }
+    cv.toBlob(function (b) {
+      if (!b) { say(tx("สร้างการ์ดไม่สำเร็จ")); return; }
+      if (Q.cardUrl) URL.revokeObjectURL(Q.cardUrl); Q.cardBlob = b; Q.cardUrl = URL.createObjectURL(b);
+      var im = root.querySelector("#q2-shimg"); im.src = Q.cardUrl; shMsg(""); var bx = root.querySelector("#q2-share"); bx.hidden = false;
+      var f = bx.querySelector("[data-q2=shareDo]"); try { f.focus({ preventScroll: true }); } catch (e) { }
+    }, "image/png");
+    var hb = root.querySelector("#q2-sh"); if (hb) hb.classList.remove("hot");
+  }
+  function closeCard() {
+    if (!root) return; var bx = root.querySelector("#q2-share"); if (!bx || bx.hidden) return; bx.hidden = true; var im = root.querySelector("#q2-shimg"); im.removeAttribute("src");
+    if (Q.cardUrl) { URL.revokeObjectURL(Q.cardUrl); Q.cardUrl = ""; } Q.cardBlob = null;
+    var hb = root.querySelector("#q2-sh"); if (hb) try { hb.focus({ preventScroll: true }); } catch (e) { }
+  }
+  function downloadCard() {
+    if (!Q.cardUrl) return; var a = document.createElement("a"); a.href = Q.cardUrl; a.download = "wanla-checkin.png"; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function shareCard() {
+    if (!Q.cardBlob) return; var f; try { f = new File([Q.cardBlob], "wanla-checkin.png", { type: "image/png" }); } catch (e) { downloadCard(); shMsg(tx("บันทึกรูปแล้ว")); return; }
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f], title: "Wanla", text: tx("ลุยเที่ยวแบบเกมกับ Wanla") }).then(function () { shMsg(tx("แชร์แล้ว")); }, function (e) { if (!e || e.name !== "AbortError") shMsg(tx("แชร์ไม่ได้ ลองบันทึกรูปแทน")); });
+    } else { downloadCard(); shMsg(tx("เครื่องนี้แชร์ตรงไม่ได้ จึงบันทึกรูปให้แทน")); }
+  }
+  /* ===== จบส่วนการ์ดแชร์ ===== */
   function say(t) { Q.msg = t; var l = root.querySelector("#q2-live"); l.textContent = t; clearTimeout(say.t); say.t = setTimeout(function () { l.textContent = ""; }, 2200); }
   function doCheckin() {
     var i = Q.sel, s = Q.stops[i]; if (!s) return;
@@ -698,7 +811,8 @@
     if (!near(i)) { say(tx("เดินไปที่หมุดก่อน แล้วค่อยเช็กอิน")); return; }
     var keys = Q.stops.map(function (z) { return keyOfStop(z.p); }), res = checkin(Q.store, keyOfStop(s.p), dKey(), keys, Date.now());
     saveStore(); var pin = Q.spins[i] || { bx: Q.w / 2, by: Q.h / 2 };
-    celebrate(pin.bx, pin.by, res.dayDone); Q.jump = .7;
+    celebrate(pin.bx, pin.by, res.dayDone); Q.jump = .7; Q.lastDone = i; var spc = ["#F5CD7A", "#fff", "#F07A45", "#7BE0D1"], spk = []; for (var sk = 0; sk < 14; sk++) spk.push({ a: sk / 14 * 6.283 + sk * .3, d: 26 + (sk % 4) * 14, s: .7 + (sk % 3) * .35, c: spc[sk % 4] });
+    Q.stamp = { x: pin.bx, y: pin.by, age: 0, sp: spk }; var shb = root.querySelector("#q2-sh"); if (shb) shb.classList.add("hot");
     Q.floats.push({ x: pin.bx, y: pin.by - 26, t: "+" + res.added + " XP", c: "#F5CD7A", sz: 20, life: 1 });
     if (res.bonus) Q.floats.push({ x: Q.w / 2, y: Q.h / 2, t: tx("ครบทุกด่าน!") + " +" + res.bonus + " XP", c: "#fff", sz: 22, life: 1.4 });
     say(res.dayDone ? tx("ครบทุกด่านของวันนี้แล้ว!") : tx("เช็กอินสำเร็จ!"));
@@ -727,6 +841,7 @@
     root.querySelector("#q2-days").innerHTML = S_.map(function (d, i) { var n = dayStopCount(i), dd = 0; if (i === Q.day) dd = dn; else { try { (typeof sequence === "function" ? sequence(d) : d.points).forEach(function (p) { if (isStop(p) && Q.store.done[stopKey(tripId(), d, p)]) dd++; }); } catch (e) { } } return '<button type="button" class="' + (i === Q.day ? "on" : "") + '" data-q2day="' + i + '" aria-pressed="' + (i === Q.day) + '">' + esc(d.short) + '<small>' + dd + "/" + n + "</small></button>"; }).join("");
     root.querySelector("#q2-bar").style.width = tot ? Math.round(dn / tot * 100) + "%" : "0%";
     root.querySelector("#q2-ptxt").textContent = tx("เช็กอินแล้ว") + " " + dn + "/" + tot + " " + (typeof LANG !== "undefined" && LANG === "en" ? "stages" : "ด่าน");
+    var shb2 = root.querySelector("#q2-sh"); if (shb2) shb2.setAttribute("aria-disabled", tot ? "false" : "true");
     var empty = root.querySelector("#q2-empty"), card = root.querySelector("#q2-card"), ci = root.querySelector("#q2-ci"), nx = root.querySelector('[data-q2="next"]');
     if (!tot) {
       empty.hidden = false; empty.innerHTML = '<span style="font-size:42px" aria-hidden="true">🗺️</span><b>' + esc(tx("วันนี้ยังไม่มีจุดเที่ยว")) + '</b><span>' + esc(tx("เพิ่มที่เที่ยวในวันนี้ก่อน หรือสลับไปวันอื่น")) + '</span><button type="button" class="go" data-q2="nextday" style="min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:#fff;font-size:16px;font-weight:600;cursor:pointer">' + esc(tx("ไปวันถัดไป")) + '</button>';
@@ -749,7 +864,7 @@
     fit(false); syncUI(); Q.last = 0; if (!Q.raf) Q.raf = requestAnimationFrame(loop);
     var x = root.querySelector(".q2-x"); try { x.focus({ preventScroll: true }); } catch (e) { }
   }
-  function close() { if (!Q.open) return; Q.open = false; root.hidden = true; document.documentElement.style.overflow = ""; Q.held = {}; Q.path = []; var b = document.querySelector(".q2d-entry"); if (b) try { b.focus({ preventScroll: true }); } catch (e) { } }
+  function close() { if (!Q.open) return; closeCard(); Q.open = false; root.hidden = true; document.documentElement.style.overflow = ""; Q.held = {}; Q.path = []; var b = document.querySelector(".q2d-entry"); if (b) try { b.focus({ preventScroll: true }); } catch (e) { } }
 
   /* ปุ่มทางเข้าในหน้าทริป (วัน) · ใส่ตามหลังหัวข้อวัน ไม่แตะข้อมูลทริป */
   function mount() {
@@ -765,5 +880,5 @@
   var v0 = document.getElementById("v-days");
   if (v0) { new MutationObserver(function () { mount(); }).observe(v0, { childList: true }); mount(); }
 
-  G.Q2D = { open: open, close: close, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { return { open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk, dir: Q.ch.dir, hd: Q.ch.hd, h: Q.ch.h }, chs: (function () { var g = pr(Q.ch.x, Q.ch.y, 0); return { x: g.x, y: g.y }; })(), cam: { yaw: CAM.yaw, yawT: CAM.yawT, pitch: CAM.pitch, pitchT: CAM.pitchT }, spins: Q.spins.map(function (p) { return { x: p.x, y: p.y, bx: p.bx, by: p.by }; }), objs: Q.scene ? Q.scene.objs.length : 0, mounts: Q.scene ? Q.scene.mount.length : 0, arches: Q.scene ? Q.scene.arches : 0, jump: Q.jump, prints: Q.prints.length, dust: Q.dust.length, compass: Q.compass, river: !!Q.river, bridges: Q.bridgeX.length, lamps: Q.lamps.length, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, parts: Q.parts.length, xp: xpOf(Q.store) }; } };
+  G.Q2D = { open: open, close: close, card: function () { return Q.cardInfo ? { info: Q.cardInfo, w: CARD_W, h: CARD_H, open: !!(root && !root.querySelector("#q2-share").hidden) } : null; }, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { return { open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk, dir: Q.ch.dir, hd: Q.ch.hd, h: Q.ch.h }, chs: (function () { var g = pr(Q.ch.x, Q.ch.y, 0); return { x: g.x, y: g.y }; })(), cam: { yaw: CAM.yaw, yawT: CAM.yawT, pitch: CAM.pitch, pitchT: CAM.pitchT }, spins: Q.spins.map(function (p) { return { x: p.x, y: p.y, bx: p.bx, by: p.by }; }), objs: Q.scene ? Q.scene.objs.length : 0, mounts: Q.scene ? Q.scene.mount.length : 0, arches: Q.scene ? Q.scene.arches : 0, jump: Q.jump, prints: Q.prints.length, dust: Q.dust.length, compass: Q.compass, river: !!Q.river, bridges: Q.bridgeX.length, lamps: Q.lamps.length, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, stamp: !!Q.stamp, parts: Q.parts.length, xp: xpOf(Q.store) }; } };
 })();

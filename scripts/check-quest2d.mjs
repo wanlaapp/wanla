@@ -89,7 +89,7 @@ ok("3) แถบข้อความ q2-live อยู่ในกรอบ sta
 ok("4) ข้อความลอยบน canvas ถูก clamp ขอบ X", /measureText\(f\.t\)/.test(code) && /Math\.min\(Q\.w - hw/.test(code) && /strokeText\(f\.t, fx,/.test(code));
 ok("5) setDay ล้างข้อความค้าง และวัน 0 ด่านปิดปุ่มเดิน/แจ้งว่ายังไม่มีด่าน", /function setDay[\s\S]*?clearTimeout\(say\.t\)[\s\S]*?#q2-live[\s\S]*?textContent = ""/.test(code) && /if \(!Q\.stops\.length\) \{ say\(tx\("ยังไม่มีด่านให้ลุย"\)\)/.test(code) && /nx\.setAttribute\("aria-disabled", "true"\)/.test(code));
 // 8) โหมดผจญภัย 3D (Canvas 2D + โปรเจกชันเอง ไม่ใช้ WebGL)
-ok("3D: โปรเจกชันเปอร์สเปกทีฟเอง pr(x,y,h) ใช้ yaw/pitch ของกล้อง และไม่ใช้ WebGL/Three/รูป", /function pr\(x, y, h\)/.test(code) && /CAM\.yaw/.test(code) && /CAM\.pitch/.test(code) && !/webgl|three\.js|THREE\./i.test(code) && /getContext\("2d"\)/.test(code) && !/new Image|Image\(/.test(code));
+ok("3D: โปรเจกชันเปอร์สเปกทีฟเอง pr(x,y,h) ใช้ yaw/pitch ของกล้อง และไม่ใช้ WebGL/Three/รูป", /function pr\(x, y, h\)/.test(code) && /CAM\.yaw/.test(code) && /CAM\.pitch/.test(code) && !/webgl|three\.js|THREE\./i.test(code) && /getContext\("2d"\)/.test(code) && !/new Image\b|\bImage\(/.test(code));
 ok("3D: เรียงลำดับความลึก (painter) + เงา + สีหน้าด้านหน้า/ข้าง/หลังคา", /list\.sort\(function \(a, b\) \{ return b\[0\] - a\[0\]/.test(code) && /function box\(/.test(code) && /function roof\(/.test(code) && /ellipse\(cg\.x|ellipse\(g\.x/.test(code));
 ok("3D: หมุนกล้องด้วยนิ้วลาก (onDrag yaw/pitch) และปุ่ม camL/camR ใน stage", /function onDrag/.test(code) && /CAM\.yawT \+= \(e\.clientX - d\.lx\)/.test(code) && /a === "camL"/.test(code) && /a === "camR"/.test(code) && /data-q2="camL"/.test(code) && /data-q2="camR"/.test(code) && /Math\.max\(\.6, Math\.min\(1\.25/.test(code) && /function camFit/.test(code));
 ok("3D: ฉากมีภูเขา/แม่น้ำ+สะพาน/ซุ้มประตู/แผงตลาด/โคมไฟ/วัด/บ้าน/ต้นไม้/ไผ่", ["house","temple","archP","archB","stall","lamp","bridge","tree","pine","bamboo","mount"].every(k => new RegExp("\\b" + k + ": function").test(code)) && /Q\.bridgeX\.push/.test(code));
@@ -99,4 +99,30 @@ ok("3D: ท่าก้าวขา/แกว่งแขน + กระโด�
 ok("3D: เดินได้ครบ: แตะหมุด / ปุ่มด่านถัดไป / D-pad 4 ทิศ (สัมพันธ์กับกล้อง) / คีย์บอร์ด", /Q\.spins/.test(code) && /function onCanvasUp/.test(code) && /walkTo\(/.test(code) && /ArrowUp: "u"/.test(code) && /wx = rx \* CT\.cy \+ rz \* CT\.sy/.test(code) && /เดินลุยด่านถัดไป/.test(code));
 ok("3D: เมฆ/หิ่งห้อย/คลื่น/กล้องเคารพ reduced-motion (STILL) และไม่ขอเครือข่าย", /STILL = reduced\(\)/.test(code) && /STILL \?/.test(code) && /CAM\.fresh/.test(code) && !/fetch\(|XMLHttpRequest|https?:\/\//.test(code));
 ok("3D: ธงเป้าหมาย/แสงลำแสงตามหมวด + ธงปักเมื่อเช็กอิน + ไอคอนตามหมวด", /function iconOf/.test(code) && /function drawPinOverlay/.test(code) && /if \(cur && !done\)/.test(code) && /function drawIcon/.test(code));
+// 9) พรีเมียม + การ์ดเช็กอินแชร์โซเชียล
+const a0 = src.indexOf("===== การ์ดเช็กอินแชร์โซเชียล"), a1 = src.indexOf("===== จบส่วนการ์ดแชร์"), cardSrc = a0 > 0 && a1 > a0 ? src.slice(a0, a1).replace(/\/\/.*$/gm, "") : "";
+ok("การ์ด: มีส่วนโค้ดการ์ดแยกชัดเจน", cardSrc.length > 2000);
+ok("การ์ด: ขนาดแนวตั้ง 1080x1920 วาดบน Canvas + ออกเป็น PNG", /CARD_W = 1080, CARD_H = 1920/.test(code) && /toBlob\(function \(b\)[\s\S]*"image\/png"/.test(cardSrc) && /createElement\("canvas"\)/.test(cardSrc) && /drawImage\(scn,/.test(cardSrc));
+ok("การ์ด: ภาพฉาก 3D ถ่ายที่ความละเอียด 3 เท่า และไม่ติดปุ่ม/ข้อความลอย/ตราประทับสด", /var k = 3,/.test(cardSrc) && /Q\.snap = true; Q\.stamp = null; Q\.parts = \[\]; Q\.floats = \[\]/.test(cardSrc) && /finally \{ CX = sx; DPR = sd;/.test(cardSrc) && /if \(!Q\.snap\)/.test(code));
+ok("การ์ด: แชร์ด้วย navigator.share พร้อมไฟล์ (canShare) + fallback ดาวน์โหลด wanla-checkin.png", /navigator\.share && navigator\.canShare && navigator\.canShare\(\{ files: \[f\] \}\)/.test(cardSrc) && /navigator\.share\(\{ files: \[f\]/.test(cardSrc) && /a\.download = "wanla-checkin\.png"/.test(cardSrc) && /AbortError/.test(cardSrc) && /else \{ downloadCard\(\)/.test(cardSrc));
+ok("การ์ด: พรีวิวเปิด/ปิดได้ (ปุ่ม share/shareClose + Esc ปิดพรีวิวก่อนปิดเกม + revoke blob)", /data-q2="share"/.test(code) && /id="q2-share" hidden/.test(code) && /a === "shareClose"/.test(code) && /if \(shw && !shw\.hidden\) closeCard\(\); else close\(\)/.test(code) && /URL\.revokeObjectURL\(Q\.cardUrl\)/.test(cardSrc) && /closeCard\(\); Q\.open = false/.test(code));
+ok("การ์ด: วันไม่มีด่านปิดปุ่มการ์ดและแจ้งแทนการสร้างภาพเปล่า", /setAttribute\("aria-disabled", tot \? "false" : "true"\)/.test(code) && /if \(!Q\.stops\.length\) \{ say\(tx\("ยังไม่มีด่านให้ลุย"\)\); return; \}\s*var cv;/.test(cardSrc));
+ok("การ์ด: ไม่แตะข้อมูลส่วนตัว (ชื่อทริป/ผู้ใช้/เที่ยวบิน/โรงแรม/ติดต่อ/ที่เก็บ/ตำแหน่ง/เครือข่าย)", !/\bS\.(name|title|owner|user|email|pax|pnr|flights?|hotels?|bookings?)\b|tripName|activeTrip\(|localStorage|sessionStorage|navigator\.(userAgent|geolocation)|location\.|document\.cookie|fetch\(|XMLHttpRequest|@[a-z]+\./i.test(cardSrc));
+ok("การ์ด: ข้อมูลบนการ์ดจำกัดเฉพาะด่าน/เมือง/วันที่/ความคืบหน้า/XP/ยศ", /return \{ no: i \+ 1, name: String\(p\.name \|\| p\.zh \|\| ""\), city: city, date: String\(d && d\.short \|\| ""\), done: isDone\(i\), dn: doneCount\(\), tot: Q\.stops\.length, xp: xp, rank: rankText\(\), lv: lv\.lv \}/.test(cardSrc));
+ok("พรีเมียม: ท้องฟ้ามีดวงอาทิตย์/พระจันทร์ + หมอกระยะไกล + ขอบมืด + เงาตกพื้น", /createRadialGradient\(sx0, sy0/.test(code) && /rgba\(214,234,244/.test(code) && /createRadialGradient\(W \/ 2, H \* \.55/.test(code) && /หมอกระยะไกล|var fg = CX\.createLinearGradient/.test(code));
+ok("พรีเมียม: ปุ่มรีเซ็ตมุมกล้อง + ป้ายยศตาม XP (ไอคอน+ชื่อยศ)", /data-q2="camO"/.test(code) && /a === "camO"\) \{ CAM\.yawT = \.45; CAM\.pitchT = \.95; \}/.test(code) && /RANKI = \[/.test(code) && /function drawRank/.test(code) && /titleOf\(lv\)/.test(code));
+ok("พรีเมียม: ตราประทับ CHECKED IN + วงคลื่น + ประกายดาว 4 แฉก (reduced-motion ไม่เด้ง) หลังเช็กอิน", /function drawStamp/.test(code) && /"CHECKED IN"/.test(code) && /function star4/.test(code) && /Q\.stamp = \{ x: pin\.bx, y: pin\.by, age: 0/.test(code) && /var sc = STILL \? 1 :/.test(code) && /Q\.stamp\.age > 2\.4/.test(code));
+// การ์ด: ทดสอบรันจริงด้วย Canvas ปลอมที่บันทึกคำสั่งวาด
+{
+  const mk = () => { const log = [], texts = []; let w = 0; const c = new Proxy({}, { get(_, k) { if (k === "log") return log; if (k === "texts") return texts; if (k === "measureText") return t => ({ width: String(t).length * 20 }); if (k === "createLinearGradient" || k === "createRadialGradient") return () => ({ addColorStop() {} }); if (k === "fillText") return t => { texts.push(String(t)); log.push("fillText"); }; return () => { log.push(String(k)); }; }, set() { return true; } }); return c; };
+  const scn = { width: 1074, height: 1020 };
+  const I = { no: 3, name: "ทดสอบสถานที่ชื่อยาวมากมากมากมากมากมากมากมากมากมากมากมากมากมากมากมากมากมากมาก", city: "เฉิงตู", date: "1 ม.ค.", done: true, dn: 3, tot: 7, xp: 300, rank: "🧭 นักสำรวจ", lv: 2 };
+  let e1 = null, c1 = mk(), c2 = mk(); try { C.paintCard(c1, I, scn); C.paintCard(c2, { ...I, done: false, name: "สั้น" }, scn); } catch (e) { e1 = e; }
+  ok("การ์ด: paintCard รันจริงไม่พัง (" + (e1 && e1.message) + ")", !e1);
+  if (!e1) {
+    ok("การ์ด: วาดภาพฉากลงการ์ดและมีตราประทับ CHECKED IN / Wanla / ชื่อด่าน", c1.log.includes("drawImage") && c1.texts.includes("CHECKED IN") && c1.texts.includes("Wanla") && c1.texts.some(t => t.includes("ทดสอบ")) && c1.texts.some(t => t.includes("3/7")));
+    ok("การ์ด: ด่านที่ยังไม่เช็กอินใช้ป้าย EXPLORING ไม่ใช่ CHECKED IN", c2.texts.includes("EXPLORING") && !c2.texts.includes("CHECKED IN"));
+    ok("การ์ด: ข้อความบนการ์ดไม่มีข้อมูลส่วนตัว", ![...c1.texts, ...c2.texts].some(t => /@|\+\d{6,}|\b\d{9,}\b|passport|พาสปอร์ต|flight|เที่ยวบิน|PNR/i.test(t)));
+  }
+}
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);
