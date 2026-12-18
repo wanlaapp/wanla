@@ -59,7 +59,7 @@ ok("มินิภารกิจมีทุกประเภท", ["see", "e
 const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 ok("ไม่เรียกเครือข่าย", !/\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts)\b|https?:\/\//.test(code));
 ok("ไม่เขียน S.done / ไม่แก้จุดในทริป", !/\bS\.done\b/.test(code) && !/\.points\s*(\.\s*(push|splice|pop|shift|unshift|sort|reverse)|=[^=])/.test(code) && !/\bS\.[a-z]+\s*=[^=]/.test(code) && !/((?<![.\w])(save|persist|saveS)\(|localStorage\.setItem\(\s*["']cd-)/.test(code));
-ok("ไม่แตะ gate / แฟลก", !/gated\(|sharedTripsOn|communityOn|japanOn/.test(code));
+ok("ไม่แตะ gate / แฟลก", !/gated\(|sharedTripsOn|japanOn/.test(code) && !/communityOn\s*=[^=]/.test(code) && (code.match(/communityOn/g) || []).length === 1);
 ok("ไม่ใช้ eval/Function", !/\beval\s*\(|new Function/.test(code));
 ok("เก็บความคืบหน้าในเครื่องคีย์เฉพาะ", /localStorage\.setItem\(KEY,/.test(code) && /"wanla-quest2d-v1"/.test(code));
 ok("ค่าจากทริป (ชื่อ) ผ่าน esc ก่อนลง innerHTML", /esc\(p\.name \|\| p\.zh\)/.test(code) && /esc\(d\.short\)/.test(code));
@@ -135,7 +135,7 @@ ok("รูป: localStorage เต็ม/อ่านไม่ได้ ไม�
 ok("รูป: ไฟล์ที่ไม่ใช่รูป/เสีย แจ้งเตือนแทนการพัง + จำกัดจำนวนรูปที่เก็บ (40)", /\^image\\\//.test(photoSrc) && /ไฟล์นี้ไม่ใช่รูปภาพ/.test(photoSrc) && /im\.onerror = function/.test(photoSrc) && /ks\.length >= 40/.test(photoSrc));
 ok("รูป: เก็บแยกคีย์จากความคืบหน้า (ไม่ปนกับ XP) และไม่ส่งออกเครือข่าย", /PKEY = "wanla-quest2d-photos-v1"/.test(code) && !/fetch\(|XMLHttpRequest|sendBeacon|WebSocket/.test(code) && !/S\.photos|save\(\)/.test(photoSrc));
 ok("รูป: การ์ดเช็กอินใช้รูปถ่ายเป็นภาพหลักเต็มกรอบ + แผนที่ 2D ย่อมุมซ้ายบน + ตรา/ชื่อด่าน/Lv/EXP/โลโก้ยังอยู่", /if \(photo\) \{ var pw0/.test(code) && /var mx = bx \+ 28, my = by \+ 28/.test(code) && /paintCard\(cv\.getContext\("2d"\), I, snapScene\(\), photoOf\(I\.no - 1\)\)/.test(code));
-ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำให้รูปหาย โหลดรูปตอนเปิดเกม (loadPhotos) และถอดรหัสภาพล่วงหน้า", /loadStore\(\); loadPhotos\(\); Q\.open = true/.test(code) && /function decodePhoto/.test(code));
+ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำให้รูปหาย โหลดรูปตอนเปิดเกม (loadPhotos) และถอดรหัสภาพล่วงหน้า", /loadStore\(\); loadPhotos\(\); loadPosts\(\); Q\.open = true/.test(code) && /function decodePhoto/.test(code));
 {
   const okP = C.okPhoto, sp = C.sanePhotos, good = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
   ok("รูป(รันจริง): okPhoto รับเฉพาะ JPEG data URL ขนาดไม่เกินกำหนด", okP(good) && !okP("data:text/html;base64,PHNjcmlwdD4=") && !okP("javascript:alert(1)") && !okP("data:image/jpeg;base64," + "A".repeat(300001)) && !okP(123) && !okP(null) && !okP('data:image/jpeg;base64,AA"onerror="x'));
@@ -144,5 +144,28 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   const scn = { width: 1074, height: 1020 }, I2 = { no: 2, name: "ลานหน้าวัด", city: "เชียงใหม่", date: "วันที่ 2", done: true, dn: 2, tot: 5, xp: 450, rank: "นักสำรวจ", lv: 2, hasPhoto: true };
   const cP = mk2(), cN = mk2(); let e2 = null; try { C.paintCard(cP, I2, scn, { naturalWidth: 640, naturalHeight: 480 }); C.paintCard(cN, I2, scn); } catch (e) { e2 = e; }
   ok("รูป(รันจริง): paintCard มีรูปถ่าย → วาดรูป+แผนที่ย่อ (drawImage 2 ครั้ง) · ไม่มีรูป → ภาพฉากเดิม (1 ครั้ง) และมีตรา CHECKED IN/Wanla ทั้งคู่ (" + (e2 && e2.message) + ")", !e2 && cP.log.filter(k => k === "drawImage").length === 2 && cN.log.filter(k => k === "drawImage").length === 1 && cP.texts.includes("CHECKED IN") && cP.texts.includes("Wanla") && cP.texts.some(t => /EXP/.test(t)));
+}
+
+// ===== 11. โพสต์คอมมูนิตี้ฉบับร่าง =====
+{
+  const pc = code.slice(code.indexOf("/* ===== โพสต์เช็กอินฉบับร่าง") >= 0 ? 0 : 0);
+  const good = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+  const cc = C.cleanCaption("ติดต่อ me@example.com หรือ 081-234-5678 ดู https://x.com/a <b>อร่อย</b>");
+  ok("โพสต์(รันจริง): cleanCaption ตัดอีเมล/เบอร์/ลิงก์/แท็ก และบอกว่าแก้", cc.cleaned && !/@|081|http|<|>/.test(cc.text) && cc.text.includes("อร่อย"));
+  ok("โพสต์(รันจริง): cleanCaption จำกัด 140 ตัวอักษร และแคปชันธรรมดาไม่ถูกแก้", Array.from(C.cleanCaption("ก".repeat(500)).text).length === 140 && !C.cleanCaption("อร่อยมาก 2 ชาม 100 บาท").cleaned);
+  const p = C.toPost({ spotName: "ตลาดเช้า", city: "เชียงใหม่", lv: 2, xp: 450, caption: "สวย", photoDataUrl: good, now: Date.UTC(2026, 4, 3, 13, 45, 12) });
+  ok("โพสต์(รันจริง): toPost มีเฉพาะ 9 ฟิลด์มาตรฐาน kind=quest_checkin ซ่อนเวลาเป็นค่าเริ่มต้น (createdAt ลงท้าย T00:00:00.000Z)", JSON.stringify(Object.keys(p).sort()) === JSON.stringify(["caption", "city", "createdAt", "hideExactTime", "kind", "lv", "photoDataUrl", "spotName", "xp"]) && p.kind === "quest_checkin" && p.hideExactTime === true && /T00:00:00\.000Z$/.test(p.createdAt));
+  const p2 = C.toPost({ spotName: "x", hideExactTime: false, now: Date.UTC(2026, 4, 3, 13, 45, 12), photoDataUrl: "javascript:alert(1)" });
+  ok("โพสต์(รันจริง): ไม่ซ่อน → เวลาเต็ม · รูปที่ไม่ใช่ JPEG data URL ถูกทิ้ง", p2.createdAt === "2026-05-03T13:45:12.000Z" && p2.photoDataUrl === "" && C.okPost(p) && C.okPost(p2));
+  const sd = C.saneDrafts([{ id: "abc123", k: "t|1|0", post: { ...p, extra: "x", email: "a@b.c" } }, { id: "BAD ID", k: "k", post: p }, { id: "zzz", k: "k", post: { ...p, kind: "other" } }, null, "x"]);
+  ok("โพสต์(รันจริง): saneDrafts รับเฉพาะรายการถูกต้อง ทิ้งฟิลด์เกิน/id แปลก/kind ผิด", sd.length === 1 && !("extra" in sd[0].post) && !("email" in sd[0].post) && C.saneDrafts("x").length === 0 && C.saneDrafts(Array(50).fill({ id: "abc", k: "k", post: p })).length === 20);
+  ok("โพสต์: คีย์เก็บแยก wanla-quest2d-posts-v1 ไม่เขียน S/save()", C.POSTKEY === "wanla-quest2d-posts-v1" && !/(^|[^.\w])save\(\)/.test(code));
+  ok("โพสต์: ฟอร์มมีแคปชัน (maxlength) + ช่องซ่อนเวลาเริ่มต้นติ๊ก + ข้อความบันทึกในเครื่อง", /id="q2-cap"[^>]*maxlength/.test(src) && /id="q2-hide" checked/.test(src) && /บันทึกในเครื่อง \(รอเปิดคอมมูนิตี้จริง\)/.test(src));
+  ok("โพสต์: ปุ่มโพสต์ฉบับร่าง + ฟีด + ลบ + แชร์การ์ดโพสต์ ครบ", /data-q2="post"/.test(src) && /data-q2="postDel"/.test(src) && /data-q2="postShare"/.test(src) && /data-q2="pvFeed"/.test(src));
+  ok("โพสต์: adapter ไม่ยิงเครือข่าย · publish ปิดอยู่เมื่อ communityOn=false · ไม่ตั้งค่า communityOn", /Q2DCommunity/.test(code) && /community_off/.test(code) && /no_backend/.test(code) && !/communityOn\s*=[^=]/.test(code));
+  ok("โพสต์: Esc ปิดหน้าโพสต์ก่อน และบล็อกปุ่มเดินขณะเปิด", /if \(pbx && !pbx\.hidden\) closePost\(\); else if \(shw && !shw\.hidden\) closeCard\(\); else close\(\)/.test(code) && /closePost\(\); closeCard\(\); Q\.open = false/.test(code));
+  const mk3 = () => { const log = [], texts = []; const o = new Proxy({}, { get(_, k) { if (k === "log") return log; if (k === "texts") return texts; if (k === "createLinearGradient") return () => ({ addColorStop() {} }); if (k === "measureText") return t => ({ width: String(t).length * 20 }); return (...a) => { log.push(k); if (k === "fillText") texts.push(a[0]); }; }, set() { return true; } }); return o; };
+  const cv = mk3(); let e3 = null; try { C.paintPost(cv, p, null); C.paintPost(cv, p, { naturalWidth: 640, naturalHeight: 480 }); } catch (e) { e3 = e; }
+  ok("โพสต์(รันจริง): paintPost วาดได้ทั้งมี/ไม่มีรูป มี Lv. และ CHECKED IN (" + (e3 && e3.message) + ")", !e3 && cv.texts.includes("Lv.2") && cv.texts.includes("CHECKED IN") && cv.log.includes("drawImage"));
 }
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

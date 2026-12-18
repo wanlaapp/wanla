@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   var G = typeof globalThis !== "undefined" ? globalThis : window;
-  var KEY = "wanla-quest2d-v1", PKEY = "wanla-quest2d-photos-v1", PMAX = 160000, PHARD = 300000, XP_STOP = 100, XP_DAY = 50, XP_LV = 300;
+  var KEY = "wanla-quest2d-v1", PKEY = "wanla-quest2d-photos-v1", POSTKEY = "wanla-quest2d-posts-v1", CAPMAX = 140, POST_H = 1350, PMAX = 160000, PHARD = 300000, XP_STOP = 100, XP_DAY = 50, XP_LV = 300;
 
   /* ---------- แกน (ล้วน ไม่แตะหน้าจอ) ---------- */
   function escH(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -104,6 +104,37 @@
   function okPhoto(v) { return typeof v === "string" && v.length < PHARD && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v); }
   function sanePhotos(o) { var r = {}; if (o && typeof o === "object" && !Array.isArray(o)) Object.keys(o).forEach(function (k) { if (okPhoto(o[k])) r[k] = o[k]; }); return r; }
 
+  /* ===== โพสต์เช็กอินฉบับร่างสำหรับคอมมูนิตี้ (เก็บในเครื่อง · ไม่ส่งออกเครือข่าย) ===== */
+  var clip = function (v, n) { return Array.from(String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim()).slice(0, n).join(""); };
+  function cleanCaption(t) {
+    var had = false, s = String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim();
+    s = s.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, function () { had = true; return "…"; })
+      .replace(/(?:https?:\/\/|www\.)\S+/gi, function () { had = true; return "…"; })
+      .replace(/\+?\d[\d\s().-]{5,}\d/g, function (m) { if (m.replace(/\D/g, "").length >= 7) { had = true; return "…"; } return m; });
+    return { text: Array.from(s).slice(0, CAPMAX).join(""), cleaned: had };
+  }
+  var pad2 = function (n) { return (n < 10 ? "0" : "") + n; };
+  /* โครงสร้างโพสต์มาตรฐาน — ฟิลด์เหล่านี้เท่านั้นที่ส่งต่อหลังบ้านได้ (ไม่มีชื่อผู้ใช้/อีเมล/พิกัด/ชื่อทริป) */
+  function toPost(a) {
+    a = a || {}; var now = fin(a.now) ? a.now : Date.now(), d = new Date(now), hide = a.hideExactTime !== false;
+    return {
+      kind: "quest_checkin", spotName: clip(a.spotName, 80), city: clip(a.city, 40),
+      lv: Math.max(1, Math.min(999, Math.floor(+a.lv || 1))), xp: Math.max(0, Math.min(1000000, Math.floor(+a.xp || 0))),
+      caption: cleanCaption(a.caption).text, photoDataUrl: okPhoto(a.photoDataUrl) ? a.photoDataUrl : "", hideExactTime: hide,
+      createdAt: hide ? d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) + "T00:00:00.000Z" : d.toISOString()
+    };
+  }
+  function okPost(p) {
+    return !!p && typeof p === "object" && p.kind === "quest_checkin" && typeof p.spotName === "string" && p.spotName.length <= 80 && typeof p.city === "string" && p.city.length <= 40 && fin(p.lv) && fin(p.xp) &&
+      typeof p.caption === "string" && p.caption.length <= CAPMAX * 2 && typeof p.photoDataUrl === "string" && (p.photoDataUrl === "" || okPhoto(p.photoDataUrl)) && typeof p.hideExactTime === "boolean" && typeof p.createdAt === "string" && /^\d{4}-\d\d-\d\dT[\d:.]{8,12}Z$/.test(p.createdAt);
+  }
+  function saneDrafts(raw) {
+    var r = []; if (!Array.isArray(raw)) return r;
+    raw.forEach(function (e) { if (r.length < 20 && e && typeof e === "object" && /^[a-z0-9]{3,24}$/.test(String(e.id)) && typeof e.k === "string" && e.k.length < 240 && okPost(e.post)) { var p = e.post; r.push({ id: e.id, k: e.k, post: { kind: p.kind, spotName: p.spotName, city: p.city, lv: p.lv, xp: p.xp, caption: p.caption, photoDataUrl: p.photoDataUrl, hideExactTime: p.hideExactTime, createdAt: p.createdAt } }); } });
+    return r;
+  }
+  /* ===== จบส่วนโพสต์ (แกนกลาง) ===== */
+
   var MISSION = { see: "ถ่ายรูปมุมที่ชอบ 1 ใบ", eat: "สั่งเมนูเด็ดของร้าน 1 อย่าง", shop: "หาของฝากที่ถูกใจ 1 ชิ้น", cafe: "จิบเครื่องดื่มพักเหนื่อยสักแก้ว" };
   var TAGNAME = { see: "เที่ยว", eat: "กิน", shop: "ช้อป", cafe: "คาเฟ่" };
   var missionOf = function (p) { return MISSION[p && p.tag] || "เดินสำรวจรอบๆ จุดนี้สักรอบ"; };
@@ -111,13 +142,13 @@
 
   var tx = function (s) { return typeof tl === "function" ? tl(s) : s; };
   var CARD_W = 1080, CARD_H = 1920, CFONT = "Kanit, system-ui, sans-serif";
-  G.Q2DCORE = { paintCard: function (c, I, scn, photo) { paintCard(c, I, scn, photo); }, okPhoto: okPhoto, sanePhotos: sanePhotos, PKEY: PKEY, layout: layout, route: route, rng: rng, esc: escH, emptyStore: emptyStore, sane: sane, stopKey: stopKey, dayKey: dayKey, xpOf: xpOf, levelOf: levelOf, titleOf: titleOf, checkin: checkin, resetDay: resetDay, missionOf: missionOf, isStop: isStop, XP_STOP: XP_STOP, XP_DAY: XP_DAY, XP_LV: XP_LV, KEY: KEY };
+  G.Q2DCORE = { paintCard: function (c, I, scn, photo) { paintCard(c, I, scn, photo); }, okPhoto: okPhoto, sanePhotos: sanePhotos, PKEY: PKEY, cleanCaption: cleanCaption, toPost: toPost, okPost: okPost, saneDrafts: saneDrafts, paintPost: function (c, P, photo) { paintPost(c, P, photo); }, POSTKEY: POSTKEY, layout: layout, route: route, rng: rng, esc: escH, emptyStore: emptyStore, sane: sane, stopKey: stopKey, dayKey: dayKey, xpOf: xpOf, levelOf: levelOf, titleOf: titleOf, checkin: checkin, resetDay: resetDay, missionOf: missionOf, isStop: isStop, XP_STOP: XP_STOP, XP_DAY: XP_DAY, XP_LV: XP_LV, KEY: KEY };
 
   if (typeof document === "undefined") return;   // เทสต์แบบไม่มีหน้าจอหยุดแค่นี้
 
   /* ---------- หน้าจอ ---------- */
   var esc = escH;
-  var Q = { open: false, day: 0, sel: 0, store: emptyStore(), stops: [], pins: [], spawn: { x: 0, y: 0 }, w: 0, h: 0, ch: { x: 0, y: 0, face: 1, walk: 0, dir: "d", hd: -.8, ph: 0, h: 0 }, prints: [], dust: [], jump: 0, river: null, bridgeX: [], lamps: [], compass: null, stepAcc: 0, spins: [], hint: 0, drag: null, path: [], held: {}, until: {}, parts: [], floats: [], scene: null, sceneKey: "", raf: 0, last: 0, resetAt: 0, msg: "", stamp: null, lastDone: -1, cardBlob: null, cardUrl: "", cardInfo: null, photos: {}, pimg: {} };
+  var Q = { open: false, day: 0, sel: 0, store: emptyStore(), stops: [], pins: [], spawn: { x: 0, y: 0 }, w: 0, h: 0, ch: { x: 0, y: 0, face: 1, walk: 0, dir: "d", hd: -.8, ph: 0, h: 0 }, prints: [], dust: [], jump: 0, river: null, bridgeX: [], lamps: [], compass: null, stepAcc: 0, spins: [], hint: 0, drag: null, path: [], held: {}, until: {}, parts: [], floats: [], scene: null, sceneKey: "", raf: 0, last: 0, resetAt: 0, msg: "", stamp: null, lastDone: -1, cardBlob: null, cardUrl: "", cardInfo: null, photos: {}, pimg: {}, posts: [] };
   var CV, CX, DPR = 1, SPEED = 150;
 
   function loadStore() { try { Q.store = sane(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) { Q.store = emptyStore(); } }
@@ -664,9 +695,96 @@
       ".q2-card{margin:8px 8px 0;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:14px;line-height:1.35;min-height:82px}.q2-card h3{margin:0 0 2px;font-size:17px;display:flex;align-items:center;gap:8px}.q2-no{display:inline-flex;width:24px;height:24px;border-radius:50%;align-items:center;justify-content:center;background:var(--accent);color:#fff;font-size:14px;flex:0 0 auto}.q2-tg{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-weight:400;color:var(--muted)}.q2-card p{margin:0}.q2-card .st{color:var(--muted)}" +
       ".q2-ctl{display:flex;align-items:center;gap:10px;padding:8px 10px 10px}.q2-pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:3px}.q2-pad button{border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:18px;cursor:pointer;touch-action:none;padding:0}.q2-pad button:active{background:var(--accent);color:#fff}" +
       ".q2-act{flex:1;display:flex;flex-direction:column;gap:6px}.q2-act button{min-height:48px;border-radius:12px;border:2px solid var(--accent);background:var(--surface);font-size:16px;font-weight:600;cursor:pointer}.q2-act button.go{background:var(--accent);color:#fff}.q2-act button[aria-disabled=true]{opacity:.45}.q2-mini{background:none;border:0;font-size:13px;color:var(--muted);text-decoration:underline;min-height:28px;cursor:pointer}" +
-      ".q2-live{position:absolute;left:8px;right:8px;bottom:8px;width:max-content;max-width:calc(100% - 16px);margin:0 auto;text-wrap:balance;padding:5px 12px;border-radius:16px;text-align:center;line-height:1.25;pointer-events:none;font-weight:700;font-size:14px;background:var(--surface);color:var(--accent-ink);border:1px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}.q2-live:empty{display:none}.q2-act .q2-sharebtn{min-height:44px;font-size:15px;border-style:dashed}.q2-act .q2-sharebtn.hot{border-style:solid;box-shadow:0 0 0 3px rgba(240,122,69,.4);animation:q2pulse 1.4s ease-in-out infinite}@keyframes q2pulse{50%{box-shadow:0 0 0 7px rgba(240,122,69,.12)}}.q2-share{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(10,8,16,.95);padding:10px}.q2-share[hidden]{display:none}.q2-sh-in{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%;min-height:0;color:#fff}.q2-sh-in b{font-size:17px}.q2-sh-in img{flex:1 1 auto;min-height:0;max-width:100%;object-fit:contain;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}.q2-sh-btns{display:flex;gap:8px;width:100%}.q2-sh-btns button{flex:1;min-height:46px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:15px;font-weight:600;cursor:pointer}.q2-sh-btns button.go{background:var(--accent);border-color:var(--accent);color:#fff}.q2-sh-in p{margin:0;min-height:20px;font-size:13px;color:#F5CD7A;text-align:center}.q2-photo{display:flex;gap:8px;align-items:center}.q2-act .q2-photo .q2-photobtn{flex:1;min-height:44px;font-size:15px}.q2-photo img{width:44px;height:44px;object-fit:cover;border-radius:10px;border:2px solid var(--accent);flex:0 0 auto}.q2-photo img[hidden],.q2-photo .q2-mini[hidden]{display:none}.q2-act .q2-photo .q2-mini{min-height:44px;min-width:44px;border:0;background:none;padding:0 6px}@media (prefers-reduced-motion:reduce){.q2-bar i{transition:none}.q2-act .q2-sharebtn.hot{animation:none}}";
+      ".q2-live{position:absolute;left:8px;right:8px;bottom:8px;width:max-content;max-width:calc(100% - 16px);margin:0 auto;text-wrap:balance;padding:5px 12px;border-radius:16px;text-align:center;line-height:1.25;pointer-events:none;font-weight:700;font-size:14px;background:var(--surface);color:var(--accent-ink);border:1px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}.q2-live:empty{display:none}.q2-act .q2-sharebtn{min-height:44px;font-size:15px;border-style:dashed}.q2-act .q2-sharebtn.hot{border-style:solid;box-shadow:0 0 0 3px rgba(240,122,69,.4);animation:q2pulse 1.4s ease-in-out infinite}@keyframes q2pulse{50%{box-shadow:0 0 0 7px rgba(240,122,69,.12)}}.q2-share{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;background:rgba(10,8,16,.95);padding:10px}.q2-share[hidden]{display:none}.q2-sh-in{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%;min-height:0;color:#fff}.q2-sh-in b{font-size:17px}.q2-sh-in img{flex:1 1 auto;min-height:0;max-width:100%;object-fit:contain;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}.q2-sh-btns{display:flex;gap:8px;width:100%}.q2-sh-btns button{flex:1;min-height:46px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:15px;font-weight:600;cursor:pointer}.q2-sh-btns button.go{background:var(--accent);border-color:var(--accent);color:#fff}.q2-sh-in p{margin:0;min-height:20px;font-size:13px;color:#F5CD7A;text-align:center}.q2-photo{display:flex;gap:8px;align-items:center}.q2-act .q2-photo .q2-photobtn{flex:1;min-height:44px;font-size:15px}.q2-photo img{width:44px;height:44px;object-fit:cover;border-radius:10px;border:2px solid var(--accent);flex:0 0 auto}.q2-photo img[hidden],.q2-photo .q2-mini[hidden]{display:none}.q2-act .q2-photo .q2-mini{min-height:44px;min-width:44px;border:0;background:none;padding:0 6px}.q2-row2{display:flex;gap:6px}.q2-act .q2-row2 .q2-sharebtn{flex:1;min-height:48px;font-size:14px;line-height:1.2;padding:4px 6px}.q2-act .q2-row2 .q2-postbtn{border-style:solid}.q2-post{align-items:stretch;justify-content:flex-start;background:rgba(10,8,16,.99)}.q2-po-in{display:flex;flex-direction:column;gap:8px;width:100%;min-height:0;color:#fff}.q2-po-tabs{display:flex;gap:6px}.q2-po-tabs button{flex:1;min-height:44px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:15px;font-weight:600;cursor:pointer}.q2-po-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}.q2-po-tabs .q2-po-x{flex:0 0 48px}.q2-po-body{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}.q2-po-body[hidden]{display:none}.q2-po-body label{font-size:14px;font-weight:600}.q2-po-body .go{min-height:48px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:#fff;font-size:16px;font-weight:600;cursor:pointer}.q2-po-body .go[aria-disabled=true]{opacity:.45}.q2-pcspot{display:flex;gap:10px;align-items:center;font-size:15px}.q2-pcspot img,.q2-pnophoto{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto;border:2px solid #F5CD7A;display:flex;align-items:center;justify-content:center;font-size:30px;background:#2E6F5E}.q2-pcspot small{display:block;color:#F5CD7A;font-size:13px}#q2-cap{width:100%;box-sizing:border-box;min-height:84px;border-radius:12px;border:2px solid #F5CD7A;padding:10px;font-size:16px;font-family:inherit;background:#fff;color:#1d1b20;resize:none}.q2-capn{text-align:right;font-size:12px;color:#d9d4e8}.q2-hide{display:flex;gap:10px;align-items:center;min-height:44px}.q2-hide input{width:26px;height:26px;flex:0 0 auto;accent-color:var(--accent)}.q2-hide small{display:block;font-weight:400;color:#d9d4e8;font-size:12px}.q2-pnote{margin:0;font-size:13px;color:#F5CD7A}.q2-pmsg{margin:0;min-height:20px;font-size:13px;color:#F5CD7A;text-align:center}.q2-feed{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;flex:1}.q2-pempty{text-align:center;color:#d9d4e8;margin:30px 0}.q2-pcard{border-radius:14px;border:1px solid rgba(245,205,122,.5);background:rgba(255,255,255,.08);overflow:hidden;flex:0 0 auto}.q2-pimg{position:relative;height:170px;background:#2E6F5E;display:flex;align-items:center;justify-content:center;font-size:56px}.q2-pimg img{width:100%;height:100%;object-fit:cover}.q2-plv{position:absolute;left:8px;top:8px;background:#C43E0C;color:#fff;font-style:normal;font-weight:700;font-size:14px;padding:2px 10px;border-radius:999px}.q2-pbody{padding:10px 12px;display:flex;flex-direction:column;gap:4px}.q2-pbody small{color:#F5CD7A}.q2-pbody p{margin:0;font-size:15px}.q2-pbody em{font-size:12px;color:#d9d4e8}.q2-pbtns{display:flex;gap:8px;margin-top:4px}.q2-pbtns button{flex:1;min-height:44px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:14px;font-weight:600;cursor:pointer}@media (prefers-reduced-motion:reduce){.q2-bar i{transition:none}.q2-act .q2-sharebtn.hot{animation:none}}";
     document.head.appendChild(s);
   }
+  /* ===== โพสต์ฉบับร่าง (หน้าจอ) ===== */
+  function postHtml() {
+    return '<div class="q2-share q2-post" id="q2-post" hidden role="dialog" aria-modal="true" aria-label="' + esc(tx("โพสต์ลงคอมมูนิตี้ (ฉบับร่าง)")) + '"><div class="q2-po-in">' +
+      '<div class="q2-po-tabs"><button type="button" data-q2="pvCompose" id="q2-tab-c">' + esc(tx("เขียนโพสต์")) + '</button><button type="button" data-q2="pvFeed" id="q2-tab-f"></button><button type="button" class="q2-po-x" data-q2="postClose" aria-label="' + esc(tx("ปิดหน้าต่างโพสต์")) + '">✕</button></div>' +
+      '<div class="q2-po-body" id="q2-pv-c"><div class="q2-pcspot" id="q2-pcspot"></div><label for="q2-cap">' + esc(tx("แคปชันสั้นๆ (ไม่บังคับ)")) + '</label><textarea id="q2-cap" rows="3" maxlength="' + CAPMAX + '" placeholder="' + esc(tx("เช่น ก๋วยเตี๋ยวอร่อยสุด ต้องมาลอง!")) + '"></textarea><div class="q2-capn" id="q2-capn"></div>' +
+      '<label class="q2-hide" for="q2-hide"><input type="checkbox" id="q2-hide" checked><span>' + esc(tx("ซ่อนเวลาเช็กอินจริง")) + '<small>' + esc(tx("แสดงเฉพาะวันที่ ไม่แสดงเวลาจริง")) + '</small></span></label>' +
+      '<p class="q2-pnote">📱 ' + esc(tx("บันทึกในเครื่อง (รอเปิดคอมมูนิตี้จริง)")) + '</p><button type="button" class="go" data-q2="postSave" id="q2-psave">' + esc(tx("บันทึกฉบับร่าง")) + '</button></div>' +
+      '<div class="q2-po-body" id="q2-pv-f" hidden><p class="q2-pnote">📱 ' + esc(tx("บันทึกในเครื่อง (รอเปิดคอมมูนิตี้จริง)")) + '</p><div class="q2-feed" id="q2-feed"></div></div>' +
+      '<p class="q2-pmsg" id="q2-pmsg" aria-live="polite"></p></div></div>';
+  }
+  function pMsg(t) { var m = root.querySelector("#q2-pmsg"); if (m) m.textContent = t; }
+  function loadPosts() { try { Q.posts = saneDrafts(JSON.parse(localStorage.getItem(POSTKEY) || "null")); } catch (e) { Q.posts = []; } }
+  function savePosts() { try { localStorage.setItem(POSTKEY, JSON.stringify(Q.posts)); return true; } catch (e) { return false; } }
+  function pdate(p) { try { var d = new Date(p.createdAt), o = { day: "numeric", month: "short", year: "numeric" }; if (p.hideExactTime) o.timeZone = "UTC"; return d.toLocaleDateString(typeof LANG !== "undefined" && LANG === "en" ? "en-GB" : "th-TH", o); } catch (e) { return ""; } }
+  function cityName() { try { var ck = typeof tripCity === "function" ? tripCity() : ""; if (ck && typeof CITIES !== "undefined" && CITIES[ck]) return tx(CITIES[ck].th); } catch (e) { } return ""; }
+  /* ด่านที่จะโพสต์: ด่านที่เลือกถ้าเช็กอินแล้ว ไม่งั้นด่านล่าสุดที่เช็กอินแล้ว (เกมเลื่อนไปด่านถัดไปหลังเช็กอิน) */
+  function postIdx() { if (isDone(Q.sel)) return Q.sel; for (var i = Q.stops.length - 1; i >= 0; i--) if (isDone(i)) return i; return Q.sel; }
+  function draftOf(k) { for (var i = 0; i < Q.posts.length; i++) if (Q.posts[i].k === k) return Q.posts[i]; return null; }
+  function openPost(view) {
+    if (!Q.stops.length) { say(tx("ยังไม่มีด่านให้ลุย")); return; }
+    loadPosts(); var bx = root.querySelector("#q2-post"); bx.hidden = false; setPostView(view || (isDone(postIdx()) ? "c" : (Q.posts.length ? "f" : "c")));
+    var x = bx.querySelector(".q2-po-x"); try { x.focus({ preventScroll: true }); } catch (e) { }
+  }
+  function closePost() {
+    if (!root) return; var bx = root.querySelector("#q2-post"); if (!bx || bx.hidden) return; bx.hidden = true;
+    var b = root.querySelector("#q2-pb"); if (b) try { b.focus({ preventScroll: true }); } catch (e) { }
+  }
+  function setPostView(v) {
+    var c = root.querySelector("#q2-pv-c"), f = root.querySelector("#q2-pv-f"), tc = root.querySelector("#q2-tab-c"), tf = root.querySelector("#q2-tab-f");
+    c.hidden = v !== "c"; f.hidden = v !== "f"; tc.setAttribute("aria-pressed", String(v === "c")); tf.setAttribute("aria-pressed", String(v === "f")); tc.classList.toggle("on", v === "c"); tf.classList.toggle("on", v === "f");
+    tf.textContent = tx("ฟีดของฉัน") + " (" + Q.posts.length + ")"; pMsg(""); if (v === "c") renderCompose(); else renderFeed();
+  }
+  function renderCompose() {
+    var pi = postIdx(), s = Q.stops[pi]; if (!s) return; var k = keyOfStop(s.p), done = isDone(pi), ph = Q.photos[k] || "", ex = draftOf(k);
+    root.querySelector("#q2-pcspot").innerHTML = (ph ? '<img src="' + ph + '" alt="' + esc(tx("รูปถ่ายสถานที่")) + '">' : '<span class="q2-pnophoto" aria-hidden="true">🗺️</span>') + '<span><b>' + esc(s.p.name || s.p.zh) + '</b><small>' + esc(done ? "✅ " + tx("เช็กอินแล้ว") : tx("เช็กอินด่านนี้ก่อนจึงจะโพสต์ได้")) + '</small></span>';
+    var cap = root.querySelector("#q2-cap"); cap.value = ex ? ex.post.caption : ""; root.querySelector("#q2-hide").checked = ex ? ex.post.hideExactTime : true; capCount();
+    root.querySelector("#q2-psave").setAttribute("aria-disabled", done ? "false" : "true");
+  }
+  function capCount() { var c = root.querySelector("#q2-cap"), n = root.querySelector("#q2-capn"); if (c && n) n.textContent = Array.from(c.value).length + "/" + CAPMAX; }
+  function renderFeed() {
+    var f = root.querySelector("#q2-feed"); if (!Q.posts.length) { f.innerHTML = '<p class="q2-pempty">' + esc(tx("ยังไม่มีโพสต์ฉบับร่าง")) + '</p>'; return; }
+    f.innerHTML = Q.posts.map(function (d) {
+      var p = d.post; return '<article class="q2-pcard"><div class="q2-pimg">' + (p.photoDataUrl ? '<img src="' + p.photoDataUrl + '" alt="' + esc(tx("รูปถ่ายสถานที่")) + '">' : '<span aria-hidden="true">🗺️</span>') + '<i class="q2-plv">Lv.' + p.lv + '</i></div><div class="q2-pbody"><b>' + esc(p.spotName) + '</b><small>📍 ' + esc([p.city, pdate(p)].filter(Boolean).join(" · ")) + '</small>' +
+        (p.caption ? '<p>' + esc(p.caption) + '</p>' : '') + '<em>' + esc(tx("ฉบับร่าง")) + ' · ' + esc(tx("บันทึกในเครื่อง (รอเปิดคอมมูนิตี้จริง)")) + '</em><div class="q2-pbtns"><button type="button" data-q2="postShare" data-id="' + esc(d.id) + '">' + esc(tx("แชร์การ์ดโพสต์")) + '</button><button type="button" data-q2="postDel" data-id="' + esc(d.id) + '">' + esc(tx("ลบโพสต์")) + '</button></div></div></article>';
+    }).join("");
+  }
+  function savePostDraft() {
+    var i = postIdx(), s = Q.stops[i]; if (!s) return;
+    if (!isDone(i)) { pMsg(tx("เช็กอินด่านนี้ก่อนจึงจะโพสต์ได้")); return; }
+    var k = keyOfStop(s.p), cc = cleanCaption(root.querySelector("#q2-cap").value), xp = xpOf(Q.store);
+    var post = toPost({ spotName: s.p.name || s.p.zh, city: cityName(), lv: levelOf(xp).lv, xp: xp, caption: cc.text, photoDataUrl: Q.photos[k] || "", hideExactTime: root.querySelector("#q2-hide").checked, now: Date.now() });
+    var prev = Q.posts.slice(), old = draftOf(k), id = (old && old.id) || "p" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+    Q.posts = Q.posts.filter(function (d) { return d.k !== k; }); Q.posts.unshift({ id: id, k: k, post: post }); if (Q.posts.length > 20) Q.posts.length = 20;
+    if (!savePosts()) { Q.posts = prev; pMsg(tx("ที่เก็บฉบับร่างเต็ม โพสต์นี้จึงไม่ได้บันทึก")); return; }
+    setPostView("f"); pMsg(cc.cleaned ? tx("ซ่อนข้อมูลติดต่อในแคปชันให้แล้ว") + " · " + tx("บันทึกฉบับร่างแล้ว") : tx("บันทึกฉบับร่างแล้ว"));
+  }
+  function deletePost(id) { var n = Q.posts.length; Q.posts = Q.posts.filter(function (d) { return d.id !== id; }); if (Q.posts.length === n) return; savePosts(); setPostView("f"); pMsg(tx("ลบโพสต์แล้ว")); }
+  function dlBlob(b) { var u = URL.createObjectURL(b), a = document.createElement("a"); a.href = u; a.download = "wanla-post.png"; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); }
+  function deliverPost(b) {
+    var f; try { f = new File([b], "wanla-post.png", { type: "image/png" }); } catch (e) { dlBlob(b); pMsg(tx("บันทึกรูปแล้ว")); return; }
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: "Wanla", text: tx("ลุยเที่ยวแบบเกมกับ Wanla") }).then(function () { pMsg(tx("แชร์แล้ว")); }, function (e) { if (!e || e.name !== "AbortError") pMsg(tx("แชร์ไม่ได้ ลองบันทึกรูปแทน")); });
+    else { dlBlob(b); pMsg(tx("เครื่องนี้แชร์ตรงไม่ได้ จึงบันทึกรูปให้แทน")); }
+  }
+  function sharePost(id) {
+    var d = null; Q.posts.forEach(function (x) { if (x.id === id) d = x; }); if (!d) return; var P = d.post;
+    var go = function (im) { try { var cv = document.createElement("canvas"); cv.width = CARD_W; cv.height = POST_H; paintPost(cv.getContext("2d"), P, im); cv.toBlob(function (b) { if (!b) { pMsg(tx("สร้างการ์ดไม่สำเร็จ")); return; } deliverPost(b); }, "image/png"); } catch (e) { pMsg(tx("สร้างการ์ดไม่สำเร็จ")); } };
+    if (P.photoDataUrl) { var im = document.createElement("img"); im.onload = function () { go(im); }; im.onerror = function () { go(null); }; im.src = P.photoDataUrl; } else go(null);
+  }
+  function paintPost(c, P, photo) {
+    var W = CARD_W, H = POST_H, bg = c.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#1B2A4A"); bg.addColorStop(1, "#4A2244"); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#F5CD7A"; c.beginPath(); c.arc(100, 92, 42, 0, 7); c.fill(); c.fillStyle = "#1B2A4A"; c.beginPath(); c.arc(100, 92, 33, 0, 7); c.fill();
+    c.fillStyle = "#D9452E"; c.beginPath(); c.moveTo(100, 62); c.lineTo(90, 94); c.lineTo(110, 94); c.closePath(); c.fill(); c.fillStyle = "#F4EBDD"; c.beginPath(); c.moveTo(100, 122); c.lineTo(90, 90); c.lineTo(110, 90); c.closePath(); c.fill();
+    c.fillStyle = "#fff"; c.font = "800 62px " + CFONT; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText("Wanla", 162, 86);
+    c.fillStyle = "#F5CD7A"; c.font = "600 32px " + CFONT; c.textAlign = "right"; c.fillText(tx("ลุยเมือง 2D"), W - 56, 92);
+    var bx = 40, by = 170, bw = 1000, bh = 700; c.save(); rrect(c, bx, by, bw, bh, 44); c.clip();
+    if (photo) { var pw = photo.naturalWidth || photo.width || bw, ph = photo.naturalHeight || photo.height || bh, k = Math.max(bw / pw, bh / ph); c.drawImage(photo, bx + (bw - pw * k) / 2, by + (bh - ph * k) / 2, pw * k, ph * k); }
+    else { var g2 = c.createLinearGradient(0, by, 0, by + bh); g2.addColorStop(0, "#2E6F5E"); g2.addColorStop(1, "#C98B3A"); c.fillStyle = g2; c.fillRect(bx, by, bw, bh); c.fillStyle = "#fff"; c.font = "220px " + CFONT; c.textAlign = "center"; c.fillText("🗺️", W / 2, by + bh / 2); }
+    c.restore(); c.strokeStyle = "#F5CD7A"; c.lineWidth = 8; rrect(c, bx, by, bw, bh, 44); c.stroke();
+    c.fillStyle = "#C43E0C"; rrect(c, bx + 26, by + 26, 214, 84, 42); c.fill(); c.fillStyle = "#fff"; c.font = "800 52px " + CFONT; c.textAlign = "center"; c.fillText("Lv." + P.lv, bx + 133, by + 70);
+    c.save(); c.translate(bx + bw - 190, by + bh - 66); c.rotate(-.08); c.fillStyle = "rgba(255,255,255,.9)"; rrect(c, -150, -42, 300, 84, 18); c.fill(); c.strokeStyle = "#D9362B"; c.lineWidth = 6; c.stroke(); c.fillStyle = "#D9362B"; c.font = "900 44px " + CFONT; c.fillText("CHECKED IN", 0, 3); c.restore();
+    c.textAlign = "left"; c.textBaseline = "alphabetic"; c.fillStyle = "#fff"; c.font = "800 64px " + CFONT; var nl = wrapLines(c, P.spotName, 920, 2); nl.forEach(function (ln, n) { c.fillText(ln, 60, 960 + n * 76); });
+    var y2 = 960 + nl.length * 76 + 10; c.fillStyle = "#F5CD7A"; c.font = "600 38px " + CFONT; c.fillText("📍 " + [P.city, pdate(P)].filter(Boolean).join(" · "), 60, y2);
+    if (P.caption) { c.fillStyle = "#fff"; c.font = "500 42px " + CFONT; wrapLines(c, P.caption, 940, 3).forEach(function (ln, n) { c.fillText(ln, 60, y2 + 70 + n * 56); }); }
+    c.fillStyle = "rgba(255,255,255,.75)"; c.font = "600 34px " + CFONT; c.textAlign = "right"; c.fillText(P.xp + " EXP", W - 56, H - 40); c.textAlign = "left"; c.fillText(tx("ลุยเที่ยวแบบเกมกับ Wanla"), 60, H - 40);
+  }
+  /* ===== จบส่วนโพสต์หน้าจอ ===== */
+
   function build() {
     if (root) return;
     css(); root = document.createElement("div"); root.id = "q2d"; root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", tx("ลุยเมือง 2D"));
@@ -675,10 +793,10 @@
       '<div class="q2-stage" id="q2-stage"><canvas id="q2-cv" role="img" aria-label="' + esc(tx("แผนที่เมือง 2D")) + '"></canvas><div class="q2-empty" id="q2-empty" hidden></div><div class="q2-live" id="q2-live" role="status" aria-live="polite"></div></div>' +
       '<div class="q2-card" id="q2-card"></div>' +
       '<div class="q2-ctl"><div class="q2-pad" id="q2-pad"><span></span><button type="button" data-dir="u" aria-label="' + esc(tx("เดินขึ้น")) + '" style="grid-column:2">▲</button><span></span><button type="button" data-dir="l" aria-label="' + esc(tx("เดินซ้าย")) + '">◀</button><span></span><button type="button" data-dir="r" aria-label="' + esc(tx("เดินขวา")) + '">▶</button><span></span><button type="button" data-dir="d" aria-label="' + esc(tx("เดินลง")) + '" style="grid-column:2">▼</button></div>' +
-      '<div class="q2-act"><button type="button" data-q2="next">' + esc(tx("เดินลุยด่านถัดไป")) + '</button><button type="button" class="go" data-q2="checkin" id="q2-ci">' + esc(tx("เช็กอินด่านนี้!")) + '</button><div class="q2-photo"><button type="button" class="q2-photobtn" data-q2="photo" id="q2-pbtn"></button><img id="q2-pthumb" alt="' + esc(tx("รูปถ่ายสถานที่")) + '" hidden><button type="button" class="q2-mini" data-q2="photoDel" id="q2-pdel" hidden>' + esc(tx("ลบรูป")) + '</button><input type="file" accept="image/' + '*" id="q2-file" hidden></div><button type="button" class="q2-sharebtn" data-q2="share" id="q2-sh">' + esc(tx("📸 การ์ดแชร์โซเชียล")) + '</button></div></div>' +
-      '<div class="q2-share" id="q2-share" hidden role="dialog" aria-modal="true" aria-label="' + esc(tx("การ์ดแชร์โซเชียล")) + '"><div class="q2-sh-in"><b>' + esc(tx("การ์ดแชร์โซเชียล")) + '</b><img id="q2-shimg" alt="' + esc(tx("ตัวอย่างการ์ดเช็กอิน")) + '"><div class="q2-sh-btns"><button type="button" class="go" data-q2="shareDo">' + esc(tx("แชร์")) + '</button><button type="button" data-q2="shareSave">' + esc(tx("บันทึกรูป PNG")) + '</button><button type="button" data-q2="shareClose">' + esc(tx("ปิดการ์ด")) + '</button></div><p id="q2-shmsg" aria-live="polite"></p></div></div>';
+      '<div class="q2-act"><button type="button" data-q2="next">' + esc(tx("เดินลุยด่านถัดไป")) + '</button><button type="button" class="go" data-q2="checkin" id="q2-ci">' + esc(tx("เช็กอินด่านนี้!")) + '</button><div class="q2-photo"><button type="button" class="q2-photobtn" data-q2="photo" id="q2-pbtn"></button><img id="q2-pthumb" alt="' + esc(tx("รูปถ่ายสถานที่")) + '" hidden><button type="button" class="q2-mini" data-q2="photoDel" id="q2-pdel" hidden>' + esc(tx("ลบรูป")) + '</button><input type="file" accept="image/' + '*" id="q2-file" hidden></div><div class="q2-row2"><button type="button" class="q2-sharebtn" data-q2="share" id="q2-sh">' + esc(tx("📸 การ์ดแชร์โซเชียล")) + '</button><button type="button" class="q2-sharebtn q2-postbtn" data-q2="post" id="q2-pb">' + esc(tx("📝 โพสต์ลงคอมมูนิตี้ (ฉบับร่าง)")) + '</button></div></div></div>' +
+      '<div class="q2-share" id="q2-share" hidden role="dialog" aria-modal="true" aria-label="' + esc(tx("การ์ดแชร์โซเชียล")) + '"><div class="q2-sh-in"><b>' + esc(tx("การ์ดแชร์โซเชียล")) + '</b><img id="q2-shimg" alt="' + esc(tx("ตัวอย่างการ์ดเช็กอิน")) + '"><div class="q2-sh-btns"><button type="button" class="go" data-q2="shareDo">' + esc(tx("แชร์")) + '</button><button type="button" data-q2="shareSave">' + esc(tx("บันทึกรูป PNG")) + '</button><button type="button" data-q2="shareClose">' + esc(tx("ปิดการ์ด")) + '</button></div><p id="q2-shmsg" aria-live="polite"></p></div></div>' + postHtml();
     document.body.appendChild(root); CV = root.querySelector("#q2-cv"); CX = CV.getContext("2d");
-    root.addEventListener("click", onClick);
+    root.addEventListener("click", onClick); root.querySelector("#q2-cap").addEventListener("input", capCount);
     var fi = root.querySelector("#q2-file"); fi.addEventListener("change", function () { var f = fi.files && fi.files[0]; fi.value = ""; if (f) attachPhoto(f); });
     var pad = root.querySelector("#q2-pad");
     var dirOf = function (e) { var b = e.target.closest && e.target.closest("[data-dir]"); return b && b.dataset.dir; };
@@ -694,8 +812,9 @@
   function onKey(e) {
     if (!Q.open) return;
     var shw = root.querySelector("#q2-share");
-    if (e.key === "Escape") { if (shw && !shw.hidden) closeCard(); else close(); return; }
-    if (shw && !shw.hidden) return;
+    var pbx = root.querySelector("#q2-post");
+    if (e.key === "Escape") { if (pbx && !pbx.hidden) closePost(); else if (shw && !shw.hidden) closeCard(); else close(); return; }
+    if ((shw && !shw.hidden) || (pbx && !pbx.hidden)) return;
     var d = KEYS[e.key]; if (d) { e.preventDefault(); Q.held[d] = true; Q.until[d] = performance.now() + 170; }
   }
   /* แตะหมุด = เดินไปหมุดนั้น · แตะพื้น = เดินไปตรงนั้น (ไม่มีการหมุนกล้อง) */
@@ -716,6 +835,13 @@
     else if (a === "shareClose") closeCard();
     else if (a === "next") { if (!Q.stops.length) { say(tx("ยังไม่มีด่านให้ลุย")); return; } var i = nextTarget(); if (i >= 0) walkTo(i); else say(tx("ครบทุกด่านของวันนี้แล้ว!")); }
     else if (a === "checkin") doCheckin();
+    else if (a === "post") openPost();
+    else if (a === "postClose") closePost();
+    else if (a === "pvCompose") setPostView("c");
+    else if (a === "pvFeed") setPostView("f");
+    else if (a === "postSave") savePostDraft();
+    else if (a === "postDel") deletePost(b.dataset.id);
+    else if (a === "postShare") sharePost(b.dataset.id);
     else if (a === "photo") { if (!Q.stops.length) { say(tx("ยังไม่มีด่านให้ลุย")); return; } var fb = root.querySelector("#q2-file"); if (fb) fb.click(); }
     else if (a === "photoDel") removePhoto();
     else if (a === "reset") { var now = Date.now(); if (now - Q.resetAt < 3500) { var keys = Q.stops.map(function (s) { return keyOfStop(s.p); }); resetDay(Q.store, dKey(), keys); saveStore(); Q.resetAt = 0; Q.sel = 0; syncUI(); say(tx("ล้างความคืบหน้าของวันนี้แล้ว")); } else { Q.resetAt = now; syncUI(); } }
@@ -839,6 +965,7 @@
     root.querySelector("#q2-ptxt").textContent = tx("เช็กอินแล้ว") + " " + dn + "/" + tot + " " + (typeof LANG !== "undefined" && LANG === "en" ? "stages" : "ด่าน");
     var pb = root.querySelector("#q2-pbtn"), pt = root.querySelector("#q2-pthumb"), pd = root.querySelector("#q2-pdel"), pst = Q.stops[Q.sel], pk = pst ? keyOfStop(pst.p) : "", ph = !!(pk && Q.photos[pk]);
     pb.textContent = tx(ph ? "📷 เปลี่ยนรูปถ่าย" : "📷 แนบรูปถ่ายสถานที่"); pb.setAttribute("aria-disabled", tot ? "false" : "true"); pt.hidden = !ph; pd.hidden = !ph; if (ph) { if (pt.getAttribute("src") !== Q.photos[pk]) pt.src = Q.photos[pk]; } else pt.removeAttribute("src");
+    var pob = root.querySelector("#q2-pb"); if (pob) pob.setAttribute("aria-disabled", tot ? "false" : "true");
     var shb2 = root.querySelector("#q2-sh"); if (shb2) shb2.setAttribute("aria-disabled", tot ? "false" : "true");
     var empty = root.querySelector("#q2-empty"), card = root.querySelector("#q2-card"), ci = root.querySelector("#q2-ci"), nx = root.querySelector('[data-q2="next"]');
     if (!tot) {
@@ -856,13 +983,13 @@
 
   function open() {
     if (typeof S === "undefined" || !S.days || !S.days.length) return;
-    build(); loadStore(); loadPhotos(); Q.open = true; root.hidden = false; document.documentElement.style.overflow = "hidden"; root.setAttribute("aria-label", tx("ลุยเมือง 2D")); Q.hint = 0; Q.drag = null; Q.ch.ph = 0; Q.lvup = null;
+    build(); loadStore(); loadPhotos(); loadPosts(); Q.open = true; root.hidden = false; document.documentElement.style.overflow = "hidden"; root.setAttribute("aria-label", tx("ลุยเมือง 2D")); Q.hint = 0; Q.drag = null; Q.ch.ph = 0; Q.lvup = null;
     Q.day = typeof cur === "number" && S.days[cur] ? cur : 0; Q.held = {}; Q.until = {}; Q.parts = []; Q.floats = []; Q.prints = []; Q.dust = []; Q.jump = 0; clearTimeout(say.t); Q.msg = ""; root.querySelector("#q2-live").textContent = "";
     buildStops(); var f = 0; for (var i = 0; i < Q.stops.length; i++) if (!isDone(i)) { f = i; break; } Q.sel = f; Q.sceneKey = "";
     fit(false); syncUI(); Q.last = 0; if (!Q.raf) Q.raf = requestAnimationFrame(loop);
     var x = root.querySelector(".q2-x"); try { x.focus({ preventScroll: true }); } catch (e) { }
   }
-  function close() { if (!Q.open) return; closeCard(); Q.open = false; root.hidden = true; document.documentElement.style.overflow = ""; Q.held = {}; Q.path = []; var b = document.querySelector(".q2d-entry"); if (b) try { b.focus({ preventScroll: true }); } catch (e) { } }
+  function close() { if (!Q.open) return; closePost(); closeCard(); Q.open = false; root.hidden = true; document.documentElement.style.overflow = ""; Q.held = {}; Q.path = []; var b = document.querySelector(".q2d-entry"); if (b) try { b.focus({ preventScroll: true }); } catch (e) { } }
 
   /* ปุ่มทางเข้าในหน้าทริป (วัน) · ใส่ตามหลังหัวข้อวัน ไม่แตะข้อมูลทริป */
   function mount() {
@@ -878,5 +1005,19 @@
   var v0 = document.getElementById("v-days");
   if (v0) { new MutationObserver(function () { mount(); }).observe(v0, { childList: true }); mount(); }
 
-  G.Q2D = { open: open, close: close, card: function () { return Q.cardInfo ? { info: Q.cardInfo, w: CARD_W, h: CARD_H, open: !!(root && !root.querySelector("#q2-share").hidden) } : null; }, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { var sc = Q.scene; return { open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk, dir: Q.ch.dir, hd: Q.ch.hd }, spins: Q.spins.map(function (p) { return { x: p.x, y: p.y, bx: p.bx, by: p.by }; }), objs: sc ? sc.objs.length : 0, cnt: sc ? sc.cnt : {}, jump: Q.jump, prints: Q.prints.length, dust: Q.dust.length, compass: Q.compass, hud: Q.hud || null, river: !!Q.river, bridges: Q.bridgeX.length, lamps: Q.lamps.length, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, stamp: !!Q.stamp, lvup: !!Q.lvup, parts: Q.parts.length, floats: Q.floats.map(function (f) { return f.t; }), xp: xpOf(Q.store), lv: levelOf(xpOf(Q.store)).lv, photos: Object.keys(Q.photos).length, photoHere: !!(Q.stops[Q.sel] && Q.photos[keyOfStop(Q.stops[Q.sel].p)]) }; } };
+  /* ===== adapter ต่อหลังบ้านคอมมูนิตี้ (ยังไม่ทำงานจนกว่า CFG.communityOn เปิด + มี publisher) ===== */
+  var publisher = null;
+  G.Q2DCommunity = {
+    version: 1, kind: "quest_checkin", toPost: toPost, okPost: okPost,
+    drafts: function () { loadPosts(); return Q.posts.map(function (d) { return JSON.parse(JSON.stringify(d.post)); }); },
+    setPublisher: function (fn) { publisher = typeof fn === "function" ? fn : null; },
+    publish: function (post) {
+      if (!(typeof CFG !== "undefined" && CFG && CFG.communityOn)) return Promise.resolve({ ok: false, reason: "community_off" });
+      if (!publisher) return Promise.resolve({ ok: false, reason: "no_backend" });
+      if (!okPost(post)) return Promise.resolve({ ok: false, reason: "bad_post" });
+      try { return Promise.resolve(publisher(JSON.parse(JSON.stringify(post)))).then(function (r) { return { ok: !!(r && r.ok !== false), result: r }; }, function () { return { ok: false, reason: "error" }; }); } catch (e) { return Promise.resolve({ ok: false, reason: "error" }); }
+    }
+  };
+
+  G.Q2D = { open: open, close: close, card: function () { return Q.cardInfo ? { info: Q.cardInfo, w: CARD_W, h: CARD_H, open: !!(root && !root.querySelector("#q2-share").hidden) } : null; }, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { var sc = Q.scene; return { open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk, dir: Q.ch.dir, hd: Q.ch.hd }, spins: Q.spins.map(function (p) { return { x: p.x, y: p.y, bx: p.bx, by: p.by }; }), objs: sc ? sc.objs.length : 0, cnt: sc ? sc.cnt : {}, jump: Q.jump, prints: Q.prints.length, dust: Q.dust.length, compass: Q.compass, hud: Q.hud || null, river: !!Q.river, bridges: Q.bridgeX.length, lamps: Q.lamps.length, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, stamp: !!Q.stamp, lvup: !!Q.lvup, parts: Q.parts.length, floats: Q.floats.map(function (f) { return f.t; }), xp: xpOf(Q.store), lv: levelOf(xpOf(Q.store)).lv, photos: Object.keys(Q.photos).length, posts: Q.posts.length, postOpen: !!(root && root.querySelector("#q2-post") && !root.querySelector("#q2-post").hidden), photoHere: !!(Q.stops[Q.sel] && Q.photos[keyOfStop(Q.stops[Q.sel].p)]) }; } };
 })();
