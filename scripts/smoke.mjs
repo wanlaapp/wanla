@@ -54,8 +54,9 @@ for (const scheme of ["light", "dark"]) {
   await page.screenshot({ path: path.join(outDir, `home-${scheme}.png`) });
   console.log(`[${scheme}] title: ${await page.title()}`);
   // v116: แฟล็กทดลองปิดอยู่ (ค่าเริ่มต้น) = ไม่มีแท็บชุมชน ไม่มีปุ่มชวนเพื่อน แอปเดิมเหมือนเดิม
-  const extra = await page.evaluate(() => ({ tab: !!document.querySelector('[data-v="community"],#v-community'), st: !!document.querySelector('[data-st]'), tabs: document.querySelectorAll('.tabbar .tab').length }));
-  if (extra.tab || extra.st || extra.tabs !== 3) { errors.push("แฟล็กทดลองปิดอยู่แต่พบแท็บชุมชน/ปุ่มชวนเพื่อน: " + JSON.stringify(extra)); }
+  const extra = await page.evaluate(() => ({ cm: !!(window.WANLA_CFG && window.WANLA_CFG.communityOn), tab: !!document.querySelector('[data-v="community"],#v-community'), st: !!document.querySelector('[data-st]'), tabs: document.querySelectorAll('.tabbar .tab').length }));
+  // communityOn เปิดได้เฉพาะสาขาทดลอง (feat/quest-2d): ต้องมีแท็บชุมชนครบ 4 แท็บ; ปิด = 3 แท็บเหมือนเดิม
+  if (extra.st || extra.tab !== extra.cm || extra.tabs !== (extra.cm ? 4 : 3)) { errors.push("แท็บชุมชนไม่ตรงกับแฟล็ก communityOn: " + JSON.stringify(extra)); }
   // v117: กล่อง "ก่อนไป" ของที่เที่ยวจีน: มีเฉพาะที่มีข้อมูล + เป็นจีน, ปุ่ม 小红书 เป็นลิงก์ค้นหาเท่านั้น, ไม่ล้นจอ
   const sxr = await page.evaluate(async () => {
     const open = (zh, ll) => { SHEETS = [{ p: { name: "ทดสอบ", zh, ll }, prev: null, i: 0, k: "stop", isExtra: true }]; openSheet(0); return document.querySelector("#dlg .sx"); };
