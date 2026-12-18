@@ -1,0 +1,84 @@
+/* ตรวจ "ลุยเมือง 2D" (quest2d.js): ส่วนแกน (วางด่านไม่ซ้อน เส้นทาง ความคืบหน้า XP) + กติกาความปลอดภัย + ไฟล์ที่ต้องเชื่อม
+   ใช้: node scripts/check-quest2d.mjs */
+import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+let fail = 0, n = 0; const ok = (name, c) => { n++; if (!c) { fail++; console.log("FAIL " + name); } };
+const read = f => fs.readFileSync(path.join(root, f), "utf8");
+const src = process.env.Q2D_FILE ? fs.readFileSync(process.env.Q2D_FILE, "utf8") : read("quest2d.js");
+const sb = { console, Math, JSON, Object, Array, String, Number, isFinite, Set, Date }; sb.globalThis = sb; vm.createContext(sb);
+vm.runInContext(src, sb);
+const C = sb.Q2DCORE; ok("มี Q2DCORE", !!C);
+if (!C) process.exit(1);
+
+// 1) layout: ไม่ซ้อน ไม่หลุดกรอบ ไม่ชนจุดเริ่ม ทำซ้ำได้
+const R = C.rng("seed-1"); const sizes = [[320, 240], [343, 300], [359, 420], [375, 360], [360, 200], [500, 400]];
+let worst = 1e9, outside = 0, spawnHit = 0, total = 0;
+for (let t = 0; t < 300; t++) {
+  const [w, h] = sizes[t % sizes.length], cnt = 1 + Math.floor(R() * 30), mode = t % 5;
+  const pts = Array.from({ length: cnt }, (_, i) => ({ ll: mode === 0 ? [104.06, 30.65] : mode === 1 ? [104.06 + i * 1e-7, 30.65] : mode === 2 ? [104 + R() * .002, 30.6 + R() * .002] : mode === 3 ? [104 + (i % 2) * 0.1, 30.6] : [104 + R() * .3, 30.5 + R() * .3] }));
+  const L = C.layout(pts, w, h), L2 = C.layout(pts, w, h); total++;
+  if (JSON.stringify(L) !== JSON.stringify(L2)) ok("layout ต้องทำซ้ำได้", false);
+  if (L.pins.length !== cnt) ok("จำนวนหมุดต้องเท่าด่าน " + t, false);
+  L.pins.forEach(p => { if (!(p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h) || !isFinite(p.x + p.y)) outside++; if (Math.hypot(p.x - L.spawn.x, p.y - L.spawn.y) < L.d - .6) spawnHit++; });
+  for (let i = 0; i < cnt; i++) for (let j = i + 1; j < cnt; j++) worst = Math.min(worst, Math.hypot(L.pins[i].x - L.pins[j].x, L.pins[i].y - L.pins[j].y) - L.d);
+}
+ok("หมุดไม่ซ้อนกัน (ห่างไม่ต่ำกว่า d) · แย่สุด " + worst.toFixed(2), worst > -.6);
+ok("หมุดอยู่ในกรอบเสมอ", outside === 0); ok("หมุดไม่ชนจุดเริ่มต้น", spawnHit === 0);
+ok("ไม่มีด่านก็ไม่พัง", C.layout([], 360, 300).pins.length === 0);
+// ลำดับเหนือ-ใต้ไม่สลับเมื่อมีที่พอ (หมุดเหนือกว่าอยู่บนกว่า)
+const lo = C.layout([{ ll: [104, 30.9] }, { ll: [104, 30.1] }], 360, 400); ok("เหนืออยู่บน", lo.pins[0].y < lo.pins[1].y);
+
+// 2) route
+let rbad = 0; const R2 = C.rng("r");
+for (let i = 0; i < 400; i++) { const a = { x: R2() * 300, y: R2() * 300 }, b = i % 7 === 0 ? { x: a.x, y: R2() * 300 } : i % 11 === 0 ? { x: a.x, y: a.y } : { x: R2() * 300, y: R2() * 300 }; const r = C.route(a, b);
+  if (r[0].x !== a.x || r[0].y !== a.y) rbad++;
+  const e = r[r.length - 1]; if (Math.abs(e.x - b.x) > .5 || Math.abs(e.y - b.y) > .5) rbad++;
+  for (let k = 1; k < r.length; k++) { const dx = Math.abs(r[k].x - r[k - 1].x), dy = Math.abs(r[k].y - r[k - 1].y); if (dx > .01 && dy > .01) rbad++; if (dx < .01 && dy < .01) rbad++; } }
+ok("เส้นทางตั้งฉาก ไม่มีช่วงศูนย์ ถึงปลายทาง", rbad === 0);
+
+// 3) ความคืบหน้า / XP
+const st = C.emptyStore(), keys = ["a", "b", "c"];
+let r1 = C.checkin(st, "a", "d1", keys, 1); ok("เช็กอินแรกได้ 100 XP", r1.added === 100 && r1.bonus === 0 && !r1.dayDone);
+r1 = C.checkin(st, "a", "d1", keys, 2); ok("เช็กซ้ำไม่ได้ XP เพิ่ม", r1.added === 0 && r1.dup && C.xpOf(st) === 100);
+C.checkin(st, "b", "d1", keys, 3); r1 = C.checkin(st, "c", "d1", keys, 4);
+ok("ครบวันได้โบนัส 50 หนึ่งครั้ง", r1.bonus === 50 && r1.dayDone && C.xpOf(st) === 350);
+C.resetDay(st, "d1", keys); ok("ล้างวันแล้ว XP ของวันนั้นหาย", C.xpOf(st) === 0);
+C.checkin(st, "a", "d1", keys, 1); C.checkin(st, "b", "d1", keys, 1); C.checkin(st, "c", "d1", keys, 1); ok("ครบวันอีกรอบได้โบนัสอีก (หลังล้าง)", C.xpOf(st) === 350);
+ok("ด่านว่างไม่ได้โบนัส", C.checkin(C.emptyStore(), "x", "d", [], 1).bonus === 0);
+ok("เลเวล", C.levelOf(0).lv === 1 && C.levelOf(299).lv === 1 && C.levelOf(300).lv === 2 && C.levelOf(650).into === 50);
+ok("ชื่อเลเวลไม่พังเมื่อสูงมาก", typeof C.titleOf(999) === "string" && typeof C.titleOf(0) === "string");
+const bad = C.sane(JSON.parse('{"done":{"a":1,"b":"x","__proto__":5,"c":null},"bonus":[1],"zz":1}'));
+ok("sane ตัดค่าขยะ", Object.keys(bad.done).join() === "a" && Object.keys(bad.bonus).length === 0 && ({}).polluted === undefined);
+ok("sane รับ null/ข้อความ", Object.keys(C.sane(null).done).length === 0 && Object.keys(C.sane("x").done).length === 0);
+ok("คีย์ด่านแยกตามทริป/วัน", C.stopKey("t1", { id: "d1" }, { zh: "春熙路" }) !== C.stopKey("t2", { id: "d1" }, { zh: "春熙路" }) && C.stopKey("t", { id: "d1" }, { zh: "a" }) !== C.stopKey("t", { id: "d2" }, { zh: "a" }));
+ok("isStop: ข้ามที่พัก/สนามบิน/ไม่มีพิกัด", C.isStop({ ll: [1, 2] }) && C.isStop({ kind: "stop", ll: [1, 2] }) && !C.isStop({ kind: "hotel", ll: [1, 2] }) && !C.isStop({ kind: "air", ll: [1, 2] }) && !C.isStop({ ll: [NaN, 2] }) && !C.isStop({}) && !C.isStop(null));
+ok("escape HTML", C.esc('<img src=x onerror="a">&\'') === "&lt;img src=x onerror=&quot;a&quot;&gt;&amp;&#39;" && C.esc(null) === "");
+ok("มินิภารกิจมีทุกประเภท", ["see", "eat", "shop", "cafe", undefined].every(t => C.missionOf({ tag: t }).length > 3));
+
+// 4) กติกาความปลอดภัยของซอร์ส
+const code = src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+ok("ไม่เรียกเครือข่าย", !/\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|EventSource|importScripts)\b|https?:\/\//.test(code));
+ok("ไม่เขียน S.done / ไม่แก้จุดในทริป", !/\bS\.done\b/.test(code) && !/\.points\s*(\.\s*(push|splice|pop|shift|unshift|sort|reverse)|=[^=])/.test(code) && !/\bS\.[a-z]+\s*=[^=]/.test(code) && !/((?<![.\w])(save|persist|saveS)\(|localStorage\.setItem\(\s*["']cd-)/.test(code));
+ok("ไม่แตะ gate / แฟลก", !/gated\(|sharedTripsOn|communityOn|japanOn/.test(code));
+ok("ไม่ใช้ eval/Function", !/\beval\s*\(|new Function/.test(code));
+ok("เก็บความคืบหน้าในเครื่องคีย์เฉพาะ", /localStorage\.setItem\(KEY,/.test(code) && /"wanla-quest2d-v1"/.test(code));
+ok("ค่าจากทริป (ชื่อ) ผ่าน esc ก่อนลง innerHTML", /esc\(p\.name \|\| p\.zh\)/.test(code) && /esc\(d\.short\)/.test(code));
+// innerHTML ทุกจุดต้องไม่ต่อค่าดิบ: ตัวแปรที่ต่อใน innerHTML ต้องมี esc( อยู่ในนิพจน์เดียวกัน (ตรวจหยาบ ด้วยรายการที่รู้)
+ok("ไม่มี p.name/p.zh ดิบใน HTML", !/\+\s*p\.(name|zh)\b/.test(code) && !/\+\s*d\.short\b/.test(code));
+
+// 5) ไฟล์ที่ต้องเชื่อม
+const sw = read("sw.js"), idx = read("index.html"), cfg = read("config.js");
+ok("quest2d.js อยู่ใน FILES ของ sw.js", /FILES = \[[^\]]*"quest2d\.js"/.test(sw));
+ok("CACHE ยังเป็น cd-trip-v129 (ห้าม bump)", /CACHE = "cd-trip-v129"/.test(sw));
+ok("index.html โหลด quest2d.js หลัง app.js", idx.indexOf("quest2d.js") > idx.indexOf('src="app.js"') && idx.indexOf("quest2d.js") > 0);
+ok("แฟลกยัง false", /sharedTripsOn:\s*false/.test(cfg) && /communityOn:\s*false/.test(cfg) && /japanOn:\s*false/.test(cfg));
+// 6) EN: ทุกข้อความไทยที่ส่งผ่าน tx(...) และตารางมินิภารกิจ/ชื่อเลเวล ต้องมีคำแปล
+const en = fs.readdirSync(root).filter(f => /^lang-en.*\.js$/.test(f)).map(read).join("\n");
+const has = k => en.includes(JSON.stringify(k) + ":");
+const need = new Set([...code.matchAll(/\btx\("([^"]+)"\)/g)].map(m => m[1]));
+for (const m of code.matchAll(/(?:MISSION|TAGNAME)\s*=\s*\{([^}]*)\}/g)) for (const v of m[1].matchAll(/:\s*"([^"]+)"/g)) need.add(v[1]);
+const tt = code.match(/TITLES = \[([^\]]*)\]/); if (tt) for (const v of tt[1].matchAll(/"([^"]+)"/g)) need.add(v[1]);
+need.add("เดินสำรวจรอบๆ จุดนี้สักรอบ"); need.add("จุดแวะ");
+const miss = [...need].filter(k => /[\u0E00-\u0E7F]/.test(k) && !has(k)); ok("ข้อความ UI มีคำแปลอังกฤษครบ (ขาด: " + miss.join(" | ") + ")", miss.length === 0);
+ok("ไม่แก้ค่า en เดิม: คีย์ใหม่อยู่ท้าย lang-en-extra.js", read("lang-en-extra.js").lastIndexOf('"ตำนานแห่งเมือง"') > read("lang-en-extra.js").lastIndexOf('"ไม่ถูกต้อง (เลือกจังหวะใหม่)"'));
+console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);
