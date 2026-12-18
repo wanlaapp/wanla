@@ -1711,5 +1711,10 @@ Object.assign(LANG_EN, {
   "นักสำรวจ": "Explorer",
   "นักลุยเมือง": "City adventurer",
   "ตัวท็อปสายเที่ยว": "Top traveller",
-  "ตำนานแห่งเมือง": "City legend"
+  "ตำนานแห่งเมือง": "City legend",
+  "ลุยเมือง 3D": "City Quest 3D",
+  "แผนที่เมือง 3D": "3D city map",
+  "หมุนกล้องซ้าย": "Rotate camera left",
+  "หมุนกล้องขวา": "Rotate camera right",
+  "ลากนิ้วบนฉากเพื่อหมุนมุมกล้อง": "Drag on the scene to rotate the camera"
 });
