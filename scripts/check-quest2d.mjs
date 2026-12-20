@@ -325,7 +325,7 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
 // ===== 16. ปุ่มทางเข้าอยู่มุมขวาบนของแต่ละวัน =====
 {
   ok("entry: ปุ่มลุยเมือง 2D อยู่ใน .day-head แบบ absolute มุมขวาบน (top/right) ไม่ใช่แถบเต็มความกว้าง", /\.q2d-entry\{position:absolute;top:\d+px;right:\d+px/.test(src) && /head\.appendChild\(b\)/.test(src) && !/insertAdjacentElement\("afterend", b\)/.test(src));
-  ok("entry: ปุ่มสูง ≥ 36px + ขยายพื้นที่แตะ + ใช้สีจากตัวแปรธีม (สว่าง/มืดคอนทราสต์เดียวกับแอป)", /min-height:36px/.test(src) && /\.q2d-entry::after\{[^}]*inset:-4px/.test(src) && /background:var\(--accent-2/.test(src) && /color:var\(--accent-ink/.test(src));
+  ok("entry: ปุ่มเล็กกะทัดรัดสูง 32px + พื้นที่แตะขยายเป็น ≥ 44px + ใช้สีจากตัวแปรธีม (สว่าง/มืดคอนทราสต์เดียวกับแอป)", /min-height:32px/.test(src) && /\.q2d-entry::after\{[^}]*inset:-6px/.test(src) && /background:var\(--accent-2/.test(src) && /color:var\(--accent-ink/.test(src));
   ok("entry: กดจากวันไหนส่งวันนั้นเข้า open(day) → focusDay ไปด่านที่ยังไม่เช็กอินของวันนั้น", /open\(typeof cur === "number" \? cur : undefined\)/.test(src) && /function focusDay\(di\)/.test(src) && /focusDay\(day\)/.test(src));
   ok("entry: วันที่ไม่มีป้าย DAY เว้นที่ด้านบนไม่ให้ชื่อวันชน", /q2d-nopill/.test(src));
 }
