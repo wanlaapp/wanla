@@ -1274,3 +1274,28 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
 .nb-i .sg-add,.nb-i .sg-ok{flex:0 0 auto}
 .sg-row.tr-wrap{flex-wrap:wrap}
 .tt-det{margin-top:6px}.tt-rs{margin:4px 0}.tt-ev,.tt-sr{margin:4px 0;font-size:15px}.tt-note{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}.tt-note>b{display:block}
+
+/* ===== v131: ลดขนาดตัวหัวข้อ/ปุ่ม/ระยะห่างให้พอดีจอ 375px (เนื้อหา ≥15px · ปุ่มกด ≥44px) ===== */
+@media (max-width:430px){
+  .hero{padding-top:calc(env(safe-area-inset-top) + 8px)}
+  .hero h1{font-size:19px;line-height:1.25}
+  .chips{gap:6px;padding:8px 12px 6px}
+  .chip{min-height:46px;padding:4px 10px}
+  .subnav button{min-height:44px}
+  .day-head{padding:14px 14px 0}
+  .day-head h2{font-size:18px;line-height:1.3;margin:6px 0 0}
+  .nx{padding:8px 12px}
+  .nx-t{font-size:16px}
+  .nx-go{min-height:44px;font-size:15px}
+  .stop{padding:12px 2px}
+  .btn{font-size:15px}
+  .st-btns .btn.primary,.lp-btns .btn{font-size:16px;min-height:50px}
+  .page-h h1,.cm-hd h1{font-size:22px;line-height:1.25}
+  .pw-in h2,.ob-slide h2,.lp h1{font-size:22px}
+  .empty-hero h3,.wz-h,.cm-fh h3,.acct-h{font-size:18px}
+  .fl-ap b{font-size:20px}.fl-t{font-size:16px}
+  .hero-btn,.toolbar .btn,.est summary,.minibar button{min-height:44px}
+  button.badge{position:relative}button.badge::after{content:"";position:absolute;inset:-8px}
+  .leg-btn,.stop .name-tog{position:relative}.leg-btn::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}.stop .name-tog::after{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-12px}
+  .apc{padding:0 12px}.apc[open]{padding-bottom:10px}.apc summary{min-height:44px;flex-wrap:wrap;row-gap:2px}.apc summary>b{white-space:nowrap}.apc summary>.mut{flex:1 1 auto;min-width:0;text-align:right}
+}

@@ -329,4 +329,16 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   ok("entry: กดจากวันไหนส่งวันนั้นเข้า open(day) → focusDay ไปด่านที่ยังไม่เช็กอินของวันนั้น", /open\(typeof cur === "number" \? cur : undefined\)/.test(src) && /function focusDay\(di\)/.test(src) && /focusDay\(day\)/.test(src));
   ok("entry: วันที่ไม่มีป้าย DAY เว้นที่ด้านบนไม่ให้ชื่อวันชน", /q2d-nopill/.test(src));
 }
+// ===== 17. ลดขนาดตัวหัวข้อ/ปุ่มให้พอดีจอ 375px (เนื้อหา ≥15px · ปุ่มกด ≥44px) =====
+{
+  const css = read("style.css"), m = css.match(/\/\* ===== v131[\s\S]*$/), blk = m ? m[0] : "";
+  const px = (sel, prop) => { const r = new RegExp("(?:^|[\\s,{}])" + sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?:,[^{]*)?\\{[^}]*" + prop + ":(\\d+)px", "m").exec(blk); return r ? +r[1] : NaN; };
+  ok("font: มีบล็อกลดขนาดสำหรับจอ ≤430px ต่อท้าย style.css", /@media \(max-width:430px\)/.test(blk));
+  ok("font: ชื่อทริป ≤19px · ชื่อวัน ≤18px · หัวหน้าชุมชน ≤22px", px(".hero h1", "font-size") <= 19 && px(".day-head h2", "font-size") <= 18 && px(".page-h h1", "font-size") <= 22);
+  ok("font: ปุ่มทุกอันในบล็อกนี้ยังสูง ≥44px และไม่มี font-size < 15px", ![...blk.matchAll(/min-height:(\d+)px/g)].some(x => +x[1] < 44) && ![...blk.matchAll(/font-size:(\d+)px/g)].some(x => +x[1] < 15));
+  ok("font: บล็อกนี้ไม่ใช้สีฮาร์ดโค้ด (ใช้ตัวแปรธีมเท่านั้น)", !/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(blk));
+  const ins = read("insurance.js"), pxIn = re => { const r = re.exec(ins); return r ? +r[1] : NaN; };
+  ok("font: หน้าประกันลดขนาด (ชื่อบริษัท ≤18 · เลขกรมธรรม์ ≤20 · ปุ่มโทร ≤18px สูง ≥56)", pxIn(/\.ins-co\{font-size:(\d+)px/) <= 18 && pxIn(/\.ins-pn\{[^}]*?font-size:(\d+)px/) <= 20 && pxIn(/\.ins-call\{min-height:\d+px;font-size:(\d+)px/) <= 18 && pxIn(/\.ins-call\{min-height:(\d+)px/) >= 56);
+  ok("font: เกม 2D หัวข้อ ≤16px · ปุ่มกด ≥44px", /\.q2-top b\{font-size:16px\}/.test(src) && /\.q2-card h3\{[^}]*font-size:16px/.test(src) && /\.q2-act button\{min-height:44px/.test(src));
+}
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);
