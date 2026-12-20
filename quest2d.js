@@ -75,6 +75,151 @@
     return r;
   }
 
+  /* ผังเส้นทางเดียวต่อเนื่องทั้งทริป: เรียงตามลำดับเที่ยว วนงู (ซ้าย→ขวา แล้วขวา→ซ้าย) ไม่สุ่ม ไม่ซ้อนกัน · โลกสูงกว่าจอได้ (กล้องตามตัวละคร) */
+  function trail(n, w, o) {
+    o = o || {};
+    var m = o.m || 34, top = o.top || 200, rowH = o.rowH || 124, h = o.h || 300, spawn = { x: m, y: top - 96 };
+    if (!n) return { pins: [], spawn: { x: m, y: Math.max(60, h - m) }, height: h, cols: 0, rows: 0, d: 46 };
+    var cols = w >= 330 ? 3 : 2, rows = Math.ceil(n / cols), pins = [], i, r, c, cc;
+    for (i = 0; i < n; i++) {
+      r = Math.floor(i / cols); c = i % cols; cc = r % 2 ? cols - 1 - c : c;
+      pins.push({ x: m + cc * (w - 2 * m) / (cols - 1), y: top + r * rowH });
+    }
+    return { pins: pins, spawn: spawn, height: Math.max(h, top + (rows - 1) * rowH + 96), cols: cols, rows: rows, d: Math.min(rowH, (w - 2 * m) / (cols - 1)) };
+  }
+
+  /* ชนิดสถานที่ → ไอคอน/มาสคอต (จับคำไทย/อังกฤษ/จีน ออฟไลน์) */
+  function iconOf(p) {
+    var nm = String(p && (p.name || "") + " " + (p && p.zh || "")), tag = p && p.tag;
+    if (/แพนด้า|panda|熊猫|熊貓/i.test(nm)) return "panda";
+    if (/หม้อไฟ|ชาบู|หมาล่า|สุกี้|hot ?pot|shabu|火锅|火鍋|麻辣/i.test(nm)) return "hotpot";
+    if (/วัด|ศาลเจ้า|เจดีย์|temple|shrine|pagoda|monastery|寺|庙|廟/i.test(nm)) return "temple";
+    if (/ภูเขา|น้ำตก|ป่าไผ่|สวน|อุทยาน|ทะเลสาบ|แม่น้ำ|ป่า|เขา|mountain|waterfall|falls|bamboo|forest|garden|park|lake|river|山|湖|园|園/i.test(nm)) return "nature";
+    if (/ตลาด|ถนนคนเดิน|ช้อป|ห้าง|market|walking street|bazaar|mall|pedestrian|市场|市場|步行街/i.test(nm) || tag === "shop") return "market";
+    if (tag === "cafe" || /คาเฟ่|ชานม|ร้านชา|(^|\s)ชา(\s|$)|ขนม|กาแฟ|cafe|coffee|bubble tea|tea house|dessert|bakery|茶|咖啡/i.test(nm)) return "cafe";
+    if (tag === "eat") return "eat";
+    return "photo";
+  }
+  var LMHUE = { panda: ["#BFE3A8", "#6FAF5C"], hotpot: ["#FFD9A8", "#E4572E"], temple: ["#F7C7A0", "#C8402A"], nature: ["#BFE0F2", "#5E9E5A"], market: ["#FFD08A", "#C8402A"], cafe: ["#E6D5F5", "#9B6BC4"], photo: ["#CFE8F7", "#4A90C2"], eat: ["#FFE0B0", "#E4872E"] };
+
+  /* ไอคอนสถานที่สีเต็ม วาดบน Canvas ล้วน (รัศมีราว 10 หน่วย; ใช้ทั้งหมุดและมอนสเตอร์ในฉากต่อสู้) */
+  function drawLM(c, kind, o) {
+    o = o || {}; var t = o.t || 0;
+    var cir = function (x, y, r, f) { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+    var el = function (x, y, rx, ry, rot, f) { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fill(); };
+    c.save(); c.lineJoin = "round"; c.lineCap = "round";
+    if (kind === "panda") {
+      cir(-6.6, -6.6, 3.5, "#23232B"); cir(6.6, -6.6, 3.5, "#23232B");
+      cir(0, .6, 9.6, "#FFFFFF"); c.strokeStyle = "#C5CAD3"; c.lineWidth = .9; c.beginPath(); c.arc(0, .6, 9.6, 0, 7); c.stroke();
+      el(-3.9, -.2, 2.6, 3.5, -.38, "#23232B"); el(3.9, -.2, 2.6, 3.5, .38, "#23232B");
+      cir(-3.7, -1, 1.05, "#fff"); cir(3.7, -1, 1.05, "#fff");
+      el(0, 3.1, 1.9, 1.3, 0, "#23232B"); c.strokeStyle = "#23232B"; c.lineWidth = .9; c.beginPath(); c.moveTo(0, 4.2); c.quadraticCurveTo(-1.8, 6.4, -3.2, 5.4); c.moveTo(0, 4.2); c.quadraticCurveTo(1.8, 6.4, 3.2, 5.4); c.stroke();
+    } else if (kind === "hotpot") {
+      c.strokeStyle = "rgba(255,255,255,.9)"; c.lineWidth = 1.5;
+      for (var s = -1; s <= 1; s++) { var sw = Math.sin(t * 3 + s) * 1.2; c.beginPath(); c.moveTo(s * 4.4, -5.4); c.bezierCurveTo(s * 4.4 + 2.4 + sw, -7.6, s * 4.4 - 2.4 - sw, -9.2, s * 4.4 + sw, -12); c.stroke(); }
+      c.fillStyle = "#2A2A32"; c.fillRect(-12.2, -2.6, 3.4, 3); c.fillRect(8.8, -2.6, 3.4, 3);
+      c.fillStyle = "#3B3B46"; c.beginPath(); c.moveTo(-9.8, -2.4); c.lineTo(9.8, -2.4); c.quadraticCurveTo(9.8, 8.2, 0, 8.8); c.quadraticCurveTo(-9.8, 8.2, -9.8, -2.4); c.closePath(); c.fill();
+      c.fillStyle = "rgba(255,255,255,.14)"; c.beginPath(); c.moveTo(-8, 0); c.quadraticCurveTo(-7.6, 5.4, -3.4, 7); c.lineTo(-4.6, 0); c.closePath(); c.fill();
+      el(0, -2.4, 10.2, 3.6, 0, "#C9CED6"); el(0, -2.4, 8.8, 2.9, 0, "#D93A24"); el(-3.4, -2.6, 3.6, 1.7, 0, "#F3A04A");
+      cir(-5, -2.6, 1.1, "#8E1B10"); cir(3.4, -1.7, 1, "#8E1B10"); c.fillStyle = "#FFF7E0"; c.fillRect(1, -3.6, 2.2, 1.7); c.fillStyle = "#6CC04A"; c.fillRect(-1.4, -1.2, 2.4, 1);
+    } else if (kind === "temple") {
+      c.fillStyle = "#BDB4A0"; c.fillRect(-9.4, 6.4, 18.8, 2.6);
+      for (var k = 0; k < 3; k++) {
+        var y0 = 6.4 - k * 5.6, w = 9.6 - k * 2.5;
+        c.fillStyle = "#EAD9B8"; c.fillRect(-w * .62, y0 - 3.6, w * 1.24, 3.6); c.fillStyle = "#8A3A12"; c.fillRect(-1, y0 - 3, 2, 3);
+        c.fillStyle = "#C8402A"; c.beginPath(); c.moveTo(-w - 2.2, y0 - 3.4); c.quadraticCurveTo(-w * .6, y0 - 4.4, -w * .5, y0 - 7); c.lineTo(w * .5, y0 - 7); c.quadraticCurveTo(w * .6, y0 - 4.4, w + 2.2, y0 - 3.4); c.closePath(); c.fill();
+        c.strokeStyle = "#E3A92F"; c.lineWidth = 1; c.beginPath(); c.moveTo(-w - 2.2, y0 - 3.4); c.quadraticCurveTo(w * 0, y0 - 2.4, w + 2.2, y0 - 3.4); c.stroke();
+      }
+      c.strokeStyle = "#E3A92F"; c.lineWidth = 1.3; c.beginPath(); c.moveTo(0, -11.4); c.lineTo(0, -15); c.stroke(); cir(0, -15.4, 1, "#E3A92F");
+    } else if (kind === "nature") {
+      cir(6, -6.4, 2.8, "#FFD23F");
+      c.fillStyle = "#6FA7A0"; c.beginPath(); c.moveTo(-11, 8); c.lineTo(-3, -7.4); c.lineTo(6, 8); c.closePath(); c.fill();
+      c.fillStyle = "#fff"; c.beginPath(); c.moveTo(-3, -7.4); c.lineTo(-5.6, -2.6); c.lineTo(-3.6, -3.6); c.lineTo(-2.2, -2); c.lineTo(-.4, -3.4); c.closePath(); c.fill();
+      c.fillStyle = "#4F8A57"; c.beginPath(); c.moveTo(-3, 8); c.lineTo(4.6, -3); c.lineTo(11.6, 8); c.closePath(); c.fill();
+      c.fillStyle = "#3C7046"; c.beginPath(); c.moveTo(4.6, -3); c.lineTo(11.6, 8); c.lineTo(5.4, 8); c.closePath(); c.fill();
+      c.strokeStyle = "#7FB35B"; c.lineWidth = 1.7; c.beginPath(); c.moveTo(-8.4, 8); c.lineTo(-8.4, -1); c.moveTo(-6, 8); c.lineTo(-6, 1.4); c.stroke(); c.strokeStyle = "#4F8A2E"; c.lineWidth = .9; [-4, 1.6].forEach(function (yy) { c.beginPath(); c.moveTo(-9.4, yy + 5.4); c.lineTo(-7.4, yy + 5.4); c.stroke(); });
+    } else if (kind === "market") {
+      c.strokeStyle = "#8A5A12"; c.lineWidth = 1.1; c.beginPath(); c.moveTo(0, -12.4); c.lineTo(0, -8.6); c.stroke();
+      c.fillStyle = "#E3A92F"; c.fillRect(-3.6, -8.8, 7.2, 2.2);
+      var lg = c.createLinearGradient(-8, 0, 8, 0); lg.addColorStop(0, "#F0553A"); lg.addColorStop(.6, "#D9362B"); lg.addColorStop(1, "#A82418"); c.fillStyle = lg; c.beginPath(); c.ellipse(0, -.4, 8.4, 7.6, 0, 0, 7); c.fill();
+      c.strokeStyle = "rgba(255,210,140,.55)"; c.lineWidth = .9; c.beginPath(); c.ellipse(0, -.4, 4.4, 7.4, 0, 0, 7); c.stroke(); c.beginPath(); c.ellipse(0, -.4, 8.2, 3, 0, 0, 7); c.stroke();
+      c.fillStyle = "#E3A92F"; c.fillRect(-3.6, 6.6, 7.2, 2.2); c.strokeStyle = "#E3A92F"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, 8.8); c.lineTo(0, 12.2); c.moveTo(-1.8, 12.4); c.lineTo(0, 9.6); c.lineTo(1.8, 12.4); c.stroke(); cir(0, -.4, 2, "#F5CD7A");
+    } else if (kind === "cafe") {
+      el(0, 8, 10.4, 2.6, 0, "#E4DCCB"); c.strokeStyle = "rgba(150,150,165,.8)"; c.lineWidth = 1.2; for (var q = -1; q <= 1; q += 2) { var sv = Math.sin(t * 3 + q) * 1; c.beginPath(); c.moveTo(q * 2.6, -4.6); c.bezierCurveTo(q * 2.6 + 2 + sv, -7, q * 2.6 - 2 - sv, -8.4, q * 2.6 + sv, -11.4); c.stroke(); }
+      c.strokeStyle = "#fff"; c.lineWidth = 2.8; c.beginPath(); c.arc(7.4, 2.4, 3.2, -1.35, 1.35); c.stroke(); c.strokeStyle = "#C9BFA8"; c.lineWidth = .8; c.beginPath(); c.arc(7.4, 2.4, 4.4, -1.2, 1.2); c.stroke();
+      c.fillStyle = "#FFFFFF"; c.beginPath(); c.moveTo(-7, -2.8); c.lineTo(7, -2.8); c.quadraticCurveTo(6.6, 8, 0, 8); c.quadraticCurveTo(-6.6, 8, -7, -2.8); c.closePath(); c.fill(); c.strokeStyle = "#C9BFA8"; c.lineWidth = .9; c.stroke();
+      el(0, -2.8, 7, 2, 0, "#7A4A2A"); el(-1.6, -3.2, 3, .8, 0, "#A8744A"); c.fillStyle = "#E4572E"; c.beginPath(); c.arc(-1.2, 2.6, 1.4, Math.PI, 0); c.arc(1.2, 2.6, 1.4, Math.PI, 0); c.lineTo(0, 5.6); c.closePath(); c.fill();
+    } else if (kind === "eat") {
+      c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = 1.3; c.beginPath(); c.moveTo(-3, -5); c.quadraticCurveTo(-1.4, -7.6, -3, -10); c.moveTo(1.4, -5); c.quadraticCurveTo(3, -7.6, 1.4, -10); c.stroke();
+      c.strokeStyle = "#8A5A33"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(2.4, -3.4); c.lineTo(9, -12); c.moveTo(5, -3.4); c.lineTo(11, -10.4); c.stroke();
+      c.fillStyle = "#E4572E"; c.beginPath(); c.moveTo(-10.4, -1.4); c.lineTo(10.4, -1.4); c.quadraticCurveTo(9.2, 9, 0, 9.4); c.quadraticCurveTo(-9.2, 9, -10.4, -1.4); c.closePath(); c.fill(); c.fillStyle = "#F5CD7A"; c.fillRect(-9.8, 2.2, 19.6, 1.6);
+      el(0, -1.4, 10, 3, 0, "#F5D78A"); c.strokeStyle = "#D9A94E"; c.lineWidth = .8; c.beginPath(); c.moveTo(-7, -1.8); c.quadraticCurveTo(-4, -3.4, -1, -1.6); c.quadraticCurveTo(2, -.2, 6, -2.4); c.stroke();
+      cir(-3.6, -2.4, 2.3, "#fff"); cir(-3.6, -2.4, 1.1, "#F2A641"); c.fillStyle = "#6CC04A"; c.fillRect(3, -3.6, 3.2, 1.2);
+    } else {   // photo: กล้อง
+      c.fillStyle = "#3A3F4A"; rrect(c, -10, -4.6, 20, 13.4, 2.8); c.fill(); rrect(c, -3.8, -8, 7.6, 4, 1.2); c.fill();
+      c.fillStyle = "#E4572E"; c.fillRect(-10, -1.4, 20, 1.9); c.fillStyle = "#F5CD7A"; rrect(c, 5.6, -6.8, 3.6, 2.4, .8); c.fill();
+      cir(0, 3, 5.4, "#C9CED6"); cir(0, 3, 4.2, "#242A36"); cir(0, 3, 2.6, "#4F9ED6"); cir(-1.1, 1.9, .8, "#fff");
+    }
+    c.restore();
+  }
+  var LMEYE = { panda: [3.9, -.6, 1.9], hotpot: [3.4, 3.2, 2], temple: [2.4, -2.2, 1.7], nature: [3.4, 1.6, 1.8], market: [3.2, -1, 2], cafe: [3, 2, 1.9], photo: [2.6, 3, 1.4], eat: [3.4, 3.8, 2] };
+  /* หน้าโหดของมอนสเตอร์ประจำด่าน (ฉากต่อสู้): ตาโตขมวดคิ้ว · mood "ko" = ตาเป็นกากบาท */
+  function bossFace(c, kind, mood) {
+    var e = LMEYE[kind] || LMEYE.photo, dx = e[0], y = e[1], r = e[2];
+    c.save(); c.lineCap = "round";
+    [-1, 1].forEach(function (s) {
+      var x = s * dx;
+      if (mood === "ko") { c.strokeStyle = "#23232B"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(x - 1.3, y - 1.3); c.lineTo(x + 1.3, y + 1.3); c.moveTo(x + 1.3, y - 1.3); c.lineTo(x - 1.3, y + 1.3); c.stroke(); return; }
+      if (kind !== "panda") { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = .6; c.stroke(); c.fillStyle = "#23232B"; c.beginPath(); c.arc(x - s * .3, y + .3, r * .5, 0, 7); c.fill(); }
+      c.strokeStyle = "#23232B"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x + s * r * 1.15, y - r * 1.9); c.lineTo(x - s * r * .9, y - r * 1.1); c.stroke();
+    });
+    c.restore();
+  }
+
+  /* ===== อินโฟกราฟิกสรุปทริป 16:9 (1920x1080 · Canvas ล้วน · ไม่มีข้อมูลส่วนตัว: ไม่มีชื่อผู้ใช้/ที่พัก/เที่ยวบิน/พิกัด) ===== */
+  function tripRows(n) { return n <= 5 ? 1 : n <= 12 ? 2 : n <= 21 ? 3 : n <= 32 ? 4 : 5; }
+  function paintTrip(c, I) {
+    var W = 1920, H = 1080, all = I.stops || [], n = Math.min(60, all.length), extra = all.length - n, en = typeof LANG !== "undefined" && LANG === "en";
+    var bg = c.createLinearGradient(0, 0, W, H); bg.addColorStop(0, "#1B2A4A"); bg.addColorStop(.55, "#2E2250"); bg.addColorStop(1, "#4A2244"); c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    var gl = c.createRadialGradient(W * .88, 80, 10, W * .88, 80, 700); gl.addColorStop(0, "rgba(245,205,122,.3)"); gl.addColorStop(1, "rgba(245,205,122,0)"); c.fillStyle = gl; c.fillRect(0, 0, W, 760);
+    for (var s = 0; s < 60; s++) { c.fillStyle = "rgba(255,244,214," + (.2 + (s % 5) * .08) + ")"; c.fillRect((s * 331) % W, 8 + (s * 97) % 150, 3, 3); }
+    // หัว: โลโก้ + ชื่อ + ชิปสถิติ
+    c.fillStyle = "#F5CD7A"; c.beginPath(); c.arc(100, 80, 44, 0, 7); c.fill(); c.fillStyle = "#1B2A4A"; c.beginPath(); c.arc(100, 80, 35, 0, 7); c.fill();
+    c.fillStyle = "#D9452E"; c.beginPath(); c.moveTo(100, 48); c.lineTo(89, 83); c.lineTo(111, 83); c.closePath(); c.fill(); c.fillStyle = "#F4EBDD"; c.beginPath(); c.moveTo(100, 112); c.lineTo(89, 77); c.lineTo(111, 77); c.closePath(); c.fill();
+    c.textBaseline = "middle"; c.textAlign = "left"; c.fillStyle = "#fff"; c.font = "800 60px " + CFONT; c.fillText("Wanla", 164, 74);
+    c.fillStyle = "#F5CD7A"; c.font = "800 64px " + CFONT; c.fillText(tx("สรุปการเดินทาง"), 470, 74);
+    var chips = [(I.dn + "/" + I.tot) + " " + (en ? "stages" : "ด่าน"), I.days + " " + (en ? "days" : "วัน"), "Lv." + I.lv + " " + I.rank, I.xp + " EXP"], cx = 60;
+    c.font = "700 32px " + CFONT;
+    chips.forEach(function (t) { var w = c.measureText(t).width + 44; c.fillStyle = "rgba(255,255,255,.14)"; rrect(c, cx, 134, w, 52, 26); c.fill(); c.strokeStyle = "rgba(245,205,122,.7)"; c.lineWidth = 2; c.stroke(); c.fillStyle = "#fff"; c.fillText(t, cx + 22, 161); cx += w + 16; });
+    if (I.complete) { c.save(); c.translate(W - 300, 100); c.rotate(-.1); var tt = en ? "TRIP COMPLETE!" : "ครบทุกด่าน!", tw; c.font = "900 50px " + CFONT; c.textAlign = "center"; tw = c.measureText(tt).width + 56; c.fillStyle = "rgba(255,255,255,.92)"; rrect(c, -tw / 2, -38, tw, 76, 16); c.fill(); c.strokeStyle = "#D9362B"; c.lineWidth = 6; c.stroke(); c.fillStyle = "#D9362B"; c.fillText(tt, 0, 3); c.restore(); }
+    // ตารางการ์ดสถานที่ (วนงูตามลำดับเที่ยว)
+    var rows = tripRows(n), cols = Math.max(1, Math.ceil(n / rows)), gap = 24, areaY = 214, areaH = 716;
+    var cw = Math.min(460, (1800 - gap * (cols - 1)) / cols), ch = Math.min(340, (areaH - gap * (rows - 1)) / rows), gw = cols * cw + (cols - 1) * gap, gh = rows * ch + (rows - 1) * gap, x0 = (W - gw) / 2, y0 = areaY + (areaH - gh) / 2;
+    var pos = []; for (var i = 0; i < n; i++) { var r = Math.floor(i / cols), cc0 = i % cols, cc = r % 2 ? cols - 1 - cc0 : cc0; pos.push({ x: x0 + cc * (cw + gap), y: y0 + r * (ch + gap) }); }
+    if (n > 1) { c.strokeStyle = "rgba(245,205,122,.85)"; c.lineWidth = 8; c.setLineDash([2, 18]); c.lineCap = "round"; c.beginPath(); pos.forEach(function (p, k) { if (k) c.lineTo(p.x + cw / 2, p.y + ch / 2); else c.moveTo(p.x + cw / 2, p.y + ch / 2); }); c.stroke(); c.setLineDash([]); }
+    var big = cw >= 190 && ch >= 150, nameH = big ? Math.min(78, ch * .3) : 0, fs = cw >= 300 ? 30 : 22;
+    all.slice(0, n).forEach(function (st, k) {
+      var p = pos[k], hue = LMHUE[st.kind] || LMHUE.photo, ph = ch - nameH;
+      c.save(); rrect(c, p.x, p.y, cw, ch, 22); c.clip();
+      var gg = c.createLinearGradient(0, p.y, 0, p.y + ph); gg.addColorStop(0, hue[0]); gg.addColorStop(1, hue[1]); c.fillStyle = gg; c.fillRect(p.x, p.y, cw, ph);
+      var im = st.photo;
+      if (im && (im.naturalWidth || im.width)) { var iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, kk = Math.max(cw / iw, ph / ih); c.drawImage(im, p.x + (cw - iw * kk) / 2, p.y + (ph - ih * kk) / 2, iw * kk, ih * kk); }
+      else { c.save(); c.translate(p.x + cw / 2, p.y + ph / 2 + 4); var ls = Math.min(cw, ph) / 26; c.scale(ls, ls); drawLM(c, st.kind); c.restore(); }
+      if (nameH) { c.fillStyle = "rgba(255,255,255,.96)"; c.fillRect(p.x, p.y + ph, cw, nameH); c.fillStyle = "#2A1C12"; c.font = "700 " + fs + "px " + CFONT; c.textAlign = "left"; c.textBaseline = "middle"; var ln = wrapLines(c, st.name, cw - 24, nameH > 60 ? 2 : 1); ln.forEach(function (t, q) { c.fillText(t, p.x + 14, p.y + ph + nameH / 2 + (q - (ln.length - 1) / 2) * (fs + 4)); }); }
+      if (!st.done) { c.fillStyle = "rgba(20,24,40,.5)"; c.fillRect(p.x, p.y, cw, ph); }
+      c.restore();
+      c.strokeStyle = st.done ? "#F5CD7A" : "rgba(255,255,255,.4)"; c.lineWidth = st.done ? 5 : 3; if (!st.done) c.setLineDash([10, 8]); rrect(c, p.x, p.y, cw, ch, 22); c.stroke(); c.setLineDash([]);
+      var br = Math.max(13, Math.min(24, cw * .1)); c.fillStyle = "#fff"; c.beginPath(); c.arc(p.x + br + 8, p.y + br + 8, br, 0, 7); c.fill(); c.strokeStyle = "#C43E0C"; c.lineWidth = 3; c.stroke(); c.fillStyle = "#3A2412"; c.font = "800 " + Math.round(br * 1.1) + "px " + CFONT; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(st.no), p.x + br + 8, p.y + br + 9);
+      if (cw >= 120) { var dt = "D" + st.day, dw = Math.max(40, br * 2.2); c.font = "800 " + Math.round(br * .95) + "px " + CFONT; dw = c.measureText(dt).width + 18; c.fillStyle = "#C43E0C"; rrect(c, p.x + cw - dw - 8, p.y + 8, dw, br * 1.5, br * .75); c.fill(); c.fillStyle = "#fff"; c.fillText(dt, p.x + cw - dw / 2 - 8, p.y + 8 + br * .78); }
+      if (st.done) { var tr = Math.max(11, br * .75), tx0 = p.x + cw - tr - 10, ty0 = p.y + ph - tr - 10; c.fillStyle = "#3FA34D"; c.beginPath(); c.arc(tx0, ty0, tr, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 4; c.lineCap = "round"; c.lineJoin = "round"; c.beginPath(); c.moveTo(tx0 - tr * .45, ty0); c.lineTo(tx0 - tr * .1, ty0 + tr * .38); c.lineTo(tx0 + tr * .5, ty0 - tr * .35); c.stroke(); }
+    });
+    if (extra > 0) { c.fillStyle = "#F5CD7A"; c.font = "700 30px " + CFONT; c.textAlign = "right"; c.textBaseline = "middle"; c.fillText("+" + extra, W - 60, areaY + areaH + 6); }
+    // ท้าย: แถบความคืบหน้า + แบรนด์
+    var py = 978; c.fillStyle = "rgba(255,255,255,.2)"; rrect(c, 60, py, 1100, 34, 17); c.fill(); var fr = I.tot ? I.dn / I.tot : 0; if (fr > 0) { var pg = c.createLinearGradient(60, 0, 1160, 0); pg.addColorStop(0, "#F07A45"); pg.addColorStop(1, "#F5CD7A"); c.fillStyle = pg; rrect(c, 60, py, Math.max(34, 1100 * fr), 34, 17); c.fill(); }
+    c.fillStyle = "#fff"; c.font = "600 30px " + CFONT; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(tx("เช็กอินแล้ว") + " " + I.dn + "/" + I.tot, 1190, py + 18);
+    c.textAlign = "right"; c.fillStyle = "rgba(255,255,255,.75)"; c.fillText(tx("ลุยเที่ยวแบบเกมกับ Wanla"), W - 60, py + 18);
+  }
+
   /* ความคืบหน้าในเครื่อง */
   function emptyStore() { return { done: {}, bonus: {} }; }
   function sane(o) {
@@ -142,13 +287,13 @@
 
   var tx = function (s) { return typeof tl === "function" ? tl(s) : s; };
   var CARD_W = 1080, CARD_H = 1920, CFONT = "Kanit, system-ui, sans-serif";
-  G.Q2DCORE = { paintCard: function (c, I, scn, photo) { paintCard(c, I, scn, photo); }, okPhoto: okPhoto, sanePhotos: sanePhotos, PKEY: PKEY, cleanCaption: cleanCaption, toPost: toPost, okPost: okPost, saneDrafts: saneDrafts, paintPost: function (c, P, photo) { paintPost(c, P, photo); }, POSTKEY: POSTKEY, layout: layout, route: route, rng: rng, esc: escH, emptyStore: emptyStore, sane: sane, stopKey: stopKey, dayKey: dayKey, xpOf: xpOf, levelOf: levelOf, titleOf: titleOf, checkin: checkin, resetDay: resetDay, missionOf: missionOf, isStop: isStop, XP_STOP: XP_STOP, XP_DAY: XP_DAY, XP_LV: XP_LV, KEY: KEY };
+  G.Q2DCORE = { trail: trail, iconOf: iconOf, drawLM: drawLM, bossFace: bossFace, paintTrip: function (c, I) { paintTrip(c, I); }, tripRows: tripRows, paintCard: function (c, I, scn, photo) { paintCard(c, I, scn, photo); }, okPhoto: okPhoto, sanePhotos: sanePhotos, PKEY: PKEY, cleanCaption: cleanCaption, toPost: toPost, okPost: okPost, saneDrafts: saneDrafts, paintPost: function (c, P, photo) { paintPost(c, P, photo); }, POSTKEY: POSTKEY, layout: layout, route: route, rng: rng, esc: escH, emptyStore: emptyStore, sane: sane, stopKey: stopKey, dayKey: dayKey, xpOf: xpOf, levelOf: levelOf, titleOf: titleOf, checkin: checkin, resetDay: resetDay, missionOf: missionOf, isStop: isStop, XP_STOP: XP_STOP, XP_DAY: XP_DAY, XP_LV: XP_LV, KEY: KEY };
 
   if (typeof document === "undefined") return;   // เทสต์แบบไม่มีหน้าจอหยุดแค่นี้
 
   /* ---------- หน้าจอ ---------- */
   var esc = escH;
-  var Q = { open: false, day: 0, sel: 0, store: emptyStore(), stops: [], pins: [], spawn: { x: 0, y: 0 }, w: 0, h: 0, ch: { x: 0, y: 0, face: 1, walk: 0, dir: "d", hd: -.8, ph: 0, h: 0 }, prints: [], dust: [], jump: 0, river: null, bridgeX: [], lamps: [], compass: null, stepAcc: 0, spins: [], hint: 0, drag: null, path: [], held: {}, until: {}, parts: [], floats: [], scene: null, sceneKey: "", raf: 0, last: 0, resetAt: 0, msg: "", stamp: null, lastDone: -1, cardBlob: null, cardUrl: "", cardInfo: null, photos: {}, pimg: {}, posts: [] };
+  var Q = { open: false, day: 0, sel: 0, store: emptyStore(), stops: [], pins: [], spawn: { x: 0, y: 0 }, w: 0, h: 0, wh: 0, cam: { y: 0 }, bt: null, arrive: -1, tripUrl: "", tripBlob: null, ch: { x: 0, y: 0, face: 1, walk: 0, dir: "d", hd: -.8, ph: 0, h: 0 }, prints: [], dust: [], jump: 0, river: null, bridgeX: [], lamps: [], compass: null, stepAcc: 0, spins: [], hint: 0, drag: null, path: [], held: {}, until: {}, parts: [], floats: [], scene: null, sceneKey: "", raf: 0, last: 0, resetAt: 0, msg: "", stamp: null, lastDone: -1, cardBlob: null, cardUrl: "", cardInfo: null, photos: {}, pimg: {}, posts: [] };
   var CV, CX, DPR = 1, SPEED = 150;
 
   function loadStore() { try { Q.store = sane(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) { Q.store = emptyStore(); } }
@@ -190,20 +335,25 @@
   function saveStore() { try { localStorage.setItem(KEY, JSON.stringify(Q.store)); } catch (e) { } }
   var tripId = function () { try { var t = typeof activeTrip === "function" ? activeTrip() : null; return t && t.id || "t"; } catch (e) { return "t"; } };
   var curDay = function () { return typeof S !== "undefined" && S.days ? S.days[Q.day] : null; };
-  var keyOfStop = function (p) { return stopKey(tripId(), curDay(), p); };
-  var dKey = function () { return dayKey(tripId(), curDay()); };
+  var keyOfStop = function (p) { for (var i = 0; i < Q.stops.length; i++) if (Q.stops[i].p === p) return Q.stops[i].key; return stopKey(tripId(), curDay(), p); };
+  var dayKeysOf = function (di) { return Q.stops.filter(function (s) { return s.di === di; }).map(function (s) { return s.key; }); };
   var isDone = function (i) { return !!Q.stops[i] && !!Q.store.done[keyOfStop(Q.stops[i].p)]; };
   var doneCount = function () { var n = 0; for (var i = 0; i < Q.stops.length; i++) if (isDone(i)) n++; return n; };
   var reduced = function () { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 
   function buildStops() {
-    var day = curDay(), out = [];
-    if (!day) { Q.stops = out; return; }
-    var seq = []; try { seq = typeof sequence === "function" ? sequence(day) : day.points; } catch (e) { seq = day.points || []; }
-    var TL = []; try { TL = typeof dayTimeline === "function" ? dayTimeline(day, Q.day) : []; } catch (e) { TL = []; }
-    seq.forEach(function (p, i) { if (isStop(p)) out.push({ p: p, t: TL[i] || null }); });
-    Q.stops = out;
+    var out = [], tid = tripId(); Q.stops = out; if (typeof S === "undefined" || !S.days) return;
+    S.days.forEach(function (day, di) {
+      var seq = []; try { seq = typeof sequence === "function" ? sequence(day) : day.points; } catch (e) { seq = day.points || []; }
+      var TL = []; try { TL = typeof dayTimeline === "function" ? dayTimeline(day, di) : []; } catch (e) { TL = []; }
+      seq.forEach(function (p, i) { if (isStop(p)) out.push({ p: p, t: TL[i] || null, di: di, day: day, key: stopKey(tid, day, p), dkey: dayKey(tid, day) }); });
+    });
   }
+  var stopName = function (p) {
+    var nm = String(p && (p.name || p.zh) || "");
+    if (typeof LANG !== "undefined" && LANG === "en") { try { var en = typeof enName === "function" ? enName(p) : ""; nm = en || tx(nm); } catch (e) { nm = tx(nm); } }
+    return nm;
+  };
   var hm = function (m) { return typeof hhmm === "function" ? hhmm(m) : ""; };
 
   /* ----- ผืนผ้าใบ ----- */
@@ -229,12 +379,6 @@
     }
     return false;
   }
-  var NATURE = /ภูเขา|เขา|สวน|อุทยาน|ทะเลสาบ|แม่น้ำ|น้ำตก|ป่า|park|lake|mountain|river|garden|falls|forest/i, PHOTO = /จุดชมวิว|ชมวิว|ถ่ายรูป|view|photo|tower|หอ/i;
-  function iconOf(p) {
-    var nm = String(p && (p.name || "") + " " + (p && p.zh || ""));
-    if (p && p.tag === "eat") return "eat"; if (p && p.tag === "shop") return "shop"; if (p && p.tag === "cafe") return "cafe";
-    if (NATURE.test(nm)) return "nature"; if (PHOTO.test(nm)) return "photo"; return "temple";
-  }
   /* ----- ชุดสีฉากผจญภัย (ทั้งหมดวาดบน Canvas ไม่ใช้รูป) ----- */
   var AD = {
     light: { river: "#8EC5D6", riverHi: "#D9F0F6", bank: "#D8C9A3", mount: ["#BFCDB6", "#A9BDA2"], snow: "#F6F8F3", wood: "#9B6B3F", woodD: "#6E4A2A", stone: "#CFC4AA", red: "#C8402A", gold: "#E3A92F", bamboo: "#7FB35B", bambooD: "#5E9443", pine: "#4F8A57", trail: "#D2572B", cloud: "#FFFFFF" },
@@ -244,18 +388,6 @@
     var g = x.createRadialGradient(px, py, 1, px, py, r); g.addColorStop(0, "rgba(255,196,102," + a + ")"); g.addColorStop(1, "rgba(255,196,102,0)");
     x.save(); x.globalCompositeOperation = "lighter"; x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill(); x.restore();
   }
-  /* ----- หมุดด่าน: ไอคอนตามหมวด + แสงเป้าหมาย/ธง ----- */
-  function drawIcon(x, kind, px, py) {
-    x.save(); x.translate(px, py); x.fillStyle = "#fff"; x.strokeStyle = "#fff"; x.lineWidth = 1.8; x.lineCap = "round"; x.lineJoin = "round";
-    if (kind === "temple") { x.beginPath(); x.moveTo(-9, -1); x.lineTo(-4.5, -5); x.lineTo(4.5, -5); x.lineTo(9, -1); x.closePath(); x.fill(); x.beginPath(); x.moveTo(-5.5, -5.5); x.lineTo(-2.5, -9.5); x.lineTo(2.5, -9.5); x.lineTo(5.5, -5.5); x.closePath(); x.fill(); x.fillRect(-4.5, -1, 9, 8); }
-    else if (kind === "nature") { x.beginPath(); x.moveTo(-10, 7); x.lineTo(-3, -6); x.lineTo(2, 2); x.lineTo(5, -2); x.lineTo(10, 7); x.closePath(); x.fill(); x.beginPath(); x.arc(5.5, -7, 2.3, 0, 7); x.fill(); }
-    else if (kind === "eat") { x.beginPath(); x.arc(0, 0, 8, 0, Math.PI); x.closePath(); x.fill(); x.beginPath(); x.moveTo(-3, -3); x.lineTo(4, -10); x.moveTo(0, -3); x.lineTo(7, -9); x.stroke(); }
-    else if (kind === "shop") { x.fillRect(-7, -2, 14, 10); x.beginPath(); x.arc(0, -2, 4.5, Math.PI, 0); x.stroke(); }
-    else if (kind === "cafe") { x.fillRect(-6, -3, 10, 10); x.beginPath(); x.arc(5, 1.5, 3.4, -1.4, 1.4); x.stroke(); x.beginPath(); x.moveTo(-3, -5); x.quadraticCurveTo(-1.5, -7, -3, -9); x.moveTo(1, -5); x.quadraticCurveTo(2.5, -7, 1, -9); x.stroke(); }
-    else { x.fillRect(-9, -4, 18, 12); x.fillRect(-4, -7, 8, 3.2); x.globalCompositeOperation = "destination-out"; x.beginPath(); x.arc(0, 2, 4, 0, 7); x.fill(); x.globalCompositeOperation = "source-over"; x.beginPath(); x.arc(0, 2, 2, 0, 7); x.fill(); }
-    x.restore();
-  }
-
   var RANKI = ["🥾", "🧭", "🏙️", "⭐", "👑"];
   function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function star4(c, x, y, r) { c.beginPath(); c.moveTo(x, y - r); c.quadraticCurveTo(x, y, x + r, y); c.quadraticCurveTo(x, y, x, y + r); c.quadraticCurveTo(x, y, x - r, y); c.quadraticCurveTo(x, y, x, y - r); c.closePath(); c.fill(); }
@@ -271,7 +403,7 @@
     CX.save(); CX.globalAlpha = Math.max(0, al);
     if (!STILL && a < .7) { var rg = a / .7; CX.strokeStyle = "rgba(245,205,122," + (1 - rg) + ")"; CX.lineWidth = 4 * (1 - rg) + 1; CX.beginPath(); CX.arc(m.x, m.y, 14 + rg * 70, 0, 7); CX.stroke(); }
     m.sp.forEach(function (p) { var d = STILL ? 30 : 16 + Math.min(1, a / .9) * p.d, r = (STILL ? 5 : 3 + 5 * Math.sin(Math.min(1, a / 1.2) * 3.14)) * p.s; CX.fillStyle = p.c; CX.globalAlpha = Math.max(0, al) * (STILL ? .8 : Math.max(0, 1 - a / 1.6)); star4(CX, m.x + Math.cos(p.a) * d, m.y + Math.sin(p.a) * d, r + 1); });
-    CX.globalAlpha = Math.max(0, al); CX.translate(W / 2, H * .42); CX.rotate(-.2); CX.scale(sc, sc);
+    CX.globalAlpha = Math.max(0, al); CX.translate(W / 2, Q.cam.y + H * .64); CX.rotate(-.2); CX.scale(sc, sc);
     CX.font = "900 30px Kanit, system-ui, sans-serif"; CX.textAlign = "center"; CX.textBaseline = "middle"; var tw = CX.measureText("CHECKED IN").width + 28;
     CX.fillStyle = "rgba(255,255,255,.78)"; rrect(CX, -tw / 2, -26, tw, 52, 10); CX.fill(); CX.strokeStyle = "#D9362B"; CX.lineWidth = 4; CX.stroke(); CX.lineWidth = 1.5; rrect(CX, -tw / 2 + 5, -21, tw - 10, 42, 7); CX.stroke();
     CX.fillStyle = "#D9362B"; CX.fillText("CHECKED IN", 0, 2);
@@ -377,18 +509,47 @@
     c.fillStyle = "#D9362B"; c.beginPath(); c.moveTo(21, -48); c.lineTo(21, -62); c.lineTo(32, -57); c.lineTo(21, -52); c.closePath(); c.fill(); c.fillStyle = "#6E4A2A"; c.fillRect(20, -64, 1.6, 20);
     blob(c, 0, -52, 5, PD("#F5CD7A", "#E3A92F"));
   }
+  function drawBamboo(c) {
+    ell(c, 0, 0, 12, 3.4, "rgba(0,0,0,.2)");
+    [[-8, 34, 0], [0, 42, .1], [8, 30, -.1]].forEach(function (s) {
+      var x = s[0], hg = s[1], tx1 = x + s[2] * 10; c.lineCap = "round"; c.strokeStyle = PD("#5FA84A", "#2F6A3A"); c.lineWidth = 3.2; c.beginPath(); c.moveTo(x, 0); c.lineTo(tx1, -hg); c.stroke();
+      c.strokeStyle = PD("#3C7A34", "#1E4A26"); c.lineWidth = 1; for (var k = 1; k < 4; k++) { var yy = -hg * k / 4, xx = x + s[2] * k * 2.5; c.beginPath(); c.moveTo(xx - 2.2, yy); c.lineTo(xx + 2.2, yy); c.stroke(); }
+      c.fillStyle = PD("#7BC257", "#3C8040"); [[-1, -hg + 6], [1, -hg + 12]].forEach(function (l) { c.beginPath(); c.ellipse(tx1 + l[0] * 6, l[1], 6, 2.2, l[0] * -.5, 0, 7); c.fill(); });
+    });
+  }
+  function drawLantern(c) {
+    ell(c, 0, 0, 6, 2.2, "rgba(0,0,0,.22)");
+    c.fillStyle = PD("#5A3A22", "#2E1E10"); c.fillRect(-1.3, -36, 2.6, 36); c.fillRect(-9, -38, 18, 2.2);
+    var g = c.createLinearGradient(-6, 0, 6, 0); g.addColorStop(0, PD("#E8503A", "#A83424")); g.addColorStop(.5, PD("#FF7A5C", "#C84A34")); g.addColorStop(1, PD("#C8402A", "#8A2A1C"));
+    c.fillStyle = g; c.beginPath(); c.ellipse(0, -27, 6.4, 8.4, 0, 0, 7); c.fill();
+    c.fillStyle = PD("#F5CD7A", "#C99A3A"); c.fillRect(-3.4, -36.4, 6.8, 2); c.fillRect(-3.4, -19.6, 6.8, 2);
+    c.strokeStyle = PD("#F5CD7A", "#C99A3A"); c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, -17.6); c.lineTo(0, -12); c.stroke();
+    if (FD) SC_WIN.push(0, -27);
+  }
+  function drawPagoda(c) {
+    ell(c, 0, 0, 14, 4, "rgba(0,0,0,.22)");
+    c.fillStyle = PD("#BDB4A0", "#5A5348"); c.fillRect(-12, -5, 24, 5);
+    for (var k = 0; k < 3; k++) {
+      var w = 20 - k * 4.5, y = -5 - k * 14;
+      c.fillStyle = PD("#C8402A", "#8A2A1C"); c.fillRect(-w / 2 + 1.5, y - 8, w - 3, 8);
+      c.fillStyle = PD("#3A4A5A", "#1E2A36"); c.beginPath(); c.moveTo(-w / 2 - 5, y - 8); c.quadraticCurveTo(-w / 2, y - 9, -w / 4, y - 13); c.lineTo(w / 4, y - 13); c.quadraticCurveTo(w / 2, y - 9, w / 2 + 5, y - 8); c.closePath(); c.fill();
+      c.fillStyle = PD("#F5CD7A", "#C99A3A"); c.fillRect(-w / 2 - 5, y - 8.8, w + 10, 1.5);
+    }
+    c.strokeStyle = PD("#F5CD7A", "#C99A3A"); c.lineWidth = 1.6; c.beginPath(); c.moveTo(0, -47); c.lineTo(0, -53); c.stroke(); blob(c, 0, -54, 1.8, PD("#F5CD7A", "#E3A92F"));
+  }
   var SC_WIN = [];
 
   /* ----- สร้างฉากของวัน ----- */
-  var skey = function () { return Q.day + "|" + Q.w + "x" + Q.h + "|" + isDark() + "|" + Q.stops.length + "|" + Q.pins.length; };
+  var skey = function () { return Q.w + "x" + Q.wh + "|" + isDark() + "|" + Q.stops.length + "|" + Q.pins.length; };
   function buildScene() {
     FD = isDark(); STILL = reduced(); BS = Math.min(3, Math.max(2, DPR * 1.5));
-    var W = Q.w, H = Q.h, rnd = rng("q2d|" + Q.day + "|" + W + "|" + H + "|" + Q.stops.length + "|" + (S && S.days && S.days[Q.day] ? S.days[Q.day].id : "")), sp = Q.spawn, RW = 26;
+    var W = Q.w, H = Q.wh || Q.h; while (W * H * BS * BS > 9e6 && BS > 1) BS = Math.max(1, BS - .25);
+    var rnd = rng("q2d|" + tripId() + "|" + W + "|" + H + "|" + Q.stops.length), sp = Q.spawn, RW = 26;
     var knots = [sp].concat(Q.pins), roads = [];
     for (var i = 0; i + 1 < knots.length; i++) { var r = route(knots[i], knots[i + 1]); for (var k = 0; k + 1 < r.length; k++) roads.push([r[k].x, r[k].y, r[k + 1].x, r[k + 1].y]); }
     var keys = Q.pins.map(function (p) { return { x: p.x - 30, y: p.y - 66, w: 60, h: 82 }; }); keys.push({ x: sp.x - 36, y: sp.y - 64, w: 72, h: 80 }); keys.push({ x: 0, y: 0, w: 210, h: 58 }); keys.push({ x: W - 50, y: 0, w: 50, h: 56 });
     // แม่น้ำ: แถบแนวนอนในที่ว่างระหว่างหมุด
-    var river = null, yBest = -1, sBest = -1, y0r = Math.max(HUD_TOP + 30, H * .22);
+    var river = null, yBest = -1, sBest = -1, y0r = 150;
     for (var yy = y0r; yy < H - 60; yy += 6) { var md = 1e9; Q.pins.concat([sp]).forEach(function (p) { md = Math.min(md, Math.abs(p.y - yy)); }); roads.forEach(function (s) { if (Math.abs(s[1] - s[3]) < 1) md = Math.min(md, Math.abs(s[1] - yy)); }); if (md > sBest) { sBest = md; yBest = yy; } }
     if (sBest >= 38 && H > 260 && Q.pins.length > 0) river = { y: yBest, w: 30, ph: rnd() * 6 };
     var bridges = []; if (river) roads.forEach(function (s) { if (Math.abs(s[0] - s[2]) < 1 && Math.min(s[1], s[3]) < river.y && Math.max(s[1], s[3]) > river.y) bridges.push({ x: s[0], y: river.y }); });
@@ -407,17 +568,30 @@
       return null;
     };
     var wallC = FD ? ["#8F7861", "#7C6A5B", "#9A8269", "#85705C"] : ["#E8D3B0", "#D9B99B", "#EAC9A0", "#CBB594"], roofC = FD ? ["#8A3C30", "#3F5E7A", "#6A4A8A", "#7A5A30"] : ["#C8402A", "#4A7FA8", "#8C5BB0", "#B9772F"];
-    var nh = Math.max(2, Math.min(8, Math.round(area / 21000)));
+    var nh = Math.max(2, Math.min(14, Math.round(area / 21000)));
     for (var h = 0; h < nh; h++) { var hw = 40 + Math.round(rnd() * 16), bh = 24 + Math.round(rnd() * 8), rh = 20 + Math.round(rnd() * 8), wc = wallC[(h + Math.floor(rnd() * 3)) % 4], rc2 = roofC[(h * 3 + Math.floor(rnd() * 2)) % 4]; place("house", hw + 14, bh + rh + 12, hw, 40, { w: hw, bh: bh, rh: rh, wall: wc, roof: rc2, s: rnd() }); }
     place("tower", 36, 90, 26, 60, { w: 24, bh: 46, rh: 24, wall: PD("#CFC4AA", "#6A6050"), roof: PD("#4A7FA8", "#3A4F70") });
     if (area > 90000) place("fountain", 54, 44, 52, 60, {});
     var ns = area > 90000 ? 3 : 2; for (var s2 = 0; s2 < ns; s2++) place("stall", 46, 44, 38, 50, { col: [PD("#E4572E", "#B04228"), PD("#2A9D8F", "#1E6E66"), PD("#E9A23B", "#B07A28")][s2 % 3] });
     // โคมไฟริมถนน
     roads.forEach(function (sg) { var len = Math.hypot(sg[2] - sg[0], sg[3] - sg[1]); if (len < 70) return; var n = Math.max(1, Math.floor(len / 90)); for (var q = 0; q < n; q++) { var tt = (q + .5) / n, px = sg[0] + (sg[2] - sg[0]) * tt, py = sg[1] + (sg[3] - sg[1]) * tt, vert = Math.abs(sg[0] - sg[2]) < 1, lx = vert ? px + RW / 2 + 6 : px, ly = vert ? py : py + RW / 2 + 9; if (Math.hypot(lx - sp.x, ly - sp.y) < 26) continue; var bad = false; Q.pins.forEach(function (pp) { if (Math.hypot(lx - pp.x, ly - pp.y) < 30) bad = true; }); if (river && Math.abs(ly - river.y) < river.w) bad = true; if (bad || lx < 6 || lx > W - 6 || ly > H - 4 || ly < 70) continue; objs.push({ type: "lamp", x: lx, y: ly, w: 12, h: 40, fw: 6 }); cnt.lamp = (cnt.lamp || 0) + 1; lampsOut.push({ x: lx, y: ly - 33 }); } });
+    var zones = [];
+    Q.pins.forEach(function (pp, pi) {
+      var kind = iconOf(Q.stops[pi].p); zones.push({ x: pp.x, y: pp.y, kind: kind });
+      var types = kind === "panda" || kind === "nature" ? ["bamboo", "bamboo", "pine", "rock"] : kind === "temple" ? ["pagoda", "lantern", "pine", "lantern"] : kind === "hotpot" || kind === "eat" ? ["lantern", "lantern", "stall", "bush"] : kind === "market" ? ["lantern", "stall", "lantern", "stall"] : kind === "cafe" ? ["bush", "tree", "stall", "bush"] : ["tree", "bush", "rock", "bush"];
+      var cands = [[-44, 40], [44, 40], [-54, 24], [54, 24], [0, 60], [-36, 54], [36, 54], [-58, 8], [58, 8]], placed = 0;
+      for (var q = 0; q < cands.length && placed < 3; q++) {
+        var ty = types[placed % types.length], px = pp.x + cands[q][0], py = pp.y + cands[q][1];
+        var dim = ty === "bamboo" ? [30, 48, 24] : ty === "lantern" ? [20, 46, 8] : ty === "pagoda" ? [34, 56, 24] : ty === "stall" ? [46, 44, 38] : ty === "rock" ? [22, 14, 16] : ty === "bush" ? [26, 20, 20] : [34, 58, 12];
+        if (!ok(px, py, dim[0], dim[1], dim[2])) continue;
+        var mk2 = ty === "stall" ? { col: "#E4572E" } : ty === "pine" ? { s: 1, kind: "pine", seed: 7 } : ty === "tree" ? { s: 1, kind: "tree", seed: 11 } : { s: 1 };
+        objs.push({ type: ty, x: px, y: py, w: dim[0], h: dim[1], fw: dim[2], mk: mk2 }); occ.push({ x: px - dim[2] / 2, y: py - 12, w: dim[2], h: 12 }); cnt[ty] = (cnt[ty] || 0) + 1; placed++;
+      }
+    });
     for (var c1 = 0; c1 < 3; c1++) place("crate", 16, 16, 14, 30, { kind: c1 % 2 });
-    var nt = Math.max(3, Math.min(24, Math.round(area / 5200)));
+    var nt = Math.max(3, Math.min(46, Math.round(area / 5200)));
     for (var t2 = 0; t2 < nt; t2++) { var pine = rnd() < .3, sc = .85 + rnd() * .4; place(pine ? "pine" : "tree", 36 * sc, 62 * sc, 14 * sc, 40, { s: sc, kind: pine ? "pine" : "tree", seed: Math.floor(rnd() * 1e6) }); }
-    for (var b1 = 0; b1 < Math.min(12, Math.round(area / 9000)); b1++) place("bush", 26, 20, 20, 30, { s: .8 + rnd() * .5 });
+    for (var b1 = 0; b1 < Math.min(22, Math.round(area / 9000)); b1++) place("bush", 26, 20, 20, 30, { s: .8 + rnd() * .5 });
     for (var r1 = 0; r1 < 6; r1++) place("rock", 22, 14, 16, 25, { s: .7 + rnd() * .7 });
     var flies = []; for (var f = 0; f < 16; f++) flies.push({ x: 10 + rnd() * (W - 20), y: 30 + rnd() * (H - 40), ph: rnd() * 6.28 });
     var clouds = []; for (var cl = 0; cl < 3; cl++) clouds.push({ x: rnd() * W, y: 40 + rnd() * (H - 80), r: 40 + rnd() * 30, v: 4 + rnd() * 4 });
@@ -427,6 +601,11 @@
     for (var q1 = 0; q1 < area / 900; q1++) { b.fillStyle = rnd() < .5 ? (FD ? "rgba(70,120,80,.16)" : "rgba(255,255,200,.16)") : (FD ? "rgba(0,0,0,.14)" : "rgba(60,120,50,.12)"); b.beginPath(); b.ellipse(rnd() * W, rnd() * H, 10 + rnd() * 24, 6 + rnd() * 12, 0, 0, 7); b.fill(); }
     b.lineWidth = 1; for (var q2 = 0; q2 < area / 160; q2++) { var tx0 = rnd() * W, ty0 = rnd() * H; b.strokeStyle = rnd() < .5 ? (FD ? "#3E6A48" : "#7FB866") : (FD ? "#1A3022" : "#6AA252"); b.beginPath(); b.moveTo(tx0, ty0); b.lineTo(tx0 - 1.2, ty0 - 3.4); b.moveTo(tx0, ty0); b.lineTo(tx0 + 1.4, ty0 - 3); b.stroke(); }
     var fcol = FD ? ["#C9B3E6", "#F5D5A0", "#B8D8F0"] : ["#FFFFFF", "#FFD86B", "#FF9DB8", "#C8A8F0"]; for (var q3 = 0; q3 < area / 3200; q3++) { var fx0 = rnd() * W, fy0 = rnd() * H, cc = fcol[Math.floor(rnd() * fcol.length)]; for (var q4 = 0; q4 < 5; q4++) { blob(b, fx0 + (rnd() - .5) * 16, fy0 + (rnd() - .5) * 8, 1.7, cc); } }
+    // พื้นสีตามธีมสถานที่ใต้หมุดแต่ละจุด
+    zones.forEach(function (z) {
+      var hu = LMHUE[z.kind] || LMHUE.photo, v = hexv(hu[0]), rg = b.createRadialGradient(0, 0, 6, 0, 0, 78); rg.addColorStop(0, "rgba(" + v.join(",") + "," + (FD ? .3 : .6) + ")"); rg.addColorStop(1, "rgba(" + v.join(",") + ",0)");
+      b.save(); b.translate(z.x, z.y); b.scale(1, .74); b.fillStyle = rg; b.beginPath(); b.arc(0, 0, 78, 0, 7); b.fill(); b.restore();
+    });
     // เทือกเขาไกลๆ ด้านบน
     var mt = FD ? ["#2A3A4C", "#34465A"] : ["#A9BDA2", "#BFD0B6"]; for (var m1 = 0; m1 < 5; m1++) { var mx = (m1 + .5) * W / 5 + (rnd() - .5) * 20, mh = 26 + rnd() * 20; b.fillStyle = mt[m1 % 2]; b.beginPath(); b.moveTo(mx - 52, 0); b.lineTo(mx - 52, 4); b.lineTo(mx, 4 + mh * .5); b.lineTo(mx + 52, 4); b.lineTo(mx + 52, 0); b.closePath(); b.fill(); b.fillStyle = FD ? "#5C7080" : "#F6F8F3"; b.beginPath(); b.moveTo(mx - 10, 4 + mh * .3); b.lineTo(mx, 4 + mh * .5); b.lineTo(mx + 10, 4 + mh * .3); b.lineTo(mx, 4 + mh * .18); b.closePath(); b.fill(); }
     // แม่น้ำ + ชายหาด
@@ -462,13 +641,16 @@
       else if (o.type === "lamp") o.sp = spr(14, 46, drawLamp);
       else if (o.type === "tree" || o.type === "pine") o.sp = spr(o.w + 8, o.h + 8, function (c) { drawTree(c, mk.s, mk.kind, rr); });
       else if (o.type === "bush") o.sp = spr(30, 24, function (c) { drawBush(c, mk.s); });
+      else if (o.type === "bamboo") o.sp = spr(o.w, o.h + 6, drawBamboo);
+      else if (o.type === "lantern") o.sp = spr(o.w, o.h + 6, drawLantern);
+      else if (o.type === "pagoda") o.sp = spr(o.w, o.h + 6, drawPagoda);
       else if (o.type === "rock") o.sp = spr(26, 18, function (c) { drawRock(c, mk.s); });
       else if (o.type === "crate") o.sp = spr(20, 20, function (c) { drawCrate(c, mk.kind); });
       o.win = SC_WIN.slice();
     });
     var arch = { type: "arch", x: sp.x, y: sp.y + 12, w: 80, h: 76, fw: 50 }; arch.sp = spr(80, 82, drawArch); objs.push(arch); cnt.arch = 1;
     objs.forEach(function (o) { o.sy = o.type === "arch" ? sp.y - 8 : o.y; });
-    var sc = { base: B, objs: objs, cnt: cnt, roads: roads, river: river, bridges: bridges, lamps: lampsOut, flies: flies, clouds: clouds, rnd: rnd };
+    var sc = { base: B, bs: BS, objs: objs, cnt: cnt, roads: roads, river: river, bridges: bridges, lamps: lampsOut, flies: flies, clouds: clouds, rnd: rnd };
     Q.scene = sc; Q.river = !!river; Q.bridgeX = bridges.map(function (x) { return x.x; }); Q.lamps = lampsOut; Q.sceneKey = skey();
   }
 
@@ -541,21 +723,23 @@
     if (cur) { var lg = CX.createLinearGradient(0, y - 52, 0, y); lg.addColorStop(0, "rgba(255,226,122,0)"); lg.addColorStop(1, "rgba(255,226,122,.34)"); CX.fillStyle = lg; CX.fillRect(x - 11, y - 52, 22, 52); }
   }
   function drawPinUp(i, t) {
-    var p = Q.pins[i], done = isDone(i), cur = i === Q.sel && !done, bob = STILL ? 0 : Math.sin(t * 3 + i) * 2, col = done ? "#3FA34D" : pinColor(i), bx = p.x, by = p.y - 36 + bob;
+    var p = Q.pins[i], done = isDone(i), cur = i === Q.sel && !done, bob = STILL ? 0 : Math.sin(t * 3 + i) * 2, col = done ? "#3FA34D" : pinColor(i), bx = p.x, by = p.y - 40 + bob, kind = iconOf(Q.stops[i].p), dno = "D" + (Q.stops[i].di + 1);
     if (done) {   // ปักธงแล้ว
       CX.strokeStyle = "#6E4A2A"; CX.lineWidth = 2.2; CX.beginPath(); CX.moveTo(p.x, p.y + 1); CX.lineTo(p.x, p.y - 44); CX.stroke(); blob(CX, p.x, p.y - 45, 2, "#F5CD7A");
       var wv = STILL ? 0 : Math.sin(t * 4 + i) * 2.4; CX.fillStyle = "#D9362B"; CX.beginPath(); CX.moveTo(p.x + 1, p.y - 43); CX.quadraticCurveTo(p.x + 11, p.y - 46 + wv, p.x + 20, p.y - 41 + wv * 1.4); CX.quadraticCurveTo(p.x + 11, p.y - 36 + wv, p.x + 1, p.y - 34); CX.closePath(); CX.fill();
       CX.strokeStyle = "#fff"; CX.lineWidth = 1.8; CX.lineCap = "round"; CX.beginPath(); CX.moveTo(p.x + 5, p.y - 39); CX.lineTo(p.x + 8, p.y - 36.5); CX.lineTo(p.x + 14, p.y - 42); CX.stroke();
+      CX.fillStyle = "#FFF6E4"; CX.strokeStyle = "#3FA34D"; CX.lineWidth = 2; CX.beginPath(); CX.arc(p.x - 15, p.y - 28, 12, 0, 7); CX.fill(); CX.stroke(); CX.save(); CX.translate(p.x - 15, p.y - 28); CX.scale(1, 1); drawLM(CX, kind, { t: t }); CX.restore();
       Q.spins[i] = { x: p.x + 8, y: p.y - 38, bx: p.x, by: p.y }; return;
     }
-    CX.strokeStyle = "rgba(60,40,20,.55)"; CX.lineWidth = 1.6; CX.beginPath(); CX.moveTo(p.x, p.y - 3); CX.lineTo(bx, by + 12); CX.stroke();
-    CX.fillStyle = "rgba(0,0,0,.28)"; CX.beginPath(); CX.arc(bx, by + 1.5, 13, 0, 7); CX.fill();
-    CX.fillStyle = col; CX.beginPath(); CX.arc(bx, by, 12.5, 0, 7); CX.fill(); CX.strokeStyle = "#fff"; CX.lineWidth = 2; CX.stroke();
-    CX.save(); CX.translate(bx, by); CX.scale(.62, .62); drawIcon(CX, iconOf(Q.stops[i].p), 0, 0); CX.restore();
-    CX.fillStyle = "#fff"; CX.strokeStyle = col; CX.lineWidth = 1.6; CX.beginPath(); CX.arc(bx - 11, by - 10, 7, 0, 7); CX.fill(); CX.stroke();
-    CX.fillStyle = "#3A2412"; CX.font = "800 10px Kanit, system-ui, sans-serif"; CX.textAlign = "center"; CX.textBaseline = "middle"; CX.fillText(String(i + 1), bx - 11, by - 9.4);
+    CX.strokeStyle = "rgba(60,40,20,.55)"; CX.lineWidth = 1.6; CX.beginPath(); CX.moveTo(p.x, p.y - 3); CX.lineTo(bx, by + 16); CX.stroke();
+    CX.fillStyle = "rgba(0,0,0,.28)"; CX.beginPath(); CX.arc(bx, by + 2, 17, 0, 7); CX.fill();
+    CX.fillStyle = "#FFF6E4"; CX.beginPath(); CX.arc(bx, by, 16, 0, 7); CX.fill(); CX.strokeStyle = col; CX.lineWidth = 3.2; CX.stroke();
+    CX.save(); CX.translate(bx, by); CX.scale(1.3, 1.3); drawLM(CX, kind, { t: t }); CX.restore();
+    CX.fillStyle = "#fff"; CX.strokeStyle = col; CX.lineWidth = 1.8; CX.beginPath(); CX.arc(bx - 15, by - 14, 8.5, 0, 7); CX.fill(); CX.stroke();
+    CX.fillStyle = "#3A2412"; CX.font = "800 11px Kanit, system-ui, sans-serif"; CX.textAlign = "center"; CX.textBaseline = "middle"; CX.fillText(String(i + 1), bx - 15, by - 13.4);
+    CX.font = "800 9px Kanit, system-ui, sans-serif"; var dw = CX.measureText(dno).width + 9; CX.fillStyle = "#C43E0C"; rrect(CX, bx + 15 - dw / 2, by - 21, dw, 13, 6.5); CX.fill(); CX.fillStyle = "#fff"; CX.fillText(dno, bx + 15, by - 14.2);
     if (cur) {   // ป้ายเควสต์ "!"
-      var qs = STILL ? 1 : 1 + Math.sin(t * 5) * .06, qy = by - 27 + (STILL ? 0 : Math.sin(t * 4.2) * 2.6);
+      var qs = STILL ? 1 : 1 + Math.sin(t * 5) * .06, qy = by - 40 + (STILL ? 0 : Math.sin(t * 4.2) * 2.6);
       CX.save(); CX.translate(bx, qy); CX.scale(qs, qs);
       CX.fillStyle = "#FFD23F"; CX.strokeStyle = "#8A5A12"; CX.lineWidth = 2; rrect(CX, -10, -13, 20, 25, 7); CX.fill(); CX.stroke(); CX.beginPath(); CX.moveTo(-4, 12); CX.lineTo(0, 18); CX.lineTo(4, 12); CX.closePath(); CX.fillStyle = "#FFD23F"; CX.fill(); CX.stroke();
       CX.fillStyle = "#B8321F"; CX.font = "900 20px Kanit, system-ui, sans-serif"; CX.textAlign = "center"; CX.textBaseline = "middle"; CX.fillText("!", 0, 0); CX.restore();
@@ -588,38 +772,44 @@
   function draw(t) {
     if (!CX) return;
     FD = isDark(); STILL = reduced(); FT = t; var ts = t / 1000;
-    var W = Q.w, H = Q.h; if (!Q.scene || Q.sceneKey !== skey()) buildScene(); var sc = Q.scene;
-    CX.setTransform(DPR, 0, 0, DPR, 0, 0); CX.clearRect(0, 0, W, H); CX.drawImage(sc.base, 0, 0, W, H);
+    var W = Q.w, H = Q.h; if (!Q.scene || Q.sceneKey !== skey()) buildScene(); var sc = Q.scene, cy = Q.cam.y, bs = sc.bs;
+    var vis = function (y0, y1) { return y1 >= cy - 24 && y0 <= cy + H + 24; };
+    CX.setTransform(DPR, 0, 0, DPR, 0, 0); CX.clearRect(0, 0, W, H);
+    var sy = Math.max(0, Math.min(sc.base.height - 1, Math.round(cy * bs))), sh = Math.min(sc.base.height - sy, Math.round(H * bs)); CX.drawImage(sc.base, 0, sy, sc.base.width, sh, 0, 0, W, sh / bs);
+    CX.save(); CX.translate(0, -cy);
     // คลื่นน้ำ
-    if (sc.river) { CX.lineWidth = 1.6; CX.lineCap = "round"; for (var wv = 0; wv < 22; wv++) { var wx = ((wv * 47 + (STILL ? 0 : ts * (10 + (wv % 3) * 5))) % (W + 30)) - 15, wy = sc.river.y + ((wv * 7) % 5 - 2) * 5.4 + Math.sin(wx * .035 + sc.river.ph) * 3; var onB = sc.bridges.some(function (br) { return Math.abs(br.x - wx) < 20; }); if (onB) continue; CX.strokeStyle = FD ? "rgba(140,200,230,.5)" : "rgba(255,255,255,.7)"; CX.beginPath(); CX.moveTo(wx - 6, wy); CX.quadraticCurveTo(wx, wy - 2.2, wx + 6, wy); CX.stroke(); } }
+    if (sc.river && vis(sc.river.y - 24, sc.river.y + 24)) { CX.lineWidth = 1.6; CX.lineCap = "round"; for (var wv = 0; wv < 22; wv++) { var wx = ((wv * 47 + (STILL ? 0 : ts * (10 + (wv % 3) * 5))) % (W + 30)) - 15, wy = sc.river.y + ((wv * 7) % 5 - 2) * 5.4 + Math.sin(wx * .035 + sc.river.ph) * 3; var onB = sc.bridges.some(function (br) { return Math.abs(br.x - wx) < 20; }); if (onB) continue; CX.strokeStyle = FD ? "rgba(140,200,230,.5)" : "rgba(255,255,255,.7)"; CX.beginPath(); CX.moveTo(wx - 6, wy); CX.quadraticCurveTo(wx, wy - 2.2, wx + 6, wy); CX.stroke(); } }
     // หมุดบนพื้น + รอยเท้า
-    Q.pins.forEach(function (p, i) { drawPortal(i, ts); });
-    Q.prints.forEach(function (f) { CX.globalAlpha = Math.max(0, f.life) * .4; CX.fillStyle = FD ? "#0E0A06" : "#7A5A3A"; CX.beginPath(); CX.ellipse(f.x, f.y, 2.2, 1.3, 0, 0, 7); CX.fill(); }); CX.globalAlpha = 1;
+    Q.pins.forEach(function (p, i) { if (vis(p.y - 60, p.y + 30)) drawPortal(i, ts); });
+    Q.prints.forEach(function (f) { if (!vis(f.y, f.y)) return; CX.globalAlpha = Math.max(0, f.life) * .4; CX.fillStyle = FD ? "#0E0A06" : "#7A5A3A"; CX.beginPath(); CX.ellipse(f.x, f.y, 2.2, 1.3, 0, 0, 7); CX.fill(); }); CX.globalAlpha = 1;
     // เรียงตามแกน y แล้ววาด: วัตถุ + ตัวละคร
-    var list = sc.objs.map(function (o) { return [o.sy, function () { if (o.sp) CX.drawImage(o.sp.cv, o.x - o.sp.w / 2, o.y - o.sp.h + 4, o.sp.w, o.sp.h); }]; });
+    var list = []; sc.objs.forEach(function (o) { if (!o.sp || !vis(o.y - o.sp.h, o.y + 6)) return; list.push([o.sy, function () { CX.drawImage(o.sp.cv, o.x - o.sp.w / 2, o.y - o.sp.h + 4, o.sp.w, o.sp.h); }]); });
     list.push([Q.ch.y, function () { drawChar(ts); }]);
     list.sort(function (a, b) { return a[0] - b[0]; }); list.forEach(function (e) { e[1](); });
     // ฝุ่นที่เท้า
     Q.dust.forEach(function (d) { CX.globalAlpha = Math.max(0, d.life) * .6; CX.fillStyle = FD ? "#8C7A66" : "#EADFC4"; CX.beginPath(); CX.arc(d.x, d.y - d.h, d.r * 1.5, 0, 7); CX.fill(); }); CX.globalAlpha = 1;
     // แสงตอนกลางคืน: โคมไฟ หน้าต่างอบอุ่น หิ่งห้อย · เงาเมฆตอนกลางวัน
     if (FD) {
-      var dk = CX.createLinearGradient(0, 0, 0, H); dk.addColorStop(0, "rgba(10,12,40,.28)"); dk.addColorStop(1, "rgba(10,12,40,.08)"); CX.fillStyle = dk; CX.fillRect(0, 0, W, H);
-      sc.lamps.forEach(function (l, i) { lampGlow(CX, l.x, l.y, 40 * (STILL ? 1 : .94 + .06 * Math.sin(ts * 7 + i * 2)), .55); });
-      sc.objs.forEach(function (o) { if (o.win && o.win.length) for (var k = 0; k < o.win.length; k += 2) lampGlow(CX, o.x + o.win[k], o.y + o.win[k + 1], 15, .45); });
-      sc.flies.forEach(function (f, i) { var fx = f.x + (STILL ? 0 : Math.sin(ts * .8 + f.ph) * 14), fy = f.y + (STILL ? 0 : Math.cos(ts * 1.1 + f.ph) * 10); CX.globalAlpha = STILL ? .8 : .45 + .45 * Math.sin(ts * 2.6 + f.ph * 2); lampGlow(CX, fx, fy, 9, .9); CX.fillStyle = "#E8FF9A"; CX.beginPath(); CX.arc(fx, fy, 1.4, 0, 7); CX.fill(); }); CX.globalAlpha = 1;
-    } else if (!STILL) { sc.clouds.forEach(function (c) { var cx = ((c.x + ts * c.v) % (W + 160)) - 80; CX.fillStyle = "rgba(40,70,40,.07)"; CX.beginPath(); CX.ellipse(cx, c.y, c.r, c.r * .45, 0, 0, 7); CX.fill(); }); }
+      var dk = CX.createLinearGradient(0, cy, 0, cy + H); dk.addColorStop(0, "rgba(10,12,40,.28)"); dk.addColorStop(1, "rgba(10,12,40,.08)"); CX.fillStyle = dk; CX.fillRect(0, cy, W, H);
+      sc.lamps.forEach(function (l, i) { if (vis(l.y - 40, l.y + 40)) lampGlow(CX, l.x, l.y, 40 * (STILL ? 1 : .94 + .06 * Math.sin(ts * 7 + i * 2)), .55); });
+      sc.objs.forEach(function (o) { if (o.win && o.win.length && vis(o.y - 90, o.y)) for (var k = 0; k < o.win.length; k += 2) lampGlow(CX, o.x + o.win[k], o.y + o.win[k + 1], 15, .45); });
+      sc.flies.forEach(function (f, i) { if (!vis(f.y - 30, f.y + 30)) return; var fx = f.x + (STILL ? 0 : Math.sin(ts * .8 + f.ph) * 14), fy = f.y + (STILL ? 0 : Math.cos(ts * 1.1 + f.ph) * 10); CX.globalAlpha = STILL ? .8 : .45 + .45 * Math.sin(ts * 2.6 + f.ph * 2); lampGlow(CX, fx, fy, 9, .9); CX.fillStyle = "#E8FF9A"; CX.beginPath(); CX.arc(fx, fy, 1.4, 0, 7); CX.fill(); }); CX.globalAlpha = 1;
+    } else if (!STILL) { sc.clouds.forEach(function (c) { if (!vis(c.y - 40, c.y + 40)) return; var cx = ((c.x + ts * c.v) % (W + 160)) - 80; CX.fillStyle = "rgba(40,70,40,.07)"; CX.beginPath(); CX.ellipse(cx, c.y, c.r, c.r * .45, 0, 0, 7); CX.fill(); }); }
+    CX.restore();
     var vg = CX.createRadialGradient(W / 2, H * .55, Math.min(W, H) * .5, W / 2, H * .55, Math.max(W, H) * .85); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, FD ? "rgba(0,0,0,.4)" : "rgba(60,40,20,.14)"); CX.fillStyle = vg; CX.fillRect(0, 0, W, H);
     // ส่วนบนของหมุด (ป้าย/ธง) อยู่เหนือสิ่งก่อสร้างเสมอ เพื่อให้แตะง่าย
-    Q.pins.forEach(function (p, i) { drawPinUp(i, ts); });
+    CX.save(); CX.translate(0, -cy);
+    Q.pins.forEach(function (p, i) { if (vis(p.y - 100, p.y + 20)) drawPinUp(i, ts); else Q.spins[i] = { x: p.x, y: p.y - 40, bx: p.x, by: p.y }; });
     Q.spins.length = Q.pins.length;
     // เอฟเฟกต์เลเวลอัป
-    var lu = Q.lvup; if (lu && !Q.snap) { var a = lu.age, al = Math.max(0, 1 - a / 2.4), cx2 = Q.ch.x, cy2 = Q.ch.y; var pg = CX.createLinearGradient(0, cy2 - 150, 0, cy2); pg.addColorStop(0, "rgba(255,240,160,0)"); pg.addColorStop(1, "rgba(255,226,122," + (.6 * al) + ")"); CX.fillStyle = pg; CX.fillRect(cx2 - 18, cy2 - 150, 36, 150); CX.strokeStyle = "rgba(255,240,170," + al + ")"; CX.lineWidth = 3; for (var rr = 0; rr < 3; rr++) { var rp = (a * .9 + rr * .33) % 1; CX.globalAlpha = al * (1 - rp); CX.beginPath(); CX.ellipse(cx2, cy2, 14 + rp * 46, 6 + rp * 20, 0, 0, 7); CX.stroke(); } CX.globalAlpha = 1; CX.fillStyle = "#fff"; for (var sp2 = 0; sp2 < 10; sp2++) { var sy = cy2 - ((a * 60 + sp2 * 17) % 110), sx = cx2 + Math.sin(sp2 * 2.1 + a * 2) * 20; CX.globalAlpha = al; star4(CX, sx, sy, 3); } CX.globalAlpha = 1; }
+    var lu = Q.lvup; if (lu && !Q.snap) { var a = lu.age, al = Math.max(0, 1 - a / 2.4), cx2 = Q.ch.x, cy2 = Q.ch.y; var pg = CX.createLinearGradient(0, cy2 - 150, 0, cy2); pg.addColorStop(0, "rgba(255,240,160,0)"); pg.addColorStop(1, "rgba(255,226,122," + (.6 * al) + ")"); CX.fillStyle = pg; CX.fillRect(cx2 - 18, cy2 - 150, 36, 150); CX.strokeStyle = "rgba(255,240,170," + al + ")"; CX.lineWidth = 3; for (var rr = 0; rr < 3; rr++) { var rp = (a * .9 + rr * .33) % 1; CX.globalAlpha = al * (1 - rp); CX.beginPath(); CX.ellipse(cx2, cy2, 14 + rp * 46, 6 + rp * 20, 0, 0, 7); CX.stroke(); } CX.globalAlpha = 1; CX.fillStyle = "#fff"; for (var sp2 = 0; sp2 < 10; sp2++) { var sy2 = cy2 - ((a * 60 + sp2 * 17) % 110), sx = cx2 + Math.sin(sp2 * 2.1 + a * 2) * 20; CX.globalAlpha = al; star4(CX, sx, sy2, 3); } CX.globalAlpha = 1; }
+    CX.restore();
     if (!Q.snap) drawHud();
-    drawStamp();
+    CX.save(); CX.translate(0, -cy); drawStamp();
     Q.parts.forEach(function (p) { CX.globalAlpha = Math.max(0, Math.min(1, p.life * 1.6)); CX.fillStyle = p.c; if (p.star) { CX.save(); CX.translate(p.x, p.y); CX.rotate(p.rot); CX.fillRect(-p.s, -p.s / 3, p.s * 2, p.s * .66); CX.fillRect(-p.s / 3, -p.s, p.s * .66, p.s * 2); CX.restore(); } else CX.fillRect(p.x - p.s / 2, p.y - p.s / 2, p.s, p.s * .6); });
     CX.globalAlpha = 1;
-    Q.floats.forEach(function (f) { CX.globalAlpha = Math.max(0, Math.min(1, f.life * 1.4)); CX.fillStyle = f.c; CX.font = "800 " + f.sz + "px Kanit, system-ui, sans-serif"; CX.textAlign = "center"; CX.textBaseline = "middle"; CX.strokeStyle = "rgba(60,30,0,.7)"; CX.lineWidth = 4; CX.lineJoin = "round"; var hw = CX.measureText(f.t).width / 2 + 6, fx = Math.max(hw, Math.min(Q.w - hw, f.x)), fy = Math.max(f.sz, Math.min(Q.h - f.sz, f.y)); CX.strokeText(f.t, fx, fy); CX.fillText(f.t, fx, fy); });
-    CX.globalAlpha = 1;
+    Q.floats.forEach(function (f) { CX.globalAlpha = Math.max(0, Math.min(1, f.life * 1.4)); CX.fillStyle = f.c; CX.font = "800 " + f.sz + "px Kanit, system-ui, sans-serif"; CX.textAlign = "center"; CX.textBaseline = "middle"; CX.strokeStyle = "rgba(60,30,0,.7)"; CX.lineWidth = 4; CX.lineJoin = "round"; var hw = CX.measureText(f.t).width / 2 + 6, fx = Math.max(hw, Math.min(Q.w - hw, f.x)), fy = Math.max(cy + f.sz, Math.min(cy + Q.h - f.sz, f.y)); CX.strokeText(f.t, fx, fy); CX.fillText(f.t, fx, fy); });
+    CX.globalAlpha = 1; CX.restore();
   }
 
   /* ----- เคลื่อนที่ ----- */
@@ -627,10 +817,11 @@
   var near = function (i) { return pinDist(i) <= 26; };
   function walkTo(i) {
     if (!Q.pins[i]) return;
-    Q.sel = i; Q.path = route({ x: Q.ch.x, y: Q.ch.y }, Q.pins[i]).slice(1); Q.msg = ""; syncUI();
+    Q.sel = i; Q.msg = ""; if (near(i) && !isDone(i) && !Q.bt) { Q.path = []; Q.arrive = -1; syncUI(); openBattle(i); return; }
+    Q.path = route({ x: Q.ch.x, y: Q.ch.y }, Q.pins[i]).slice(1); Q.arrive = i; syncUI();
   }
   function walkToPoint(x, y) {
-    var tx2 = Math.min(Q.w - 12, Math.max(12, x)), ty2 = Math.min(Q.h - 10, Math.max(HUD_TOP + 8, y));
+    var tx2 = Math.min(Q.w - 12, Math.max(12, x)), ty2 = Math.min(Q.wh - 10, Math.max(30, y)); Q.arrive = -1;
     Q.path = route({ x: Q.ch.x, y: Q.ch.y }, { x: tx2, y: ty2 }).slice(1);
   }
   function nextTarget() {
@@ -644,13 +835,13 @@
     if (Q.held.l || now < (Q.until.l || 0)) ix -= 1; if (Q.held.r || now < (Q.until.r || 0)) ix += 1;
     if (Q.held.u || now < (Q.until.u || 0)) iy -= 1; if (Q.held.d || now < (Q.until.d || 0)) iy += 1;
     if (ix || iy) {   // 2D คลาสสิก: ขึ้น/ลง/ซ้าย/ขวา ตรงกับหน้าจอเสมอ
-      Q.path = []; var len = Math.hypot(ix, iy); mx = ix / len; my = iy / len; var s = SPEED * dt;
-      c.x = Math.min(Q.w - 10, Math.max(10, c.x + mx * s)); c.y = Math.min(Q.h - 8, Math.max(HUD_TOP + 4, c.y + my * s)); moving = true;
+      Q.path = []; Q.arrive = -1; var len = Math.hypot(ix, iy); mx = ix / len; my = iy / len; var s = SPEED * dt;
+      c.x = Math.min(Q.w - 10, Math.max(10, c.x + mx * s)); c.y = Math.min(Q.wh - 8, Math.max(30, c.y + my * s)); moving = true;
       var b = -1, bd = 22; Q.pins.forEach(function (p, i) { var d = Math.hypot(c.x - p.x, c.y - p.y); if (d < bd && !isDone(i)) { bd = d; b = i; } });
       if (b >= 0 && b !== Q.sel) { Q.sel = b; syncUI(); }
     } else if (Q.path.length) {
       var tg = Q.path[0], vx = tg.x - c.x, vy = tg.y - c.y, d = Math.hypot(vx, vy), st = SPEED * dt; moving = true; mx = vx / (d || 1); my = vy / (d || 1);
-      if (d <= st) { c.x = tg.x; c.y = tg.y; Q.path.shift(); if (!Q.path.length) { moving = false; syncUI(); } } else { c.x += vx / d * st; c.y += vy / d * st; }
+      if (d <= st) { c.x = tg.x; c.y = tg.y; Q.path.shift(); if (!Q.path.length) { moving = false; syncUI(); arriveCheck(); } } else { c.x += vx / d * st; c.y += vy / d * st; }
     }
     if (moving) {
       c.hd = Math.atan2(my, mx); c.ph += dt * 11; if (Math.abs(mx) > .05) c.face = mx > 0 ? 1 : -1;
@@ -658,6 +849,9 @@
     }
     var was = c.walk; c.walk = moving ? 1 : 0; if (was !== c.walk) syncUI();
   }
+  function arriveCheck() { var i = Q.arrive; Q.arrive = -1; if (i >= 0 && Q.open && !Q.bt && Q.stops[i] && !isDone(i) && near(i)) openBattle(i); }
+  var camTarget = function () { return Math.max(0, Math.min(Math.max(0, Q.wh - Q.h), Q.ch.y - Q.h * .55)); };
+  function camStep(dt) { var tg = camTarget(); Q.cam.y = STILL || Math.abs(tg - Q.cam.y) < .3 ? tg : Q.cam.y + (tg - Q.cam.y) * Math.min(1, dt * 6); }
   function celebrate(x, y, big) {
     var n = reduced() ? 10 : big ? 90 : 46, cols = ["#F07A45", "#F5CD7A", "#2A9D8F", "#9B6BC4", "#3FA34D", "#fff"], R = Math.random;
     for (var i = 0; i < n; i++) { var a = R() * 6.283, v = 60 + R() * 170; Q.parts.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 70, s: 4 + R() * 5, c: cols[i % cols.length], life: 1, star: i % 3 === 0, rot: R() * 3 }); }
@@ -676,7 +870,7 @@
   function loop(ts) {
     if (!Q.open) { Q.raf = 0; return; }
     var dt = Math.min(.05, (ts - (Q.last || ts)) / 1000); Q.last = ts;
-    step(dt); tickFx(dt); draw(ts); Q.raf = requestAnimationFrame(loop);
+    STILL = reduced(); if (!Q.bt) step(dt); tickFx(dt); camStep(dt); if (Q.bt) { tickBt(dt); drawBattle(ts); } else draw(ts); Q.raf = requestAnimationFrame(loop);
   }
 
   /* ----- ส่วนหน้าจอ HTML ----- */
@@ -688,7 +882,9 @@
       "#q2d{position:fixed;inset:0;z-index:2500;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font-family:var(--font);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}#q2d[hidden]{display:none}" +
       ":where(#q2d) button{font-family:inherit;color:inherit}" +
       ".q2-top{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:48px;border-bottom:1px solid var(--line)}.q2-top b{font-size:18px}.q2-x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:18px;cursor:pointer}.q2-beta{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--accent);color:#fff}.q2-xp{margin-left:auto;font-size:14px;text-align:right;line-height:1.15}.q2-xp i{display:block;font-style:normal;font-size:12px;color:var(--muted)}" +
-      ".q2-days{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;min-height:44px;scrollbar-width:none}.q2-days button{flex:0 0 auto;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;cursor:pointer}.q2-days button.on{background:var(--accent);border-color:var(--accent);color:#fff}.q2-days small{opacity:.8;margin-left:4px}" +
+      ".q2-sum{display:flex;align-items:center;gap:8px;padding:4px 10px;min-height:44px;font-size:14px}.q2-sum span{flex:1;color:var(--muted)}.q2-trbtn{min-height:40px;padding:0 14px;border-radius:999px;border:2px solid var(--accent);background:var(--surface);font-size:14px;font-weight:600;cursor:pointer}.q2-trbtn[aria-disabled=true]{opacity:.45}.q2-trbtn.hot{background:var(--accent);color:#fff;animation:q2pulse 1.4s ease-in-out infinite}" +
+      ".q2-share.q2-battle{z-index:6;background:#0c0a14;padding:0}.q2-bt-in{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;color:#fff;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}#q2-bcv{display:block;flex:1 1 0;height:0;min-height:0;width:100%}.q2-bmsg{margin:0;padding:6px 12px;min-height:38px;text-align:center;font-size:14px;font-weight:600;color:#F5CD7A;text-wrap:balance}.q2-bt-btns{display:flex;flex-direction:column;gap:6px;padding:4px 10px 10px}.q2-bt-btns button{min-height:48px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font-size:16px;font-weight:600;cursor:pointer}.q2-bt-btns button.go{background:var(--accent);border-color:var(--accent)}.q2-bt-btns button[disabled]{opacity:.6;cursor:default}" +
+      ".q2-trip .q2-sh-in img{flex:0 0 auto;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#14102a}.q2-share.q2-trip{background:#0c0a14}.q2-trip .q2-sh-in{justify-content:center}" +
       ".q2-prog{display:flex;align-items:center;gap:8px;padding:2px 12px 6px;font-size:14px}.q2-bar{flex:1;height:10px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);overflow:hidden}.q2-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#F07A45,#F5CD7A);transition:width .4s}" +
       ".q2-stage{position:relative;flex:1;min-height:180px;margin:0 8px;border-radius:14px;overflow:hidden;border:1px solid var(--line);touch-action:none}.q2-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}" +
       ".q2-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;text-align:center;background:var(--surface);font-size:16px}.q2-empty[hidden]{display:none}.q2-empty b{font-size:18px}" +
@@ -742,7 +938,7 @@
     var f = root.querySelector("#q2-feed"); if (!Q.posts.length) { f.innerHTML = '<p class="q2-pempty">' + esc(tx("ยังไม่มีโพสต์ฉบับร่าง")) + '</p>'; return; }
     f.innerHTML = Q.posts.map(function (d) {
       var p = d.post; return '<article class="q2-pcard"><div class="q2-pimg">' + (p.photoDataUrl ? '<img src="' + p.photoDataUrl + '" alt="' + esc(tx("รูปถ่ายสถานที่")) + '">' : '<span aria-hidden="true">🗺️</span>') + '<i class="q2-plv">Lv.' + p.lv + '</i></div><div class="q2-pbody"><b>' + esc(p.spotName) + '</b><small>📍 ' + esc([p.city, pdate(p)].filter(Boolean).join(" · ")) + '</small>' +
-        (p.caption ? '<p>' + esc(p.caption) + '</p>' : '') + '<em>' + esc(tx("ฉบับร่าง")) + ' · ' + esc(tx("บันทึกในเครื่อง (รอเปิดคอมมูนิตี้จริง)")) + '</em><div class="q2-pbtns">' + (commOn() ? (d.rid ? '<span class="q2-pdone">✅ ' + esc(tx("โพสต์ขึ้นคอมมูนิตี้แล้ว")) + '</span>' : '<button type="button" class="q2-ppub" data-q2="postPub" data-id="' + esc(d.id) + '">☁️ ' + esc(tx("โพสต์ขึ้นคอมมูนิตี้")) + '</button>') : '') + '<button type="button" data-q2="postShare" data-id="' + esc(d.id) + '">' + esc(tx("แชร์การ์ดโพสต์")) + '</button><button type="button" data-q2="postDel" data-id="' + esc(d.id) + '">' + esc(tx("ลบโพสต์")) + '</button></div></div></article>';
+        (p.caption ? '<p>' + esc(p.caption) + '</p>' : '') + '<em>' + (d.rid ? esc("✅ " + tx("โพสต์ขึ้นคอมมูนิตี้แล้ว")) : esc(tx("ฉบับร่าง")) + ' · ' + esc(tx("บันทึกในเครื่อง (รอเปิดคอมมูนิตี้จริง)"))) + '</em><div class="q2-pbtns">' + (commOn() ? (d.rid ? '<span class="q2-pdone">✅ ' + esc(tx("โพสต์ขึ้นคอมมูนิตี้แล้ว")) + '</span>' : '<button type="button" class="q2-ppub" data-q2="postPub" data-id="' + esc(d.id) + '">☁️ ' + esc(tx("โพสต์ขึ้นคอมมูนิตี้")) + '</button>') : '') + '<button type="button" data-q2="postShare" data-id="' + esc(d.id) + '">' + esc(tx("แชร์การ์ดโพสต์")) + '</button><button type="button" data-q2="postDel" data-id="' + esc(d.id) + '">' + esc(tx("ลบโพสต์")) + '</button></div></div></article>';
     }).join("");
   }
   function savePostDraft() {
@@ -831,15 +1027,17 @@
     if (root) return;
     css(); root = document.createElement("div"); root.id = "q2d"; root.hidden = true; root.setAttribute("role", "dialog"); root.setAttribute("aria-modal", "true"); root.setAttribute("aria-label", tx("ลุยเมือง 2D"));
     root.innerHTML = '<div class="q2-top"><button class="q2-x" type="button" data-q2="close" aria-label="' + esc(tx("ปิด")) + '">✕</button><b>' + esc(tx("ลุยเมือง 2D")) + '</b><span class="q2-beta">' + esc(tx("ทดลอง")) + '</span><span class="q2-xp" id="q2-xp"></span></div>' +
-      '<div class="q2-days" id="q2-days"></div><div class="q2-prog"><div class="q2-bar"><i id="q2-bar"></i></div><span id="q2-ptxt"></span></div>' +
+      '<div class="q2-sum"><span id="q2-sumtxt"></span><button type="button" class="q2-trbtn" data-q2="trip" id="q2-trbtn">' + esc(tx("🗺️ สรุปทริป")) + '</button></div><div class="q2-prog"><div class="q2-bar"><i id="q2-bar"></i></div><span id="q2-ptxt"></span></div>' +
       '<div class="q2-stage" id="q2-stage"><canvas id="q2-cv" role="img" aria-label="' + esc(tx("แผนที่เมือง 2D")) + '"></canvas><div class="q2-empty" id="q2-empty" hidden></div><div class="q2-live" id="q2-live" role="status" aria-live="polite"></div></div>' +
       '<div class="q2-card" id="q2-card"></div>' +
       '<div class="q2-ctl"><div class="q2-pad" id="q2-pad"><span></span><button type="button" data-dir="u" aria-label="' + esc(tx("เดินขึ้น")) + '" style="grid-column:2">▲</button><span></span><button type="button" data-dir="l" aria-label="' + esc(tx("เดินซ้าย")) + '">◀</button><span></span><button type="button" data-dir="r" aria-label="' + esc(tx("เดินขวา")) + '">▶</button><span></span><button type="button" data-dir="d" aria-label="' + esc(tx("เดินลง")) + '" style="grid-column:2">▼</button></div>' +
       '<div class="q2-act"><button type="button" data-q2="next">' + esc(tx("เดินลุยด่านถัดไป")) + '</button><button type="button" class="go" data-q2="checkin" id="q2-ci">' + esc(tx("เช็กอินด่านนี้!")) + '</button><div class="q2-photo"><button type="button" class="q2-photobtn" data-q2="photo" id="q2-pbtn"></button><img id="q2-pthumb" alt="' + esc(tx("รูปถ่ายสถานที่")) + '" hidden><button type="button" class="q2-mini" data-q2="photoDel" id="q2-pdel" hidden>' + esc(tx("ลบรูป")) + '</button><input type="file" accept="image/' + '*" id="q2-file" hidden></div><div class="q2-row2"><button type="button" class="q2-sharebtn" data-q2="share" id="q2-sh">' + esc(tx("📸 การ์ดแชร์โซเชียล")) + '</button><button type="button" class="q2-sharebtn q2-postbtn" data-q2="post" id="q2-pb">' + esc(tx("📝 โพสต์ลงคอมมูนิตี้ (ฉบับร่าง)")) + '</button></div></div></div>' +
-      '<div class="q2-share" id="q2-share" hidden role="dialog" aria-modal="true" aria-label="' + esc(tx("การ์ดแชร์โซเชียล")) + '"><div class="q2-sh-in"><b>' + esc(tx("การ์ดแชร์โซเชียล")) + '</b><img id="q2-shimg" alt="' + esc(tx("ตัวอย่างการ์ดเช็กอิน")) + '"><div class="q2-sh-btns"><button type="button" class="go" data-q2="shareDo">' + esc(tx("แชร์")) + '</button><button type="button" data-q2="shareSave">' + esc(tx("บันทึกรูป PNG")) + '</button><button type="button" data-q2="shareClose">' + esc(tx("ปิดการ์ด")) + '</button></div><p id="q2-shmsg" aria-live="polite"></p></div></div>' + postHtml();
+      '<div class="q2-share" id="q2-share" hidden role="dialog" aria-modal="true" aria-label="' + esc(tx("การ์ดแชร์โซเชียล")) + '"><div class="q2-sh-in"><b>' + esc(tx("การ์ดแชร์โซเชียล")) + '</b><img id="q2-shimg" alt="' + esc(tx("ตัวอย่างการ์ดเช็กอิน")) + '"><div class="q2-sh-btns"><button type="button" class="go" data-q2="shareDo">' + esc(tx("แชร์")) + '</button><button type="button" data-q2="shareSave">' + esc(tx("บันทึกรูป PNG")) + '</button><button type="button" data-q2="shareClose">' + esc(tx("ปิดการ์ด")) + '</button></div><p id="q2-shmsg" aria-live="polite"></p></div></div>' +
+      '<div class="q2-share q2-battle" id="q2-battle" hidden role="dialog" aria-modal="true"><div class="q2-bt-in"><canvas id="q2-bcv" role="img"></canvas><p class="q2-bmsg" id="q2-bmsg" role="status" aria-live="polite"></p><div class="q2-bt-btns" id="q2-bbtns"></div></div></div>' +
+      '<div class="q2-share q2-trip" id="q2-trip" hidden role="dialog" aria-modal="true" aria-label="' + esc(tx("สรุปการเดินทาง")) + '"><div class="q2-sh-in"><b>' + esc(tx("สรุปการเดินทาง")) + '</b><img id="q2-tpimg" alt="' + esc(tx("อินโฟกราฟิกสรุปการเดินทาง 16:9")) + '"><p id="q2-tpinfo"></p><div class="q2-sh-btns"><button type="button" class="go" data-q2="tripShare">' + esc(tx("แชร์")) + '</button><button type="button" data-q2="tripSave">' + esc(tx("บันทึกรูป PNG (1920×1080)")) + '</button><button type="button" data-q2="tripClose">' + esc(tx("ปิด")) + '</button></div><p id="q2-tpmsg" aria-live="polite"></p></div></div>' + postHtml();
     document.body.appendChild(root); CV = root.querySelector("#q2-cv"); CX = CV.getContext("2d");
     root.addEventListener("click", onClick); root.querySelector("#q2-cap").addEventListener("input", capCount);
-    var fi = root.querySelector("#q2-file"); fi.addEventListener("change", function () { var f = fi.files && fi.files[0]; fi.value = ""; if (f) attachPhoto(f); });
+    var fi = root.querySelector("#q2-file"); fi.addEventListener("change", function () { var f = fi.files && fi.files[0]; fi.value = ""; if (!f) return; if (Q.bt && Q.bt.phase === "idle") attackFile(f); else attachPhoto(f); });
     var pad = root.querySelector("#q2-pad");
     var dirOf = function (e) { var b = e.target.closest && e.target.closest("[data-dir]"); return b && b.dataset.dir; };
     pad.addEventListener("pointerdown", function (e) { var d = dirOf(e); if (!d) return; e.preventDefault(); Q.held[d] = true; Q.until[d] = performance.now() + 170; try { e.target.setPointerCapture(e.pointerId); } catch (x) { } });
@@ -858,6 +1056,8 @@
     var pbx = root.querySelector("#q2-post"), shw = root.querySelector("#q2-share");
     if (pbx && !pbx.hidden) { closePost(); pushBack(); return; }
     if (shw && !shw.hidden) { closeCard(); pushBack(); return; }
+    var tpw = root.querySelector("#q2-trip"); if (tpw && !tpw.hidden) { closeTrip(); pushBack(); return; }
+    if (Q.bt) { closeBattle(); pushBack(); return; }
     Q.fromBack = true; close(); Q.fromBack = false;
   }
   var KEYS = { ArrowUp: "u", ArrowDown: "d", ArrowLeft: "l", ArrowRight: "r", w: "u", s: "d", a: "l", d: "r", W: "u", S: "d", A: "l", D: "r" };
@@ -865,20 +1065,21 @@
     if (!Q.open) return;
     var shw = root.querySelector("#q2-share");
     var pbx = root.querySelector("#q2-post");
-    if (e.key === "Escape") { if (pbx && !pbx.hidden) closePost(); else if (shw && !shw.hidden) closeCard(); else close(); return; }
-    if ((shw && !shw.hidden) || (pbx && !pbx.hidden)) return;
+    var tpw = root.querySelector("#q2-trip");
+    if (e.key === "Escape") { if (pbx && !pbx.hidden) closePost(); else if (shw && !shw.hidden) closeCard(); else if (tpw && !tpw.hidden) closeTrip(); else if (Q.bt) closeBattle(); else close(); return; }
+    if ((shw && !shw.hidden) || (pbx && !pbx.hidden) || (tpw && !tpw.hidden) || Q.bt) return;
     var d = KEYS[e.key]; if (d) { e.preventDefault(); Q.held[d] = true; Q.until[d] = performance.now() + 170; }
   }
   /* แตะหมุด = เดินไปหมุดนั้น · แตะพื้น = เดินไปตรงนั้น (ไม่มีการหมุนกล้อง) */
   function onCanvas(e) { Q.drag = { x: e.clientX, y: e.clientY }; try { CV.setPointerCapture(e.pointerId); } catch (x) { } }
   function onCanvasUp(e) {
     var d = Q.drag; Q.drag = null; if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
-    var r = CV.getBoundingClientRect(), x = (e.clientX - r.left) * (Q.w / r.width), y = (e.clientY - r.top) * (Q.h / r.height), b = -1, bd = 30;
+    var r = CV.getBoundingClientRect(), x = (e.clientX - r.left) * (Q.w / r.width), y = (e.clientY - r.top) * (Q.h / r.height) + Q.cam.y, b = -1, bd = 30;
     Q.spins.forEach(function (p, i) { var d1 = Math.min(Math.hypot(x - p.x, y - p.y), Math.hypot(x - p.bx, y - p.by)); if (d1 < bd) { bd = d1; b = i; } });
     e.preventDefault(); if (b >= 0) walkTo(b); else { walkToPoint(x, y); syncUI(); }
   }
   function onClick(e) {
-    var b = e.target.closest && e.target.closest("[data-q2]"); if (!b) { var ch = e.target.closest && e.target.closest("[data-q2day]"); if (ch) setDay(+ch.dataset.q2day); return; }
+    var b = e.target.closest && e.target.closest("[data-q2]"); if (!b) return;
     var a = b.dataset.q2;
     if (a === "close") close();
     else if (a === "share") openCard();
@@ -886,7 +1087,16 @@
     else if (a === "shareSave") { downloadCard(); shMsg(tx("บันทึกรูปแล้ว")); }
     else if (a === "shareClose") closeCard();
     else if (a === "next") { if (!Q.stops.length) { say(tx("ยังไม่มีด่านให้ลุย")); return; } var i = nextTarget(); if (i >= 0) walkTo(i); else say(tx("ครบทุกด่านของวันนี้แล้ว!")); }
-    else if (a === "checkin") doCheckin();
+    else if (a === "checkin") { if (b.getAttribute("aria-disabled") === "true" && !Q.stops.length) return; doCheckin(); }
+    else if (a === "bAttack") { var bf = root.querySelector("#q2-file"); if (bf) bf.click(); }
+    else if (a === "bNoPhoto") startAttack("");
+    else if (a === "bBack") closeBattle();
+    else if (a === "bShare") { closeBattle(); openCard(); }
+    else if (a === "tripOpen") { closeBattle(); openTrip(); }
+    else if (a === "trip") openTrip();
+    else if (a === "tripClose") closeTrip();
+    else if (a === "tripSave") { saveTrip(); tpMsg(tx("บันทึกรูปแล้ว")); }
+    else if (a === "tripShare") shareTrip();
     else if (a === "post") openPost();
     else if (a === "postClose") closePost();
     else if (a === "pvCompose") setPostView("c");
@@ -899,8 +1109,7 @@
     else if (a === "postShare") sharePost(b.dataset.id);
     else if (a === "photo") { if (!Q.stops.length) { say(tx("ยังไม่มีด่านให้ลุย")); return; } var fb = root.querySelector("#q2-file"); if (fb) fb.click(); }
     else if (a === "photoDel") removePhoto();
-    else if (a === "reset") { var now = Date.now(); if (now - Q.resetAt < 3500) { var keys = Q.stops.map(function (s) { return keyOfStop(s.p); }); resetDay(Q.store, dKey(), keys); saveStore(); Q.resetAt = 0; Q.sel = 0; syncUI(); say(tx("ล้างความคืบหน้าของวันนี้แล้ว")); } else { Q.resetAt = now; syncUI(); } }
-    else if (a === "nextday") { for (var k = 1; k < S.days.length; k++) { var di = (Q.day + k) % S.days.length; if (dayStopCount(di) > 0) { setDay(di); return; } } setDay((Q.day + 1) % S.days.length); }
+    else if (a === "reset") { var now = Date.now(); if (now - Q.resetAt < 3500) { var seen = {}; Q.stops.forEach(function (s) { if (seen[s.dkey]) return; seen[s.dkey] = 1; resetDay(Q.store, s.dkey, dayKeysOf(s.di)); }); saveStore(); Q.resetAt = 0; Q.sel = 0; Q.lastDone = -1; syncUI(); say(tx("ล้างความคืบหน้าของทั้งทริปแล้ว")); } else { Q.resetAt = now; syncUI(); } }
   }
   /* ===== การ์ดเช็กอินแชร์โซเชียล (1080x1920 · ออฟไลน์ · ไม่มีข้อมูลส่วนตัวของผู้ใช้) ===== */
   function snapScene() {
@@ -915,10 +1124,10 @@
     return out;
   }
   function cardInfo() {
-    var i = Q.lastDone >= 0 && Q.stops[Q.lastDone] && isDone(Q.lastDone) ? Q.lastDone : Q.sel, st = Q.stops[i] || Q.stops[0], p = st.p, d = S.days[Q.day], city = "";
+    var i = Q.lastDone >= 0 && Q.stops[Q.lastDone] && isDone(Q.lastDone) ? Q.lastDone : Q.sel, st = Q.stops[i] || Q.stops[0], p = st.p, d = st.day, city = "";
     try { var ck = typeof tripCity === "function" ? tripCity() : ""; if (ck && typeof CITIES !== "undefined" && CITIES[ck]) city = tx(CITIES[ck].th); } catch (e) { }
     var xp = xpOf(Q.store), lv = levelOf(xp);
-    return { no: i + 1, name: String(p.name || p.zh || ""), city: city, date: String(d && d.short || ""), done: isDone(i), dn: doneCount(), tot: Q.stops.length, xp: xp, rank: rankText(), lv: lv.lv, hasPhoto: !!photoOf(i) };
+    return { no: i + 1, name: stopName(p), city: city, date: tx(String(d && d.short || "")), done: isDone(i), dn: doneCount(), tot: Q.stops.length, xp: xp, rank: rankText(), lv: lv.lv, hasPhoto: !!photoOf(i) };
   }
   function makeCard() { var I = cardInfo(), cv = document.createElement("canvas"); cv.width = CARD_W; cv.height = CARD_H; paintCard(cv.getContext("2d"), I, snapScene(), photoOf(I.no - 1)); Q.cardInfo = I; return cv; }
   function paintCard(c, I, scn, photo) {
@@ -982,56 +1191,218 @@
   }
   /* ===== จบส่วนการ์ดแชร์ ===== */
   function say(t) { Q.msg = t; var l = root.querySelector("#q2-live"); l.textContent = t; clearTimeout(say.t); say.t = setTimeout(function () { l.textContent = ""; }, 2200); }
+  /* ===== ฉากต่อสู้ RPG: ถึงด่านแล้วสู้กับมอนสเตอร์ประจำสถานที่ ด้วยรูปถ่าย = เช็กอิน ===== */
+  var BT_HIT = .65, BT_END = 1.8;
+  var tripDone = function () { return Q.stops.length > 0 && doneCount() === Q.stops.length; };
+  function btMsg(t) { var m = root && root.querySelector("#q2-bmsg"); if (m) m.textContent = t || ""; }
+  function btButtons() {
+    var b = Q.bt, box = root.querySelector("#q2-bbtns"); if (!b) return; var h = "";
+    if (b.phase === "idle") h = '<button type="button" class="go" data-q2="bAttack" id="q2-battack">' + esc(tx("📸 อัพรูปเช็กอินโจมตี!")) + '</button><button type="button" data-q2="bNoPhoto">' + esc(tx("✅ เช็กอินเลย (ไม่ใช้รูป)")) + '</button><button type="button" data-q2="bBack">' + esc(tx("🏃 กลับแผนที่")) + '</button>';
+    else if (b.phase === "won") { var fin = tripDone(); h = (fin ? '<button type="button" class="go" data-q2="tripOpen">' + esc(tx("🗺️ ดูอินโฟกราฟิกสรุปทริป")) + '</button>' : '') + '<button type="button" class="' + (fin ? "" : "go") + '" data-q2="bBack">' + esc(tx("🏃 กลับแผนที่")) + '</button><button type="button" data-q2="bShare">' + esc(tx("📸 การ์ดแชร์โซเชียล")) + '</button>'; }
+    else h = '<button type="button" disabled aria-disabled="true">' + esc(tx(b.phase === "busy" ? "กำลังเตรียมรูป…" : "⚔️ กำลังโจมตี…")) + '</button>';
+    box.innerHTML = h; var f = box.querySelector("button:not([disabled])"); if (f) try { f.focus({ preventScroll: true }); } catch (e) { }
+  }
+  function openBattle(i) {
+    var s = Q.stops[i]; if (!s || Q.bt || isDone(i)) return;
+    Q.held = {}; Q.path = []; Q.arrive = -1; Q.sel = i; Q.bt = { i: i, phase: "idle", age: 0, res: null, lv0: 0, lv1: 0, note: "" };
+    var el = root.querySelector("#q2-battle"); el.hidden = false; el.setAttribute("aria-label", tx("ฉากต่อสู้ประจำด่าน") + ": " + stopName(s.p));
+    root.querySelector("#q2-bcv").setAttribute("aria-label", tx("ฉากต่อสู้ประจำด่าน") + ": " + stopName(s.p));
+    btMsg(tx("อัพรูปสถานที่เพื่อโจมตีมอนสเตอร์ประจำด่าน")); btButtons(); syncUI();
+  }
+  function attackFile(file) {
+    var b = Q.bt; if (!b || b.phase !== "idle") return;
+    if (!file || !/^image\//.test(file.type || "")) { btMsg(tx("ไฟล์นี้ไม่ใช่รูปภาพ")); return; }
+    b.phase = "busy"; btButtons();
+    shrinkPhoto(file, function (d) {
+      if (Q.bt !== b) return;
+      if (!d) { b.phase = "idle"; btMsg(tx("ใช้รูปนี้ไม่ได้ ลองรูปอื่น")); btButtons(); return; }
+      var k = Q.stops[b.i].key, ks = Object.keys(Q.photos); if (!Q.photos[k] && ks.length >= 40) { delete Q.photos[ks[0]]; delete Q.pimg[ks[0]]; }
+      Q.photos[k] = d; delete Q.pimg[k]; var saved = savePhotos(); decodePhoto(k);
+      startAttack(saved ? "" : tx("พื้นที่เก็บในเครื่องเต็ม รูปนี้จึงไม่ได้บันทึก"));
+    });
+  }
+  function startAttack(note) {
+    var b = Q.bt; if (!b || (b.phase !== "idle" && b.phase !== "busy")) return; var i = b.i, s = Q.stops[i];
+    if (isDone(i)) { closeBattle(); return; }
+    var lv0 = levelOf(xpOf(Q.store)).lv, res = checkin(Q.store, s.key, s.dkey, dayKeysOf(s.di), Date.now()), lv1 = levelOf(xpOf(Q.store)).lv; saveStore();
+    b.res = res; b.lv0 = lv0; b.lv1 = lv1; b.note = note || ""; b.phase = "attack"; b.age = reduced() ? BT_END : 0; Q.lastDone = i;
+    for (var k = 1; k <= Q.stops.length; k++) { var j = (i + k) % Q.stops.length; if (!isDone(j)) { Q.sel = j; break; } }
+    var shb = root.querySelector("#q2-sh"); if (shb) shb.classList.add("hot");
+    btMsg(note || ""); btButtons(); syncUI();
+  }
+  function wonText(b) {
+    var t = tx("เช็กอินสำเร็จ!") + " +" + b.res.added + " EXP"; if (b.lv1 > b.lv0) t += " · " + tx("เลเวลอัป!") + " Lv." + b.lv1; if (b.res.bonus) t += " · +" + b.res.bonus + " EXP";
+    if (tripDone()) t += " · " + tx("ครบทุกด่านแล้ว!"); if (b.note) t += " · " + b.note; return t;
+  }
+  function tickBt(dt) {
+    var b = Q.bt; if (!b) return; b.age += dt;
+    if (b.phase === "attack" && b.age >= BT_END) { b.phase = "won"; b.age = 0; btMsg(wonText(b)); btButtons(); }
+  }
+  function worldFx(b) {
+    var p = Q.pins[b.i]; if (!p) return; var sp = Q.spins[b.i] || { bx: p.x, by: p.y }, res = b.res, cy = Q.cam.y, H = Q.h, fin = tripDone();
+    celebrate(sp.bx, sp.by, !!(res.dayDone || fin)); Q.jump = .7;
+    var spc = ["#F5CD7A", "#fff", "#F07A45", "#7BE0D1"], spk = []; for (var sk = 0; sk < 14; sk++) spk.push({ a: sk / 14 * 6.283 + sk * .3, d: 26 + (sk % 4) * 14, s: .7 + (sk % 3) * .35, c: spc[sk % 4] });
+    Q.stamp = { x: sp.bx, y: sp.by, age: 0, sp: spk };
+    Q.floats.push({ x: sp.bx, y: sp.by - 26, t: "+" + res.added + " EXP", c: "#F5CD7A", sz: 20, life: 1 });
+    if (b.lv1 > b.lv0) { Q.lvup = { age: 0, lv: b.lv1 }; Q.floats.push({ x: Q.w / 2, y: cy + H * .26, t: "LEVEL UP!", c: "#FFE27A", sz: 30, life: 1.7 }); Q.jump = 1.1; }
+    if (res.bonus) Q.floats.push({ x: Q.w / 2, y: cy + H * .42, t: tx("ครบทุกด่าน!") + " +" + res.bonus + " EXP", c: "#fff", sz: 22, life: 1.4 });
+    say(fin ? tx("ครบทุกด่านแล้ว! อินโฟกราฟิกสรุปทริปพร้อมแล้ว") : res.dayDone ? tx("ครบทุกด่านของวันนี้แล้ว!") : tx("เช็กอินสำเร็จ!"));
+  }
+  function closeBattle(silent) {
+    var b = Q.bt; if (!b) return; Q.bt = null; var el = root.querySelector("#q2-battle"); el.hidden = true;
+    if (!silent && (b.phase === "attack" || b.phase === "won")) worldFx(b);
+    syncUI(); var ci = root.querySelector("#q2-ci"); if (ci && !silent) try { ci.focus({ preventScroll: true }); } catch (e) { }
+  }
+  function drawHero(c, x, y, s, ts, dir, walk) {
+    var sx = CX, sc0 = Q.ch, sj = Q.jump; CX = c; Q.ch = { x: x / s, y: y / s, face: 1, walk: walk ? 1 : 0, dir: dir, hd: 0, ph: ts * 10, h: 0 }; Q.jump = 0;
+    c.save(); c.scale(s, s); try { drawChar(ts); } finally { c.restore(); CX = sx; Q.ch = sc0; Q.jump = sj; }
+  }
+  function btScenery(c, kind, W, H, hz, hu, dk) {
+    c.save();
+    [[.2, .5, .34], [.62, .62, .4], [.92, .5, .3]].forEach(function (h) { c.fillStyle = dk ? shade(hu[1], -.55) : shade(hu[1], .35); c.beginPath(); c.ellipse(W * h[0], hz, W * h[2], H * h[1] * .3, 0, Math.PI, 0); c.fill(); });
+    if (kind === "panda" || kind === "nature") {
+      for (var k = 0; k < 9; k++) { var x = W * (k + .5) / 9 + Math.sin(k * 3.1) * 10, top = hz - H * (.2 + .1 * ((k * 5) % 3)); c.fillStyle = dk ? "#2F6A3A" : "#6FB04E"; c.fillRect(x - 4, top, 8, hz - top); c.fillStyle = dk ? "#1E4A26" : "#4E8E3A"; for (var y = top + 18; y < hz; y += 26) c.fillRect(x - 5, y, 10, 2.4); c.fillStyle = dk ? "#3C8040" : "#8CCB62"; c.beginPath(); c.ellipse(x + 10, top + 8, 11, 3.4, -.5, 0, 7); c.fill(); }
+    } else if (kind === "temple") {
+      for (var t = 0; t < 4; t++) { var w = 120 - t * 22, y2 = hz - 14 - t * 44, cx = W * .25; c.fillStyle = dk ? "#7A2A1C" : "#C8402A"; c.fillRect(cx - w / 2 + 8, y2 - 24, w - 16, 24); c.fillStyle = dk ? "#1E2A36" : "#3A4A5A"; c.beginPath(); c.moveTo(cx - w / 2 - 12, y2 - 24); c.quadraticCurveTo(cx - w / 2, y2 - 28, cx - w / 4, y2 - 42); c.lineTo(cx + w / 4, y2 - 42); c.quadraticCurveTo(cx + w / 2, y2 - 28, cx + w / 2 + 12, y2 - 24); c.closePath(); c.fill(); }
+    } else if (kind === "hotpot" || kind === "eat" || kind === "market") {
+      var ry = H * .2; c.strokeStyle = dk ? "#C99A3A" : "#8A5A12"; c.lineWidth = 2; c.beginPath(); c.moveTo(0, ry); c.quadraticCurveTo(W / 2, ry + 18, W, ry); c.stroke();
+      for (var l = 0; l < 6; l++) { var lx = W * (l + .5) / 6, ly = ry + 9 + Math.sin(l / 5 * Math.PI) * 9; var gg = c.createRadialGradient(lx, ly + 22, 2, lx, ly + 22, 34); gg.addColorStop(0, "rgba(255,200,120,.45)"); gg.addColorStop(1, "rgba(255,200,120,0)"); c.fillStyle = gg; c.fillRect(lx - 36, ly - 10, 72, 70); c.fillStyle = dk ? "#B0382A" : "#E4472E"; c.beginPath(); c.ellipse(lx, ly + 22, 12, 16, 0, 0, 7); c.fill(); c.fillStyle = "#F5CD7A"; c.fillRect(lx - 6, ly + 5, 12, 3); c.fillRect(lx - 6, ly + 36, 12, 3); }
+    } else if (kind === "cafe") {
+      for (var q = 0; q < 12; q++) { c.fillStyle = "rgba(255,226,160," + (dk ? .14 : .3) + ")"; c.beginPath(); c.arc(W * ((q * 37) % 100) / 100, H * (.22 + ((q * 53) % 30) / 100), 10 + (q % 4) * 7, 0, 7); c.fill(); }
+    } else {
+      for (var r = 0; r < 12; r++) { var an = Math.PI + (r + .5) * Math.PI / 12; c.fillStyle = dk ? "rgba(255,255,255,.05)" : "rgba(255,255,255,.28)"; c.beginPath(); c.moveTo(W * .5, hz); c.lineTo(W * .5 + Math.cos(an - .09) * W, hz + Math.sin(an - .09) * W); c.lineTo(W * .5 + Math.cos(an + .09) * W, hz + Math.sin(an + .09) * W); c.closePath(); c.fill(); }
+    }
+    c.restore();
+  }
+  function drawBattle(t) {
+    var b = Q.bt; if (!b || !Q.stops[b.i]) return;
+    var cv = root.querySelector("#q2-bcv"), r = cv.getBoundingClientRect(), W = Math.max(120, Math.round(r.width)), H = Math.max(120, Math.round(r.height)), d = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+    var c = cv.getContext("2d"), ts = t / 1000, p = Q.stops[b.i].p, kind = iconOf(p), hu = LMHUE[kind] || LMHUE.photo, dk = isDark(), hz = H * .6, a = b.phase === "attack" ? b.age : b.phase === "won" ? BT_END + 1 : 0;
+    FD = dk; STILL = reduced();
+    c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
+    var sk = c.createLinearGradient(0, 0, 0, hz); sk.addColorStop(0, dk ? "#12163A" : shade(hu[0], .3)); sk.addColorStop(1, dk ? shade(hu[0], -.6) : shade(hu[0], .72)); c.fillStyle = sk; c.fillRect(0, 0, W, hz);
+    btScenery(c, kind, W, H, hz, hu, dk);
+    var gd = c.createLinearGradient(0, hz, 0, H); gd.addColorStop(0, dk ? shade(hu[1], -.45) : shade(hu[1], .1)); gd.addColorStop(1, dk ? shade(hu[1], -.75) : shade(hu[1], -.3)); c.fillStyle = gd; c.fillRect(0, hz, W, H - hz);
+    c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1.2; for (var k = 1; k < 6; k++) { var yy = hz + (H - hz) * k * k / 36; c.beginPath(); c.moveTo(0, yy); c.lineTo(W, yy); c.stroke(); }
+    var hp = a < BT_HIT ? 1 : Math.max(0, 1 - (a - BT_HIT) / .6), ko = a >= BT_HIT + .3, fade = a < 1.25 ? 1 : Math.max(0, 1 - (a - 1.25) / .55);
+    var bs = Math.min(W * .2, H * .17) / 10, bx = W * .68, by = H * .36 + (STILL ? 0 : Math.sin(ts * 2.4) * 5), shake = a > BT_HIT && a < BT_HIT + .3 ? Math.sin(a * 70) * 7 * (1 - (a - BT_HIT) / .3) : 0;
+    if (fade > 0) { c.save(); c.globalAlpha = fade; ell(c, bx, hz + (H - hz) * .2, bs * 9, bs * 2.4, "rgba(0,0,0,.28)"); c.translate(bx + shake, by); c.scale(bs, bs); drawLM(c, kind, { t: ts }); bossFace(c, kind, ko ? "ko" : "angry"); c.restore(); }
+    var hs = Math.min(2.6, H / 175), hxp = W * .26 + (a > .18 && a < .5 ? Math.sin((a - .18) / .32 * Math.PI) * W * .07 : 0), hyp = H * .84;
+    drawHero(c, hxp, hyp, hs, ts, "r", a > .18 && a < .5);
+    if (b.phase === "attack" && a < BT_HIT) {
+      if (a < .18) { c.fillStyle = "rgba(255,255,255," + (.7 * (1 - a / .18)) + ")"; c.fillRect(0, 0, W, H); }
+      else {
+        var u = (a - .18) / .47, px = hxp + 40 + (bx - hxp - 40) * u, py = hyp - 70 + (by - hyp + 70) * u - Math.sin(u * Math.PI) * 50, im = photoOf(b.i);
+        c.save(); c.translate(px, py); c.rotate(u * 9);
+        if (im) { var ps = 56, ih = ps * ((im.naturalHeight / im.naturalWidth) || 1); c.fillStyle = "#fff"; c.fillRect(-ps / 2 - 4, -ih / 2 - 4, ps + 8, ih + 12); c.drawImage(im, -ps / 2, -ih / 2, ps, ih); }
+        else { c.fillStyle = "#FFE27A"; star4(c, 0, 0, 22); c.fillStyle = "#fff"; star4(c, 0, 0, 10); }
+        c.restore();
+      }
+    }
+    c.textBaseline = "middle"; c.textAlign = "center";
+    if (a >= BT_HIT && a < BT_HIT + .45) {
+      var q = (a - BT_HIT) / .45; c.save(); c.globalAlpha = 1 - q; c.fillStyle = "#FFF3B0"; star4(c, bx, by, 30 + q * 70); c.fillStyle = "#fff"; star4(c, bx, by, 14 + q * 30);
+      c.font = "900 " + Math.round(26 + q * 8) + "px " + CFONT; c.lineWidth = 5; c.lineJoin = "round"; c.strokeStyle = "#7A2410"; var hy2 = by + bs * 13 - q * 20; c.strokeText("HIT!", bx, hy2); c.fillStyle = "#FFE27A"; c.fillText("HIT!", bx, hy2); c.restore();
+    }
+    // กล่องชื่อมอนสเตอร์ + HP (มุมซ้ายบน)
+    var nx = 10, ny = 10, nw = Math.min(W - 20, Math.max(180, W * .62)), nh = 56;
+    c.fillStyle = "rgba(18,22,44,.88)"; rrect(c, nx, ny, nw, nh, 12); c.fill(); c.strokeStyle = "#F5CD7A"; c.lineWidth = 2; c.stroke();
+    c.textAlign = "left"; c.fillStyle = "#FFE27A"; c.font = "800 13px " + CFONT; var lt = "Lv." + (b.i + 1); c.fillText(lt, nx + 12, ny + 15); var lw = c.measureText(lt + "  ").width;
+    c.fillStyle = "#fff"; c.font = "700 14px " + CFONT; c.fillText(wrapLines(c, stopName(p), nw - 24 - lw, 1)[0] || "", nx + 12 + lw, ny + 15);
+    var hx = nx + 12, hy = ny + 30, hw = nw - 24; c.fillStyle = "rgba(0,0,0,.55)"; rrect(c, hx, hy, hw, 14, 7); c.fill();
+    if (hp > 0) { var hg = c.createLinearGradient(hx, 0, hx + hw, 0); hg.addColorStop(0, "#E4572E"); hg.addColorStop(1, "#F5A03A"); c.fillStyle = hg; rrect(c, hx + 1.5, hy + 1.5, Math.max(10, (hw - 3) * hp), 11, 5.5); c.fill(); }
+    c.strokeStyle = "rgba(255,255,255,.5)"; c.lineWidth = 1; rrect(c, hx, hy, hw, 14, 7); c.stroke(); c.fillStyle = "#fff"; c.font = "800 10px " + CFONT; c.textAlign = "center"; c.fillText("HP " + Math.round(hp * 100) + "%", hx + hw / 2, hy + 7.5);
+    // กล่องผู้เล่น (มุมขวาล่าง)
+    var lv = levelOf(xpOf(Q.store)), bw2 = Math.min(150, W * .44), bh2 = 62, bx2 = W - bw2 - 10, by2 = H - bh2 - 10;
+    c.fillStyle = "rgba(18,22,44,.88)"; rrect(c, bx2, by2, bw2, bh2, 12); c.fill(); c.strokeStyle = "#F5CD7A"; c.lineWidth = 2; c.stroke();
+    c.textAlign = "left"; c.fillStyle = "#FFE27A"; c.font = "800 13px " + CFONT; c.fillText("Lv." + lv.lv, bx2 + 10, by2 + 14); c.fillStyle = "#fff"; c.font = "600 11px " + CFONT; c.fillText(wrapLines(c, tx(titleOf(lv.lv)), bw2 - 70, 1)[0] || "", bx2 + 54, by2 + 14);
+    c.fillStyle = "rgba(0,0,0,.55)"; rrect(c, bx2 + 10, by2 + 26, bw2 - 20, 9, 4.5); c.fill(); c.fillStyle = "#3FC46A"; rrect(c, bx2 + 11, by2 + 27, bw2 - 22, 7, 3.5); c.fill();
+    c.fillStyle = "rgba(0,0,0,.55)"; rrect(c, bx2 + 10, by2 + 42, bw2 - 20, 11, 5.5); c.fill(); var fr = Math.max(0, Math.min(1, lv.into / lv.need)); if (fr > 0) { c.fillStyle = "#F5CD7A"; rrect(c, bx2 + 11, by2 + 43, Math.max(8, (bw2 - 22) * fr), 9, 4.5); c.fill(); }
+    c.fillStyle = "#fff"; c.font = "800 8.5px " + CFONT; c.textAlign = "center"; c.fillText("EXP " + lv.into + "/" + lv.need, bx2 + bw2 / 2, by2 + 48);
+    if (b.phase === "won") {
+      var pop = 1 + Math.max(0, .3 - b.age) * 1.2; c.save(); c.globalAlpha = Math.min(1, b.age / .2); c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+      var line = function (txt, y3, sz, col) { c.font = "900 " + Math.round(sz * pop) + "px " + CFONT; c.lineWidth = 6; c.strokeStyle = "#5A2A10"; c.strokeText(txt, W / 2, y3); c.fillStyle = col; c.fillText(txt, W / 2, y3); };
+      line("VICTORY!", H * .28, Math.min(52, W * .13), "#FFE27A"); line("+" + b.res.added + " EXP", H * .40, Math.min(32, W * .085), "#fff");
+      var y4 = H * .50; if (b.lv1 > b.lv0) { line("LEVEL UP!  Lv." + b.lv1, y4, Math.min(34, W * .09), "#9BFFB0"); y4 += H * .1; }
+      if (tripDone()) line(tx("ครบทุกด่านแล้ว!"), y4, Math.min(26, W * .07), "#FFD0A0");
+      c.restore();
+    }
+  }
   function doCheckin() {
     var i = Q.sel, s = Q.stops[i]; if (!s) return;
     if (isDone(i)) { say(tx("ด่านนี้เช็กอินแล้ว")); return; }
     if (!near(i)) { say(tx("เดินไปที่หมุดก่อน แล้วค่อยเช็กอิน")); return; }
-    var keys = Q.stops.map(function (z) { return keyOfStop(z.p); }), lv0 = levelOf(xpOf(Q.store)).lv, res = checkin(Q.store, keyOfStop(s.p), dKey(), keys, Date.now()), lv1 = levelOf(xpOf(Q.store)).lv;
-    saveStore(); var pin = Q.spins[i] || { bx: Q.w / 2, by: Q.h / 2 };
-    celebrate(pin.bx, pin.by, res.dayDone); Q.jump = .7; Q.lastDone = i; var spc = ["#F5CD7A", "#fff", "#F07A45", "#7BE0D1"], spk = []; for (var sk = 0; sk < 14; sk++) spk.push({ a: sk / 14 * 6.283 + sk * .3, d: 26 + (sk % 4) * 14, s: .7 + (sk % 3) * .35, c: spc[sk % 4] });
-    Q.stamp = { x: pin.bx, y: pin.by, age: 0, sp: spk }; var shb = root.querySelector("#q2-sh"); if (shb) shb.classList.add("hot");
-    Q.floats.push({ x: pin.bx, y: pin.by - 26, t: "+" + res.added + " EXP", c: "#F5CD7A", sz: 20, life: 1 });
-    if (lv1 > lv0) { Q.lvup = { age: 0, lv: lv1 }; Q.floats.push({ x: Q.w / 2, y: Q.h * .4, t: "LEVEL UP!", c: "#FFE27A", sz: 30, life: 1.7 }); Q.jump = 1.1; }
-    if (res.bonus) Q.floats.push({ x: Q.w / 2, y: Q.h / 2, t: tx("ครบทุกด่าน!") + " +" + res.bonus + " EXP", c: "#fff", sz: 22, life: 1.4 });
-    say(res.dayDone ? tx("ครบทุกด่านของวันนี้แล้ว!") : tx("เช็กอินสำเร็จ!"));
-    for (var k = 1; k <= Q.stops.length; k++) { var j = (i + k) % Q.stops.length; if (!isDone(j)) { Q.sel = j; break; } }
-    syncUI();
+    openBattle(i);
   }
-  var dayStopCount = function (di) { var d = S.days[di], n = 0; try { (typeof sequence === "function" ? sequence(d) : d.points).forEach(function (p) { if (isStop(p)) n++; }); } catch (e) { } return n; };
-  function setDay(di) {
-    if (!(di >= 0 && di < S.days.length)) return;
-    Q.day = di; Q.path = []; Q.held = {}; clearTimeout(say.t); Q.msg = ""; var lv = root.querySelector("#q2-live"); if (lv) lv.textContent = ""; buildStops(); var f = 0; for (var i = 0; i < Q.stops.length; i++) if (!isDone(i)) { f = i; break; } Q.sel = f; Q.sceneKey = ""; fit(false); syncUI();
+
+  /* ===== อินโฟกราฟิกสรุปการเดินทาง 16:9 (1920x1080) ===== */
+  function tripInfo() {
+    var lvl = levelOf(xpOf(Q.store)), dsn = {}, dn = doneCount(), tot = Q.stops.length;
+    var stops = Q.stops.map(function (s, i) { dsn[s.di] = 1; return { no: i + 1, name: stopName(s.p), day: s.di + 1, kind: iconOf(s.p), done: isDone(i), photo: photoOf(i) }; });
+    return { stops: stops, dn: dn, tot: tot, days: Object.keys(dsn).length, xp: xpOf(Q.store), lv: lvl.lv, rank: rankText(), complete: tot > 0 && dn === tot };
+  }
+  function tpMsg(t) { var m = root.querySelector("#q2-tpmsg"); if (m) m.textContent = t || ""; }
+  function openTrip() {
+    if (!Q.stops.length) { say(tx("ยังไม่มีด่านให้ลุย")); return; }
+    var I = tripInfo(), cv = document.createElement("canvas"); cv.width = 1920; cv.height = 1080;
+    try { paintTrip(cv.getContext("2d"), I); } catch (e) { say(tx("สร้างภาพสรุปไม่สำเร็จ")); return; }
+    cv.toBlob(function (b) {
+      if (!b) { say(tx("สร้างภาพสรุปไม่สำเร็จ")); return; }
+      if (Q.tripUrl) URL.revokeObjectURL(Q.tripUrl); Q.tripBlob = b; Q.tripUrl = URL.createObjectURL(b);
+      root.querySelector("#q2-tpimg").src = Q.tripUrl; Q.tripInfo = I;
+      root.querySelector("#q2-tpinfo").textContent = I.complete ? tx("ครบทุกด่านแล้ว!") + " " + I.dn + "/" + I.tot : tx("ยังเช็กอินไม่ครบ") + " " + I.dn + "/" + I.tot + " · " + tx("นี่คือภาพสรุประหว่างทาง");
+      tpMsg(""); var bx = root.querySelector("#q2-trip"); bx.hidden = false; var f = bx.querySelector("[data-q2=tripShare]"); try { f.focus({ preventScroll: true }); } catch (e) { }
+    }, "image/png");
+    var tb = root.querySelector("#q2-trbtn"); if (tb) tb.classList.remove("hot");
+  }
+  function closeTrip() {
+    if (!root) return; var bx = root.querySelector("#q2-trip"); if (!bx || bx.hidden) return; bx.hidden = true; root.querySelector("#q2-tpimg").removeAttribute("src");
+    if (Q.tripUrl) { URL.revokeObjectURL(Q.tripUrl); Q.tripUrl = ""; } Q.tripBlob = null;
+    var tb = root.querySelector("#q2-trbtn"); if (tb) try { tb.focus({ preventScroll: true }); } catch (e) { }
+  }
+  function saveTrip() { if (!Q.tripUrl) return; var a = document.createElement("a"); a.href = Q.tripUrl; a.download = "wanla-trip-summary.png"; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove(); }
+  function shareTrip() {
+    if (!Q.tripBlob) return; var f; try { f = new File([Q.tripBlob], "wanla-trip-summary.png", { type: "image/png" }); } catch (e) { saveTrip(); tpMsg(tx("บันทึกรูปแล้ว")); return; }
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f], title: "Wanla", text: tx("ลุยเที่ยวแบบเกมกับ Wanla") }).then(function () { tpMsg(tx("แชร์แล้ว")); }, function (e) { if (!e || e.name !== "AbortError") tpMsg(tx("แชร์ไม่ได้ ลองบันทึกรูปแทน")); });
+    else { saveTrip(); tpMsg(tx("เครื่องนี้แชร์ตรงไม่ได้ จึงบันทึกรูปให้แทน")); }
+  }
+  function setDay(di) {   // โฟกัสไปด่านแรกของวันนั้น (กล้องตาม) · ทุกวันอยู่ในแผนที่เดียว
+    var j = -1; for (var i = 0; i < Q.stops.length; i++) if (Q.stops[i].di === di) { j = i; break; }
+    if (j < 0) return; Q.day = di; Q.sel = j; Q.path = []; Q.held = {}; Q.arrive = -1; Q.ch.x = Q.pins[j].x; Q.ch.y = Q.pins[j].y + 18; Q.cam.y = camTarget(); syncUI();
   }
   function fit(keep) {
-    var st = root.querySelector("#q2-stage"), w = Math.max(200, Math.round(st.clientWidth)), h = Math.max(160, Math.round(st.clientHeight)), fx = Q.w ? Q.ch.x / Q.w : 0, fy = Q.h ? Q.ch.y / Q.h : 0;
+    var st = root.querySelector("#q2-stage"), w = Math.max(200, Math.round(st.clientWidth)), h = Math.max(160, Math.round(st.clientHeight)), fx = Q.w ? Q.ch.x / Q.w : 0, fy = Q.wh ? Q.ch.y / Q.wh : 0;
     DPR = Math.min(2, window.devicePixelRatio || 1); Q.w = w; Q.h = h; CV.width = Math.round(w * DPR); CV.height = Math.round(h * DPR);
-    var L = layout(Q.stops.map(function (s) { return s.p; }), w, h - PIN_TOP, { m: 34 }); L.pins.forEach(function (p) { p.y += PIN_TOP; }); L.spawn.y += PIN_TOP; Q.pins = L.pins; Q.spawn = L.spawn;
-    if (keep && fx) { Q.ch.x = fx * w; Q.ch.y = fy * h; } else { Q.ch.x = L.spawn.x; Q.ch.y = L.spawn.y; }
-    Q.path = []; Q.sceneKey = ""; buildScene();
-    if (Q.pins[0]) { Q.ch.hd = Math.atan2(Q.pins[0].y - Q.ch.y, Q.pins[0].x - Q.ch.x); Q.ch.dir = Math.abs(Q.pins[0].x - Q.ch.x) > Math.abs(Q.pins[0].y - Q.ch.y) ? "r" : "u"; }
+    var L = trail(Q.stops.length, w, { h: h, top: 220, m: 34 }); Q.pins = L.pins; Q.spawn = L.spawn; Q.wh = L.height;
+    if (keep && fx) { Q.ch.x = fx * w; Q.ch.y = Math.min(Q.wh - 8, fy * Q.wh); } else { var f0 = Q.sel > 0 && Q.pins[Q.sel - 1] ? Q.pins[Q.sel - 1] : L.spawn; Q.ch.x = f0.x; Q.ch.y = f0.y; }
+    Q.path = []; Q.arrive = -1; Q.sceneKey = ""; buildScene(); Q.cam.y = camTarget();
+    if (Q.pins[Q.sel]) { Q.ch.hd = Math.atan2(Q.pins[Q.sel].y - Q.ch.y, Q.pins[Q.sel].x - Q.ch.x); Q.ch.dir = Math.abs(Q.pins[Q.sel].x - Q.ch.x) > Math.abs(Q.pins[Q.sel].y - Q.ch.y) ? "r" : "d"; }
   }
 
   function syncUI() {
     if (!root) return;
-    var S_ = S.days, tot = Q.stops.length, dn = doneCount(), xp = xpOf(Q.store), lv = levelOf(xp);
+    var tot = Q.stops.length, dn = doneCount(), xp = xpOf(Q.store), lv = levelOf(xp), en = typeof LANG !== "undefined" && LANG === "en", dsn = {};
+    Q.stops.forEach(function (z) { dsn[z.di] = 1; }); var nd = Object.keys(dsn).length;
     root.querySelector("#q2-xp").innerHTML = "Lv." + lv.lv + " · " + esc(tx(titleOf(lv.lv))) + "<i>" + xp + " EXP (" + lv.into + "/" + lv.need + ")</i>";
-    root.querySelector("#q2-days").innerHTML = S_.map(function (d, i) { var n = dayStopCount(i), dd = 0; if (i === Q.day) dd = dn; else { try { (typeof sequence === "function" ? sequence(d) : d.points).forEach(function (p) { if (isStop(p) && Q.store.done[stopKey(tripId(), d, p)]) dd++; }); } catch (e) { } } return '<button type="button" class="' + (i === Q.day ? "on" : "") + '" data-q2day="' + i + '" aria-pressed="' + (i === Q.day) + '">' + esc(d.short) + '<small>' + dd + "/" + n + "</small></button>"; }).join("");
+    root.querySelector("#q2-sumtxt").textContent = tot + " " + (en ? "stages" : "ด่าน") + " · " + nd + " " + (en ? "days" : "วัน");
+    var trb = root.querySelector("#q2-trbtn"); trb.setAttribute("aria-disabled", tot ? "false" : "true"); trb.classList.toggle("hot", tot > 0 && dn === tot && !Q.tripUrl);
     root.querySelector("#q2-bar").style.width = tot ? Math.round(dn / tot * 100) + "%" : "0%";
-    root.querySelector("#q2-ptxt").textContent = tx("เช็กอินแล้ว") + " " + dn + "/" + tot + " " + (typeof LANG !== "undefined" && LANG === "en" ? "stages" : "ด่าน");
+    root.querySelector("#q2-ptxt").textContent = tx("เช็กอินแล้ว") + " " + dn + "/" + tot + " " + (en ? "stages" : "ด่าน");
     var pb = root.querySelector("#q2-pbtn"), pt = root.querySelector("#q2-pthumb"), pd = root.querySelector("#q2-pdel"), pst = Q.stops[Q.sel], pk = pst ? keyOfStop(pst.p) : "", ph = !!(pk && Q.photos[pk]);
     pb.textContent = tx(ph ? "📷 เปลี่ยนรูปถ่าย" : "📷 แนบรูปถ่ายสถานที่"); pb.setAttribute("aria-disabled", tot ? "false" : "true"); pt.hidden = !ph; pd.hidden = !ph; if (ph) { if (pt.getAttribute("src") !== Q.photos[pk]) pt.src = Q.photos[pk]; } else pt.removeAttribute("src");
     var pob = root.querySelector("#q2-pb"); if (pob) pob.setAttribute("aria-disabled", tot ? "false" : "true");
     var shb2 = root.querySelector("#q2-sh"); if (shb2) shb2.setAttribute("aria-disabled", tot ? "false" : "true");
     var empty = root.querySelector("#q2-empty"), card = root.querySelector("#q2-card"), ci = root.querySelector("#q2-ci"), nx = root.querySelector('[data-q2="next"]');
     if (!tot) {
-      empty.hidden = false; empty.innerHTML = '<span style="font-size:42px" aria-hidden="true">🗺️</span><b>' + esc(tx("วันนี้ยังไม่มีจุดเที่ยว")) + '</b><span>' + esc(tx("เพิ่มที่เที่ยวในวันนี้ก่อน หรือสลับไปวันอื่น")) + '</span><button type="button" class="go" data-q2="nextday" style="min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:#fff;font-size:16px;font-weight:600;cursor:pointer">' + esc(tx("ไปวันถัดไป")) + '</button>';
+      empty.hidden = false; empty.innerHTML = '<span style="font-size:42px" aria-hidden="true">🗺️</span><b>' + esc(tx("ทริปนี้ยังไม่มีจุดเที่ยว")) + '</b><span>' + esc(tx("เพิ่มที่เที่ยวในทริปก่อน แล้วกลับมาลุยด่านได้เลย")) + '</span><button type="button" class="go" data-q2="close" style="min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:#fff;font-size:16px;font-weight:600;cursor:pointer">' + esc(tx("ปิด")) + '</button>';
       card.innerHTML = '<p class="st">' + esc(tx("ยังไม่มีด่านให้ลุย")) + '</p>'; ci.setAttribute("aria-disabled", "true"); nx.setAttribute("aria-disabled", "true"); nx.textContent = tx("เดินลุยด่านถัดไป"); return;
     }
     nx.setAttribute("aria-disabled", "false");
     empty.hidden = true;
     var s = Q.stops[Q.sel] || Q.stops[0], p = s.p, done = isDone(Q.sel), nr = near(Q.sel), t = s.t, time = t && (t.arr != null || t.dep != null) ? "🕘 " + hm(t.arr != null ? t.arr : t.dep) + (t.dep != null && t.arr != null ? "–" + hm(t.dep) : "") : "🕘 " + tx("ยังไม่กำหนดเวลา");
     var stt = done ? "✅ " + tx("เช็กอินแล้ว") : nr ? "📍 " + tx("ถึงแล้ว พร้อมเช็กอิน") : Q.ch.walk ? "🚶 " + tx("กำลังเดินไปด่านนี้…") : "🧭 " + tx("เดินไปที่หมุดก่อน");
-    card.innerHTML = '<h3><span class="q2-no">' + (Q.sel + 1) + '</span><span>' + esc(p.name || p.zh) + '</span><span class="q2-tg">' + esc(tx(TAGNAME[p.tag] || "จุดแวะ")) + '</span></h3><p>' + esc(time) + '</p><p>🎯 ' + esc(tx("มินิภารกิจ")) + ': ' + esc(tx(missionOf(p))) + '</p><p class="st">' + esc(stt) + ' <button type="button" class="q2-mini" data-q2="reset">' + esc(Q.resetAt && Date.now() - Q.resetAt < 3500 ? tx("แตะอีกครั้งเพื่อล้าง") : tx("ล้างวันนี้")) + '</button></p>';
+    card.innerHTML = '<h3><span class="q2-no">' + (Q.sel + 1) + '</span><span>' + esc(p.name || p.zh) + '</span><span class="q2-tg">' + esc(tx(TAGNAME[p.tag] || "จุดแวะ")) + '</span><span class="q2-tg">' + esc("D" + (s.di + 1) + " · " + tx(String(s.day && s.day.short || ""))) + '</span></h3><p>' + esc(time) + '</p><p>🎯 ' + esc(tx("มินิภารกิจ")) + ': ' + esc(tx(missionOf(p))) + '</p><p class="st">' + esc(stt) + ' <button type="button" class="q2-mini" data-q2="reset">' + esc(Q.resetAt && Date.now() - Q.resetAt < 3500 ? tx("แตะอีกครั้งเพื่อล้าง") : tx("ล้างทั้งทริป")) + '</button></p>';
     ci.setAttribute("aria-disabled", done || !nr ? "true" : "false");
     nx.textContent = tx(nextTarget() === Q.sel && !near(Q.sel) && !done ? "เดินไปด่านนี้" : "เดินลุยด่านถัดไป");
   }
@@ -1039,12 +1410,12 @@
   function open() {
     if (typeof S === "undefined" || !S.days || !S.days.length) return;
     build(); loadStore(); loadPhotos(); loadPosts(); Q.open = true; pushBack(); root.hidden = false; document.documentElement.style.overflow = "hidden"; root.setAttribute("aria-label", tx("ลุยเมือง 2D")); Q.hint = 0; Q.drag = null; Q.ch.ph = 0; Q.lvup = null;
-    Q.day = typeof cur === "number" && S.days[cur] ? cur : 0; Q.held = {}; Q.until = {}; Q.parts = []; Q.floats = []; Q.prints = []; Q.dust = []; Q.jump = 0; clearTimeout(say.t); Q.msg = ""; root.querySelector("#q2-live").textContent = "";
-    buildStops(); var f = 0; for (var i = 0; i < Q.stops.length; i++) if (!isDone(i)) { f = i; break; } Q.sel = f; Q.sceneKey = "";
+    Q.day = typeof cur === "number" && S.days[cur] ? cur : 0; Q.bt = null; Q.arrive = -1; Q.held = {}; Q.until = {}; Q.parts = []; Q.floats = []; Q.prints = []; Q.dust = []; Q.jump = 0; clearTimeout(say.t); Q.msg = ""; root.querySelector("#q2-live").textContent = "";
+    buildStops(); var f = 0; for (var i = 0; i < Q.stops.length; i++) if (!isDone(i)) { f = i; break; } Q.sel = f; Q.sceneKey = ""; var bt0 = root.querySelector("#q2-battle"); if (bt0) bt0.hidden = true;
     fit(false); syncUI(); Q.last = 0; if (!Q.raf) Q.raf = requestAnimationFrame(loop);
     var x = root.querySelector(".q2-x"); try { x.focus({ preventScroll: true }); } catch (e) { }
   }
-  function close() { if (!Q.open) return; var viaBack = Q.fromBack; closePost(); closeCard(); Q.open = false; if (!viaBack) try { if (window.history && history.state && history.state.q2) history.back(); } catch (e) { } root.hidden = true; document.documentElement.style.overflow = ""; Q.held = {}; Q.path = []; var b = document.querySelector(".q2d-entry"); if (b) try { b.focus({ preventScroll: true }); } catch (e) { } }
+  function close() { if (!Q.open) return; var viaBack = Q.fromBack; closePost(); closeCard(); closeTrip(); closeBattle(true); Q.open = false; if (!viaBack) try { if (window.history && history.state && history.state.q2) history.back(); } catch (e) { } root.hidden = true; document.documentElement.style.overflow = ""; Q.held = {}; Q.path = []; var b = document.querySelector(".q2d-entry"); if (b) try { b.focus({ preventScroll: true }); } catch (e) { } }
 
   /* ปุ่มทางเข้าในหน้าทริป (วัน) · ใส่ตามหลังหัวข้อวัน ไม่แตะข้อมูลทริป */
   function mount() {
@@ -1074,5 +1445,5 @@
     }
   };
 
-  G.Q2D = { open: open, close: close, card: function () { return Q.cardInfo ? { info: Q.cardInfo, w: CARD_W, h: CARD_H, open: !!(root && !root.querySelector("#q2-share").hidden) } : null; }, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { var sc = Q.scene; return { open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk, dir: Q.ch.dir, hd: Q.ch.hd }, spins: Q.spins.map(function (p) { return { x: p.x, y: p.y, bx: p.bx, by: p.by }; }), objs: sc ? sc.objs.length : 0, cnt: sc ? sc.cnt : {}, jump: Q.jump, prints: Q.prints.length, dust: Q.dust.length, compass: Q.compass, hud: Q.hud || null, river: !!Q.river, bridges: Q.bridgeX.length, lamps: Q.lamps.length, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, stamp: !!Q.stamp, lvup: !!Q.lvup, parts: Q.parts.length, floats: Q.floats.map(function (f) { return f.t; }), xp: xpOf(Q.store), lv: levelOf(xpOf(Q.store)).lv, photos: Object.keys(Q.photos).length, posts: Q.posts.length, postOpen: !!(root && root.querySelector("#q2-post") && !root.querySelector("#q2-post").hidden), photoHere: !!(Q.stops[Q.sel] && Q.photos[keyOfStop(Q.stops[Q.sel].p)]) }; } };
+  G.Q2D = { trip: function () { var bx = root && root.querySelector("#q2-trip"); return { open: !!(bx && !bx.hidden), w: 1920, h: 1080 }; }, open: open, close: close, card: function () { return Q.cardInfo ? { info: Q.cardInfo, w: CARD_W, h: CARD_H, open: !!(root && !root.querySelector("#q2-share").hidden) } : null; }, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { var sc = Q.scene; return { kinds: Q.stops.map(function (z) { return iconOf(z.p); }), days: Q.stops.map(function (z) { return z.di; }), wh: Q.wh, camY: Q.cam.y, bt: Q.bt ? { phase: Q.bt.phase, i: Q.bt.i } : null, open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk, dir: Q.ch.dir, hd: Q.ch.hd }, spins: Q.spins.map(function (p) { return { x: p.x, y: p.y, bx: p.bx, by: p.by }; }), objs: sc ? sc.objs.length : 0, cnt: sc ? sc.cnt : {}, jump: Q.jump, prints: Q.prints.length, dust: Q.dust.length, compass: Q.compass, hud: Q.hud || null, river: !!Q.river, bridges: Q.bridgeX.length, lamps: Q.lamps.length, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, stamp: !!Q.stamp, lvup: !!Q.lvup, parts: Q.parts.length, floats: Q.floats.map(function (f) { return f.t; }), xp: xpOf(Q.store), lv: levelOf(xpOf(Q.store)).lv, photos: Object.keys(Q.photos).length, posts: Q.posts.length, postOpen: !!(root && root.querySelector("#q2-post") && !root.querySelector("#q2-post").hidden), photoHere: !!(Q.stops[Q.sel] && Q.photos[keyOfStop(Q.stops[Q.sel].p)]) }; } };
 })();

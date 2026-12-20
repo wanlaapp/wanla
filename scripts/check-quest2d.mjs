@@ -62,7 +62,7 @@ ok("ไม่เขียน S.done / ไม่แก้จุดในทริ
 ok("ไม่แตะ gate / แฟลก", !/gated\(|sharedTripsOn|japanOn/.test(code) && !/communityOn\s*=[^=]/.test(code));
 ok("ไม่ใช้ eval/Function", !/\beval\s*\(|new Function/.test(code));
 ok("เก็บความคืบหน้าในเครื่องคีย์เฉพาะ", /localStorage\.setItem\(KEY,/.test(code) && /"wanla-quest2d-v1"/.test(code));
-ok("ค่าจากทริป (ชื่อ) ผ่าน esc ก่อนลง innerHTML", /esc\(p\.name \|\| p\.zh\)/.test(code) && /esc\(d\.short\)/.test(code));
+ok("ค่าจากทริป (ชื่อ) ผ่าน esc ก่อนลง innerHTML", /esc\(p\.name \|\| p\.zh\)/.test(code) && /esc\("D" \+ \(s\.di \+ 1\)/.test(code));
 // innerHTML ทุกจุดต้องไม่ต่อค่าดิบ: ตัวแปรที่ต่อใน innerHTML ต้องมี esc( อยู่ในนิพจน์เดียวกัน (ตรวจหยาบ ด้วยรายการที่รู้)
 ok("ไม่มี p.name/p.zh ดิบใน HTML", !/\+\s*p\.(name|zh)\b/.test(code) && !/\+\s*d\.short\b/.test(code));
 
@@ -83,7 +83,7 @@ const miss = [...need].filter(k => /[\u0E00-\u0E7F]/.test(k) && !has(k)); ok("�
 ok("ไม่แก้ค่า en เดิม: คีย์ใหม่อยู่ท้าย lang-en-extra.js", read("lang-en-extra.js").lastIndexOf('"ตำนานแห่งเมือง"') > read("lang-en-extra.js").lastIndexOf('"ไม่ถูกต้อง (เลือกจังหวะใหม่)"'));
 // 7) แก้ผลตรวจจอ (Gemini): 5 จุด
 ok("1) mount() เรียก css() ให้ปุ่มทางเข้ามีสไตล์", /function mount\(\)\s*\{[\s\S]*?css\(\);[\s\S]*?insertAdjacentElement/.test(code));
-ok("2) สีปุ่มฐานใช้ :where (specificity ต่ำ) และปุ่มที่เลือก/เช็กอินเป็น #fff", /:where\(#q2d\) button\{[^}]*color:inherit/.test(code) && !/#q2d button\{[^}]*color:inherit/.test(code.replace(/:where\(#q2d\) button/g, "")) && /\.q2-days button\.on\{[^}]*color:#fff/.test(code) && /\.q2-act button\.go\{[^}]*color:#fff/.test(code));
+ok("2) สีปุ่มฐานใช้ :where (specificity ต่ำ) และปุ่มที่เลือก/เช็กอินเป็น #fff", /:where\(#q2d\) button\{[^}]*color:inherit/.test(code) && !/#q2d button\{[^}]*color:inherit/.test(code.replace(/:where\(#q2d\) button/g, "")) && /\.q2-trbtn\.hot\{[^}]*color:#fff/.test(code) && /\.q2-act button\.go\{[^}]*color:#fff/.test(code));
 const iL = code.indexOf('id="q2-live"'); const stageHtml = iL > code.indexOf('class="q2-stage"') && iL < code.indexOf('id="q2-card"') ? "id=\"q2-live\"" : "";
 ok("3) แถบข้อความ q2-live อยู่ในกรอบ stage และเป็น pill มีพื้นหลัง", /id="q2-live"/.test(stageHtml) && (code.match(/id="q2-live"/g) || []).length === 1 && /\.q2-live\{[^}]*border-radius:\d+px[^}]*background:var\(--surface\)/.test(code) && !/\.q2-live\{[^}]*top:56px/.test(code));
 ok("4) ข้อความลอยบน canvas ถูก clamp ขอบ X", /measureText\(f\.t\)/.test(code) && /Math\.min\(Q\.w - hw/.test(code) && /strokeText\(f\.t, fx,/.test(code));
@@ -99,9 +99,9 @@ ok("2D: ตัวละครสไตล์ RPG: หมวก+ขนนก ผ�
 ok("2D: เดิน 4 ทิศ (d/u/l/r) ท่าก้าวขา/แกว่งแขน/เด้งตัว + ฝุ่นเท้า/รอยเท้าจำกัดจำนวน + ท่าฉลองยกแขน", /c\.dir = Math\.abs\(mx\) >= Math\.abs\(my\)/.test(code) && /dir === "l" \|\| dir === "r"/.test(code) && /back = dir === "u"/.test(code) && /var legA = /.test(code) && /var arm = function/.test(code) && /up2 \? -35/.test(code) && /Q\.prints\.length < 40/.test(code) && /Q\.dust\.length < 24/.test(code) && /Q\.jump = \.7/.test(code));
 ok("2D: เดินได้ครบ: แตะหมุด / แตะพื้น / ปุ่มด่านถัดไป / D-pad 4 ทิศ (ตรงตามหน้าจอ) / คีย์บอร์ด และไม่มีการหมุนกล้อง", /Q\.spins/.test(code) && /function onCanvasUp/.test(code) && /walkTo\(/.test(code) && /function walkToPoint/.test(code) && /ArrowUp: "u"/.test(code) && /iy -= 1/.test(code) && /เดินลุยด่านถัดไป/.test(code) && !/onDrag|yawT/.test(code));
 ok("2D: เคารพ reduced-motion (STILL) ทั้งคลื่น/เมฆ/หิ่งห้อย/ท่าเดิน/ประกาย", /STILL = reduced\(\)/.test(code) && (code.match(/STILL \?/g) || []).length >= 8 && /var w = c\.walk && !STILL/.test(code));
-ok("2D: จุดวาร์ปบนพื้น (วงรูนหมุน + แสงลอยขึ้น) + ป้ายเควสต์ ! สีทองที่ด่านเป้าหมาย + ธงปัก/ติ๊กเมื่อเช็กอิน + ไอคอนตามหมวด", /function drawPortal/.test(code) && /function drawPinUp/.test(code) && /if \(cur\) \{ \/\/|if \(cur\) \{   \/\/ ป้ายเควสต์ "!"/.test(code) && /fillText\("!", 0, 0\)/.test(code) && /if \(done\) \{   \/\/ ปักธงแล้ว/.test(code) && /function iconOf/.test(code) && /function drawIcon/.test(code) && /Q\.spins\[i\] = /.test(code));
+ok("2D: จุดวาร์ปบนพื้น (วงรูนหมุน + แสงลอยขึ้น) + ป้ายเควสต์ ! สีทองที่ด่านเป้าหมาย + ธงปัก/ติ๊กเมื่อเช็กอิน + ไอคอนตามหมวด", /function drawPortal/.test(code) && /function drawPinUp/.test(code) && /if \(cur\) \{ \/\/|if \(cur\) \{   \/\/ ป้ายเควสต์ "!"/.test(code) && /fillText\("!", 0, 0\)/.test(code) && /if \(done\) \{   \/\/ ปักธงแล้ว/.test(code) && /function iconOf/.test(code) && /function drawLM/.test(code) && /Q\.spins\[i\] = /.test(code));
 ok("RPG: HUD มุมซ้ายบน Lv.N + ยศนักผจญภัย + แถบ EXP (เข้า/ต้องใช้) + เข็มทิศ และไม่แสดงตอนถ่ายการ์ด", /function drawHud\(/.test(code) && /"Lv\." \+ lv\.lv/.test(code) && /"EXP " \+ lv\.into \+ "\/" \+ lv\.need/.test(code) && /tx\(titleOf\(lv\.lv\)\)/.test(code) && /RANKI\[Math\.min\(RANKI\.length, lv\.lv\) - 1\]/.test(code) && /if \(!Q\.snap\) drawHud\(\)/.test(code) && /Q\.hud = /.test(code));
-ok("RPG: เช็กอิน → ตัวเลข +100 EXP ลอย และเลเวลขึ้น = LEVEL UP! (เสาแสง/วงคลื่น/ประกาย + ท่าฉลอง)", /lv0 = levelOf\(xpOf\(Q\.store\)\)\.lv/.test(code) && /lv1 > lv0/.test(code) && /t: "LEVEL UP!"/.test(code) && /t: "\+" \+ res\.added \+ " EXP"/.test(code) && /Q\.lvup = \{ age: 0/.test(code) && /var lu = Q\.lvup/.test(code) && /Q\.lvup\.age > 2\.4/.test(code));
+ok("RPG: เช็กอิน → ตัวเลข +100 EXP ลอย และเลเวลขึ้น = LEVEL UP! (เสาแสง/วงคลื่น/ประกาย + ท่าฉลอง)", /lv0 = levelOf\(xpOf\(Q\.store\)\)\.lv/.test(code) && /lv1 > (b\.)?lv0/.test(code) && /t: "LEVEL UP!"/.test(code) && /t: "\+" \+ res\.added \+ " EXP"/.test(code) && /Q\.lvup = \{ age: 0/.test(code) && /var lu = Q\.lvup/.test(code) && /Q\.lvup\.age > 2\.4/.test(code));
 ok("RPG: ชื่อโหมด 2D (ไม่เหลือคำว่า 3D ในข้อความที่แสดง)", /tx\("ลุยเมือง 2D"\)/.test(code) && !/tx\("[^"]*3D[^"]*"\)/.test(code) && /tx\("แผนที่เมือง 2D"\)/.test(code));
 // 9) พรีเมียม + การ์ดเช็กอินแชร์โซเชียล
 const a0 = src.indexOf("===== การ์ดเช็กอินแชร์โซเชียล"), a1 = src.indexOf("===== จบส่วนการ์ดแชร์"), cardSrc = a0 > 0 && a1 > a0 ? src.slice(a0, a1).replace(/\/\/.*$/gm, "") : "";
@@ -109,11 +109,11 @@ ok("การ์ด: มีส่วนโค้ดการ์ดแยกช�
 ok("การ์ด: ขนาดแนวตั้ง 1080x1920 วาดบน Canvas + ออกเป็น PNG", /CARD_W = 1080, CARD_H = 1920/.test(code) && /toBlob\(function \(b\)[\s\S]*"image\/png"/.test(cardSrc) && /createElement\("canvas"\)/.test(cardSrc) && /drawImage\(scn,/.test(cardSrc));
 ok("การ์ด: ภาพฉาก 2D ถ่ายที่ความละเอียด 3 เท่า และไม่ติดปุ่ม/ข้อความลอย/ตราประทับสด", /var k = 3,/.test(cardSrc) && /Q\.snap = true; Q\.stamp = null; Q\.parts = \[\]; Q\.floats = \[\]/.test(cardSrc) && /finally \{ CX = sx; DPR = sd;/.test(cardSrc) && /if \(!Q\.snap\)/.test(code));
 ok("การ์ด: แชร์ด้วย navigator.share พร้อมไฟล์ (canShare) + fallback ดาวน์โหลด wanla-checkin.png", /navigator\.share && navigator\.canShare && navigator\.canShare\(\{ files: \[f\] \}\)/.test(cardSrc) && /navigator\.share\(\{ files: \[f\]/.test(cardSrc) && /a\.download = "wanla-checkin\.png"/.test(cardSrc) && /AbortError/.test(cardSrc) && /else \{ downloadCard\(\)/.test(cardSrc));
-ok("การ์ด: พรีวิวเปิด/ปิดได้ (ปุ่ม share/shareClose + Esc ปิดพรีวิวก่อนปิดเกม + revoke blob)", /data-q2="share"/.test(code) && /id="q2-share" hidden/.test(code) && /a === "shareClose"/.test(code) && /if \(shw && !shw\.hidden\) closeCard\(\); else close\(\)/.test(code) && /URL\.revokeObjectURL\(Q\.cardUrl\)/.test(cardSrc) && /closeCard\(\); Q\.open = false/.test(code));
+ok("การ์ด: พรีวิวเปิด/ปิดได้ (ปุ่ม share/shareClose + Esc ปิดพรีวิวก่อนปิดเกม + revoke blob)", /data-q2="share"/.test(code) && /id="q2-share" hidden/.test(code) && /a === "shareClose"/.test(code) && /else if \(shw && !shw\.hidden\) closeCard\(\);[^\n]*else close\(\)/.test(code) && /URL\.revokeObjectURL\(Q\.cardUrl\)/.test(cardSrc) && /closeCard\(\); closeTrip\(\); closeBattle\(true\); Q\.open = false/.test(code));
 ok("การ์ด: วันไม่มีด่านปิดปุ่มการ์ดและแจ้งแทนการสร้างภาพเปล่า", /setAttribute\("aria-disabled", tot \? "false" : "true"\)/.test(code) && /if \(!Q\.stops\.length\) \{ say\(tx\("ยังไม่มีด่านให้ลุย"\)\); return; \}\s*var cv;/.test(cardSrc));
 ok("การ์ด: ไม่แตะข้อมูลส่วนตัว (ชื่อทริป/ผู้ใช้/เที่ยวบิน/โรงแรม/ติดต่อ/ที่เก็บ/ตำแหน่ง/เครือข่าย)", !/\bS\.(name|title|owner|user|email|pax|pnr|flights?|hotels?|bookings?)\b|tripName|activeTrip\(|localStorage|sessionStorage|navigator\.(userAgent|geolocation)|location\.|document\.cookie|fetch\(|XMLHttpRequest|@[a-z]+\./i.test(cardSrc));
-ok("การ์ด: ข้อมูลบนการ์ดจำกัดเฉพาะด่าน/เมือง/วันที่/ความคืบหน้า/XP/ยศ", /return \{ no: i \+ 1, name: String\(p\.name \|\| p\.zh \|\| ""\), city: city, date: String\(d && d\.short \|\| ""\), done: isDone\(i\), dn: doneCount\(\), tot: Q\.stops\.length, xp: xp, rank: rankText\(\), lv: lv\.lv, hasPhoto: !!photoOf\(i\) \}/.test(cardSrc));
-ok("พรีเมียม: ตราประทับ CHECKED IN + วงคลื่น + ประกายดาว 4 แฉก (reduced-motion ไม่เด้ง) หลังเช็กอิน", /function drawStamp/.test(code) && /"CHECKED IN"/.test(code) && /function star4/.test(code) && /Q\.stamp = \{ x: pin\.bx, y: pin\.by, age: 0/.test(code) && /var sc = STILL \? 1 :/.test(code) && /Q\.stamp\.age > 2\.4/.test(code));
+ok("การ์ด: ข้อมูลบนการ์ดจำกัดเฉพาะด่าน/เมือง/วันที่/ความคืบหน้า/XP/ยศ", /return \{ no: i \+ 1, name: stopName\(p\), city: city, date: tx\(String\(d && d\.short \|\| ""\)\), done: isDone\(i\), dn: doneCount\(\), tot: Q\.stops\.length, xp: xp, rank: rankText\(\), lv: lv\.lv, hasPhoto: !!photoOf\(i\) \}/.test(cardSrc));
+ok("พรีเมียม: ตราประทับ CHECKED IN + วงคลื่น + ประกายดาว 4 แฉก (reduced-motion ไม่เด้ง) หลังเช็กอิน", /function drawStamp/.test(code) && /"CHECKED IN"/.test(code) && /function star4/.test(code) && /Q\.stamp = \{ x: sp\.bx, y: sp\.by, age: 0/.test(code) && /var sc = STILL \? 1 :/.test(code) && /Q\.stamp\.age > 2\.4/.test(code));
 // การ์ด: ทดสอบรันจริงด้วย Canvas ปลอมที่บันทึกคำสั่งวาด
 {
   const mk = () => { const log = [], texts = []; let w = 0; const c = new Proxy({}, { get(_, k) { if (k === "log") return log; if (k === "texts") return texts; if (k === "measureText") return t => ({ width: String(t).length * 20 }); if (k === "createLinearGradient" || k === "createRadialGradient") return () => ({ addColorStop() {} }); if (k === "fillText") return t => { texts.push(String(t)); log.push("fillText"); }; return () => { log.push(String(k)); }; }, set() { return true; } }); return c; };
@@ -163,7 +163,7 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   ok("โพสต์: ฟอร์มมีแคปชัน (maxlength) + ช่องซ่อนเวลาเริ่มต้นติ๊ก + ข้อความบันทึกในเครื่อง", /id="q2-cap"[^>]*maxlength/.test(src) && /id="q2-hide" checked/.test(src) && /บันทึกในเครื่อง \(รอเปิดคอมมูนิตี้จริง\)/.test(src));
   ok("โพสต์: ปุ่มโพสต์ฉบับร่าง + ฟีด + ลบ + แชร์การ์ดโพสต์ ครบ", /data-q2="post"/.test(src) && /data-q2="postDel"/.test(src) && /data-q2="postShare"/.test(src) && /data-q2="pvFeed"/.test(src));
   ok("โพสต์: adapter ไม่ยิงเครือข่าย · publish ปิดอยู่เมื่อ communityOn=false · ไม่ตั้งค่า communityOn", /Q2DCommunity/.test(code) && /community_off/.test(code) && /no_backend/.test(code) && !/communityOn\s*=[^=]/.test(code));
-  ok("โพสต์: Esc ปิดหน้าโพสต์ก่อน และบล็อกปุ่มเดินขณะเปิด", /if \(pbx && !pbx\.hidden\) closePost\(\); else if \(shw && !shw\.hidden\) closeCard\(\); else close\(\)/.test(code) && /closePost\(\); closeCard\(\); Q\.open = false/.test(code));
+  ok("โพสต์: Esc ปิดหน้าโพสต์ก่อน และบล็อกปุ่มเดินขณะเปิด", /if \(pbx && !pbx\.hidden\) closePost\(\); else if \(shw && !shw\.hidden\) closeCard\(\);/.test(code) && /closePost\(\); closeCard\(\); closeTrip\(\); closeBattle\(true\); Q\.open = false/.test(code));
   const mk3 = () => { const log = [], texts = []; const o = new Proxy({}, { get(_, k) { if (k === "log") return log; if (k === "texts") return texts; if (k === "createLinearGradient") return () => ({ addColorStop() {} }); if (k === "measureText") return t => ({ width: String(t).length * 20 }); return (...a) => { log.push(k); if (k === "fillText") texts.push(a[0]); }; }, set() { return true; } }); return o; };
   const cv = mk3(); let e3 = null; try { C.paintPost(cv, p, null); C.paintPost(cv, p, { naturalWidth: 640, naturalHeight: 480 }); } catch (e) { e3 = e; }
   ok("โพสต์(รันจริง): paintPost วาดได้ทั้งมี/ไม่มีรูป มี Lv. และ CHECKED IN (" + (e3 && e3.message) + ")", !e3 && cv.texts.includes("Lv.2") && cv.texts.includes("CHECKED IN") && cv.log.includes("drawImage"));
@@ -220,7 +220,47 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   ok("capacitor webDir = www", cap.webDir === "www");
   ok("viewport-fit=cover (ใช้ safe-area ได้)", /viewport-fit=cover/.test(idx));
   ok("หน้าเกม/การ์ดแชร์เคารพ safe-area บน-ล่าง", /#q2d\{[^}]*env\(safe-area-inset-top\)[^}]*env\(safe-area-inset-bottom\)/.test(code) && /\.q2-share\{[^}]*env\(safe-area-inset-top\)[^}]*env\(safe-area-inset-bottom\)/.test(code));
-  ok("ปุ่มย้อนกลับ: popstate ปิดโพสต์ → การ์ด → เกม", /addEventListener\("popstate", onBack\)/.test(code) && /function onBack\(\)[\s\S]{0,400}closePost\(\)[\s\S]{0,200}closeCard\(\)[\s\S]{0,200}close\(\)/.test(code) && /pushState\(\{ q2: 1 \}/.test(code));
+  ok("ปุ่มย้อนกลับ: popstate ปิดโพสต์ → การ์ด → เกม", /addEventListener\("popstate", onBack\)/.test(code) && /function onBack\(\)[\s\S]{0,400}closePost\(\)[\s\S]{0,200}closeCard\(\)[\s\S]{0,300}closeTrip\(\)[\s\S]{0,200}closeBattle\(\)[\s\S]{0,200}close\(\)/.test(code) && /pushState\(\{ q2: 1 \}/.test(code));
   ok("แชร์ไฟล์: navigator.share ไม่ได้ → บันทึกรูปแทน (ไม่ throw)", /canShare/.test(code) && /dlBlob\(/.test(code));
+}
+// ===== 14. หน้าเดียวรวมทุกวัน + หมุดตามสถานที่ + ฉากต่อสู้ + อินโฟกราฟิก 16:9 =====
+{
+  const code = src, lang = read("lang-en-extra.js");
+  // trail: เส้นทางต่อเนื่องหน้าเดียว
+  let tw = 0, tOut = 0, tMin = 1e9;
+  for (const n of [0, 1, 2, 3, 7, 16, 40, 120]) for (const w of [260, 343, 375, 500]) {
+    const L = C.trail(n, w, { h: 360, top: 220, m: 34 }), L2 = C.trail(n, w, { h: 360, top: 220, m: 34 });
+    if (JSON.stringify(L) !== JSON.stringify(L2)) tw++;
+    if (L.pins.length !== n || !(L.height >= 300)) tw++;
+    L.pins.forEach(p => { if (!(p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= L.height) || !isFinite(p.x + p.y)) tOut++; });
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) tMin = Math.min(tMin, Math.hypot(L.pins[i].x - L.pins[j].x, L.pins[i].y - L.pins[j].y) - L.d);
+  }
+  ok("trail: ทำซ้ำได้ จำนวนหมุดถูก ไม่หลุดโลก", tw === 0 && tOut === 0);
+  ok("trail: หมุดไม่ซ้อน (ทริปยาว 120 ด่านก็ได้) · แย่สุด " + tMin.toFixed(2), tMin > -.6);
+  ok("trail: ทริปว่าง (0 ด่าน) ไม่พัง และมีจุดเกิด", C.trail(0, 375, {}).pins.length === 0 && isFinite(C.trail(0, 375, {}).spawn.x));
+  // iconOf: คำค้นไทย/อังกฤษ → มาสคอตตามสถานที่
+  const K = n => C.iconOf({ name: n, tag: "" });
+  ok("iconOf: แพนด้า → panda", K("ฐานวิจัยแพนด้ายักษ์เฉิงตู") === "panda" && K("Giant Panda Base") === "panda");
+  ok("iconOf: หม้อไฟ/ชาบู/หมาล่า → hotpot", K("ร้านหม้อไฟเสฉวน") === "hotpot" && K("Shabu Shabu") === "hotpot" && K("หมาล่าทัง") === "hotpot");
+  ok("iconOf: วัด/ศาลเจ้า → temple · ภูเขา/น้ำตก/ป่าไผ่ → nature", K("วัดเหวินซู") === "temple" && K("ศาลเจ้า") === "temple" && K("น้ำตกหวงกั๋วซู่") === "nature" && K("ป่าไผ่") === "nature");
+  ok("iconOf: ตลาด/ถนนคนเดิน → market · คาเฟ่/ชา → cafe · อื่นๆ → photo", K("ถนนคนเดินชุนซี") === "market" && K("ตลาดกลางคืน") === "market" && K("คาเฟ่ริมน้ำ") === "cafe" && K("จัตุรัสเทียนฝู่") === "photo");
+  // paintTrip: 1920x1080 ไม่มีข้อมูลส่วนตัว
+  const texts = []; let calls = 0; const mk = () => new Proxy(function () { }, { get: (t, k) => k === "canvas" ? { width: 1920, height: 1080 } : k === "measureText" ? (x => ({ width: String(x).length * 12 })) : (k === "createLinearGradient" || k === "createRadialGradient") ? (() => ({ addColorStop() { } })) : k === "fillText" || k === "strokeText" ? ((x) => { texts.push(String(x)); }) : (() => { calls++; }), set: () => true });
+  let thrown = null; try { C.paintTrip(mk(), { stops: Array.from({ length: 12 }, (_, i) => ({ no: i + 1, name: "ทดสอบ " + (i + 1), day: 1 + (i >> 2), kind: ["panda", "hotpot", "temple", "nature", "market", "cafe", "photo", "eat"][i % 8], done: true, photo: null })), dn: 12, tot: 12, days: 3, xp: 1200, lv: 5, rank: "ทดสอบ", complete: true }); } catch (e) { thrown = e; }
+  ok("paintTrip: วาดได้ไม่ throw และมีการวาดจริง", !thrown && calls > 100);
+  ok("paintTrip: มีโลโก้ Wanla และ X/X ด่าน", texts.includes("Wanla") && texts.some(t => /12\/12/.test(t)));
+  ok("paintTrip: ไม่มีข้อมูลส่วนตัว (อีเมล/โทร/PNR)", !texts.some(t => /@|\b\d{9,}\b|PNR|passport/i.test(t)));
+  ok("paintTrip: ผู้ใช้สร้างภาพ 1920x1080", /cv\.width = 1920; cv\.height = 1080/.test(code) && /wanla-trip-summary\.png/.test(code));
+  // แหล่งโค้ด
+  ok("หน้าเดียว: ไม่มีแท็บแยกวัน/data-q2day/nextday", !/q2-days|data-q2day|"nextday"/.test(code.replace(/\/\*[\s\S]*?\*\//g, "")));
+  ok("ฉากต่อสู้: overlay + ปุ่มอัพรูป/เช็กอินไม่ใช้รูป/กลับแผนที่ + aria-live", /id="q2-battle" hidden role="dialog" aria-modal="true"/.test(code) && /data-q2="bAttack"/.test(code) && /data-q2="bNoPhoto"/.test(code) && /data-q2="bBack"/.test(code) && /id="q2-bmsg" role="status" aria-live="polite"/.test(code));
+  ok("ฉากต่อสู้: VICTORY/LEVEL UP วาดแยกบรรทัด ไม่ทับกัน และ stamp อยู่คนละตำแหน่ง", /"VICTORY!"/.test(code) && /y4 \+= H \* \.1/.test(code) && /H \* \.64/.test(code) && /H \* \.26/.test(code));
+  ok("ฉากต่อสู้: Back/Esc ปิดฉากต่อสู้ก่อนออกเกม", /if \(Q\.bt\) \{ closeBattle\(\); pushBack\(\)/.test(code) && /else if \(Q\.bt\) closeBattle\(\)/.test(code));
+  ok("ฉากต่อสู้: รูปถูกย่อ+ตัด EXIF ผ่าน shrinkPhoto ก่อนเก็บ", /function attackFile[\s\S]{0,300}shrinkPhoto/.test(code));
+  ok("อินโฟกราฟิก: ปุ่มแชร์ (navigator.share) + บันทึก PNG + ปิด + Back", /data-q2="tripShare"/.test(code) && /data-q2="tripSave"/.test(code) && /navigator\.share/.test(code) && /closeTrip\(\); pushBack\(\)/.test(code));
+  ok("ร่างโพสต์: โพสต์แล้วแสดง ✅ แทนข้อความฉบับร่าง", /d\.rid \? esc\("✅ " \+ tx\("โพสต์ขึ้นคอมมูนิตี้แล้ว"\)\)/.test(code));
+  ok("การ์ดแชร์ EN: วันที่ผ่าน tx() และชื่อผ่าน stopName()", /date: tx\(String\(d && d\.short/.test(code) && /name: stopName\(p\)/.test(code));
+  ok("แคช sw.js ไม่ถูกเพิ่มบนสาขานี้ (cd-trip-v129)", /cd-trip-v129/.test(read("sw.js")));
+  ok("คีย์ EN ใหม่อยู่ท้ายไฟล์ lang-en-extra.js", lang.lastIndexOf("\"สรุปการเดินทาง\"") > lang.length * .9);
 }
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);
