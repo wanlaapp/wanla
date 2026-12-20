@@ -88,6 +88,57 @@
     return { pins: pins, spawn: spawn, height: Math.max(h, top + (rows - 1) * rowH + 96), cols: cols, rows: rows, d: Math.min(rowH, (w - 2 * m) / (cols - 1)) };
   }
 
+  /* ผังด่านตามพิกัดจริง: lng/lat → x/y (เหนืออยู่บน ตะวันออกอยู่ขวา · คูณ cos(ละติจูดเฉลี่ย) ให้ระยะสัมพัทธ์ถูก ไม่บิดสัดส่วน)
+     แล้วดันหมุดที่ชิดกันออกเล็กน้อย (soft separation) · จุดที่ไม่มีพิกัดวางใกล้จุดก่อนหน้าในวันเดียวกัน · โลกสูงกว่าจอได้ (กล้องตามตัวละคร) */
+  function geoTrail(pts, w, o) {
+    o = o || {};
+    var m = o.m || 34, top = o.top || 120, bottom = o.bottom || 100, h = o.h || 300, D = o.d || 54, n = pts.length;
+    var valid = []; pts.forEach(function (p, i) { if (validLL(p)) valid.push(i); });
+    if (!n || !valid.length) { var T = trail(n, w, { h: h, top: 220, m: m }); T.geo = false; T.est = []; return T; }
+    var minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity, sumLat = 0;
+    valid.forEach(function (i) { var g = pts[i].ll[0], t = pts[i].ll[1]; minLng = Math.min(minLng, g); maxLng = Math.max(maxLng, g); minLat = Math.min(minLat, t); maxLat = Math.max(maxLat, t); sumLat += t; });
+    var k = Math.max(.05, Math.cos(sumLat / valid.length * Math.PI / 180)), ex = (maxLng - minLng) * k, ey = maxLat - minLat;
+    var aw = Math.max(40, w - 2 * m), Hmax = Math.max(h, top + bottom + Math.max(n * 60, h * 1.6)), ah = Hmax - top - bottom;
+    var s = ex > 1e-9 && ey > 1e-9 ? Math.min(aw / ex, ah / ey) : ex > 1e-9 ? aw / ex : ey > 1e-9 ? ah / ey : 1, offX = m + (aw - ex * s) / 2;
+    var pins = pts.map(function (p, i) { return validLL(p) ? { x: offX + (p.ll[0] - minLng) * k * s, y: top + (maxLat - p.ll[1]) * s } : null; }), est = [], cnt = {}, i, j;
+    for (i = 0; i < n; i++) {
+      if (pins[i]) continue;
+      var a = null; for (j = i - 1; j >= 0 && !a; j--) if (pins[j] && pts[j].di === pts[i].di) a = j;
+      for (j = i - 1; j >= 0 && a === null; j--) if (pins[j]) a = j;
+      for (j = i + 1; j < n && a === null; j++) if (pins[j]) a = j;
+      var base = a === null ? { x: w / 2, y: top } : pins[a], c = cnt[a] = (cnt[a] || 0) + 1, an = c * 2.399963 + i;
+      pins[i] = { x: base.x + Math.cos(an) * D * .9, y: base.y + Math.abs(Math.sin(an)) * D * .9 }; est.push(i);
+    }
+    var clamp = function (p) { p.x = Math.min(w - m, Math.max(m, p.x)); p.y = Math.max(top, p.y); };
+    pins.forEach(clamp);
+    for (var it = 0; it < 700; it++) {
+      var moved = false;
+      for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
+        var dx = pins[j].x - pins[i].x, dy = pins[j].y - pins[i].y, dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist >= D) continue;
+        if (dist < 1e-6) { var an2 = i * 2.399963 + j; dx = Math.cos(an2); dy = Math.sin(an2); dist = 1; }
+        var push = (D - dist) / 2 + .02, ux = dx / dist, uy = dy / dist;
+        pins[i].x -= ux * push; pins[i].y -= uy * push; pins[j].x += ux * push; pins[j].y += uy * push; moved = true;
+      }
+      pins.forEach(clamp); if (!moved) break;
+    }
+    var good = function () { for (var a1 = 0; a1 < n; a1++) for (var b1 = a1 + 1; b1 < n; b1++) if (Math.hypot(pins[a1].x - pins[b1].x, pins[a1].y - pins[b1].y) < D - .5) return false; return true; };
+    if (!good()) {   // ดันไม่ลง: เรียงตารางตามลำดับเหนือ→ใต้ ซ้าย→ขวา (ยังรักษาลำดับเหนือ-ใต้)
+      var cols = Math.max(1, Math.floor(aw / D) + 1), ord = pins.map(function (p, ii) { return ii; }).sort(function (x1, x2) { return pins[x1].y - pins[x2].y || pins[x1].x - pins[x2].x || x1 - x2; }), sp0 = pins.map(function (p) { return { x: p.x, y: p.y }; });
+      ord.forEach(function (idx, q) { pins[idx] = { x: m + (cols > 1 ? (q % cols) * aw / (cols - 1) : aw / 2), y: top + Math.floor(q / cols) * D }; });
+    }
+    var f = pins[0], cand = [[0, 1.3], [-1.3, 0], [1.3, 0], [0, -1.3], [-1, 1], [1, 1], [0, 2.2]], spawn = null, best = -1;
+    cand.forEach(function (c) {
+      var x = Math.min(w - m, Math.max(m, f.x + c[0] * D)), y = Math.max(60, f.y + c[1] * D), md = 1e9;
+      pins.forEach(function (p, pi) { if (pi) md = Math.min(md, Math.hypot(p.x - x, p.y - y)); }); md = Math.min(md, Math.hypot(f.x - x, f.y - y));
+      if (md > best + .01) { best = md; spawn = { x: x, y: y }; }
+    });
+    var maxY = spawn.y; pins.forEach(function (p) { maxY = Math.max(maxY, p.y); });
+    var height = Math.max(h, maxY + bottom), minY = spawn.y; pins.forEach(function (p) { minY = Math.min(minY, p.y); });
+    var shift = Math.floor((height - (maxY + bottom)) / 2); if (shift > 0) { pins.forEach(function (p) { p.y += shift; }); spawn.y += shift; }
+    return { pins: pins, spawn: spawn, height: height, d: D, geo: true, est: est, scale: s, k: k };
+  }
+
   /* ชนิดสถานที่ → ไอคอน/มาสคอต (จับคำไทย/อังกฤษ/จีน ออฟไลน์) */
   function iconOf(p) {
     var nm = String(p && (p.name || "") + " " + (p && p.zh || "")), tag = p && p.tag;
@@ -285,17 +336,17 @@
   var MISSION = { see: "ถ่ายรูปมุมที่ชอบ 1 ใบ", eat: "สั่งเมนูเด็ดของร้าน 1 อย่าง", shop: "หาของฝากที่ถูกใจ 1 ชิ้น", cafe: "จิบเครื่องดื่มพักเหนื่อยสักแก้ว" };
   var TAGNAME = { see: "เที่ยว", eat: "กิน", shop: "ช้อป", cafe: "คาเฟ่" };
   var missionOf = function (p) { return MISSION[p && p.tag] || "เดินสำรวจรอบๆ จุดนี้สักรอบ"; };
-  var isStop = function (p) { return !!p && (!p.kind || p.kind === "stop") && validLL(p); };
+  var isStop = function (p) { return !!p && (!p.kind || p.kind === "stop") && (validLL(p) || (p.ll == null && !!(p.name || p.zh))); };   // ไม่มีพิกัดเลยแต่มีชื่อ = เป็นด่านได้ (วางใกล้จุดข้างเคียง) · พิกัดเสีย (NaN) = ข้าม
 
   var tx = function (s) { return typeof tl === "function" ? tl(s) : s; };
   var CARD_W = 1080, CARD_H = 1920, CFONT = "Kanit, system-ui, sans-serif";
-  G.Q2DCORE = { trail: trail, iconOf: iconOf, drawLM: drawLM, bossFace: bossFace, paintTrip: function (c, I) { paintTrip(c, I); }, tripRows: tripRows, paintCard: function (c, I, scn, photo) { paintCard(c, I, scn, photo); }, okPhoto: okPhoto, sanePhotos: sanePhotos, PKEY: PKEY, cleanCaption: cleanCaption, toPost: toPost, okPost: okPost, saneDrafts: saneDrafts, paintPost: function (c, P, photo) { paintPost(c, P, photo); }, POSTKEY: POSTKEY, layout: layout, route: route, rng: rng, esc: escH, emptyStore: emptyStore, sane: sane, stopKey: stopKey, dayKey: dayKey, xpOf: xpOf, levelOf: levelOf, titleOf: titleOf, checkin: checkin, resetDay: resetDay, missionOf: missionOf, isStop: isStop, XP_STOP: XP_STOP, XP_DAY: XP_DAY, XP_LV: XP_LV, KEY: KEY };
+  G.Q2DCORE = { trail: trail, geoTrail: geoTrail, iconOf: iconOf, drawLM: drawLM, bossFace: bossFace, paintTrip: function (c, I) { paintTrip(c, I); }, tripRows: tripRows, paintCard: function (c, I, scn, photo) { paintCard(c, I, scn, photo); }, okPhoto: okPhoto, sanePhotos: sanePhotos, PKEY: PKEY, cleanCaption: cleanCaption, toPost: toPost, okPost: okPost, saneDrafts: saneDrafts, paintPost: function (c, P, photo) { paintPost(c, P, photo); }, POSTKEY: POSTKEY, layout: layout, route: route, rng: rng, esc: escH, emptyStore: emptyStore, sane: sane, stopKey: stopKey, dayKey: dayKey, xpOf: xpOf, levelOf: levelOf, titleOf: titleOf, checkin: checkin, resetDay: resetDay, missionOf: missionOf, isStop: isStop, XP_STOP: XP_STOP, XP_DAY: XP_DAY, XP_LV: XP_LV, KEY: KEY };
 
   if (typeof document === "undefined") return;   // เทสต์แบบไม่มีหน้าจอหยุดแค่นี้
 
   /* ---------- หน้าจอ ---------- */
   var esc = escH;
-  var Q = { open: false, day: 0, sel: 0, store: emptyStore(), stops: [], pins: [], spawn: { x: 0, y: 0 }, w: 0, h: 0, wh: 0, cam: { y: 0 }, bt: null, arrive: -1, tripUrl: "", tripBlob: null, ch: { x: 0, y: 0, face: 1, walk: 0, dir: "d", hd: -.8, ph: 0, h: 0 }, prints: [], dust: [], jump: 0, river: null, bridgeX: [], lamps: [], compass: null, stepAcc: 0, spins: [], hint: 0, drag: null, path: [], held: {}, until: {}, parts: [], floats: [], scene: null, sceneKey: "", raf: 0, last: 0, resetAt: 0, msg: "", stamp: null, lastDone: -1, cardBlob: null, cardUrl: "", cardInfo: null, photos: {}, pimg: {}, posts: [] };
+  var Q = { open: false, day: 0, sel: 0, store: emptyStore(), stops: [], pins: [], spawn: { x: 0, y: 0 }, w: 0, h: 0, wh: 0, cam: { y: 0 }, look: null, mm: null, bt: null, arrive: -1, tripUrl: "", tripBlob: null, ch: { x: 0, y: 0, face: 1, walk: 0, dir: "d", hd: -.8, ph: 0, h: 0 }, prints: [], dust: [], jump: 0, river: null, bridgeX: [], lamps: [], compass: null, stepAcc: 0, spins: [], hint: 0, drag: null, path: [], held: {}, until: {}, parts: [], floats: [], scene: null, sceneKey: "", raf: 0, last: 0, resetAt: 0, msg: "", stamp: null, lastDone: -1, cardBlob: null, cardUrl: "", cardInfo: null, photos: {}, pimg: {}, posts: [] };
   var CV, CX, DPR = 1, SPEED = 150;
 
   function loadStore() { try { Q.store = sane(JSON.parse(localStorage.getItem(KEY) || "null")); } catch (e) { Q.store = emptyStore(); } }
@@ -766,8 +817,22 @@
     Q.hud = { x: x, y: y, w: w, h: h, lv: lv.lv, into: lv.into, need: lv.need };
     // เข็มทิศมุมขวาบน (ทิศเหนืออยู่บนจอเสมอ)
     var cx0 = Q.w - 26, cy0 = 28; CX.fillStyle = "rgba(22,26,52,.9)"; CX.strokeStyle = "#F5CD7A"; CX.lineWidth = 1.6; CX.beginPath(); CX.arc(cx0, cy0, 17, 0, 7); CX.fill(); CX.stroke();
-    CX.fillStyle = "#D9452E"; CX.beginPath(); CX.moveTo(cx0, cy0 - 12); CX.lineTo(cx0 - 4, cy0); CX.lineTo(cx0 + 4, cy0); CX.closePath(); CX.fill(); CX.fillStyle = "#D8CBB8"; CX.beginPath(); CX.moveTo(cx0, cy0 + 12); CX.lineTo(cx0 - 4, cy0); CX.lineTo(cx0 + 4, cy0); CX.closePath(); CX.fill();
+    CX.fillStyle = "#D9452E"; CX.beginPath(); CX.moveTo(cx0, cy0 - 3); CX.lineTo(cx0 - 4.5, cy0 + 4); CX.lineTo(cx0 + 4.5, cy0 + 4); CX.closePath(); CX.fill(); CX.fillStyle = "#D8CBB8"; CX.beginPath(); CX.moveTo(cx0, cy0 + 13); CX.lineTo(cx0 - 4.5, cy0 + 4); CX.lineTo(cx0 + 4.5, cy0 + 4); CX.closePath(); CX.fill();
+    CX.fillStyle = "#FFE27A"; CX.font = "800 11px Kanit, system-ui, sans-serif"; CX.textAlign = "center"; CX.textBaseline = "middle"; CX.fillText("N", cx0, cy0 - 9.5);
     Q.compass = { x: cx0, y: cy0, r: 17 };
+    drawMini();
+  }
+
+  /* แผนที่ย่อ (ภาพรวมทั้งเส้นทาง): แตะ = เลื่อนกล้องไปตำแหน่งนั้น · เห็นเมื่อโลกสูงกว่าจอ */
+  function drawMini() {
+    Q.mm = null; if (!(Q.wh > Q.h * 1.25) || Q.snap || !Q.pins.length) return;
+    var sc = Math.min(64 / Q.w, 150 / Q.wh, .5), mw = Q.w * sc, mh = Q.wh * sc, x = 8, y = Q.h - mh - 10;
+    CX.save(); CX.globalAlpha = .9; CX.fillStyle = PD("rgba(255,253,246,.92)", "rgba(33,26,20,.9)"); CX.strokeStyle = "#F5CD7A"; CX.lineWidth = 1.4; rrect(CX, x - 3, y - 3, mw + 6, mh + 6, 8); CX.fill(); CX.stroke(); CX.globalAlpha = 1;
+    CX.strokeStyle = PD("#C8A97A", "#8A7254"); CX.lineWidth = 1; CX.beginPath(); CX.moveTo(x + Q.spawn.x * sc, y + Q.spawn.y * sc); Q.pins.forEach(function (p) { CX.lineTo(x + p.x * sc, y + p.y * sc); }); CX.stroke();
+    Q.pins.forEach(function (p, i) { CX.fillStyle = isDone(i) ? "#3FC46A" : i === Q.sel ? "#E3A92F" : PD("#4A7FA8", "#9CC9D8"); CX.beginPath(); CX.arc(x + p.x * sc, y + p.y * sc, i === Q.sel ? 3.2 : 2.4, 0, 7); CX.fill(); });
+    CX.fillStyle = "#D9452E"; CX.beginPath(); CX.arc(x + Q.ch.x * sc, y + Q.ch.y * sc, 2.6, 0, 7); CX.fill();
+    CX.strokeStyle = "#D9452E"; CX.lineWidth = 1.4; CX.strokeRect(x + .5, y + Q.cam.y * sc, mw - 1, Q.h * sc);
+    CX.restore(); Q.mm = { x: x, y: y, w: mw, h: mh, s: sc };
   }
 
   /* ----- วาดทั้งฉาก ----- */
@@ -846,13 +911,14 @@
       if (d <= st) { c.x = tg.x; c.y = tg.y; Q.path.shift(); if (!Q.path.length) { moving = false; syncUI(); arriveCheck(); } } else { c.x += vx / d * st; c.y += vy / d * st; }
     }
     if (moving) {
+      if (Q.look != null && !(Q.drag && Q.drag.pan)) Q.look = null;   // เดินแล้วกล้องกลับมาตามตัวละคร
       c.hd = Math.atan2(my, mx); c.ph += dt * 11; if (Math.abs(mx) > .05) c.face = mx > 0 ? 1 : -1;
       c.dir = Math.abs(mx) >= Math.abs(my) ? (mx > 0 ? "r" : "l") : (my > 0 ? "d" : "u");
     }
     var was = c.walk; c.walk = moving ? 1 : 0; if (was !== c.walk) syncUI();
   }
   function arriveCheck() { var i = Q.arrive; Q.arrive = -1; if (i >= 0 && Q.open && !Q.bt && Q.stops[i] && !isDone(i) && near(i)) openBattle(i); }
-  var camTarget = function () { return Math.max(0, Math.min(Math.max(0, Q.wh - Q.h), Q.ch.y - Q.h * .55)); };
+  var camTarget = function () { var mx = Math.max(0, Q.wh - Q.h); return Q.look != null ? Math.max(0, Math.min(mx, Q.look)) : Math.max(0, Math.min(mx, Q.ch.y - Q.h * .55)); };
   function camStep(dt) { var tg = camTarget(); Q.cam.y = STILL || Math.abs(tg - Q.cam.y) < .3 ? tg : Q.cam.y + (tg - Q.cam.y) * Math.min(1, dt * 6); }
   function celebrate(x, y, big) {
     var n = reduced() ? 10 : big ? 90 : 46, cols = ["#F07A45", "#F5CD7A", "#2A9D8F", "#9B6BC4", "#3FA34D", "#fff"], R = Math.random;
@@ -1045,7 +1111,7 @@
     pad.addEventListener("pointerdown", function (e) { var d = dirOf(e); if (!d) return; e.preventDefault(); Q.held[d] = true; Q.until[d] = performance.now() + 170; try { e.target.setPointerCapture(e.pointerId); } catch (x) { } });
     var rel = function (e) { var d = dirOf(e); if (d) Q.held[d] = false; else Q.held = {}; };
     pad.addEventListener("pointerup", rel); pad.addEventListener("pointercancel", function () { Q.held = {}; }); pad.addEventListener("lostpointercapture", rel);
-    CV.addEventListener("pointerdown", onCanvas); CV.addEventListener("pointerup", onCanvasUp); CV.addEventListener("pointercancel", function () { Q.drag = null; });
+    CV.addEventListener("pointerdown", onCanvas); CV.addEventListener("pointermove", onCanvasMove); CV.addEventListener("pointerup", onCanvasUp); CV.addEventListener("pointercancel", function () { Q.drag = null; });
     window.addEventListener("keydown", onKey); window.addEventListener("keyup", function (e) { var d = KEYS[e.key]; if (d) Q.held[d] = false; });
     window.addEventListener("resize", function () { if (Q.open) fit(true); });
     window.addEventListener("popstate", onBack);
@@ -1073,10 +1139,15 @@
     var d = KEYS[e.key]; if (d) { e.preventDefault(); Q.held[d] = true; Q.until[d] = performance.now() + 170; }
   }
   /* แตะหมุด = เดินไปหมุดนั้น · แตะพื้น = เดินไปตรงนั้น (ไม่มีการหมุนกล้อง) */
-  function onCanvas(e) { Q.drag = { x: e.clientX, y: e.clientY }; try { CV.setPointerCapture(e.pointerId); } catch (x) { } }
+  function onCanvasMove(e) {
+    var d = Q.drag; if (!d || e.pointerType === "mouse" && !e.buttons) return; var r = CV.getBoundingClientRect(), dy = (e.clientY - d.y) * (Q.h / r.height);
+    if (!d.pan && Math.abs(dy) < 12) return; if (Q.wh <= Q.h) return; d.pan = true; Q.look = d.cam - dy; Q.look = Math.max(0, Math.min(Q.wh - Q.h, Q.look)); Q.cam.y = Q.look;
+  }
+  function onCanvas(e) { Q.drag = { x: e.clientX, y: e.clientY, cam: Q.cam.y, pan: false }; try { CV.setPointerCapture(e.pointerId); } catch (x) { } }
   function onCanvasUp(e) {
     var d = Q.drag; Q.drag = null; if (!d || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
-    var r = CV.getBoundingClientRect(), x = (e.clientX - r.left) * (Q.w / r.width), y = (e.clientY - r.top) * (Q.h / r.height) + Q.cam.y, b = -1, bd = 30;
+    var r = CV.getBoundingClientRect(), x = (e.clientX - r.left) * (Q.w / r.width), y = (e.clientY - r.top) * (Q.h / r.height) + Q.cam.y, b = -1, bd = 30, mm = Q.mm;
+    if (mm && x >= mm.x - 6 && x <= mm.x + mm.w + 6 && y - Q.cam.y >= mm.y - 6 && y - Q.cam.y <= mm.y + mm.h + 6) { Q.look = (y - Q.cam.y - mm.y) / mm.s - Q.h / 2; Q.look = Math.max(0, Math.min(Math.max(0, Q.wh - Q.h), Q.look)); e.preventDefault(); return; }
     Q.spins.forEach(function (p, i) { var d1 = Math.min(Math.hypot(x - p.x, y - p.y), Math.hypot(x - p.bx, y - p.by)); if (d1 < bd) { bd = d1; b = i; } });
     e.preventDefault(); if (b >= 0) walkTo(b); else { walkToPoint(x, y); syncUI(); }
   }
@@ -1376,7 +1447,7 @@
   function fit(keep) {
     var st = root.querySelector("#q2-stage"), w = Math.max(200, Math.round(st.clientWidth)), h = Math.max(160, Math.round(st.clientHeight)), fx = Q.w ? Q.ch.x / Q.w : 0, fy = Q.wh ? Q.ch.y / Q.wh : 0;
     DPR = Math.min(2, window.devicePixelRatio || 1); Q.w = w; Q.h = h; CV.width = Math.round(w * DPR); CV.height = Math.round(h * DPR);
-    var L = trail(Q.stops.length, w, { h: h, top: 220, m: 34 }); Q.pins = L.pins; Q.spawn = L.spawn; Q.wh = L.height;
+    Q.look = null; var L = geoTrail(Q.stops.map(function (z) { return { ll: z.p.ll, di: z.di }; }), w, { h: h, top: 120, bottom: 100, m: 34 }); Q.pins = L.pins; Q.geo = !!L.geo; Q.spawn = L.spawn; Q.wh = L.height;
     if (keep && fx) { Q.ch.x = fx * w; Q.ch.y = Math.min(Q.wh - 8, fy * Q.wh); } else { var f0 = Q.sel > 0 && Q.pins[Q.sel - 1] ? Q.pins[Q.sel - 1] : L.spawn; Q.ch.x = f0.x; Q.ch.y = f0.y; }
     Q.path = []; Q.arrive = -1; Q.sceneKey = ""; buildScene(); Q.cam.y = camTarget();
     if (Q.pins[Q.sel]) { Q.ch.hd = Math.atan2(Q.pins[Q.sel].y - Q.ch.y, Q.pins[Q.sel].x - Q.ch.x); Q.ch.dir = Math.abs(Q.pins[Q.sel].x - Q.ch.x) > Math.abs(Q.pins[Q.sel].y - Q.ch.y) ? "r" : "d"; }
@@ -1447,5 +1518,5 @@
     }
   };
 
-  G.Q2D = { trip: function () { var bx = root && root.querySelector("#q2-trip"); return { open: !!(bx && !bx.hidden), w: 1920, h: 1080 }; }, open: open, close: close, card: function () { return Q.cardInfo ? { info: Q.cardInfo, w: CARD_W, h: CARD_H, open: !!(root && !root.querySelector("#q2-share").hidden) } : null; }, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { var sc = Q.scene; return { kinds: Q.stops.map(function (z) { return iconOf(z.p); }), days: Q.stops.map(function (z) { return z.di; }), wh: Q.wh, camY: Q.cam.y, bt: Q.bt ? { phase: Q.bt.phase, i: Q.bt.i } : null, open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk, dir: Q.ch.dir, hd: Q.ch.hd }, spins: Q.spins.map(function (p) { return { x: p.x, y: p.y, bx: p.bx, by: p.by }; }), objs: sc ? sc.objs.length : 0, cnt: sc ? sc.cnt : {}, jump: Q.jump, prints: Q.prints.length, dust: Q.dust.length, compass: Q.compass, hud: Q.hud || null, river: !!Q.river, bridges: Q.bridgeX.length, lamps: Q.lamps.length, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, stamp: !!Q.stamp, lvup: !!Q.lvup, parts: Q.parts.length, floats: Q.floats.map(function (f) { return f.t; }), xp: xpOf(Q.store), lv: levelOf(xpOf(Q.store)).lv, photos: Object.keys(Q.photos).length, posts: Q.posts.length, postOpen: !!(root && root.querySelector("#q2-post") && !root.querySelector("#q2-post").hidden), photoHere: !!(Q.stops[Q.sel] && Q.photos[keyOfStop(Q.stops[Q.sel].p)]) }; } };
+  G.Q2D = { trip: function () { var bx = root && root.querySelector("#q2-trip"); return { open: !!(bx && !bx.hidden), w: 1920, h: 1080 }; }, open: open, close: close, card: function () { return Q.cardInfo ? { info: Q.cardInfo, w: CARD_W, h: CARD_H, open: !!(root && !root.querySelector("#q2-share").hidden) } : null; }, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { var sc = Q.scene; return { geo: !!Q.geo, mm: !!Q.mm, look: Q.look, kinds: Q.stops.map(function (z) { return iconOf(z.p); }), days: Q.stops.map(function (z) { return z.di; }), wh: Q.wh, camY: Q.cam.y, bt: Q.bt ? { phase: Q.bt.phase, i: Q.bt.i } : null, open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk, dir: Q.ch.dir, hd: Q.ch.hd }, spins: Q.spins.map(function (p) { return { x: p.x, y: p.y, bx: p.bx, by: p.by }; }), objs: sc ? sc.objs.length : 0, cnt: sc ? sc.cnt : {}, jump: Q.jump, prints: Q.prints.length, dust: Q.dust.length, compass: Q.compass, hud: Q.hud || null, river: !!Q.river, bridges: Q.bridgeX.length, lamps: Q.lamps.length, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, stamp: !!Q.stamp, lvup: !!Q.lvup, parts: Q.parts.length, floats: Q.floats.map(function (f) { return f.t; }), xp: xpOf(Q.store), lv: levelOf(xpOf(Q.store)).lv, photos: Object.keys(Q.photos).length, posts: Q.posts.length, postOpen: !!(root && root.querySelector("#q2-post") && !root.querySelector("#q2-post").hidden), photoHere: !!(Q.stops[Q.sel] && Q.photos[keyOfStop(Q.stops[Q.sel].p)]) }; } };
 })();

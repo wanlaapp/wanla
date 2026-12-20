@@ -278,4 +278,48 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   ok("แคช sw.js ไม่ถูกเพิ่มบนสาขานี้ (cd-trip-v129)", /cd-trip-v129/.test(read("sw.js")));
   ok("คีย์ EN ใหม่อยู่ท้ายไฟล์ lang-en-extra.js", lang.lastIndexOf("\"สรุปการเดินทาง\"") > lang.length * .9);
 }
+// ===== 15. แผนที่อิงพิกัดจริง (lng/lat → เหนืออยู่บน ตะวันออกอยู่ขวา · cos(lat) · กันซ้อน · จุดไม่มีพิกัด) =====
+{
+  const G = C.geoTrail, P = (lng, lat, di = 0) => ({ ll: [lng, lat], di });
+  const a = G([P(104.00, 30.70), P(104.10, 30.60), P(104.00, 30.50), P(104.10, 30.70)], 375, { h: 600 });
+  ok("geo: ใช้ผังพิกัดจริง", a.geo === true && a.pins.length === 4);
+  ok("geo: เหนือกว่าอยู่บนกว่า", a.pins[0].y < a.pins[1].y && a.pins[1].y < a.pins[2].y && Math.abs(a.pins[0].y - a.pins[3].y) < 1e-6);
+  ok("geo: ตะวันออกกว่าอยู่ขวากว่า", a.pins[3].x > a.pins[0].x && Math.abs(a.pins[0].x - a.pins[2].x) < 1e-6);
+  // สเกล cos(lat): ที่ละติจูด 60° ลองจิจูด 1° ยาวแค่ครึ่งหนึ่งของละติจูด 1°
+  const b = G([P(10, 60), P(11, 60), P(10, 61)], 2000, { h: 600, m: 10, d: 1 });
+  const dxm = b.pins[1].x - b.pins[0].x, dym = b.pins[0].y - b.pins[2].y;
+  ok("geo: คูณ cos(ละติจูด) ระยะตะวันออก-ตะวันตกสัมพัทธ์ถูก (1° lng ≈ 0.5 ของ 1° lat ที่ 60°N) · อัตราส่วน " + (dxm / dym).toFixed(3), Math.abs(dxm / dym - .5) < .02);
+  ok("geo: ระยะสัมพัทธ์ตามจริง (ห่างกว่า = ไกลกว่า)", (() => { const c = G([P(104, 30), P(104.01, 30), P(104.2, 30)], 375, { h: 400 }); return c.pins[2].x - c.pins[0].x > (c.pins[1].x - c.pins[0].x) * 5; })());
+  // หลายเมือง (ห่างกัน ~300 กม.) หมุดไม่หลุดกรอบ
+  const far = G([P(104.06, 30.66), P(104.06, 30.62), P(106.5, 29.56), P(121.47, 31.23, 1)], 375, { h: 500 });
+  ok("geo: หลายเมืองไกลกัน ไม่หลุดกรอบ/ไม่ NaN", far.pins.every(p => isFinite(p.x + p.y) && p.x >= 0 && p.x <= 375 && p.y >= 0 && p.y <= far.height) && isFinite(far.spawn.x + far.spawn.y));
+  ok("geo: หลายเมือง ทิศถูก (เซี่ยงไฮ้อยู่ขวา · ฉงชิ่งอยู่ใต้เฉิงตู)", far.pins[3].x > far.pins[0].x && far.pins[2].y > far.pins[0].y);
+  // กันซ้อน: 30 จุดอยู่ในย่านเดียว (ห่างกันไม่กี่เมตร) + ซ้ำพิกัดเป๊ะ
+  const crowd = []; for (let i = 0; i < 30; i++) crowd.push(P(104.06 + (i % 5) * 0.00002, 30.66 + Math.floor(i / 5) * 0.00002));
+  crowd.push(P(104.06, 30.66)); crowd.push(P(104.06, 30.66));
+  const cr = G(crowd, 375, { h: 600 });
+  let mn = 1e9; for (let i = 0; i < cr.pins.length; i++) for (let j = i + 1; j < cr.pins.length; j++) mn = Math.min(mn, Math.hypot(cr.pins[i].x - cr.pins[j].x, cr.pins[i].y - cr.pins[j].y) - cr.d);
+  ok("geo: หมุดชิดกันมากถูกดันออก ไม่ซ้อน · แย่สุด " + mn.toFixed(2), mn > -.6 && cr.pins.every(p => isFinite(p.x + p.y) && p.x >= 0 && p.x <= 375));
+  const sp = cr.pins.every(p => Math.hypot(p.x - cr.spawn.x, p.y - cr.spawn.y) >= cr.d * .6);
+  ok("geo: จุดเกิดไม่ทับหมุด", sp);
+  // soft separation รักษาลำดับเหนือ-ใต้ของหมุดที่ห่างพอ
+  const keep = G([P(104.0, 30.9), P(104.0001, 30.9005), P(104.0002, 30.8995), P(104.0, 30.1)], 375, { h: 600 });
+  ok("geo: ดันกันซ้อนแล้วจุดใต้สุดยังอยู่ล่างสุด", keep.pins[3].y > Math.max(keep.pins[0].y, keep.pins[1].y, keep.pins[2].y));
+  // จุดไม่มีพิกัด: วางใกล้จุดก่อนหน้าวันเดียวกัน ไม่ทับ ไม่พัง
+  const miss = G([P(104.0, 30.7, 0), P(104.1, 30.6, 1), { di: 0 }, { ll: null, di: 1 }, { ll: [NaN, 3], di: 1 }], 375, { h: 600 });
+  ok("geo: จุดไม่มีพิกัดไม่พัง (รวม null / NaN)", miss.pins.length === 5 && miss.pins.every(p => isFinite(p.x + p.y)) && miss.est.length === 3);
+  const dd = (i, j) => Math.hypot(miss.pins[i].x - miss.pins[j].x, miss.pins[i].y - miss.pins[j].y);
+  ok("geo: จุดไม่มีพิกัดอยู่ใกล้จุดของวันเดียวกัน (ใกล้กว่าจุดคนละวัน)", dd(2, 0) < dd(2, 1) && dd(2, 0) < 140);
+  let mm2 = 1e9; for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) mm2 = Math.min(mm2, dd(i, j) - miss.d);
+  ok("geo: จุดไม่มีพิกัดไม่ทับหมุดอื่น · แย่สุด " + mm2.toFixed(2), mm2 > -.6);
+  const allMiss = G([{ di: 0 }, { di: 0 }, { di: 1 }], 375, { h: 500 });
+  ok("geo: ไม่มีพิกัดเลยสักจุด → ใช้ผังเดิม ไม่พัง", allMiss.geo === false && allMiss.pins.length === 3 && allMiss.pins.every(p => isFinite(p.x + p.y)));
+  ok("geo: จุดเดียว / ศูนย์จุด ไม่พัง", G([P(104, 30)], 375, { h: 500 }).pins.length === 1 && G([], 375, { h: 500 }).pins.length === 0 && isFinite(G([P(104, 30)], 375, { h: 500 }).spawn.x));
+  ok("geo: ทำซ้ำได้ (ผลเหมือนเดิมทุกครั้ง)", JSON.stringify(G(crowd, 375, { h: 600 })) === JSON.stringify(G(crowd, 375, { h: 600 })));
+  let bad = 0; for (const n of [2, 5, 12, 40, 120]) for (const w of [260, 375, 500]) { const pts = []; for (let i = 0; i < n; i++) pts.push(P(104 + ((i * 37) % 11) * .03, 30 + ((i * 17) % 7) * .03, i % 3)); const g = G(pts, w, { h: 560 }); if (g.pins.length !== n || !(g.height >= 560) || g.pins.some(p => !isFinite(p.x + p.y) || p.x < 0 || p.x > w || p.y < 0 || p.y > g.height)) bad++; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (Math.hypot(g.pins[i].x - g.pins[j].x, g.pins[i].y - g.pins[j].y) < g.d - .6) bad++; }
+  ok("geo: ทริป 2–120 ด่าน ความกว้างต่างๆ ไม่ซ้อน ไม่หลุดกรอบ", bad === 0);
+  ok("isStop: ไม่มีพิกัดแต่มีชื่อเป็นด่านได้ · พิกัดเสียหรือไม่มีชื่อข้าม", C.isStop({ name: "ร้านลับ" }) && C.isStop({ zh: "某店", ll: null }) && !C.isStop({ ll: [NaN, 1], name: "x" }) && !C.isStop({ name: "ที่พัก", kind: "hotel" }) && !C.isStop({}));
+  ok("geo: quest2d ใช้ geoTrail ในการวางหมุด + มีเข็มทิศ N + แผนที่ย่อ + ลากดูแผนที่", /geoTrail\(Q\.stops\.map/.test(src) && /fillText\("N"/.test(src) && /function drawMini/.test(src) && /function onCanvasMove/.test(src));
+  ok("geo: ไม่โหลดแผนที่จากเน็ต (ไม่มี fetch/tile/XHR/Image src http)", !/fetch\(|XMLHttpRequest|tile\.|mapbox|googleapis|new Image\(\)\.src *= *["']http/i.test(src.replace(/\/\*[\s\S]*?\*\//g, "")));
+}
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);
