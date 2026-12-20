@@ -82,7 +82,7 @@ need.add("เดินสำรวจรอบๆ จุดนี้สักร
 const miss = [...need].filter(k => /[\u0E00-\u0E7F]/.test(k) && !has(k)); ok("ข้อความ UI มีคำแปลอังกฤษครบ (ขาด: " + miss.join(" | ") + ")", miss.length === 0);
 ok("ไม่แก้ค่า en เดิม: คีย์ใหม่อยู่ท้าย lang-en-extra.js", read("lang-en-extra.js").lastIndexOf('"ตำนานแห่งเมือง"') > read("lang-en-extra.js").lastIndexOf('"ไม่ถูกต้อง (เลือกจังหวะใหม่)"'));
 // 7) แก้ผลตรวจจอ (Gemini): 5 จุด
-ok("1) mount() เรียก css() ให้ปุ่มทางเข้ามีสไตล์", /function mount\(\)\s*\{[\s\S]*?css\(\);[\s\S]*?insertAdjacentElement/.test(code));
+ok("1) mount() เรียก css() ให้ปุ่มทางเข้ามีสไตล์", /function mount\(\)\s*\{[\s\S]*?css\(\);[\s\S]*?head\.appendChild/.test(code));
 ok("2) สีปุ่มฐานใช้ :where (specificity ต่ำ) และปุ่มที่เลือก/เช็กอินเป็น #fff", /:where\(#q2d\) button\{[^}]*color:inherit/.test(code) && !/#q2d button\{[^}]*color:inherit/.test(code.replace(/:where\(#q2d\) button/g, "")) && /\.q2-trbtn\.hot\{[^}]*color:#fff/.test(code) && /\.q2-act button\.go\{[^}]*color:#fff/.test(code));
 const iL = code.indexOf('id="q2-live"'); const stageHtml = iL > code.indexOf('class="q2-stage"') && iL < code.indexOf('id="q2-card"') ? "id=\"q2-live\"" : "";
 ok("3) แถบข้อความ q2-live อยู่ในกรอบ stage และเป็น pill มีพื้นหลัง", /id="q2-live"/.test(stageHtml) && (code.match(/id="q2-live"/g) || []).length === 1 && /\.q2-live\{[^}]*border-radius:\d+px[^}]*background:var\(--surface\)/.test(code) && !/\.q2-live\{[^}]*top:56px/.test(code));
@@ -321,5 +321,12 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   ok("isStop: ไม่มีพิกัดแต่มีชื่อเป็นด่านได้ · พิกัดเสียหรือไม่มีชื่อข้าม", C.isStop({ name: "ร้านลับ" }) && C.isStop({ zh: "某店", ll: null }) && !C.isStop({ ll: [NaN, 1], name: "x" }) && !C.isStop({ name: "ที่พัก", kind: "hotel" }) && !C.isStop({}));
   ok("geo: quest2d ใช้ geoTrail ในการวางหมุด + มีเข็มทิศ N + แผนที่ย่อ + ลากดูแผนที่", /geoTrail\(Q\.stops\.map/.test(src) && /fillText\("N"/.test(src) && /function drawMini/.test(src) && /function onCanvasMove/.test(src));
   ok("geo: ไม่โหลดแผนที่จากเน็ต (ไม่มี fetch/tile/XHR/Image src http)", !/fetch\(|XMLHttpRequest|tile\.|mapbox|googleapis|new Image\(\)\.src *= *["']http/i.test(src.replace(/\/\*[\s\S]*?\*\//g, "")));
+}
+// ===== 16. ปุ่มทางเข้าอยู่มุมขวาบนของแต่ละวัน =====
+{
+  ok("entry: ปุ่มลุยเมือง 2D อยู่ใน .day-head แบบ absolute มุมขวาบน (top/right) ไม่ใช่แถบเต็มความกว้าง", /\.q2d-entry\{position:absolute;top:\d+px;right:\d+px/.test(src) && /head\.appendChild\(b\)/.test(src) && !/insertAdjacentElement\("afterend", b\)/.test(src));
+  ok("entry: ปุ่มสูง ≥ 36px + ขยายพื้นที่แตะ + ใช้สีจากตัวแปรธีม (สว่าง/มืดคอนทราสต์เดียวกับแอป)", /min-height:36px/.test(src) && /\.q2d-entry::after\{[^}]*inset:-4px/.test(src) && /background:var\(--accent-2/.test(src) && /color:var\(--accent-ink/.test(src));
+  ok("entry: กดจากวันไหนส่งวันนั้นเข้า open(day) → focusDay ไปด่านที่ยังไม่เช็กอินของวันนั้น", /open\(typeof cur === "number" \? cur : undefined\)/.test(src) && /function focusDay\(di\)/.test(src) && /focusDay\(day\)/.test(src));
+  ok("entry: วันที่ไม่มีป้าย DAY เว้นที่ด้านบนไม่ให้ชื่อวันชน", /q2d-nopill/.test(src));
 }
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

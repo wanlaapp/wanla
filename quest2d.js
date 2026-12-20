@@ -946,7 +946,7 @@
   function css() {
     if (document.getElementById("q2d-css")) return;
     var s = document.createElement("style"); s.id = "q2d-css";
-    s.textContent = ".q2d-entry{display:flex;align-items:center;gap:8px;margin:8px 12px 2px;padding:10px 14px;min-height:44px;border:2px solid var(--accent);border-radius:12px;background:var(--accent-2,#FFE8D8);color:var(--accent-ink,#8A3A12);font:600 16px var(--font);cursor:pointer;width:calc(100% - 24px);text-align:left}.q2d-entry small{margin-left:auto;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff}" +
+    s.textContent = ".day-head{position:relative}.q2d-entry{position:absolute;top:8px;right:10px;z-index:2;display:inline-flex;align-items:center;gap:5px;margin:0;padding:0 11px 0 9px;min-height:36px;border:2px solid var(--accent);border-radius:999px;background:var(--accent-2,#FFE8D8);color:var(--accent-ink,#8A3A12);font:700 14px/1 var(--font);cursor:pointer;white-space:nowrap;max-width:48%;box-shadow:0 1px 0 rgba(0,0,0,.08)}.q2d-entry::after{content:\"\";position:absolute;inset:-4px -3px}.q2d-entry:active{transform:scale(.96)}.q2d-entry small{display:none}.day-head.q2d-nopill{padding-top:52px}.day-head.q2d-nopill .q2d-entry{top:12px}" +
       "#q2d{position:fixed;inset:0;z-index:2500;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font-family:var(--font);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}#q2d[hidden]{display:none}" +
       ":where(#q2d) button{font-family:inherit;color:inherit}" +
       ".q2-top{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:48px;border-bottom:1px solid var(--line)}.q2-top b{font-size:18px}.q2-x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:18px;cursor:pointer}.q2-beta{font-size:12px;padding:1px 8px;border-radius:999px;background:var(--accent);color:#fff}.q2-xp{margin-left:auto;font-size:14px;text-align:right;line-height:1.15}.q2-xp i{display:block;font-style:normal;font-size:12px;color:var(--muted)}" +
@@ -1480,12 +1480,17 @@
     nx.textContent = tx(nextTarget() === Q.sel && !near(Q.sel) && !done ? "เดินไปด่านนี้" : "เดินลุยด่านถัดไป");
   }
 
-  function open() {
+  function focusDay(di) {   // เปิดจากปุ่มของวันไหน → ไปด่านถัดไปที่ยังไม่เช็กอินของวันนั้น (ไม่มี → ด่านแรกของวัน)
+    var j = -1, k = -1; for (var i = 0; i < Q.stops.length; i++) if (Q.stops[i].di === di) { if (k < 0) k = i; if (!isDone(i)) { j = i; break; } }
+    if (j < 0) j = k; if (j < 0) return;
+    Q.day = di; Q.sel = j; Q.ch.x = Q.pins[j].x; Q.ch.y = Q.pins[j].y + 18; Q.cam.y = camTarget();
+  }
+  function open(day) {
     if (typeof S === "undefined" || !S.days || !S.days.length) return;
     build(); loadStore(); loadPhotos(); loadPosts(); Q.open = true; pushBack(); root.hidden = false; document.documentElement.style.overflow = "hidden"; root.setAttribute("aria-label", tx("ลุยเมือง 2D")); Q.hint = 0; Q.drag = null; Q.ch.ph = 0; Q.lvup = null;
     Q.day = typeof cur === "number" && S.days[cur] ? cur : 0; Q.bt = null; Q.arrive = -1; Q.held = {}; Q.until = {}; Q.parts = []; Q.floats = []; Q.prints = []; Q.dust = []; Q.jump = 0; clearTimeout(say.t); Q.msg = ""; root.querySelector("#q2-live").textContent = "";
     buildStops(); var f = 0; for (var i = 0; i < Q.stops.length; i++) if (!isDone(i)) { f = i; break; } Q.sel = f; Q.sceneKey = ""; var bt0 = root.querySelector("#q2-battle"); if (bt0) bt0.hidden = true;
-    fit(false); syncUI(); Q.last = 0; if (!Q.raf) Q.raf = requestAnimationFrame(loop);
+    fit(false); if (typeof day === "number") focusDay(day); syncUI(); Q.last = 0; if (!Q.raf) Q.raf = requestAnimationFrame(loop);
     var x = root.querySelector(".q2-x"); try { x.focus({ preventScroll: true }); } catch (e) { }
   }
   function close() { if (!Q.open) return; var viaBack = Q.fromBack; closePost(); closeCard(); closeTrip(); closeBattle(true); Q.open = false; if (!viaBack) try { if (window.history && history.state && history.state.q2) history.back(); } catch (e) { } root.hidden = true; document.documentElement.style.overflow = ""; Q.held = {}; Q.path = []; var b = document.querySelector(".q2d-entry"); if (b) try { b.focus({ preventScroll: true }); } catch (e) { } }
@@ -1495,12 +1500,14 @@
     var v = document.getElementById("v-days"); if (!v) return;
     var head = v.querySelector(".day-head");
     if (!head || v.querySelector(".q2d-entry")) return;
+    if (!head.querySelector(".no")) head.classList.add("q2d-nopill");
     css();
     var b = document.createElement("button"); b.type = "button"; b.className = "q2d-entry"; b.setAttribute("data-q2d-open", "1");
-    b.innerHTML = '<span aria-hidden="true">🎮</span><span>' + esc(tx("ลุยเมือง 2D")) + '</span><small>' + esc(tx("ทดลอง")) + '</small>';
-    head.insertAdjacentElement("afterend", b);
+    b.innerHTML = '<span aria-hidden="true">🎮</span><span>' + esc(tx("ลุยเมือง 2D")) + '</span>';
+    b.setAttribute("aria-label", tx("ลุยเมือง 2D"));
+    head.appendChild(b);
   }
-  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-q2d-open]"); if (b) open(); });
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-q2d-open]"); if (b) open(typeof cur === "number" ? cur : undefined); });
   var v0 = document.getElementById("v-days");
   if (v0) { new MutationObserver(function () { mount(); }).observe(v0, { childList: true }); mount(); }
 
@@ -1518,5 +1525,5 @@
     }
   };
 
-  G.Q2D = { trip: function () { var bx = root && root.querySelector("#q2-trip"); return { open: !!(bx && !bx.hidden), w: 1920, h: 1080 }; }, open: open, close: close, card: function () { return Q.cardInfo ? { info: Q.cardInfo, w: CARD_W, h: CARD_H, open: !!(root && !root.querySelector("#q2-share").hidden) } : null; }, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { var sc = Q.scene; return { geo: !!Q.geo, mm: !!Q.mm, look: Q.look, kinds: Q.stops.map(function (z) { return iconOf(z.p); }), days: Q.stops.map(function (z) { return z.di; }), wh: Q.wh, camY: Q.cam.y, bt: Q.bt ? { phase: Q.bt.phase, i: Q.bt.i } : null, open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk, dir: Q.ch.dir, hd: Q.ch.hd }, spins: Q.spins.map(function (p) { return { x: p.x, y: p.y, bx: p.bx, by: p.by }; }), objs: sc ? sc.objs.length : 0, cnt: sc ? sc.cnt : {}, jump: Q.jump, prints: Q.prints.length, dust: Q.dust.length, compass: Q.compass, hud: Q.hud || null, river: !!Q.river, bridges: Q.bridgeX.length, lamps: Q.lamps.length, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, stamp: !!Q.stamp, lvup: !!Q.lvup, parts: Q.parts.length, floats: Q.floats.map(function (f) { return f.t; }), xp: xpOf(Q.store), lv: levelOf(xpOf(Q.store)).lv, photos: Object.keys(Q.photos).length, posts: Q.posts.length, postOpen: !!(root && root.querySelector("#q2-post") && !root.querySelector("#q2-post").hidden), photoHere: !!(Q.stops[Q.sel] && Q.photos[keyOfStop(Q.stops[Q.sel].p)]) }; } };
+  G.Q2D = { focus: focusDay, trip: function () { var bx = root && root.querySelector("#q2-trip"); return { open: !!(bx && !bx.hidden), w: 1920, h: 1080 }; }, open: open, close: close, card: function () { return Q.cardInfo ? { info: Q.cardInfo, w: CARD_W, h: CARD_H, open: !!(root && !root.querySelector("#q2-share").hidden) } : null; }, setDay: function (i) { if (Q.open) setDay(i); }, get: function () { var sc = Q.scene; return { geo: !!Q.geo, mm: !!Q.mm, look: Q.look, kinds: Q.stops.map(function (z) { return iconOf(z.p); }), days: Q.stops.map(function (z) { return z.di; }), wh: Q.wh, camY: Q.cam.y, bt: Q.bt ? { phase: Q.bt.phase, i: Q.bt.i } : null, open: Q.open, day: Q.day, sel: Q.sel, w: Q.w, h: Q.h, ch: { x: Q.ch.x, y: Q.ch.y, walk: Q.ch.walk, dir: Q.ch.dir, hd: Q.ch.hd }, spins: Q.spins.map(function (p) { return { x: p.x, y: p.y, bx: p.bx, by: p.by }; }), objs: sc ? sc.objs.length : 0, cnt: sc ? sc.cnt : {}, jump: Q.jump, prints: Q.prints.length, dust: Q.dust.length, compass: Q.compass, hud: Q.hud || null, river: !!Q.river, bridges: Q.bridgeX.length, lamps: Q.lamps.length, pins: Q.pins.map(function (p) { return { x: p.x, y: p.y }; }), spawn: Q.spawn, stops: Q.stops.length, done: doneCount(), pathLen: Q.path.length, stamp: !!Q.stamp, lvup: !!Q.lvup, parts: Q.parts.length, floats: Q.floats.map(function (f) { return f.t; }), xp: xpOf(Q.store), lv: levelOf(xpOf(Q.store)).lv, photos: Object.keys(Q.photos).length, posts: Q.posts.length, postOpen: !!(root && root.querySelector("#q2-post") && !root.querySelector("#q2-post").hidden), photoHere: !!(Q.stops[Q.sel] && Q.photos[keyOfStop(Q.stops[Q.sel].p)]) }; } };
 })();
