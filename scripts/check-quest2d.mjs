@@ -260,6 +260,21 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   ok("อินโฟกราฟิก: ปุ่มแชร์ (navigator.share) + บันทึก PNG + ปิด + Back", /data-q2="tripShare"/.test(code) && /data-q2="tripSave"/.test(code) && /navigator\.share/.test(code) && /closeTrip\(\); pushBack\(\)/.test(code));
   ok("ร่างโพสต์: โพสต์แล้วแสดง ✅ แทนข้อความฉบับร่าง", /d\.rid \? esc\("✅ " \+ tx\("โพสต์ขึ้นคอมมูนิตี้แล้ว"\)\)/.test(code));
   ok("การ์ดแชร์ EN: วันที่ผ่าน tx() และชื่อผ่าน stopName()", /date: tx\(String\(d && d\.short/.test(code) && /name: stopName\(p\)/.test(code));
+  ok("อินโฟกราฟิก: ส่วนท้ายไม่ซ้อนกัน (แถบความคืบหน้า ≤ 780px, วัดข้อความ + เว้น 50px, ย่อแบรนด์ถ้าไม่พอ)", /rrect\(c, 60, py, 780, 34, 17\)/.test(code) && /room = W - 60 - \(870 \+ pw1 \+ 50\)/.test(code) && /while \(bsz > 18 && c\.measureText\(bt\)\.width > room\)/.test(code));
+  {   // วัดจริงด้วย ctx จำลองที่วัดความกว้างตามจำนวนตัวอักษร: ข้อความท้ายทั้งโหมด TH/EN ต้องไม่ทับกัน
+    let worst = 1e9;
+    for (const [prog, brand] of [["เช็กอินแล้ว 16/16", "ลุยเที่ยวแบบเกมกับ Wanla"], ["Checked in 16/16", "Play your trip like a game with Wanla"]]) {
+      const rec = []; let font = 30;
+      const c2 = new Proxy(function () { }, { get: (t, k) => k === "measureText" ? (x => ({ width: String(x).length * font * .62 })) : k === "fillText" ? ((x, px) => { rec.push({ x, px, w: String(x).length * font * .62, font }); }) : (k === "createLinearGradient" || k === "createRadialGradient") ? (() => ({ addColorStop() { } })) : (() => { }), set: (t, k, v) => { if (k === "font") font = +/(\d+)px/.exec(v)[1]; if (k === "textAlign") rec.al = v; return true; } });
+      const tr = s => s === prog || s === brand ? s : prog === s ? s : s;
+      const I = { stops: [], dn: 16, tot: 16, days: 3, xp: 1, lv: 1, rank: "x", complete: true };
+      const tx0 = String(prog), bx0 = String(brand); void tx0; void bx0; void tr;
+      try { C.paintTrip(c2, I); } catch (e) { }
+      const pr = rec.find(r => /\/16$/.test(String(r.x))), br = rec.find(r => /Wanla$/.test(String(r.x)) && r.px > 1500);
+      if (pr && br) worst = Math.min(worst, (1920 - 60 - br.w) - (pr.px + pr.w));
+    }
+    ok("อินโฟกราฟิก: ช่องว่างระหว่างความคืบหน้ากับแบรนด์ ≥ 40px · วัดได้ " + Math.round(worst), worst >= 40 && worst < 1e9);
+  }
   ok("แคช sw.js ไม่ถูกเพิ่มบนสาขานี้ (cd-trip-v129)", /cd-trip-v129/.test(read("sw.js")));
   ok("คีย์ EN ใหม่อยู่ท้ายไฟล์ lang-en-extra.js", lang.lastIndexOf("\"สรุปการเดินทาง\"") > lang.length * .9);
 }

@@ -215,9 +215,11 @@
     });
     if (extra > 0) { c.fillStyle = "#F5CD7A"; c.font = "700 30px " + CFONT; c.textAlign = "right"; c.textBaseline = "middle"; c.fillText("+" + extra, W - 60, areaY + areaH + 6); }
     // ท้าย: แถบความคืบหน้า + แบรนด์
-    var py = 978; c.fillStyle = "rgba(255,255,255,.2)"; rrect(c, 60, py, 1100, 34, 17); c.fill(); var fr = I.tot ? I.dn / I.tot : 0; if (fr > 0) { var pg = c.createLinearGradient(60, 0, 1160, 0); pg.addColorStop(0, "#F07A45"); pg.addColorStop(1, "#F5CD7A"); c.fillStyle = pg; rrect(c, 60, py, Math.max(34, 1100 * fr), 34, 17); c.fill(); }
-    c.fillStyle = "#fff"; c.font = "600 30px " + CFONT; c.textAlign = "left"; c.textBaseline = "middle"; c.fillText(tx("เช็กอินแล้ว") + " " + I.dn + "/" + I.tot, 1190, py + 18);
-    c.textAlign = "right"; c.fillStyle = "rgba(255,255,255,.75)"; c.fillText(tx("ลุยเที่ยวแบบเกมกับ Wanla"), W - 60, py + 18);
+    var py = 978; c.fillStyle = "rgba(255,255,255,.2)"; rrect(c, 60, py, 780, 34, 17); c.fill(); var fr = I.tot ? I.dn / I.tot : 0; if (fr > 0) { var pg = c.createLinearGradient(60, 0, 840, 0); pg.addColorStop(0, "#F07A45"); pg.addColorStop(1, "#F5CD7A"); c.fillStyle = pg; rrect(c, 60, py, Math.max(34, 780 * fr), 34, 17); c.fill(); }
+    c.fillStyle = "#fff"; c.font = "600 30px " + CFONT; c.textAlign = "left"; c.textBaseline = "middle"; var ptx = tx("เช็กอินแล้ว") + " " + I.dn + "/" + I.tot; c.fillText(ptx, 870, py + 18);
+    var pw1 = c.measureText(ptx).width, bt = tx("ลุยเที่ยวแบบเกมกับ Wanla"), bsz = 30, room = W - 60 - (870 + pw1 + 50);   // แบรนด์ต้องมีช่องว่าง >= 50px จากข้อความความคืบหน้า (EN ยาวกว่า TH)
+    c.textAlign = "right"; c.fillStyle = "rgba(255,255,255,.75)"; c.font = "600 " + bsz + "px " + CFONT; while (bsz > 18 && c.measureText(bt).width > room) { bsz -= 2; c.font = "600 " + bsz + "px " + CFONT; }
+    c.fillText(bt, W - 60, py + 18);
   }
 
   /* ความคืบหน้าในเครื่อง */
