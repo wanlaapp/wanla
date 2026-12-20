@@ -33,6 +33,7 @@ function refreshInstallCard() {
   const D = document.getElementById("dlg"); if (!D || !window.history || !history.pushState) return;
   new MutationObserver(() => { if (D.open && !(history.state && history.state.dlg)) history.pushState({ dlg: 1 }, ""); }).observe(D, { attributes: true, attributeFilter: ["open"] });
   window.addEventListener("popstate", () => {
+    if (typeof insBusy === "function" && insBusy()) return;   // หน้าประกันเปิดอยู่: ให้หน้าประกันจัดการปุ่มย้อนเอง
     const ob = document.getElementById("ob"); if (ob) { const s = ob.querySelector('[data-ob="skip"]'); if (s) s.click(); return; }
     if (D.open) { D.close(); return; }
     if (typeof view !== "undefined" && view !== "days") show("days");
