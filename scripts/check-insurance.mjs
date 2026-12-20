@@ -100,4 +100,7 @@ const extra = read("lang-en-extra.js"), tailKeys = [...extra.slice(extra.lastInd
 ok("คีย์ EN ใหม่ของประกัน (" + tailKeys.length + ") ไม่ซ้ำกับคีย์เดิมทั้งหมด (ไม่ทับคำแปลเดิม)", tailKeys.length >= 40 && tailKeys.every(k => enAll.split(k + ":").length === 2));
 ok("lang-en-extra: คีย์ประกันเพิ่มท้ายไฟล์เท่านั้น", extra.lastIndexOf("ประกันการเดินทาง") > extra.lastIndexOf("⚔️ กำลังโจมตี…"));
 
+// คอนทราสต์โหมดมืด: ปุ่มโทรฉุกเฉินใช้แดงเข้ม + ปุ่มหลักใช้ตัวอักษรเข้มแบบเดียวกับแอป
+ok("คอนทราสต์: ปุ่มโทรฉุกเฉินพื้นแดงเข้ม (danger-bg) ตัวอักษรขาว ทุกธีม (ไม่ใช้ --danger ที่สว่างในโหมดมืด)", /\.ins-call\{[^}]*background:var\(--danger-bg,#B8261D\)[^}]*color:var\(--danger-on,#fff\)/.test(src) && !/\.ins-call\{[^}]*background:var\(--danger\)/.test(src));
+ok("คอนทราสต์: ปุ่มหลักส้ม (.ins-btn.pri) โหมดมืดใช้ตัวอักษร #1E1712 ทั้ง data-theme=dark และตามระบบ", /:root\[data-theme=dark\] \.ins-btn\.pri\{color:#1E1712\}/.test(src) && /prefers-color-scheme:dark\)\{:root:not\(\[data-theme=light\]\) \.ins-btn\.pri\{color:#1E1712\}/.test(src));
 console.log(fail ? fail + " ล้มเหลว จาก " + n + " ข้อ" : "check-insurance ผ่านทั้งหมด " + n + " ข้อ"); process.exit(fail ? 1 : 0);
