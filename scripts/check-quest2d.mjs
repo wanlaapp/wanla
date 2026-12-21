@@ -473,4 +473,18 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   ok("review: แท็บชุมชน/เกม 2D ไม่มีลิงก์รีวิวภายนอกค้าง", !/tripcomUrl|xhsUrl/.test(read("community.js")) );
   ok("review: มีคำแปล EN ของ ⭐ รีวิว", /"⭐ รีวิว": "⭐ Reviews"/.test(en));
 }
+// ===== 24. ลิงก์ 小红书 บนเว็บมือถือ: ลองเปิดแอปก่อน แล้วสำรองเว็บ + หมายเหตุในแผ่น ⋯ =====
+{
+  const app = read("app.js"), en = read("lang-en-extra.js"), nv = read("native.js"), sw = read("sw.js");
+  ok("xhs: CACHE ยัง cd-trip-v129", /CACHE\s*=\s*"cd-trip-v129"/.test(sw));
+  ok("xhs: ตัวดักคลิกบนเว็บมือถือรับลิงก์ www.xiaohongshu.com/search_result", /closest\('a\[href\^="https:\/\/uri\.amap\.com\/"\],a\[href\^="https:\/\/www\.xiaohongshu\.com\/search_result"\]'\)/.test(app));
+  ok("xhs: ลอง xhsdiscover://search/result?keyword= ก่อน (encodeURIComponent)", /"xhsdiscover:\/\/search\/result\?keyword=" \+ encodeURIComponent\(kw\)/.test(app));
+  ok("xhs: ไม่ทำงานในแอป native (native.js จัดการเอง) และเฉพาะ iOS/Android", /isNative\) return/.test(app) && /iPhone\|iPad\|iPod/.test(app) && /if \(!ios && !and\) return/.test(app));
+  ok("xhs: รอ ~1.6 วิ ถ้าแอปไม่เปิด (หน้าไม่ถูกซ่อน) คัดลอกคำค้น + toast + เปิดเว็บสำรอง", /\}, 1600\)/.test(app) && /navigator\.clipboard\.writeText\(kw\)/.test(app) && /เปิดแอป 小红书 ไม่ได้/.test(app) && /location\.assign\(a\.href\)/.test(app));
+  ok("xhs: แอปเปิดสำเร็จ (visibilitychange/pagehide) = ไม่เปิดเว็บซ้ำ", /left \|\| document\.hidden/.test(app));
+  ok("xhs: Amap ยังทำงานเดิม (iosamap/androidamap)", /iosamap:\/\/.*androidamap:\/\/|androidamap:\/\//.test(app));
+  ok("xhs: หมายเหตุแผ่น ⋯ ของทริปจีนบอก 小红书 ต้องมีแอป/ล็อกอิน คู่ Google Maps eSIM/VPN", /Google Maps ต้องมี eSIM\/VPN · 小红书 ต้องมีแอป\/ล็อกอิน/.test(app));
+  ok("xhs: มีคำแปล EN ของหมายเหตุและ toast (คีย์ใหม่ท้ายไฟล์ ไม่แก้ของเดิม)", /"小红书 ต้องมีแอป\/ล็อกอิน": "小红书 needs the app \/ a login"/.test(en) && /"เปิดแอป 小红书 ไม่ได้ · คัดลอกคำค้นหาแล้ว วางค้นหาในแอปได้"/.test(en) && /"เปิดแอป 小红书 ไม่ได้ · เปิดหน้าเว็บแทน \(อาจต้องล็อกอิน\)"/.test(en) && /\}\);\s*$/.test(en));
+  ok("xhs: native.js ยังมี xhsdiscover (ไม่ถอย)", /xhsdiscover:\/\/search\/result\?keyword=/.test(nv));
+}
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

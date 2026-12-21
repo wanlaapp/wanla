@@ -219,7 +219,7 @@ function openSheet(idx) {
   const grp = (t, items) => items.length ? `<div class="sh-g"><div class="sh-gh">${t}</div><div class="sh-grid">${items.join("")}</div></div>` : "";
   const airG = k === "air" && !isExtra && typeof airMenuHTML === "function" ? airMenuHTML(p) : "";
   const edit = k === "stop" && !isExtra ? `<button class="sh-item sh-edit" data-edit="${i}"><i>✏️</i>แก้ไขสถานที่นี้</button>` : "";
-  sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(p.zh)}</div>${airG}${grp("🧭 ไปที่นี่" + (from ? ` <small>จาก${esc(from)}</small>` : ""), G.nav)}${grp("ℹ️ ข้อมูล & รีวิว", G.info)}${typeof sxHTML === "function" ? sxHTML(p.zh, !jp) : ""}${!jp && typeof cnBookHTML === "function" ? cnBookHTML(p) : ""}${grp(jp ? "🗣️ ภาษาญี่ปุ่น" : "🗣️ ภาษาจีน", G.lang)}${edit}<p class="sh-note">⭐ = สำหรับสมาชิก${jp ? "" : " · Google Maps ต้องมี eSIM/VPN"}</p>`);
+  sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(p.zh)}</div>${airG}${grp("🧭 ไปที่นี่" + (from ? ` <small>จาก${esc(from)}</small>` : ""), G.nav)}${grp("ℹ️ ข้อมูล & รีวิว", G.info)}${typeof sxHTML === "function" ? sxHTML(p.zh, !jp) : ""}${!jp && typeof cnBookHTML === "function" ? cnBookHTML(p) : ""}${grp(jp ? "🗣️ ภาษาญี่ปุ่น" : "🗣️ ภาษาจีน", G.lang)}${edit}<p class="sh-note">⭐ = สำหรับสมาชิก${jp ? "" : " · Google Maps ต้องมี eSIM/VPN · 小红书 ต้องมีแอป/ล็อกอิน"}</p>`);
 }
 /* ปุ่ม "← ย้อนกลับ" ในหน้าต่างของสถานที่: ปกติปิดกลับหน้าแผน ถ้าเปิดต่อจากเมนู ⋯ ให้กลับไปเมนูนั้น */
 let DLG_NEXT = null, DLG_BACK = null, LAST_SHEET = -1;
@@ -712,15 +712,19 @@ if ("serviceWorker" in navigator && location.protocol !== "file:" && !isNative) 
 // ขอให้เบราว์เซอร์เก็บข้อมูลถาวร (ลดโอกาสถูกล้างเมื่อพื้นที่เครื่องเหลือน้อย)
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
 
-/* v113: ลิงก์ Amap (uri.amap.com) บนมือถือ → ลองเปิดแอป Amap ตรง ๆ ก่อน ถ้าแอปไม่เปิดภายใน ~1.6 วินาที ค่อยเปิดหน้าเว็บ */
+/* v113: ลิงก์ Amap (uri.amap.com) บนมือถือ → ลองเปิดแอป Amap ตรง ๆ ก่อน ถ้าแอปไม่เปิดภายใน ~1.6 วินาที ค่อยเปิดหน้าเว็บ
+   v130: ลิงก์ค้นหา 小红书 (www.xiaohongshu.com/search_result) ทำแบบเดียวกัน → xhsdiscover://search/result?keyword= ก่อน
+   (เว็บ 小红书 บังคับล็อกอิน เลยดูรีวิวไม่ได้) ถ้าแอปไม่เปิดใน ~1.6 วิ คัดลอกคำค้นหา + แจ้งสั้น ๆ แล้วเปิดหน้าเว็บสำรอง */
 document.addEventListener("click", e => {
   if (typeof isNative !== "undefined" && isNative) return; /* แอป Capacitor: native.js จัดการเปิดลิงก์เอง ไม่ยิงซ้อน */
-  const a = e.target.closest && e.target.closest('a[href^="https://uri.amap.com/"]'); if (!a) return;
+  const a = e.target.closest && e.target.closest('a[href^="https://uri.amap.com/"],a[href^="https://www.xiaohongshu.com/search_result"]'); if (!a) return;
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/i.test(ua), and = /Android/i.test(ua); if (!ios && !and) return;
   let u; try { u = new URL(a.href); } catch (_) { return; }
   const q = u.searchParams, sch = ios ? "iosamap://" : "androidamap://", app = "sourceApplication=wanla";
   let native = "";
-  if (u.pathname === "/navigation" && q.get("to")) {
+  const xhs = u.hostname === "www.xiaohongshu.com", kw = xhs ? (q.get("keyword") || "") : "";
+  if (xhs) { if (kw) native = "xhsdiscover://search/result?keyword=" + encodeURIComponent(kw); }
+  else if (u.pathname === "/navigation" && q.get("to")) {
     const [lon, lat, ...nm] = q.get("to").split(","), t = { car: 0, bus: 1, walk: 2 }[q.get("mode")] ?? 1;
     native = `${sch}${ios ? "path" : "route"}?${app}&dlat=${lat}&dlon=${lon}&dname=${encodeURIComponent(nm.join(","))}&dev=0&t=${t}`;
   } else if (u.pathname === "/marker" && q.get("position")) {
@@ -731,10 +735,17 @@ document.addEventListener("click", e => {
   }
   if (!native) return;
   e.preventDefault();
-  let left = false; const onHide = () => { left = true; };
+  let left = false, copied = false; const onHide = () => { left = true; };
   document.addEventListener("visibilitychange", onHide); window.addEventListener("pagehide", onHide);
+  if (kw) { try { navigator.clipboard.writeText(kw).then(() => { copied = true; }, () => {}); } catch (_) {} }
   location.href = native;
-  setTimeout(() => { document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", onHide); if (!left && !document.hidden) location.assign(a.href); }, 1600);
+  setTimeout(() => {
+    document.removeEventListener("visibilitychange", onHide); window.removeEventListener("pagehide", onHide);
+    if (left || document.hidden) return;
+    if (!xhs) { location.assign(a.href); return; }
+    toast(copied ? "เปิดแอป 小红书 ไม่ได้ · คัดลอกคำค้นหาแล้ว วางค้นหาในแอปได้" : "เปิดแอป 小红书 ไม่ได้ · เปิดหน้าเว็บแทน (อาจต้องล็อกอิน)");
+    setTimeout(() => location.assign(a.href), 900);
+  }, 1600);
 }, true);
 
 /* v113: การ์ดสนามบิน (วันแรก = มาถึง · วันสุดท้าย = ขากลับ) ข้อมูลเฉพาะที่ตรวจแหล่งได้ · ตัวเลขที่แหล่งไม่ตรงกันใส่ "ไม่ยืนยัน" */
