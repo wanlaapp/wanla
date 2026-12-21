@@ -11,19 +11,19 @@ const AIRPORT_EARLY = 120;   // นาทีที่ควรถึงสนา
 function dayTimeline(day, di) {
   const seq = sequence(day), iso = typeof tripISO === "function" ? tripISO(di) : "";
   const fl = (typeof S !== "undefined" && S.flights || []).filter(f => f.date === iso);
-  const depFlight = p => fl.find(f => f.from === p.code), arrFlight = p => fl.find(f => f.to === p.code);
+  const depFlight = p => fl.find(f => f.from === p.code), arrFlight = (p, prev) => fl.find(f => f.to === p.code && prev && f.from === prev.code) || fl.find(f => f.to === p.code);   // จับคู่ตามต้นทางก่อน (วันเดียวมีหลายเที่ยวที่ไป BKK)
   let t = toMin(day.startTime) ?? 9 * 60;
   const out = [];
   seq.forEach((p, i) => {
     const r = { arr: null, dep: null, stay: 0 };
     if (i > 0) {
       const prev = seq[i - 1];
-      if (p.leg === "flight") { const f = arrFlight(p) || {}; const a = toMin(f.arr); if (a != null) { if (a < t - 120) t = a + 1440 * Math.ceil((t - a) / 1440); else t = Math.max(t, a); } }
+      if (p.leg === "flight") { const f = arrFlight(p, prev) || {}; const a = toMin(f.arr); if (a != null) { if (a < t - 120) t = a + 1440 * Math.ceil((t - a) / 1440); else t = Math.max(t, a); } }
       else { const e = legEstimate(prev, p); if (e) t += e.min; }
     }
     if (p.kind === "air") {
       const f = depFlight(p), d = f ? toMin(f.dep) : null;
-      if (i === 0) { if (d != null) t = d; r.dep = t; if (f) r.fdep = f.dep; }
+      if (i === 0 || airGap(seq[i - 1], p)) { if (d != null) t = d; r.dep = t; if (f) r.fdep = f.dep; }   // จุดแรก หรือสนามบินแยกที่ไม่ได้ต่อจากเที่ยวก่อน = เริ่มนับที่เวลาเครื่องออก
       else {
         r.arr = t;
         if (f && d != null) {

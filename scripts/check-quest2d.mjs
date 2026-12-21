@@ -351,4 +351,24 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   ok("mapfix: ตัวเชื่อมระยะทางเรียงตรงกลางเลขจุด + มีช่องว่างระหว่างการ์ด", /#v-days \.list\{gap:6px/.test(blk) && /#v-days \.list>\.leg\{margin:0 0 0 24px\}/.test(blk));
   ok("mapfix: บล็อกนี้ไม่ใช้สีฮาร์ดโค้ด", !/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(blk));
 }
+// ===== 19. แผนที่วันบิน (วันสุดท้าย): เที่ยวบินแยกกัน ไม่วาด/ไม่คิดเส้นทางพื้นดินระหว่างสนามบินไกลกัน · หมุดไม่ถูกการ์ดล่างบัง =====
+{
+  const app = read("app.js"), leg = read("legs.js"), fm = read("flightmap.js"), tl = read("timeline.js");
+  const a = /const AIR_GAP_KM = \d+;\nfunction airGap[^\n]*/.exec(app), kmF = /function km\(a, b\) \{[\s\S]*?\n\}\n/.exec(app);
+  ok("airgap: มีฟังก์ชัน airGap ใน app.js", !!a && !!kmF);
+  if (a && kmF) {
+    const g = {}; vm.createContext(g); vm.runInContext(kmF[0] + a[0] + "; this.airGap = airGap;", g);
+    const A = (code, ll, leg) => ({ kind: "air", code, ll, leg }), BKK = [100.75, 13.69], SZX = [113.82, 22.64], TFU = [104.44, 30.31], DMK = [100.6, 13.91];   // พิกัดสนามบินสาธารณะ (ไม่ใช่ข้อมูลทริป)
+    ok("airgap: BKK → TFU ไม่มีเที่ยวบินต่อกัน = ช่องว่าง (ไม่คิดขับรถ ~100 ชม.)", g.airGap(A("BKK", BKK, "flight"), A("TFU", TFU)) === true);
+    ok("airgap: ปลายทางที่เป็นขาบิน (leg:flight) ไม่ใช่ช่องว่าง", g.airGap(A("SZX", SZX), A("BKK", BKK, "flight")) === false);
+    ok("airgap: ต่างสนามบินในเมืองเดียวกัน (BKK → DMK ไม่ถึง 100 กม.) ยังเป็นช่วงพื้นดินได้", g.airGap(A("BKK", BKK, "flight"), A("DMK", DMK)) === false);
+    ok("airgap: สนามบิน → ที่พัก/สถานที่ ไม่ใช่ช่องว่าง", g.airGap(A("BKK", BKK), { kind: "hotel", ll: TFU }) === false && g.airGap(A("BKK", BKK), { kind: "stop", ll: TFU }) === false);
+  }
+  ok("airgap: legEstimate/legInfo/แถวช่วงทาง คืนว่างเมื่อเป็นช่องว่างสนามบิน", /function legEstimate\(a, b\) \{\n  if \([^\n]*airGap\(a, b\)/.test(app) && /airGap\(a, b\)\)\) return null;/.test(leg) && /airGap\(prev, p\)\)\) return ""/.test(leg));
+  ok("airgap: แผนที่วันบินไม่วาดเส้นตรงพื้นดินระหว่างสนามบินที่ไม่มีเที่ยวบินต่อกัน", /if \(!airGap\(pts\[i - 1\], pts\[i\]\)\) legs\.push\(\{ a, b, L, ground: true \}\)/.test(fm));
+  ok("airgap: การ์ดลำดับจุดไม่โชว์ 'ต่อไป →' ที่ไร้ความหมายเมื่อเป็นช่องว่าง", /nx && airGap\(p, nx\) \? ""/.test(app));
+  ok("airgap: ไทม์ไลน์จับเที่ยวบินขาเข้าตามต้นทางก่อน และเริ่มนับเวลาที่เครื่องออกเมื่อเป็นสนามบินแยก", /arrFlight = \(p, prev\) => fl\.find\(f => f\.to === p\.code && prev && f\.from === prev\.code\)/.test(tl) && /i === 0 \|\| airGap\(seq\[i - 1\], p\)/.test(tl));
+  const pb = /PB = ov \? (\d+) : P/.exec(fm);
+  ok("airgap: เว้นล่างแผนที่บิน (ov) ≥ 220 หน่วย พอให้หมุดปลายทางพ้นการ์ดลำดับจุดสูง ~93px", !!pb && +pb[1] >= 220);
+}
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

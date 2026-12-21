@@ -37,7 +37,7 @@ function metroPlan(a, b) {
 
 /* ข้อมูลช่วงทาง: mode, km, min, icon, text, detail(HTML), geo=[{k:"walk"|"line"|"car", c, coords}] */
 function legInfo(a, b, force) {
-  if (!a || !b || !a.ll || !b.ll || b.leg === "flight") return null;
+  if (!a || !b || !a.ll || !b.ll || b.leg === "flight" || (typeof airGap === "function" && airGap(a, b))) return null;
   const d = km(a.ll, b.ll); if (d < .03) return null;
   let mode = force || b.legMode || "auto"; if (mode === "taxi") mode = "car";   // ข้อมูลเก่าที่เคยตั้ง taxi
   const straight = [wgs(a), wgs(b)];
@@ -76,7 +76,7 @@ function legInfo(a, b, force) {
 let LEGROWS = [];
 function legRowHTML(prev, p) {
   if (p.leg === "flight") return `<li class="leg flight">✈ ${esc(p.legText || "")}</li>`;
-  if (!prev || !prev.ll || !p.ll) return "";
+  if (!prev || !prev.ll || !p.ll || (typeof airGap === "function" && airGap(prev, p))) return "";
   if (p.legText && !p.legMode) return `<li class="leg">${esc(p.legText)}</li>`;   // ช่วงที่มีข้อความจากแผนเดิม (เช่น รถยนต์ขึ้นเขา)
   const x = legInfo(prev, p); if (!x) return "";
   LEGROWS.push({ prev, p });

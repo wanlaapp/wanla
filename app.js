@@ -229,8 +229,11 @@ function legHTML(prev, p) {
 }
 
 /* ===== สรุปวันนี้: ไปไหนบ้าง ระยะทางรวม เวลาเดินทางรวม (ค่าประมาณ) ===== */
+/* สนามบินสองแห่งที่ห่างกันไกลและไม่มีเที่ยวบินต่อกัน (เช่น วันเดียวมีเที่ยวบิน SZX→BKK กับ TFU→BKK แยกกัน) = ไม่ใช่ช่วงเดินทางบนพื้นดิน ห้ามคิดเวลา/วาดเส้นตรงเชื่อม */
+const AIR_GAP_KM = 100;
+function airGap(a, b) { return !!(a && b && a.kind === "air" && b.kind === "air" && b.leg !== "flight" && a.ll && b.ll && km(a.ll, b.ll) > AIR_GAP_KM); }
 function legEstimate(a, b) {
-  if (!a.ll || !b.ll || b.leg === "flight") return null;
+  if (!a.ll || !b.ll || b.leg === "flight" || airGap(a, b)) return null;
   if (typeof legInfo === "function" && !(b.legText && !b.legMode)) { const x = legInfo(a, b); if (x) return { km: x.km, min: x.min, mode: x.mode }; }   // ใช้วิธีเดินทางที่เลือก/อัตโนมัติชุดเดียวกับแถวในแผน
   const t = b.legText || "", mk = t.match(/([\d.]+)\s*กม/);
   if (mk) {   // ช่วงที่มีตัวเลขจาก Amap อยู่แล้ว (เช่น รถยนต์ขึ้นเขา)
@@ -267,7 +270,7 @@ function mapOverlayHTML(seq) {
     const nx = pts[i + 1], e = nx ? legEstimate(p, nx) : null;
     const lab = p.kind === "hotel" ? `<span class="tl-n h">H</span>` : p.kind === "air" ? `<span class="tl-n a">${esc(p.code)}</span>` : `<span class="tl-n">${p.no}</span>`;
     const tm = p._t ? (p.kind === "hotel" && p._t.dep != null ? "ออก " + hhmm(p._t.dep) : p._t.arr != null ? hhmm(p._t.arr) : p._t.dep != null ? hhmm(p._t.dep) : "") : "";
-    return `<button class="step" data-step="${i}">${lab}<span class="st-b">${tm ? `<span class="st-tm">🕘 ${tm}</span>` : ""}<span class="st-t">${p.tag ? TAGI[p.tag] + " " : ""}${esc(String(p.name).split(" · ")[0])}</span>${e ? `<span class="st-l">ต่อไป ${legIcon(e)} ${fmtMin(e.min)}</span>` : nx ? `<span class="st-l">ต่อไป ${nx.leg === "flight" ? "✈️ " + esc(String(nx.legText || "บิน").split(" · ")[0]) : "→"}</span>` : `<span class="st-l">จุดสุดท้าย</span>`}</span></button>`;
+    return `<button class="step" data-step="${i}">${lab}<span class="st-b">${tm ? `<span class="st-tm">🕘 ${tm}</span>` : ""}<span class="st-t">${p.tag ? TAGI[p.tag] + " " : ""}${esc(String(p.name).split(" · ")[0])}</span>${e ? `<span class="st-l">ต่อไป ${legIcon(e)} ${fmtMin(e.min)}</span>` : nx && airGap(p, nx) ? "" : nx ? `<span class="st-l">ต่อไป ${nx.leg === "flight" ? "✈️ " + esc(String(nx.legText || "บิน").split(" · ")[0]) : "→"}</span>` : `<span class="st-l">จุดสุดท้าย</span>`}</span></button>`;
   }).join("");
   const stat = s.flights
     ? `<b>✈ ${s.flights} เที่ยวบิน</b><i>·</i><b>~${(Math.round(s.fk / 10) * 10).toLocaleString("en-US")} กม.</b>${s.stops.length ? `<i>·</i>${s.stops.length} จุด` : ""}`

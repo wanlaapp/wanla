@@ -4,7 +4,7 @@ const PLANE = "M15,0 Q15,-2 11,-2 L4,-2 L-3,-11 L-6,-11 L-2,-2 L-9,-2 L-12,-6 L-
 const hasFlight = seq => seq.some(p => p.leg === "flight");
 
 function flightMapSVG(day, seq, ov) {
-  const W = 640, H = ov ? 640 : 520, P = 70, PT = ov ? 118 : P, PB = ov ? 186 : P;
+  const W = 640, H = ov ? 640 : 520, P = 70, PT = ov ? 118 : P, PB = ov ? 236 : P;   // ov: เว้นล่างให้การ์ดลำดับจุด (สูง ~93px ≈ 188 หน่วย) + ขอบ + ครึ่งหมุด ไม่ให้หมุดสนามบินปลายทางถูกบัง
   const pts = seq.filter(p => p.ll); if (!pts.length) return "";
   const lats = pts.map(p => p.ll[1]), lngs = pts.map(p => p.ll[0]);
   const latC = (Math.min(...lats) + Math.max(...lats)) / 2, kx = Math.cos(latC * Math.PI / 180);
@@ -37,7 +37,7 @@ function flightMapSVG(day, seq, ov) {
   for (let i = 1; i < pts.length; i++) {
     const a = avoid[i - 1], b = avoid[i], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
     if (L < 2) continue;
-    if (pts[i].leg !== "flight") { legs.push({ a, b, L, ground: true }); continue; }
+    if (pts[i].leg !== "flight") { if (!airGap(pts[i - 1], pts[i])) legs.push({ a, b, L, ground: true }); continue; }   // สนามบินไกลกันที่ไม่มีเที่ยวบินต่อกัน = ไม่วาดเส้นตรง
     let cx = (a[0] + b[0]) / 2 - dy * .2, cy = (a[1] + b[1]) / 2 + dx * .2;
     if (cy > (a[1] + b[1]) / 2) { cx = (a[0] + b[0]) / 2 + dy * .2; cy = (a[1] + b[1]) / 2 - dx * .2; }   // โค้งขึ้นเหมือนเส้นทางบิน
     legs.push({ a, b, cx, cy, L });
