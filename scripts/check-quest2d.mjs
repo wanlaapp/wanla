@@ -443,4 +443,21 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
     ok("rsvai: ข้อความยาวเกินถูกตัด (โน้ต ≤ 500)", big && big.f.note.length <= 500);
   }
 }
+// ===== 22. bottom sheet: แถบขีดบนสุด แตะ/ดึงลงเพื่อปิด (sheet-grip.js) =====
+{
+  const sg = read("sheet-grip.js"), app = read("app.js"), sw = read("sw.js"), ih = read("index.html"), css = read("style.css");
+  const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'])\/\/[^\n]*/g, "$1");
+  const code = strip(sg);
+  ok("sheetgrip: sheet-grip.js อยู่ใน FILES ของ sw.js และ index.html", /"sheet-grip\.js"/.test(sw) && /<script src="sheet-grip\.js"><\/script>/.test(ih));
+  ok("sheetgrip: CACHE ยัง cd-trip-v129", /CACHE\s*=\s*"cd-trip-v129"/.test(sw));
+  ok("sheetgrip: ไม่มีเครือข่าย/ที่เก็บข้อมูล", !/\bfetch\(|XMLHttpRequest|sendBeacon|localStorage|\bsb\(|cloudSync/.test(code));
+  ok("sheetgrip: sheet() ใส่แถบขีดจริง (ไม่ใช่ pseudo-element) และล้าง transform เก่า", /sheetGripHTML\(\) \+ backBarHTML\(\)/.test(app) && /class=\\?"sh-grip\\?"/.test(app));
+  ok("sheetgrip: CSS .sh-grip สูง ≥ 44px กว้างเต็มแผ่น touch-action:none", /\.sh-grip\{[^}]*height:44px[^}]*touch-action:none/.test(css) && /\.sh-grip\{[^}]*margin:-10px -16px/.test(css));
+  ok("sheetgrip: ไม่เหลือแถบขีด dialog.sheet:before เดิม (กดไม่ได้)", !/dialog\.sheet:before/.test(css));
+  ok("sheetgrip: ขีดใช้ตัวแปรสีเท่านั้น", /\.sh-grip::before\{[^}]*background:var\(--line\)/.test(css) && !/\.sh-grip[^{]*\{[^}]*#[0-9a-fA-F]{3,8}\b/.test(css));
+  ok("sheetgrip: เกณฑ์ปิด 80px หรือปัดเร็ว · แตะ ≤ 8px", /CLOSE_PX = 80/.test(sg) && /FLING_V = 0\.6/.test(sg) && /TAP_PX = 8/.test(sg));
+  ok("sheetgrip: ดึงจากเนื้อหาเฉพาะตอน scrollTop ≤ 0 ตั้งแต่เริ่มแตะ (ไม่แย่งการเลื่อน)", /top: d\.scrollTop <= 0/.test(sg) && /if \(!t \|\| !t\.top/.test(sg));
+  ok("sheetgrip: touchmove ไม่ passive (ห้ามกระชากหน้า) และ touchstart passive", /\{ passive: false \}/.test(sg) && /\{ passive: true \}/.test(sg));
+  ok("sheetgrip: รองรับ reduced-motion + แตะพื้นหลังปิดเฉพาะ sheet", /prefers-reduced-motion/.test(sg) && /isSheet\(d\) \|\| e\.target !== d/.test(sg));
+}
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

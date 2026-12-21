@@ -224,7 +224,8 @@ function openSheet(idx) {
 /* ปุ่ม "← ย้อนกลับ" ในหน้าต่างของสถานที่: ปกติปิดกลับหน้าแผน ถ้าเปิดต่อจากเมนู ⋯ ให้กลับไปเมนูนั้น */
 let DLG_NEXT = null, DLG_BACK = null, LAST_SHEET = -1;
 const backBarHTML = () => `<button class="dlg-back" data-dback="1" type="button">← ย้อนกลับ</button>`;
-function sheet(html) { const d = $("#dlg"); DLG_BACK = null; d.className = "sheet"; d.innerHTML = backBarHTML() + html; if (!d.open) d.showModal(); d.scrollTop = 0; }   // v122: เปิดหน้าต่างใหม่แล้วเลื่อนกลับบนสุด ปุ่ม "← ย้อนกลับ" ไม่ถูกตัดครึ่ง
+const sheetGripHTML = () => `<div class="sh-grip" aria-hidden="true"></div>`;   // แถบขีดบนสุด: แตะ/ดึงลง = ปิด (sheet-grip.js)
+function sheet(html) { const d = $("#dlg"); DLG_BACK = null; d.className = "sheet"; d.style.transform = ""; d.style.transition = ""; d.innerHTML = sheetGripHTML() + backBarHTML() + html; if (!d.open) d.showModal(); d.scrollTop = 0; }   // v122: เปิดหน้าต่างใหม่แล้วเลื่อนกลับบนสุด ปุ่ม "← ย้อนกลับ" ไม่ถูกตัดครึ่ง
 
 function legHTML(prev, p) {
   if (typeof legRowHTML === "function") return legRowHTML(prev, p);
