@@ -460,4 +460,17 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   ok("sheetgrip: touchmove ไม่ passive (ห้ามกระชากหน้า) และ touchstart passive", /\{ passive: false \}/.test(sg) && /\{ passive: true \}/.test(sg));
   ok("sheetgrip: รองรับ reduced-motion + แตะพื้นหลังปิดเฉพาะ sheet", /prefers-reduced-motion/.test(sg) && /isSheet\(d\) \|\| e\.target !== d/.test(sg));
 }
+// ===== 23. ปุ่มดูรีวิว: กดได้ทันที ไม่ค้าง (nearby/search/native/sheet) =====
+{
+  const nb = read("nearby.js"), se = read("search.js"), nv = read("native.js"), app = read("app.js"), sg = read("sheet-grip.js"), sw = read("sw.js"), css = read("style.css"), en = read("lang-en-extra.js");
+  ok("review: CACHE ยัง cd-trip-v129", /CACHE\s*=\s*"cd-trip-v129"/.test(sw));
+  ok("review: nearby ใช้ปุ่ม .rw-lk (ไม่ใช่ลิงก์เล็กในบรรทัด)", /class="rw-lk"[^>]*href="\$\{esc\(tripcomUrl\(x\.zh\)\)\}"[^>]*target="_blank"[^>]*rel="noopener"/.test(nb) && !/นาที · <a href/.test(nb));
+  ok("review: ค้นหาสถานที่ใช้ปุ่ม .rw-lk ทั้ง ดูหมุด และ คะแนน/รีวิว", (se.match(/class="rw-lk"/g) || []).length >= 2);
+  ok("review: CSS .rw-lk สูง/กว้าง ≥ 44px ใช้ตัวแปรสี", /\.rw-lk\{[^}]*min-height:44px[^}]*min-width:44px/.test(css) && /\.rw-lk\{[^}]*background:var\(--accent-2\)/.test(css) && !/\.rw-lk\{[^}]*#[0-9a-fA-F]{3,8}\b/.test(css));
+  ok("review: ลิงก์ <a> ในแผ่น sheet เลื่อนการปิดหลังเบราว์เซอร์เริ่มเปิดลิงก์", /tagName === "A"\) setTimeout\(/.test(app));
+  ok("review: native openExternal มี timeout + จัดการ completed:false + fallback เว็บ", /EXT_WAIT_MS/.test(nv) && /function extLaunch/.test(nv) && /completed === false/.test(nv) && /window\.open\(url, ?"_blank"\)/.test(nv));
+  ok("review: sheet-grip มี SLOP กันนิ้วขยับแล้วกลืนการแตะ", /SLOP = 14/.test(sg) && /dy > SLOP/.test(sg));
+  ok("review: แท็บชุมชน/เกม 2D ไม่มีลิงก์รีวิวภายนอกค้าง", !/tripcomUrl|xhsUrl/.test(read("community.js")) );
+  ok("review: มีคำแปล EN ของ ⭐ รีวิว", /"⭐ รีวิว": "⭐ Reviews"/.test(en));
+}
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

@@ -158,11 +158,22 @@ function appLinkFor(url) {
   } catch (e) { }
   return null;
 }
+/* เปิดลิงก์ด้วยปลั๊กอิน: คืน "ok" (เปิดแล้ว) · "no" (เปิดไม่ได้/ปฏิเสธ) · "timeout" (ปลั๊กอินเงียบเกิน 2.5 วิ แล้วแอปยังอยู่หน้าจอ = ไม่ปล่อยให้ค้างเฉยๆ) */
+const EXT_WAIT_MS = 2500;
+function extLaunch(AL, u, ms) {
+  return new Promise(res => {
+    let done = false; const fin = v => { if (!done) { done = true; res(v); } };
+    const tm = setTimeout(() => fin(document.hidden ? "ok" : "timeout"), ms || EXT_WAIT_MS);   // แอปอื่นขึ้นมาแล้ว (หน้านี้ถูกซ่อน) = ถือว่าเปิดสำเร็จ
+    try { Promise.resolve(AL.openUrl({ url: u })).then(r => { clearTimeout(tm); fin(r && r.completed === false ? "no" : "ok"); }, () => { clearTimeout(tm); fin("no"); }); }
+    catch (e) { clearTimeout(tm); fin("no"); }
+  });
+}
 async function openExternal(url) {
   const AL = plug("AppLauncher"), B = plug("Browser"), app = appLinkFor(url);
-  if (AL && app) { try { const r = await AL.openUrl({ url: app }); if (!r || r.completed !== false) return; } catch (e) { } }   // เปิดแอปไม่ได้ (ยังไม่ติดตั้ง) → ใช้ลิงก์เว็บ
-  if (AL) AL.openUrl({ url }).catch(() => B ? B.open({ url }) : window.open(url, "_blank"));
-  else if (B) B.open({ url }); else window.open(url, "_blank");
+  const web = () => { try { if (B) return B.open({ url }); } catch (e) { } window.open(url, "_blank"); };   // ทางสำรองเสมอ: เบราว์เซอร์ในแอป → หน้าต่างใหม่
+  if (AL && app && (await extLaunch(AL, app, 1500)) === "ok") return;   // เปิดแอป (小红书/Amap) ไม่ได้หรือยังไม่ติดตั้ง → ใช้ลิงก์เว็บ
+  if (AL && (await extLaunch(AL, url)) === "ok") return;
+  web();
 }
 if (isNative) document.addEventListener("click", e => {
   const a = e.target.closest && e.target.closest("a[href]"); if (!a) return;

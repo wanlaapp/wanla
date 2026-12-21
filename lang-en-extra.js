@@ -1889,4 +1889,5 @@ Object.assign(LANG_EN, {
   "ไม่เห็นรายละเอียดการจองในรูปนี้ ลองถ่ายให้ชัดและเต็มหน้า หรือแคปหน้าจอยืนยันการจอง แล้วเลือกรูปใหม่": "No booking details visible in this photo. Try a clear, full-page photo or a screenshot of the confirmation, then choose it again.",
   "AI ยังไม่ตอบ": "AI has not replied yet",
   "รอนานกว่าปกติ (ถ้าเครื่องผู้พัฒนาปิดอยู่ จะได้ผลเมื่อเปิด) ผลจะขึ้นในหน้า AI เมื่ออ่านเสร็จ ระหว่างนี้กรอกเองได้": "Taking longer than usual (if the developer's computer is off, the result comes when it is back on). The result will appear on the AI page when ready. You can fill in the form yourself meanwhile.",
+  "⭐ รีวิว": "⭐ Reviews",
 });

@@ -643,7 +643,7 @@ document.addEventListener("click", e => {
   }
   const t = e.target.closest("button,a"); if (!t) return;
   if (t.dataset.sheet !== undefined) return openSheet(+t.dataset.sheet);
-  if (t.closest("dialog.sheet")) { if (LAST_SHEET >= 0 && (t.dataset.edit !== undefined || t.dataset.near !== undefined || t.dataset.ask)) { const li = LAST_SHEET; DLG_NEXT = () => openSheet(li); } $("#dlg").close(); }   // เลือกเมนูแล้วปิดแผ่นก่อน (การกระทำถัดไปอาจเปิดหน้าต่างใหม่)
+  if (t.closest("dialog.sheet")) { if (LAST_SHEET >= 0 && (t.dataset.edit !== undefined || t.dataset.near !== undefined || t.dataset.ask)) { const li = LAST_SHEET; DLG_NEXT = () => openSheet(li); } if (t.tagName === "A") setTimeout(() => { const d = $("#dlg"); if (d.open && d.classList.contains("sheet")) d.close(); }, 0); else $("#dlg").close(); }   // เลือกเมนูแล้วปิดแผ่นก่อน (การกระทำถัดไปอาจเปิดหน้าต่างใหม่) · ลิงก์ (รีวิว/หมุด) ปิดหลังเบราว์เซอร์เริ่มเปิดลิงก์แล้ว ไม่ซ่อนลิงก์ทิ้งก่อนเปิด
   if (t.dataset.step !== undefined) return flyToStep(+t.dataset.step);
   if (t.dataset.addday !== undefined) return;   // จัดการใน trips.js
   if (t.dataset.jump) { const el = document.getElementById("stop-" + t.dataset.jump); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); } return; }

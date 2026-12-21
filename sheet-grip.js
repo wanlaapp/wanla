@@ -1,7 +1,7 @@
 /* แผ่นเมนูเลื่อนขึ้น (dialog.sheet): แถบขีดด้านบน แตะ = ปิด · ดึงลง = ปิด · ดึงจากเนื้อหาตอนอยู่บนสุดก็ปิดได้
    ไม่มีเครือข่าย/ข้อมูล: จัดการท่าทางล้วนๆ ทำงานกับ #dlg ตัวเดียว (ปุ่ม ← ย้อนกลับ, Esc, ปุ่มย้อนของเครื่อง ยังใช้ได้ตามเดิม) */
 (function sheetGrip() {
-  const TAP_PX = 8, TAP_MS = 600;          // ขยับไม่เกิน 8px และไม่นานเกิน 0.6 วิ = แตะ
+  const TAP_PX = 8, TAP_MS = 600, SLOP = 14;          // ขยับไม่เกิน 8px และไม่นานเกิน 0.6 วิ = แตะ
   const CLOSE_PX = 80, FLING_V = 0.6, FLING_MIN = 24;   // ลากเกิน 80px หรือปัดลงเร็ว (≥0.6px/ms และ ≥24px) = ปิด
   const dlgEl = () => document.getElementById("dlg");
   const isSheet = d => !!(d && d.open && d.classList.contains("sheet"));
@@ -65,7 +65,7 @@
     const p = e.touches[0], dy = p.clientY - t.y, dx = p.clientX - t.x;
     if (!t.drag) {
       if (dy < -4 || Math.abs(dx) > Math.abs(dy) + 4 && Math.abs(dx) > 10) { t = null; return; }   // เลื่อนขึ้น/แนวนอน = ไม่ใช่ดึงปิด
-      if (dy > 10 && d.scrollTop <= 0) { t.drag = true; t.y0 = p.clientY; } else return;            // เริ่มนับระยะจากจุดที่เริ่มดึงจริง ไม่กระชาก
+      if (dy > SLOP && d.scrollTop <= 0) { t.drag = true; t.y0 = p.clientY; } else return;            // เริ่มนับระยะจากจุดที่เริ่มดึงจริง ไม่กระชาก
     }
     if (e.cancelable) e.preventDefault();
     const now = Date.now(), dt = Math.max(1, now - t.pt); t.v = (p.clientY - t.py) / dt; t.py = p.clientY; t.pt = now;
