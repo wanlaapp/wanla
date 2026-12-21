@@ -15,7 +15,7 @@ function bookDialog(idx) {
   DLG_NEXT = () => openSheet(idx);
   if (!bookGateOk()) {
     dlg(`<h3 style="margin-top:0">🍽 จองร้าน / หาราคาดี</h3><div class="pw-lock" style="margin-bottom:8px">🔒 ฟีเจอร์สำหรับสมาชิก</div>
-      <ul style="margin:0 0 10px;padding-left:20px;line-height:1.7"><li>ข้อความขอจองโต๊ะภาษาจีนพร้อมคัดลอก</li><li>ลิงก์เปิด 大众点评 / 美团 / Trip.com ค้นร้านนี้ + ดูโปรและรีวิว</li><li>ขั้นตอนจองและจ่ายเงินสำหรับต่างชาติ และเคล็ดลับเทียบราคา</li></ul>
+      <ul style="margin:0 0 10px;padding-left:20px;line-height:1.7"><li>ข้อความขอจองโต๊ะภาษาจีนพร้อมคัดลอก</li><li>ลิงก์เปิด 大众点评 / 美团 / 小红书 ค้นร้านนี้ + ดูโปรและรีวิว</li><li>ขั้นตอนจองและจ่ายเงินสำหรับต่างชาติ และเคล็ดลับเทียบราคา</li></ul>
       <div class="acts"><button class="btn primary" id="rv-demo" style="--c:var(--accent)">🧪 ทดลองใช้ 7 วัน (เดโม่)</button></div>`);
     document.getElementById("rv-demo").onclick = () => { subDemoStart(); renderAcct(); bookDialog(idx); };
     return;
@@ -23,7 +23,7 @@ function bookDialog(idx) {
   const todayISO = isoOf(new Date());
   dlg(`<h3 style="margin-top:0">🍽 จองร้าน · ${esc(nm)}</h3><div class="cn" style="font-size:18px;margin:-4px 0 10px">${esc(zh)}</div>
     <div class="section-title" style="margin-top:0">1) ค้นร้านนี้ในแอปที่มีคูปองและจองโต๊ะ</div>
-    <div class="acts"><button class="btn" data-bkapp="dp">大众点评</button><button class="btn" data-bkapp="mt">美团</button><a class="btn" href="${esc(tripcomUrl(zh))}" target="_blank" rel="noopener">Trip.com</a><a class="btn" href="${esc(xhsUrl(zh))}" target="_blank" rel="noopener">小红书 รีวิว</a></div>
+    <div class="acts"><button class="btn" data-bkapp="dp">大众点评</button><button class="btn" data-bkapp="mt">美团</button><a class="btn" href="${esc(xhsUrl(zh))}" target="_blank" rel="noopener">小红书 รีวิว</a></div>
     <p class="mut" style="font-size:15px;margin:6px 0 12px">แตะแล้วแอปจะคัดลอกชื่อจีนให้ ไปวางที่ช่องค้นหา เทียบ "ราคาคูปอง (团购)" กับราคาหน้าร้าน และดูคิวหรือจองโต๊ะ ราคาแต่ละแอปไม่เท่ากันและเปลี่ยนตลอด แอปนี้ไม่การันตีว่าถูกที่สุด</p>
     <div class="section-title">2) ข้อความขอจองโต๊ะ (ภาษาจีน)</div>
     <div class="row2"><div><label class="flab" for="rv-d">วัน</label>${dateInputHTML("rv-d", todayISO, "วันที่จอง")}</div><div><label class="flab" for="rv-t">เวลา</label><input class="fld" id="rv-t" type="time" value="18:30"></div></div>

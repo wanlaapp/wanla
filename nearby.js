@@ -10,6 +10,11 @@ const POI_KIND = {
 /* ลิงก์ดูรีวิว (ค้นด้วยชื่อจีน เปิดเว็บ/แอปของเขาเอง ไม่ได้ดึงข้อมูลมาเก็บ) */
 const tripcomUrl = zh => "https://www.trip.com/global-search/searchlist/search?keyword=" + encodeURIComponent(zh);
 const xhsUrl = zh => "https://www.xiaohongshu.com/search_result?keyword=" + encodeURIComponent(zh);
+/* ปุ่มรีวิวในรายการ ใกล้ๆ/ค้นหา: Trip.com เฉพาะที่พัก (ไอคอน 🏨) ที่เที่ยว/ร้านอาหาร/คาเฟ่/ช้อปใช้ 小红书 */
+const isStayItem = x => !!x && x.icon === "🏨";
+const reviewLinkHTML = (x, stayLabel) => isStayItem(x)
+  ? `<a class="rw-lk" href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">${stayLabel}</a>`
+  : `<a class="rw-lk" href="${esc(xhsUrl(x.zh))}" target="_blank" rel="noopener">📕 รีวิว 小红书</a>`;
 
 /* ชื่ออังกฤษของสถานที่ในแผน: ที่บันทึกไว้ หรือหาจากชื่อจีนในที่เที่ยวแนะนำ/OSM (ชื่ออังกฤษ หรือพินอิน) */
 let EN_BY_ZH = null;
@@ -102,7 +107,7 @@ function nearbyDialog(ll, label, insertAt) {
         <span style="flex:0 0 8px"></span>${[1, 2, 5].map(r => `<button class="sg-tag ${r === R ? "on" : ""}" data-nbr="${r}">${r} กม.</button>`).join("")}</div>
       <div class="sg-list">${rows.length ? rows.map((x, i) => {
         const w = inDay(x.zh) ? "today" : inTrip(x.zh);
-        return `<div class="sg-row${typeof sxHas === "function" && sxHas(x.zh) ? " sx-has" : ""}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.disp || x.name)}</b>${x.en && x.en !== (x.disp || x.name) ? `<span class="sg-en">${esc(x.en)}</span>` : ""}<span class="sg-z">${esc(x.zh)}${w && w !== "today" ? " · มีใน " + w : ""}</span><span class="sg-d">${esc(x.sub)}</span>${nbInfoHTML(x)}<span class="nb-m">${fmtDist(x.d)} · เดิน ~${walkMin(x.d)} นาที</span><a class="rw-lk" href="${esc(tripcomUrl(x.zh))}" target="_blank" rel="noopener">⭐ รีวิว</a></div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-nb="${list.indexOf(x)}" aria-label="เพิ่ม ${esc(x.name)}">+</button>`}${typeof sxHas === "function" && sxHas(x.zh) ? `<details class="sx-det"><summary>🧳 ข้อมูลน่ารู้</summary>${sxHTML(x.zh, true, true)}<button type="button" class="sx-close" data-sxclose="1">ปิด ▲</button></details>` : ""}</div>`;
+        return `<div class="sg-row${typeof sxHas === "function" && sxHas(x.zh) ? " sx-has" : ""}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.disp || x.name)}</b>${x.en && x.en !== (x.disp || x.name) ? `<span class="sg-en">${esc(x.en)}</span>` : ""}<span class="sg-z">${esc(x.zh)}${w && w !== "today" ? " · มีใน " + w : ""}</span><span class="sg-d">${esc(x.sub)}</span>${nbInfoHTML(x)}<span class="nb-m">${fmtDist(x.d)} · เดิน ~${walkMin(x.d)} นาที</span>${reviewLinkHTML(x, "⭐ รีวิว")}</div>${w === "today" ? `<span class="sg-ok">✓</span>` : `<button class="sg-add" data-nb="${list.indexOf(x)}" aria-label="เพิ่ม ${esc(x.name)}">+</button>`}${typeof sxHas === "function" && sxHas(x.zh) ? `<details class="sx-det"><summary>🧳 ข้อมูลน่ารู้</summary>${sxHTML(x.zh, true, true)}<button type="button" class="sx-close" data-sxclose="1">ปิด ▲</button></details>` : ""}</div>`;
       }).join("") : `<p class="mut" style="margin:8px 2px">ไม่พบในระยะ ${R} กม. ลองขยายระยะ</p>`}</div>`;
     $("#nb").onclick = e => {
       const b = e.target.closest("button"); if (!b) return; e.stopPropagation();
@@ -118,7 +123,7 @@ function nearbyDialog(ll, label, insertAt) {
   dlg(`<h3 style="margin-top:0">🧭 ใกล้ ${esc(label)}</h3>
     <div id="nb"></div>
     ${mem ? (ints.length ? `<p class="mut nb-int">💖 เรียงตามที่คุณสนใจ: ${ints.map(i => (INT_CATS.find(c => c.id === i) || {}).ico).join(" ")} (แก้ที่หน้า บัญชี)</p>` : `<p class="mut nb-int">💖 ยังไม่ได้เลือกความสนใจ · เลือกที่หน้า บัญชี เพื่อให้ที่ชอบขึ้นก่อน</p>`) : (typeof paywallOn === "function" && paywallOn() ? `<p class="mut nb-int">💖 สมาชิกเลือกหมวดที่ชอบ (คาเฟ่ หมาล่า ช้อปปิ้ง…) แล้วรายการนี้จะเรียงตามที่ชอบ</p>` : "")}
-    <p class="mut" style="margin:10px 2px 0;font-size:15px">⭐ = ที่เที่ยวแนะนำที่คัดไว้ ที่เหลือมาจาก OpenStreetMap (ชื่อส่วนใหญ่เป็นอังกฤษ/จีน) แตะ "รีวิว" เพื่อดูคะแนนใน Trip.com ก่อนตัดสินใจ ระยะทางเป็นเส้นตรง</p>
+    <p class="mut" style="margin:10px 2px 0;font-size:15px">⭐ = ที่เที่ยวแนะนำที่คัดไว้ ที่เหลือมาจาก OpenStreetMap (ชื่อส่วนใหญ่เป็นอังกฤษ/จีน) แตะ "รีวิว" เพื่อดูรีวิวใน 小红书 (ที่พักดูใน Trip.com) ก่อนตัดสินใจ ระยะทางเป็นเส้นตรง</p>
     <div class="acts" style="margin-top:10px"><button class="btn" id="nb-x">ปิด</button></div>`);
   $("#nb-x").onclick = () => $("#dlg").close();
   draw();

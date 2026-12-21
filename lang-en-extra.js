@@ -1893,4 +1893,7 @@ Object.assign(LANG_EN, {
   "小红书 ต้องมีแอป/ล็อกอิน": "小红书 needs the app / a login",
   "เปิดแอป 小红书 ไม่ได้ · คัดลอกคำค้นหาแล้ว วางค้นหาในแอปได้": "Couldn't open the 小红书 app · search term copied, paste it in the app",
   "เปิดแอป 小红书 ไม่ได้ · เปิดหน้าเว็บแทน (อาจต้องล็อกอิน)": "Couldn't open the 小红书 app · opening the web page instead (may need a login)",
+  "📕 รีวิว 小红书": "📕 Reviews 小红书",
+  "⭐ = ที่เที่ยวแนะนำที่คัดไว้ ที่เหลือมาจาก OpenStreetMap (ชื่อส่วนใหญ่เป็นอังกฤษ/จีน) แตะ \"รีวิว\" เพื่อดูรีวิวใน 小红书 (ที่พักดูใน Trip.com) ก่อนตัดสินใจ ระยะทางเป็นเส้นตรง": "⭐ = hand-picked recommended sights; the rest come from OpenStreetMap (names mostly in English/Chinese). Tap \"Reviews\" to read reviews on 小红书 (hotels: on Trip.com) before deciding. Distances are straight-line.",
+  "ลิงก์เปิด 大众点评 / 美团 / 小红书 ค้นร้านนี้ + ดูโปรและรีวิว": "Links to open 大众点评 / 美团 / 小红书 to search this restaurant + see deals and reviews",
 });

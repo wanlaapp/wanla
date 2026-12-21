@@ -464,8 +464,8 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
 {
   const nb = read("nearby.js"), se = read("search.js"), nv = read("native.js"), app = read("app.js"), sg = read("sheet-grip.js"), sw = read("sw.js"), css = read("style.css"), en = read("lang-en-extra.js");
   ok("review: CACHE ยัง cd-trip-v129", /CACHE\s*=\s*"cd-trip-v129"/.test(sw));
-  ok("review: nearby ใช้ปุ่ม .rw-lk (ไม่ใช่ลิงก์เล็กในบรรทัด)", /class="rw-lk"[^>]*href="\$\{esc\(tripcomUrl\(x\.zh\)\)\}"[^>]*target="_blank"[^>]*rel="noopener"/.test(nb) && !/นาที · <a href/.test(nb));
-  ok("review: ค้นหาสถานที่ใช้ปุ่ม .rw-lk ทั้ง ดูหมุด และ คะแนน/รีวิว", (se.match(/class="rw-lk"/g) || []).length >= 2);
+  ok("review: nearby ใช้ปุ่ม .rw-lk ผ่าน reviewLinkHTML (ไม่ใช่ลิงก์เล็กในบรรทัด)", /class="rw-lk"[^>]*href="\$\{esc\(tripcomUrl\(x\.zh\)\)\}"[^>]*target="_blank"[^>]*rel="noopener"/.test(nb) && /\$\{reviewLinkHTML\(x, "⭐ รีวิว"\)\}/.test(nb) && !/นาที · <a href/.test(nb));
+  ok("review: ค้นหาสถานที่ใช้ปุ่ม .rw-lk ทั้ง ดูหมุด และ คะแนน/รีวิว", (se.match(/class="rw-lk"/g) || []).length >= 1 && /reviewLinkHTML\(x, "⭐ คะแนน\/รีวิว"\)/.test(se));
   ok("review: CSS .rw-lk สูง/กว้าง ≥ 44px ใช้ตัวแปรสี", /\.rw-lk\{[^}]*min-height:44px[^}]*min-width:44px/.test(css) && /\.rw-lk\{[^}]*background:var\(--accent-2\)/.test(css) && !/\.rw-lk\{[^}]*#[0-9a-fA-F]{3,8}\b/.test(css));
   ok("review: ลิงก์ <a> ในแผ่น sheet เลื่อนการปิดหลังเบราว์เซอร์เริ่มเปิดลิงก์", /tagName === "A"\) setTimeout\(/.test(app));
   ok("review: native openExternal มี timeout + จัดการ completed:false + fallback เว็บ", /EXT_WAIT_MS/.test(nv) && /function extLaunch/.test(nv) && /completed === false/.test(nv) && /window\.open\(url, ?"_blank"\)/.test(nv));
@@ -486,5 +486,16 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   ok("xhs: หมายเหตุแผ่น ⋯ ของทริปจีนบอก 小红书 ต้องมีแอป/ล็อกอิน คู่ Google Maps eSIM/VPN", /Google Maps ต้องมี eSIM\/VPN · 小红书 ต้องมีแอป\/ล็อกอิน/.test(app));
   ok("xhs: มีคำแปล EN ของหมายเหตุและ toast (คีย์ใหม่ท้ายไฟล์ ไม่แก้ของเดิม)", /"小红书 ต้องมีแอป\/ล็อกอิน": "小红书 needs the app \/ a login"/.test(en) && /"เปิดแอป 小红书 ไม่ได้ · คัดลอกคำค้นหาแล้ว วางค้นหาในแอปได้"/.test(en) && /"เปิดแอป 小红书 ไม่ได้ · เปิดหน้าเว็บแทน \(อาจต้องล็อกอิน\)"/.test(en) && /\}\);\s*$/.test(en));
   ok("xhs: native.js ยังมี xhsdiscover (ไม่ถอย)", /xhsdiscover:\/\/search\/result\?keyword=/.test(nv));
+}
+// ===== 25. Trip.com เฉพาะที่พัก: ที่เที่ยว/ร้านอาหาร/คาเฟ่ไม่มีปุ่มรีวิว Trip.com (ใช้ 小红书) =====
+{
+  const app = read("app.js"), nb = read("nearby.js"), se = read("search.js"), bk = read("booking.js"), en = read("lang-en-extra.js"), sw = read("sw.js");
+  ok("tripcom: CACHE ยัง cd-trip-v129", /CACHE\s*=\s*"cd-trip-v129"/.test(sw));
+  ok("tripcom: แผ่น ⋯ ปุ่มรีวิว Trip.com แสดงเฉพาะ k === \"hotel\" (และ 小红书 ยังอยู่ทุกประเภท)", /if \(k === "hotel"\) A\("info", "⭐", "รีวิว<br>Trip\.com", tripcomUrl\(p\.zh\)\);/.test(app) && /A\("info", "📕", "รีวิว<br>小红书", xhsUrl\(p\.zh\)\)/.test(app) && (app.match(/รีวิว<br>Trip\.com/g) || []).length === 1);
+  ok("tripcom: app.js ไม่มี tripcomUrl ที่ไม่ผ่านเงื่อนไขที่พัก", (app.match(/tripcomUrl\(/g) || []).length === 1);
+  ok("tripcom: nearby/search ใช้ reviewLinkHTML — Trip.com เฉพาะไอคอน 🏨 ที่เหลือ 小红书", /const isStayItem = x => !!x && x\.icon === "🏨"/.test(nb) && /isStayItem\(x\)\s*\?\s*`<a class="rw-lk" href="\$\{esc\(tripcomUrl\(x\.zh\)\)\}"/.test(nb) && /: `<a class="rw-lk" href="\$\{esc\(xhsUrl\(x\.zh\)\)\}"[^>]*>📕 รีวิว 小红书<\/a>`/.test(nb) && !/tripcomUrl/.test(se.replace(/reviewLinkHTML/g, "")));
+  ok("tripcom: หน้าจองร้านอาหารไม่มีปุ่ม/ข้อความ Trip.com (ยังมี 小红书)", !/>Trip\.com<\/a>/.test(bk) && !/大众点评 \/ 美团 \/ Trip\.com/.test(bk) && /小红书 รีวิว/.test(bk));
+  ok("tripcom: ตั๋วเข้าชม/ที่พักใน จองที่ไหน ยังเป็นตัวช่วยจอง (ไม่ใช่ปุ่มรีวิว)", /ค้นหาใน Trip\.com/.test(bk) && /if \(p\.kind === "hotel"\) return \{ app: "Trip\.com/.test(bk));
+  ok("tripcom: คำแปล EN ของข้อความใหม่ (คีย์ใหม่ท้ายไฟล์)", /"📕 รีวิว 小红书": "📕 Reviews 小红书"/.test(en) && /แตะ \\"รีวิว\\" เพื่อดูรีวิวใน 小红书 \(ที่พักดูใน Trip\.com\)/.test(en) && /\}\);\s*$/.test(en));
 }
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

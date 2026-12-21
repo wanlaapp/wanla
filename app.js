@@ -210,7 +210,7 @@ function openSheet(idx) {
   if (p.ll && M().city) { PLAN.push({ p, prev }); B("nav", "🗺️", "สายรถไฟฟ้า<br>ในแอป", `data-mtplan="${PLAN.length - 1}"`); }
   if (p.ll && prev && prev.ll && k !== "air") B("nav", "🧭", "นำทางในแอป ⭐", `data-navin="${idx}"`);
   if (!jp) A("nav", "🌐", "Google Maps", googleOpen(p));   // ญี่ปุ่น: หมุดด้านบนก็คือ Google Maps อยู่แล้ว
-  if (k !== "air") { if (jp) A("info", "⭐", "รีวิว<br>Google Maps", amapOpen(p)); else { A("info", "⭐", "รีวิว<br>Trip.com", tripcomUrl(p.zh)); A("info", "📕", "รีวิว<br>小红书", xhsUrl(p.zh)); } }
+  if (k !== "air") { if (jp) A("info", "⭐", "รีวิว<br>Google Maps", amapOpen(p)); else { if (k === "hotel") A("info", "⭐", "รีวิว<br>Trip.com", tripcomUrl(p.zh)); A("info", "📕", "รีวิว<br>小红书", xhsUrl(p.zh)); } }   // Trip.com เฉพาะที่พัก · ที่เที่ยว/ร้านอาหาร/คาเฟ่ใช้ 小红书
   if (p.ll && !isExtra && (k === "stop" || k === "hotel")) B("info", "📌", "ที่เที่ยว<br>ใกล้ๆ", `data-near="${idx}"`);
   if (!jp && k === "stop" && !isExtra && (p.tag === "eat" || p.tag === "cafe")) B("info", "🍽️", "จองร้าน ⭐", `data-book="${idx}"`);
   if (k !== "air") B("lang", "💬", jp ? "ถามทาง<br>ภาษาญี่ปุ่น" : "ถามทาง<br>ภาษาจีน", `data-ask="${esc(p.zh)}"`);
