@@ -341,4 +341,14 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   ok("font: หน้าประกันลดขนาด (ชื่อบริษัท ≤18 · เลขกรมธรรม์ ≤20 · ปุ่มโทร ≤18px สูง ≥56)", pxIn(/\.ins-co\{font-size:(\d+)px/) <= 18 && pxIn(/\.ins-pn\{[^}]*?font-size:(\d+)px/) <= 20 && pxIn(/\.ins-call\{min-height:\d+px;font-size:(\d+)px/) <= 18 && pxIn(/\.ins-call\{min-height:(\d+)px/) >= 56);
   ok("font: เกม 2D หัวข้อ ≤16px · ปุ่มกด ≥44px", /\.q2-top b\{font-size:16px\}/.test(src) && /\.q2-card h3\{[^}]*font-size:16px/.test(src) && /\.q2-act button\{min-height:44px/.test(src));
 }
+// ===== 18. แผนที่รายวันเต็มความกว้าง · สถานที่แต่ละจุดเป็นการ์ดแยกชัด =====
+{
+  const css = read("style.css"), m = css.match(/\/\* ===== v132[\s\S]*$/), blk = m ? m[0] : "";
+  ok("mapfix: มีบล็อก v132 ต่อท้าย style.css", blk.length > 50);
+  ok("mapfix: แผนที่รายวันไม่เว้นขอบขวา (ไม่มี padding-right 64px) เต็มกว้างเท่าการ์ดจุดต่อไป (padding 0 14px)", /#v-days \.mapbox\{padding:0 14px!important\}/.test(blk) && !/\.mapbox\{padding-right:64px/.test(css));
+  ok("mapfix: ปุ่มตำแหน่งของฉันย้ายไปมุมขวาบนของแผนที่ (ไม่ชนปุ่ม + มุมขวาล่าง)", /\.locate-btn\{top:10px;right:10px;bottom:auto\}/.test(blk));
+  ok("mapfix: ทุกสถานที่เป็นการ์ด พื้น surface + ขอบ edge + มุมโค้งจากตัวแปร", /#v-days \.list>\.stop\{[^}]*background:var\(--surface\)[^}]*border:1px solid var\(--edge\)[^}]*border-radius:var\(--r\)/.test(blk));
+  ok("mapfix: ตัวเชื่อมระยะทางเรียงตรงกลางเลขจุด + มีช่องว่างระหว่างการ์ด", /#v-days \.list\{gap:6px/.test(blk) && /#v-days \.list>\.leg\{margin:0 0 0 24px\}/.test(blk));
+  ok("mapfix: บล็อกนี้ไม่ใช้สีฮาร์ดโค้ด", !/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(blk));
+}
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

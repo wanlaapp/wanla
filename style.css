@@ -995,7 +995,6 @@ body.v-community .hero,body.v-community .minibar{display:none}
 .cm-acts{align-items:stretch}.cm-acts .cm-b{flex:0 1 auto;max-width:100%;min-width:44px;white-space:normal;text-align:left;line-height:1.25;padding-top:6px;padding-bottom:6px}
 .sx-fig figcaption .nw{white-space:nowrap}
 #v-days .stop{padding-right:60px}
-#v-days .mapbox{padding-right:64px!important}
 
 /* v122: ข้อความเตือนในหน้าต่างสถานที่ไม่ให้เหลือคำเดียวท้ายบรรทัด · ปุ่ม + มีขอบสีพื้นหลังแยกจากการ์ดที่ลอยทับ */
 .sx-w,.sh-note{text-wrap:balance}
@@ -1299,3 +1298,13 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
   .leg-btn,.stop .name-tog{position:relative}.leg-btn::after{content:"";position:absolute;left:0;right:0;top:-8px;bottom:-8px}.stop .name-tog::after{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-12px}
   .apc{padding:0 12px}.apc[open]{padding-bottom:10px}.apc summary{min-height:44px;flex-wrap:wrap;row-gap:2px}.apc summary>b{white-space:nowrap}.apc summary>.mut{flex:1 1 auto;min-width:0;text-align:right}
 }
+
+/* ===== v132: แผนที่รายวันเต็มความกว้างการ์ด · แต่ละสถานที่เป็นการ์ดแยกชัด (พื้นสีตัดกับพื้นหลัง + ขอบบาง) ===== */
+#v-days .mapbox{padding:0 14px!important}
+.locate-btn{top:10px;right:10px;bottom:auto}
+#v-days .list{gap:6px;margin:10px 0 0}
+#v-days .list>.stop{background:var(--surface);border:1px solid var(--edge);border-radius:var(--r);box-shadow:var(--shadow);padding:12px 10px}
+#v-days .list>.stop .head-l{padding-right:34px}
+#v-days .list>.stop:has(+ .leg),#v-days .list>.stop:last-child{border-bottom:1px solid var(--edge)}
+#v-days .list>.stop.is-done{background:var(--surface-2)}
+#v-days .list>.leg{margin:0 0 0 24px}
