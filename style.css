@@ -263,6 +263,7 @@ dialog.sheet:before{content:"";display:block;width:44px;height:5px;border-radius
 .sh-item i{font-style:normal;width:26px;text-align:center;font-size:18px}
 /* เมนู ⋯ แบบกลุ่ม */
 .sh-g{margin:0 0 10px}
+.sh-rows{display:grid;gap:8px}.sh-rows .sh-item{width:100%;min-height:48px}
 .sh-gh{font-size:13px;font-weight:600;margin:0 4px 6px}.sh-gh small{font-weight:400;color:var(--muted);font-size:13px}
 .sh-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .sh-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:64px;padding:6px 2px;border:0;border-radius:var(--rb);background:var(--surface-2);color:var(--fg);font:inherit;font-size:13px;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer}

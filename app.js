@@ -40,7 +40,7 @@ const navMode = (a, b, mode) => NAV.route(a, b, mode, placeCountry(b));
 function sequence(day) {
   const s = [];
   if (day.start) s.push(Object.assign({}, day.start, { leg: undefined, legText: undefined }));
-  day.points.forEach(p => s.push(Object.assign({ kind: "stop" }, p)));
+  day.points.forEach((p, idx) => s.push(Object.assign({ kind: "stop" }, p, { _pi: idx })));   // _pi = ลำดับจริงใน day.points (การ์ดสนามบินใช้เอาออก/เปลี่ยน)
   if (day.end) s.push(Object.assign({}, day.end));
   let n = 0; s.forEach(p => { if (p.kind === "stop") p.no = ++n; });
   return s;
@@ -172,6 +172,10 @@ function stopHTML(p, prev, i, total, isExtra) {
     const dkN = S.days[cur].id, nextP = S.days[cur].points.find(q => (q.kind || "stop") === "stop" && !(S.done && S.done[dkN + "|" + q.zh]));   // การ์ดแรกที่ยังไม่ไปเป็นปุ่มส้ม ที่เหลือเป็นปุ่มเส้นขอบ
     acts = `<a class="btn go" href="${esc(goUrl(p))}" target="_blank" rel="noopener"><span class="gi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><span>พาไปเลย</span></a><button class="btn more-btn" data-sheet="${SHEETS.length - 1}" aria-label="ตัวเลือกเพิ่มเติม">⋯</button>`;
   }
+  else if (k === "air" && !isExtra) {   // สนามบิน/เที่ยวบิน: มีปุ่ม ⋯ ให้แก้ไขเที่ยวบิน · เอาสนามบินออก · ลบเที่ยวบิน (เดิมไม่มีปุ่มเลย)
+    SHEETS.push({ p, prev, i, k, isExtra });
+    acts = `<button class="btn more-btn" data-sheet="${SHEETS.length - 1}" aria-label="ตัวเลือกสนามบิน">⋯</button>`;
+  }
   const dk = S.days[cur].id + "|" + p.zh, isDone = k === "stop" && S.done && S.done[dk];
   let ed = "";
   if (editing && !isExtra && k === "stop") {
@@ -180,8 +184,10 @@ function stopHTML(p, prev, i, total, isExtra) {
   if (isExtra) ed = `<div class="edit-row"><button class="btn sm primary" data-addx="${i}">+ เพิ่มเข้าแผนวันนี้</button></div>`;
   const bdg = k === "stop" ? `<button class="badge ${isDone ? "done" : ""}" data-done="${esc(dk)}" aria-label="ไปแล้ว" aria-pressed="${!!isDone}">${isDone ? "✓" : badge}</button>` : `<span class="badge ${cls}">${badge}</span>`;
   const drag = k === "stop" && !isExtra && total > 1 ? `<span class="drag" aria-hidden="true" title="ลากเพื่อสลับลำดับ">⠿</span>` : "";
-  return `<li class="stop ${isDone ? "is-done" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="stop-head"><div class="head-l"><button class="top-row name-tog" type="button" data-opencard="${esc(openKey)}" aria-expanded="${open}"><span class="name">${esc(String(p.name).split(" · ")[0])}</span>${tag}<span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button><div class="cn">${esc(p.zh)}</div>${farBadgeHTML(p, prev)}</div>${isExtra || typeof timeMiniHTML !== "function" ? "" : timeMiniHTML(p, p._t, i)}${acts ? `<div class="acts">${acts}</div>` : ""}</div>${typeof seasonHTML === "function" ? seasonHTML(p, cur, S.days[cur].id) : ""}${p.ptNote ? `<div class="pt-note">📸 ${esc(p.ptNote)}</div>` : ""}${open ? `<div class="stop-more">${isExtra ? "" : timeChipHTML(p, p._t, i)}${String(p.name).includes(" · ") ? `<div class="en">${esc(String(p.name).split(" · ").slice(1).join(" · "))}</div>` : ""}${(e => e && e !== String(p.name).split(" · ")[0] && e !== p.zh ? `<div class="en">${esc(e)}</div>` : "")(k === "air" ? "" : enOf(p))}${p.desc ? `<p class="desc">${esc(p.desc)}</p>` : ""}${typeof promoHTML === "function" ? promoHTML(p) : ""}${metro}${more ? `<div class="more">${more}</div>` : ""}</div>` : ""}${ed}</div></li>`;
+  return `<li class="stop ${isDone ? "is-done" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="stop-head"><div class="head-l"><button class="top-row name-tog" type="button" data-opencard="${esc(openKey)}" aria-expanded="${open}"><span class="name">${esc(String(p.name).split(" · ")[0])}</span>${tag}<span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button><div class="cn">${esc(p.zh)}</div>${farBadgeHTML(p, prev)}</div>${isExtra || typeof timeMiniHTML !== "function" ? "" : timeMiniHTML(p, p._t, i)}${acts ? `<div class="acts">${acts}</div>` : ""}</div>${typeof seasonHTML === "function" ? seasonHTML(p, cur, S.days[cur].id) : ""}${p.ptNote ? `<div class="pt-note">📸 ${esc(p.ptNote)}</div>` : ""}${open ? `<div class="stop-more">${isExtra ? "" : timeChipHTML(p, p._t, i)}${String(p.name).includes(" · ") ? `<div class="en">${esc(String(p.name).split(" · ").slice(1).join(" · "))}</div>` : ""}${(e => e && e !== String(p.name).split(" · ")[0] && e !== p.zh ? `<div class="en">${esc(e)}</div>` : "")(k === "air" ? "" : enOf(p))}${(d => d ? `<p class="desc">${esc(d)}</p>` : "")(k === "air" ? airDesc(p.desc) : p.desc)}${typeof promoHTML === "function" ? promoHTML(p) : ""}${metro}${more ? `<div class="more">${more}</div>` : ""}</div>` : ""}${ed}</div></li>`;
 }
+/* คำอธิบายการ์ดสนามบิน: ตัดวลีเวลา (ออก/ถึง/ต่อเครื่อง HH:MM) ที่ซ้ำกับป้ายเวลาของการ์ดอยู่แล้ว เหลือแต่ข้อความอื่น เช่น ขามา/ขากลับ */
+const airDesc = d => String(d || "").split(" · ").filter(x => x && !/^(?:ออก|ถึง|ต่อเครื่อง) \d{1,2}:\d{2}$/.test(x.trim())).join(" · ");
 /* ===== แผ่นเมนู "⋯" ของการ์ดสถานที่ ===== */
 let SHEETS = [];
 const goUrl = p => p.ll ? NAV.route(null, p, "bus", placeCountry(p)) : amapOpen(p);
@@ -211,8 +217,9 @@ function openSheet(idx) {
   B("lang", "📋", jp ? "คัดลอก<br>ชื่อญี่ปุ่น" : "คัดลอก<br>ชื่อจีน", `data-copy="${esc(p.zh)}"`);
   if (k !== "air" && enName(p)) B("lang", "🔤", "คัดลอก<br>ชื่ออังกฤษ", `data-copy="${esc(enName(p))}"`);
   const grp = (t, items) => items.length ? `<div class="sh-g"><div class="sh-gh">${t}</div><div class="sh-grid">${items.join("")}</div></div>` : "";
+  const airG = k === "air" && !isExtra && typeof airMenuHTML === "function" ? airMenuHTML(p) : "";
   const edit = k === "stop" && !isExtra ? `<button class="sh-item sh-edit" data-edit="${i}"><i>✏️</i>แก้ไขสถานที่นี้</button>` : "";
-  sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(p.zh)}</div>${grp("🧭 ไปที่นี่" + (from ? ` <small>จาก${esc(from)}</small>` : ""), G.nav)}${grp("ℹ️ ข้อมูล & รีวิว", G.info)}${typeof sxHTML === "function" ? sxHTML(p.zh, !jp) : ""}${!jp && typeof cnBookHTML === "function" ? cnBookHTML(p) : ""}${grp(jp ? "🗣️ ภาษาญี่ปุ่น" : "🗣️ ภาษาจีน", G.lang)}${edit}<p class="sh-note">⭐ = สำหรับสมาชิก${jp ? "" : " · Google Maps ต้องมี eSIM/VPN"}</p>`);
+  sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(p.zh)}</div>${airG}${grp("🧭 ไปที่นี่" + (from ? ` <small>จาก${esc(from)}</small>` : ""), G.nav)}${grp("ℹ️ ข้อมูล & รีวิว", G.info)}${typeof sxHTML === "function" ? sxHTML(p.zh, !jp) : ""}${!jp && typeof cnBookHTML === "function" ? cnBookHTML(p) : ""}${grp(jp ? "🗣️ ภาษาญี่ปุ่น" : "🗣️ ภาษาจีน", G.lang)}${edit}<p class="sh-note">⭐ = สำหรับสมาชิก${jp ? "" : " · Google Maps ต้องมี eSIM/VPN"}</p>`);
 }
 /* ปุ่ม "← ย้อนกลับ" ในหน้าต่างของสถานที่: ปกติปิดกลับหน้าแผน ถ้าเปิดต่อจากเมนู ⋯ ให้กลับไปเมนูนั้น */
 let DLG_NEXT = null, DLG_BACK = null, LAST_SHEET = -1;
@@ -662,6 +669,10 @@ document.addEventListener("click", e => {
   if (t.dataset.flimp !== undefined) return flightImport();
   if (t.dataset.fladd !== undefined) return flightForm(null);
   if (t.dataset.addap !== undefined) return addAirportDlg(+t.dataset.addap);
+  if (t.dataset.apedit !== undefined) return flightForm(+t.dataset.apedit);   // เมนูสนามบินในหน้าวัน
+  if (t.dataset.aprm !== undefined) { const pi = +t.dataset.aprm; return void setTimeout(() => airRemove(pi), 60); }   // รอแผ่นเมนูปิดก่อน (เหตุการณ์ close ของแผ่นเดิมจะได้ไม่ไปปิดกล่องยืนยันใหม่)
+  if (t.dataset.apchg !== undefined) return airChange(+t.dataset.apchg);
+  if (t.dataset.flrm !== undefined) { const k = +t.dataset.flrm; return void setTimeout(() => flightRemoveAsk(k), 60); }
   if (t.dataset.bkdel) { S.bookings.splice(+t.dataset.bkdel, 1); save(); renderNotes(); return; }
   if (t.dataset.ask) return showPhrase(fillPhrase(phrasesNow()[0].items[0], t.dataset.ask));
   if (t.dataset.pg) return showPhrase(fillPhrase(phrasesNow()[+t.dataset.pg].items[+t.dataset.pi], langPlace));

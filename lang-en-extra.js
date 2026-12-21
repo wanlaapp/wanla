@@ -1843,5 +1843,16 @@ Object.assign(LANG_EN, {
   "ลบรูปไม่สำเร็จ ลองใหม่": "Could not delete the photo. Please try again",
   "ลบไม่สำเร็จ ลองใหม่": "Could not delete. Please try again",
   "ลบข้อมูลประกันแล้ว": "Insurance details deleted",
-  "ยังไม่ได้บันทึก · เก็บเลขกรมธรรม์และเบอร์ฉุกเฉินไว้ใช้ออฟไลน์": "Not saved yet · keep your policy number and emergency phone for offline use"
+  "ยังไม่ได้บันทึก · เก็บเลขกรมธรรม์และเบอร์ฉุกเฉินไว้ใช้ออฟไลน์": "Not saved yet · keep your policy number and emergency phone for offline use",
+  "ตัวเลือกสนามบิน": "Airport options",
+  "✈️ สนามบิน & เที่ยวบิน": "✈️ Airport & flights",
+  "แก้ไขเที่ยวบิน {*}": "Edit flight {1}",
+  "ลบเที่ยวบิน {*}": "Delete flight {1}",
+  "เปลี่ยนสนามบิน": "Change airport",
+  "เอาสนามบิน {*} ออกจากวันนี้": "Remove airport {1} from today",
+  "เอาสนามบิน {*} ออกจากแผนวันนี้?": "Remove airport {1} from today's plan?",
+  "เอาออก": "Remove",
+  "เอาสนามบินออกแล้ว": "Airport removed",
+  "เปลี่ยนสนามบินแล้ว": "Airport changed",
+  "ลบเที่ยวบินแล้ว": "Flight deleted",
 });

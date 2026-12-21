@@ -371,4 +371,34 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   const pb = /PB = ov \? (\d+) : P/.exec(fm);
   ok("airgap: เว้นล่างแผนที่บิน (ov) ≥ 220 หน่วย พอให้หมุดปลายทางพ้นการ์ดลำดับจุดสูง ~93px", !!pb && +pb[1] >= 220);
 }
+// ===== 20. การ์ดสนามบิน/เที่ยวบินในหน้าวัน: มีเมนู ⋯ แก้ไข/เอาสนามบินออก/ลบเที่ยวบิน · ไม่มีป้ายเปล่า/เวลาซ้ำ =====
+{
+  const app = read("app.js"), fl = read("flights.js"), tl = read("timeline.js"), css = read("style.css"), en = read("lang-en-extra.js");
+  ok("airmenu: sequence() ใส่ _pi (ลำดับจริงใน day.points) ให้การ์ดสนามบิน", /day\.points\.forEach\(\(p, idx\) => s\.push\(Object\.assign\(\{ kind: "stop" \}, p, \{ _pi: idx \}\)\)\)/.test(app));
+  ok("airmenu: การ์ดสนามบินทุกใบมีปุ่ม ⋯ (data-sheet + aria-label)", /else if \(k === "air" && !isExtra\) \{[\s\S]*?SHEETS\.push[\s\S]*?data-sheet="\$\{SHEETS\.length - 1\}" aria-label="ตัวเลือกสนามบิน"/.test(app));
+  ok("airmenu: แผ่นเมนูสนามบินแสดงกลุ่มสนามบิน & เที่ยวบินก่อนกลุ่มนำทาง", /\$\{airG\}\$\{grp\("🧭 ไปที่นี่"/.test(app) && /airMenuHTML\(p\)/.test(app));
+  ok("airmenu: มีตัวจัดการคลิก แก้เที่ยวบิน/เอาสนามบินออก/เปลี่ยนสนามบิน/ลบเที่ยวบิน", ["apedit", "aprm", "apchg", "flrm"].every(k => new RegExp("t\\.dataset\\." + k + " !== undefined").test(app)));
+  ok("airmenu: เมนูรอแผ่นปิดก่อนเปิดกล่องยืนยัน (setTimeout) กันเหตุการณ์ close ปิดกล่องยืนยันเอง", /dataset\.aprm[^\n]*setTimeout/.test(app) && /dataset\.flrm[^\n]*setTimeout/.test(app));
+  ok("airmenu: มีฟังก์ชัน airMenuHTML/airRemove/airChange/flightRemoveAsk ใน flights.js", ["airMenuHTML", "airRemove", "airChange", "flightRemoveAsk", "airFlights"].every(n => new RegExp("function " + n + "\\(").test(fl)));
+  ok("airmenu: เอาสนามบินออกแล้วลบขาบินที่ต้นทางหาย + บันทึก + วาดใหม่ (แผนที่/ไทม์ไลน์อัปเดต)", /function airRemove[\s\S]*?delete nx\.leg; delete nx\.legText[\s\S]*?save\(\); renderAll\(\)/.test(fl));
+  ok("airmenu: ลบเที่ยวบินใช้ flRemove (สนามบินที่ซิงก์หายตาม) แล้ว save + renderAll", /function flightRemoveAsk[\s\S]*?flRemove\(k\); save\(\); renderAll\(\)/.test(fl));
+  ok("airmenu: เปลี่ยนสนามบินเฉพาะจุดที่ผู้ใช้ปักเอง (ไม่มี syn)", /!\(Array\.isArray\(p\.syn\) && p\.syn\.length\)\) r\.push\(row\("🔁"/.test(fl));
+  ok("airmenu: แถวเมนูสูง ≥ 44px (.sh-rows .sh-item) และไม่ใช้สีฮาร์ดโค้ด", /\.sh-rows \.sh-item\{width:100%;min-height:48px\}/.test(css) && !/\.sh-rows[^}]*#[0-9a-fA-F]{3,8}\b/.test(css));
+  ok("airmenu: คีย์ EN ใหม่ครบ", ["ตัวเลือกสนามบิน", "✈️ สนามบิน & เที่ยวบิน", "แก้ไขเที่ยวบิน {*}", "ลบเที่ยวบิน {*}", "เปลี่ยนสนามบิน", "เอาสนามบิน {*} ออกจากวันนี้", "เอาสนามบิน {*} ออกจากแผนวันนี้?", "เอาออก", "เอาสนามบินออกแล้ว", "เปลี่ยนสนามบินแล้ว", "ลบเที่ยวบินแล้ว"].every(k => en.includes(JSON.stringify(k) + ":")));
+  // ป้ายเวลาของการ์ดสนามบิน: ไม่วาดป้ายเปล่า ไม่ซ้ำเวลากับป้ายเล็ก
+  const chip = /function timeChipHTML\(p, r, stopIdx\) \{[\s\S]*?\n\}\n/.exec(tl), hh = /const hhmm = [^\n]*/.exec(tl) || /function hhmm\([\s\S]*?\n\}\n/.exec(tl), fm = /const fmtMin = [^\n]*/.exec(app);
+  const ad = /const airDesc = [^\n]*/.exec(app);
+  ok("airchip: ดึง timeChipHTML/airDesc มาทดสอบได้", !!chip && !!ad);
+  if (chip && ad) {
+    const g = { esc: x => String(x), hhmm: m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"), fmtMin: m => m + " นาที", tRange: () => "" };
+    vm.createContext(g); vm.runInContext(chip[0] + ad[0] + "; this.chip = timeChipHTML; this.airDesc = airDesc;", g);
+    const A = { kind: "air", code: "TFU" }, B = { kind: "air", code: "BKK", leg: "flight" };
+    ok("airchip: ไม่มีเวลาใดๆ ที่ต้องเพิ่ม = ไม่วาดป้ายเปล่า (เดิมเป็นแคปซูลเทาว่าง)", g.chip(A, {}) === "" && g.chip(A, { dep: 800 }) === "");
+    ok("airchip: จุดแรก (ออก) เท่านั้น = ไม่ซ้ำกับป้ายเวลาเล็ก (ไม่วาดป้าย)", g.chip(A, { dep: 800, fdep: "13:22" }) === "");
+    ok("airchip: ถึงอย่างเดียว = ไม่ซ้ำกับป้ายเวลาเล็ก (ไม่วาดป้าย)", g.chip(B, { arr: 670 }) === "");
+    ok("airchip: ต่อเครื่อง (ถึง+ออก) แสดงทั้งสองเวลา", /ถึง ~11:10[\s\S]*ออก 14:10/.test(g.chip(B, { arr: 670, fdep: "14:10" })));
+    ok("airchip: มีคำเตือนยังแสดงป้าย", /⚠️ เวลาน้อย/.test(g.chip(B, { arr: 670, fdep: "11:30", warn: "เวลาน้อย" })));
+    ok("airdesc: ตัดวลีเวลาที่ซ้ำ (ออก/ถึง/ต่อเครื่อง) เหลือข้อความอื่น", g.airDesc("ถึง 11:10 · ถึง 17:00") === "" && g.airDesc("ออก 14:10") === "" && g.airDesc("ขามา · ถึง 11:10") === "ขามา" && g.airDesc("ขากลับ") === "ขากลับ" && g.airDesc("ต่อเครื่อง 14:10 · ถึง 17:00") === "" && g.airDesc(undefined) === "");
+  }
+}
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

@@ -357,6 +357,51 @@ const AP_INFO = {
 
 /* v124: เพิ่มสนามบินลงวันแรก/วันสุดท้ายเอง (ไม่ต้องมีไฟลต์) · วันแรก = ขึ้นต้นวัน · วันสุดท้าย = ท้ายวัน */
 const AP_THAI = ["BKK", "DMK", "CNX", "HKT", "HDY", "CEI", "KKC", "UTH", "UBP", "KBV", "USM", "URT", "UTP", "NST", "TST", "PHS", "HHQ", "KOP"];
+/* เมนู ⋯ ของการ์ดสนามบินในหน้าวัน: แก้ไขเที่ยวบิน · เปลี่ยน/เอาสนามบินออก · ลบเที่ยวบิน (เที่ยวบินที่ซิงก์ไว้ลบแล้วสนามบินที่ซิงก์หายตามเอง) */
+function airFlights(p) {
+  const iso = tripISO(cur), ids = Array.isArray(p.syn) ? p.syn : [];
+  return (S.flights || []).map((f, k) => ({ f, k })).filter(x => (x.f.id && ids.includes(x.f.id)) || (x.f.date === iso && (x.f.from === p.code || x.f.to === p.code)));
+}
+function airMenuHTML(p) {
+  const row = (ic, txt, attr) => `<button class="sh-item" type="button" ${attr}><i>${ic}</i>${txt}</button>`;
+  const fl = airFlights(p), nm = x => esc(x.f.no || (x.f.from + " → " + x.f.to)), r = [];
+  fl.forEach(x => r.push(row("✏️", "แก้ไขเที่ยวบิน " + nm(x), `data-apedit="${x.k}"`)));
+  if (p._pi != null && !(Array.isArray(p.syn) && p.syn.length)) r.push(row("🔁", "เปลี่ยนสนามบิน", `data-apchg="${p._pi}"`));
+  if (p._pi != null) r.push(row("🗑", "เอาสนามบิน " + esc(p.code) + " ออกจากวันนี้", `data-aprm="${p._pi}"`));
+  fl.forEach(x => r.push(row("🗑", "ลบเที่ยวบิน " + nm(x), `data-flrm="${x.k}"`)));
+  return r.length ? `<div class="sh-g"><div class="sh-gh">✈️ สนามบิน & เที่ยวบิน</div><div class="sh-rows">${r.join("")}</div></div>` : "";
+}
+function flightRemoveAsk(k) {
+  const f = S.flights[k]; if (!f) return;
+  confirmDlg("ลบเที่ยวบิน " + (f.no || "") + "?", () => { flRemove(k); save(); renderAll(); toast("ลบเที่ยวบินแล้ว"); });
+}
+function airRemove(pi) {
+  const day = S.days[cur], p = day && day.points[pi]; if (!p || p.kind !== "air") return;
+  confirmDlg("เอาสนามบิน " + p.code + " ออกจากแผนวันนี้?", () => {
+    const i = day.points.indexOf(p); if (i < 0) return;
+    const nx = day.points[i + 1];
+    day.points.splice(i, 1);
+    if (nx && nx.leg === "flight") { delete nx.leg; delete nx.legText; }   // ต้นทางของขาบินนี้ถูกเอาออก = ไม่ใช่ขาเที่ยวบินอีก
+    save(); renderAll(); toast("เอาสนามบินออกแล้ว");
+  }, "เอาออก");
+}
+function airChange(pi) {
+  const day = S.days[cur], p = day && day.points[pi]; if (!p || p.kind !== "air") return;
+  const opt = c => `<option value="${c}" ${c === p.code ? "selected" : ""}>${esc(AIRPORTS[c][2])} (${c})</option>`;
+  const others = Object.keys(AIRPORTS).filter(c => !AP_THAI.includes(c));
+  dlg(`<h3 style="margin-top:0">เปลี่ยนสนามบิน</h3>
+    <label class="chk" style="display:block"><span>เลือกสนามบิน</span>
+    <select class="fld" id="ap-sel" style="width:100%;min-height:44px"><optgroup label="สนามบินในไทย">${AP_THAI.map(opt).join("")}</optgroup><optgroup label="ที่อื่น">${others.map(opt).join("")}</optgroup></select></label>
+    <div class="acts" style="margin-top:12px"><button class="btn primary" id="ap-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="ap-x">ยกเลิก</button></div>`);
+  $("#ap-x").onclick = () => $("#dlg").close();
+  $("#ap-ok").onclick = () => {
+    const c = $("#ap-sel").value, a = apInfo(c), ll = apLL(c);
+    if (!a) return;
+    if (c !== p.code && day.points.some(q => q !== p && q.kind === "air" && q.code === c)) { $("#dlg").close(); return toast("มีสนามบินนี้ในวันนี้แล้ว"); }
+    p.code = c; p.name = a[2]; p.zh = a[3]; if (ll) p.ll = ll; else delete p.ll;
+    save(); $("#dlg").close(); renderAll(); toast("เปลี่ยนสนามบินแล้ว");
+  };
+}
 function addAirportDlg(di) {
   const first = di === 0, opt = c => `<option value="${c}">${esc(AIRPORTS[c][2])} (${c})</option>`;
   const others = Object.keys(AIRPORTS).filter(c => !AP_THAI.includes(c));

@@ -65,7 +65,11 @@ function timeChipHTML(p, r, stopIdx) {
     return `<button class="tchip ${r.late ? "bad" : ""}" data-stay="${stopIdx}" aria-label="ตั้งเวลา">🕘 ${tRange(r)}${p.at ? " · นัด " + esc(p.at) : ""} <i>อยู่ ${fmtMin(r.stay)}${extra}</i></button>`;
   }
   if (p.kind === "hotel") return r.dep != null ? `<button class="tchip" data-tstart="1">🕘 ออก ${hhmm(r.dep)} <i>แตะเพื่อเปลี่ยน</i></button>` : `<span class="tchip">🏁 ถึง ~${hhmm(r.arr)}</span>`;
-  if (p.kind === "air") return `<span class="tchip ${r.warn ? "bad" : ""}">${r.arr != null ? "🕘 ถึง ~" + hhmm(r.arr) : ""}${r.fdep ? (r.arr != null ? " · " : "") + "✈ ออก " + esc(r.fdep) : ""}${r.warn ? ` <i>⚠️ ${esc(r.warn)}</i>` : p.leg !== "flight" && r.spare > 240 ? ` <i>ถึงก่อนเครื่องออก ~${fmtMin(r.spare)} เพิ่มเวลาจุดก่อนหน้าได้</i>` : ""}</span>`;
+  if (p.kind === "air") {   // แสดงเฉพาะที่ป้ายเวลาเล็กไม่ได้บอก (ถึง+ออกพร้อมกัน/คำเตือน) ไม่มีอะไรเพิ่ม = ไม่วาดป้ายเปล่า ไม่ซ้ำเวลา
+    const both = r.arr != null && r.fdep ? "🕘 ถึง ~" + hhmm(r.arr) + " · ✈ ออก " + esc(r.fdep) : "";
+    const note = r.warn ? ` <i>⚠️ ${esc(r.warn)}</i>` : p.leg !== "flight" && r.spare > 240 ? ` <i>ถึงก่อนเครื่องออก ~${fmtMin(r.spare)} เพิ่มเวลาจุดก่อนหน้าได้</i>` : "";
+    return both || note ? `<span class="tchip ${r.warn ? "bad" : ""}">${both}${note}</span>` : "";
+  }
   return "";
 }
 
