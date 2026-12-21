@@ -401,4 +401,46 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
     ok("airdesc: ตัดวลีเวลาที่ซ้ำ (ออก/ถึง/ต่อเครื่อง) เหลือข้อความอื่น", g.airDesc("ถึง 11:10 · ถึง 17:00") === "" && g.airDesc("ออก 14:10") === "" && g.airDesc("ขามา · ถึง 11:10") === "ขามา" && g.airDesc("ขากลับ") === "ขากลับ" && g.airDesc("ต่อเครื่อง 14:10 · ถึง 17:00") === "" && g.airDesc(undefined) === "");
   }
 }
+// ===== 21. หน้าการจอง: ส่งรูปให้ AI กรอกฟอร์ม (rsv-ai.js) =====
+{
+  const ra = read("rsv-ai.js"), rs = read("rsv.js"), rc = read("rsv-core.js"), sw = read("sw.js"), ih = read("index.html"), en = read("lang-en-extra.js"), css = read("style.css");
+  const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'])\/\/[^\n]*/g, "$1");
+  const code = strip(ra);
+  ok("rsvai: rsv-ai.js อยู่ใน FILES ของ sw.js และ index.html", /"rsv-ai\.js"/.test(sw) && /<script src="rsv-ai\.js"><\/script>/.test(ih));
+  ok("rsvai: CACHE ยัง cd-trip-v129 (ไม่ขยับในสาขานี้)", /CACHE\s*=\s*"cd-trip-v129"/.test(sw));
+  ok("rsvai: rsv.js/rsv-core.js ไม่มีโค้ดเครือข่าย/ซิงก์", !/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|\bsb\(|cloudSync|\bsave\(\)|\bALL\b/.test(strip(rs) + strip(rc)));
+  ok("rsvai: rsv-ai.js ไม่เขียน S/ALL ไม่ซิงก์ ไม่ใช้ fetch ตรง", !/\bALL\b|\bS\.[A-Za-z_]+\s*=[^=]|cloudSync|\bsave\(\)|\bfetch\(|XMLHttpRequest|localStorage/.test(code));
+  ok("rsvai: ใช้ระบบ AI เดิม (aiqSubmitPhoto ticket, gated ai) ไม่ใช้ endpoint ใหม่", /aiqSubmitPhoto\("ticket", file\)/.test(code) && /gated\("ai"\)/.test(code) && !/https?:\/\//.test(code));
+  ok("rsvai: ทุกหน้าต่างแจ้งเตือนมีปุ่มกรอกเอง และหน้ารอปิดได้", (ra.match(/id="rvai-man"/g) || []).length >= 2 && /id="rvai-x"/.test(ra));
+  ok("rsvai: มีเพดานรอผล (ไม่ค้างไม่รู้จบ)", /RVAI_POLL_MAX = \d+/.test(ra) && /AI ยังไม่ตอบ/.test(ra));
+  ok("rsvai: ปุ่มอัปโหลดอยู่ในหน้าการจองและหน้าเลือกประเภท", /rsvAiBtn\("/.test(rs) && (rs.match(/rsvAiBtn\(/g) || []).length >= 2 && /data-rvai/.test(rs));
+  ok("rsvai: ฟอร์มโชว์แถบ 'AI กรอกให้' + ป้ายไม่แน่ใจ + ปุ่มเปลี่ยนประเภท", /rv-ai-note/.test(rs) && /rv-q/.test(rs) && /rv-ai-type/.test(rs));
+  ok("rsvai: CSS ใช้ตัวแปรสี ไม่มีสีฮาร์ดโค้ด/ฟอนต์เล็กใน .rv-ai*", !/\.(rv-ainote|rv-ai-note|rv-q|rvai-acts)[^{]*\{[^}]*(#[0-9a-fA-F]{3,8}\b|font-size:\s*1[0-4]px)/.test(css));
+  ok("rsvai: คีย์ EN ใหม่ครบและไม่ทับของเดิม", ["📷 ส่งรูปให้ AI กรอก", "✍️ กรอกเอง", "ออฟไลน์อยู่", "AI อ่านไม่ชัด", "AI ยังไม่ตอบ", "ไม่แน่ใจ"].every(k => en.includes(JSON.stringify(k) + ":") || ["📷 ส่งรูปให้ AI กรอก"].includes(k)) && !en.includes('"🔒 ฟีเจอร์สำหรับสมาชิก":'));
+  const a = ra.indexOf("/* ----- แปลงผล"), b = ra.indexOf("/* ----- หน้าต่างแจ้งสถานะ");
+  ok("rsvai: ดึงฟังก์ชันแปลงผลมาทดสอบได้", a > 0 && b > a);
+  if (a > 0 && b > a) {
+    const g = {}; vm.createContext(g); vm.runInContext(ra.slice(a, b) + "; this.map = rvaiMap; this.date = rvaiDate; this.time = rvaiTime;", g);
+    const M = g.map;
+    const fl = M({ type: "flight", number: "xx 123", date: "2026-03-05", time: "8:05", end_time: "11:40", from: "bkk", to: "tfu", ref: "ABC123", seat: "12A" }, "th");
+    ok("rsvai: เที่ยวบิน → flight พร้อมช่องครบ (ข้อมูลสมมติ)", fl && fl.type === "flight" && fl.f.no === "XX123" && fl.f.from === "BKK" && fl.f.to === "TFU" && fl.f.date === "2026-03-05" && fl.f.time === "08:05" && fl.f.endTime === "11:40" && fl.f.code === "ABC123" && /ที่นั่ง 12A/.test(fl.f.note) && fl.miss.length === 0);
+    const tr = M({ type: "train", number: "G1234", date: "2026-03-06", time: "09:00", from: "成都东", to: "重庆北", seat: "05A" }, "th");
+    ok("rsvai: train → rail (title=เลขขบวน)", tr && tr.type === "rail" && tr.f.title === "G1234" && tr.f.seat === "05A" && tr.f.from === "成都东");
+    const ho = M({ type: "hotel", place_zh: "ทดสอบโฮเทล", address_zh: "ถนนสมมติ 1", date: "2026-03-05", end_date: "2026-03-08", ref: "R99" }, "th");
+    ok("rsvai: hotel → hotel (ชื่อ/ที่อยู่/เข้า-ออก/รหัส)", ho && ho.type === "hotel" && ho.f.title === "ทดสอบโฮเทล" && ho.f.endDate === "2026-03-08" && ho.f.code === "R99" && ho.miss.length === 0);
+    const at = M({ type: "attraction", place_zh: "Test Park", date: "2026-03-07", time: "10:30" }, "th");
+    ok("rsvai: attraction → ticket", at && at.type === "ticket" && at.f.title === "Test Park" && at.f.time === "10:30");
+    const ot = M({ type: "other", number: "N1", note_th: "ไทย", note_en: "Eng" }, "th"), oe = M({ type: "other", number: "N1", note_th: "ไทย", note_en: "Eng" }, "en");
+    ok("rsvai: other → note · โน้ตตามภาษา", ot && ot.type === "note" && /ไทย/.test(ot.f.note) && /Eng/.test(oe.f.note));
+    const miss = M({ type: "flight", number: "XX1" }, "th");
+    ok("rsvai: ช่องที่ AI ไม่เห็น = ว่าง + อยู่ใน miss (ไม่เดา)", miss && miss.f.date === undefined && miss.miss.includes("date") && miss.miss.includes("from") && miss.miss.includes("to"));
+    ok("rsvai: ผลว่าง/ไม่ใช่ object/ไม่มีอะไรอ่านออก = null (อ่านไม่ได้)", [null, undefined, "x", 5, [], {}, { type: "zzz" }].every(v => M(v, "th") === null || (v && v.type === "note" && false)));
+    const x = M({ type: "hotel", place_zh: '<img src=x onerror=alert(1)>Hotel', address_zh: "<script>alert(1)</script>", date: "2026-03-05", ref: '"><svg onload=1>' }, "th");
+    ok("rsvai: XSS ในผลของ AI ถูกตัด < > ออกจากทุกช่อง", x && !JSON.stringify(x).includes("<") && !JSON.stringify(x).includes(">"));
+    ok("rsvai: วันที่เพี้ยนถูกทิ้ง (2026-02-30, 1999-01-01, ข้อความ)", g.date("2026-02-30") === "" && g.date("1999-01-01") === "" && g.date("tomorrow") === "" && g.date("2026-03-05") === "2026-03-05" && g.date(20260305) === "");
+    ok("rsvai: เวลาเพี้ยนถูกทิ้ง (25:00, 9:7, ข้อความ)", g.time("25:00") === "" && g.time("9:7") === "" && g.time("soon") === "" && g.time("9:05") === "09:05" && g.time("23:59") === "23:59");
+    const big = M({ type: "other", number: "n", note_th: "ก".repeat(5000) }, "th");
+    ok("rsvai: ข้อความยาวเกินถูกตัด (โน้ต ≤ 500)", big && big.f.note.length <= 500);
+  }
+}
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

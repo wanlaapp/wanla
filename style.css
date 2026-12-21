@@ -1036,6 +1036,12 @@ body.v-community .hero,body.v-community .minibar{display:none}
 .rv-n{font-size:15px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 10px;border-radius:var(--r);background:var(--surface-2)}
 .rv-a{margin:6px 0 0;flex-wrap:wrap}.rv-a .btn,.rv-a a.btn{min-height:44px}
 .rv-empty{text-align:center}
+.rv-top{flex-wrap:wrap}.rv-top .btn{flex:1 1 auto}
+.rv-ainote{margin:0 14px 12px;font-size:15px;line-height:1.55}
+.rv-ai-note{margin:0 0 10px;padding:10px 12px;border:1px solid var(--accent);border-radius:var(--r);background:var(--surface-2);color:var(--fg);font-size:15px;line-height:1.5}
+.rv-q{color:var(--warn-ink);font-size:15px;font-weight:500}
+.fl-grid label.rv-miss .fld{border-color:var(--warn-line)}
+.rvai-acts{flex-wrap:wrap}.rvai-acts .btn{min-height:44px}
 .rv-types{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rv-types .btn{min-height:56px;justify-content:flex-start;text-align:left}
 @media (max-width:360px){.rv-types{grid-template-columns:1fr}}
 /* v125: จัดที่เที่ยวตามช่วงแสง + หมายเหตุบนการ์ด */

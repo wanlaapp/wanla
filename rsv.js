@@ -62,36 +62,40 @@ function renderRsv() {
   el.innerHTML = `<div class="page-h"><h1>🧾 การจอง</h1><p class="mut">จดรายละเอียดที่จองไว้ เพื่อเปิดเช็กได้ทุกที่ เรียงตามวันและเวลา</p></div>
     <div class="rv-priv">🔒 เก็บในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ไม่ซิงก์ข้ามเครื่อง ไม่แชร์ในทริปร่วมหรือคอมมูนิตี้</div>
     ${soonHTML}
-    <div class="acts rv-top"><button class="btn primary" id="rv-add" style="--c:var(--accent)">➕ เพิ่มการจอง</button>${all.length ? `<button class="btn" id="rv-copyall">📋 คัดลอกทั้งหมดเป็นข้อความ</button>` : ""}</div>
+    <div class="acts rv-top"><button class="btn primary" id="rv-add" style="--c:var(--accent)">➕ เพิ่มการจอง</button>${typeof rvaiStart === "function" ? rsvAiBtn("ส่งรูปให้ AI กรอก") : ""}${all.length ? `<button class="btn" id="rv-copyall">📋 คัดลอกทั้งหมดเป็นข้อความ</button>` : ""}</div>
+    ${typeof rvaiStart === "function" ? `<p class="mut rv-ainote">📷 ส่งรูปใบจองหรือแคปหน้าจอยืนยันให้ AI อ่านแล้วกรอกให้ (สมาชิก ต้องมีเน็ต) รูปถูกย่อและตัดตำแหน่ง GPS ในเครื่องก่อนส่ง และลบหลังอ่านเสร็จ ส่วนรายการที่บันทึกยังเก็บในเครื่องนี้เท่านั้น</p>` : ""}
     ${all.length ? `<div class="rv-chips" role="group" aria-label="กรองตามประเภท">${chips}</div>${body || `<p class="mut" style="margin:14px">ไม่มีรายการในประเภทนี้</p>`}`
       : `<div class="card"><div class="panel rv-empty"><b>ยังไม่มีการจอง</b><p class="mut">จดไว้ที่นี่ เช่น ที่พัก ไฟลต์ รถรับส่ง ตั๋ว ประกัน eSIM จะได้เปิดเช็กรหัสจองและเบอร์โทรได้ในที่เดียว แม้ไม่มีเน็ต</p></div></div>`}`;
 }
 
 /* ---------- ฟอร์ม ---------- */
-function rsvFieldHTML([k, l, ty, ph], v) {
+const rsvAiBtn = label => `<label class="btn rv-aibtn">📷 ${label}<input type="file" accept="image/*" hidden data-rvai></label>`;
+function rsvFieldHTML([k, l, ty, ph], v, miss) {
   if (ty === "kind") return `<label><span>${l}</span><select class="fld" data-k="${k}">${RSV_DOC_KINDS.map(x => `<option${x === v ? " selected" : ""}>${x}</option>`).join("")}</select></label>`;
-  return `<label><span>${l}</span><input class="fld" data-k="${k}" type="${ty === "num" ? "text" : ty}" value="${esc(v || "")}" ${ph ? `placeholder="${esc(ph)}"` : ""} autocomplete="off"${ty === "tel" ? ' inputmode="tel"' : ""}></label>`;
+  return `<label${miss ? ` class="rv-miss"` : ""}><span>${l}${miss ? ` <b class="rv-q">ไม่แน่ใจ</b>` : ""}</span><input class="fld" data-k="${k}" type="${ty === "num" ? "text" : ty}" value="${esc(v || "")}" ${ph ? `placeholder="${esc(ph)}"` : ""} autocomplete="off"${ty === "tel" ? ' inputmode="tel"' : ""}></label>`;
 }
-function rsvPickType() {
-  dlg(`<h3 style="margin-top:0">เพิ่มการจอง: เลือกประเภท</h3><div class="rv-types">${RSV_TYPE_ORDER.map(t => `<button class="btn" data-rv-type="${t}"><span aria-hidden="true">${RSV_TYPES[t].ico}</span> ${RSV_TYPES[t].th}</button>`).join("")}</div>
+function rsvPickType(draft) {
+  dlg(`<h3 style="margin-top:0">${draft ? "เลือกประเภทที่ถูกต้อง" : "เพิ่มการจอง: เลือกประเภท"}</h3>${!draft && typeof rvaiStart === "function" ? `<div class="acts" style="margin:0 0 10px">${rsvAiBtn("ส่งรูปให้ AI กรอกให้")}</div>` : ""}<div class="rv-types">${RSV_TYPE_ORDER.map(t => `<button class="btn" data-rv-type="${t}"><span aria-hidden="true">${RSV_TYPES[t].ico}</span> ${RSV_TYPES[t].th}</button>`).join("")}</div>
     <div class="acts" style="margin-top:12px"><button class="btn" id="rv-x">ยกเลิก</button></div>`);
   $("#rv-x").onclick = () => $("#dlg").close();
-  document.querySelectorAll("#dlg [data-rv-type]").forEach(b => { b.onclick = () => rsvForm(null, b.dataset.rvType); });
+  document.querySelectorAll("#dlg [data-rv-type]").forEach(b => { b.onclick = () => rsvForm(null, b.dataset.rvType, draft); });
 }
-function rsvForm(id, type) {
+function rsvForm(id, type, draft) {
   const all = rsvLoad(), cur = id ? all.find(x => x.id === id) : null; if (id && !cur) return;
-  const ty = cur ? cur.type : type, T = RSV_TYPES[ty], v = cur || { type: ty, status: "ok" };
-  dlg(`<h3 style="margin-top:0">${cur ? "แก้ไข" : "เพิ่ม"} ${T.ico} ${T.th}</h3><div id="rv-form" class="fl-grid">${T.f.map(f => rsvFieldHTML(f, f[2] === "kind" && !v[f[0]] ? RSV_DOC_KINDS[0] : v[f[0]])).join("")}
+  const ty = cur ? cur.type : type, T = RSV_TYPES[ty], v = cur || Object.assign({ type: ty, status: "ok" }, draft && draft.f ? draft.f : {}), miss = draft && Array.isArray(draft.miss) ? draft.miss : [];
+  dlg(`<h3 style="margin-top:0">${cur ? "แก้ไข" : "เพิ่ม"} ${T.ico} ${T.th}</h3>${draft ? `<div class="rv-ai-note" role="note">✨ AI กรอกให้จากรูป ตรวจให้ถูกก่อนกดบันทึก ช่องที่ AI อ่านไม่ได้เว้นว่างไว้ให้เติมเอง</div><div class="acts" style="margin:0 0 10px"><button class="btn" id="rv-ai-type">🔁 เปลี่ยนประเภท</button></div>` : ""}<div id="rv-form" class="fl-grid">${T.f.map(f => rsvFieldHTML(f, f[2] === "kind" && !v[f[0]] ? RSV_DOC_KINDS[0] : v[f[0]], !cur && miss.includes(f[0]) && !v[f[0]])).join("")}
     <label><span>สถานะ</span><select class="fld" data-k="status">${Object.entries(RSV_STATUS).map(([k, s]) => `<option value="${k}"${v.status === k ? " selected" : ""}>${s[0]} ${s[1]}</option>`).join("")}</select></label>
     <label style="grid-column:1/-1"><span>โน้ต</span><textarea class="fld" data-k="note" rows="3">${esc(v.note || "")}</textarea></label></div>
     <div class="acts" style="margin-top:12px"><button class="btn primary" id="rv-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="rv-x">ยกเลิก</button></div>`);
   $("#rv-x").onclick = () => $("#dlg").close();
+  const rt = $("#rv-ai-type"); if (rt) rt.onclick = () => rsvPickType(draft);
   $("#rv-ok").onclick = () => {
     const o = { id: cur ? cur.id : "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: ty };
     document.querySelectorAll("#rv-form [data-k]").forEach(x => { o[x.dataset.k] = x.value.trim(); });
     if (!rsvValid(o)) return toast(ty === "flight" ? "ใส่เลขไฟลต์หรือต้นทาง/ปลายทาง" : "ใส่ชื่อหรือหัวข้อก่อนบันทึก");
     const c = rsvClean([o])[0], next = cur ? all.map(x => x.id === cur.id ? c : x) : all.concat(c);
     if (!rsvSave(next)) return;
+    if (draft && draft.jid && typeof rvaiCleanup === "function") rvaiCleanup(draft.jid);
     $("#dlg").close(); renderRsv(); toast("บันทึกแล้ว");
   };
 }
