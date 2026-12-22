@@ -59,7 +59,7 @@ const vv = vm.runInContext("({on:stFlag(), card:stCardHTML({id:'t',shared:{role:
 ok(vv.on === false && vv.card === "" && vv.tag === "", "แฟล็กปิด: ไม่มีปุ่ม ไม่มีป้ายในการ์ดทริป");
 ok(!calls.includes("net") && !calls.includes("int") && !calls.includes("to"), "แฟล็กปิด: ไม่เรียกเครือข่าย ไม่ตั้งเวลา");
 const cfg = fs.readFileSync(path.join(root, "config.js"), "utf8");
-ok(/sharedTripsOn:\s*false/.test(cfg) && /communityOn:\s*(true|false)/.test(cfg), "config.js: ทั้งสองแฟล็กปิดเป็นค่าเริ่มต้น");
+ok(/sharedTripsOn:\s*false/.test(cfg) && /communityOn:\s*false/.test(cfg), "config.js: ทั้งสองแฟล็กปิดเป็นค่าเริ่มต้น");
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 ok(/"shared-core\.js"/.test(sw) && /"shared\.js"/.test(sw), "sw.js FILES มีไฟล์ใหม่ (ใช้ออฟไลน์ได้)");
 

@@ -8,6 +8,6 @@ window.WANLA_CFG = {
   japanOn: false,         // ญี่ปุ่น: false = ซ่อนจากทริปใหม่/ที่เที่ยว/ค้นหา/ตั๋ว (ข้อมูลยังอยู่ · ทริปญี่ปุ่นเดิมยังเปิดได้) · true = เปิดกลับ
   paywall: true,          // รถไฟฟ้า + พูดจีน เป็นฟีเจอร์สมาชิก (ใส่ false = ใช้ฟรีทั้งหมด)
   sharedTripsOn: false,   // ทดลอง v116: ทริปเดียวหลายบัญชี (ต้องรัน supabase/shared-trips.sql ก่อน)
-  communityOn: true,      // ทดลองเฉพาะ branch feat/quest-2d: แท็บ "ชุมชน" + โพสต์เช็กอินลุยเมือง 2D (ต้องรัน supabase/community.sql และ supabase/quest-checkins.sql ก่อน · ยังไม่รัน = แอปแจ้งว่ายังไม่พร้อม ไม่พัง) · บน main ต้องเป็น false
+  communityOn: false,     // ทดลอง v116: แท็บ "ชุมชน" (ต้องรัน supabase/community.sql ก่อน)
   oauth: []              // เปิดปุ่มเมื่อตั้งค่าที่ Supabase แล้ว: "google", "apple" (ใช้ได้บนเว็บ; ในแอปมือถือยังไม่รองรับ)
 };
