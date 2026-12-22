@@ -1322,3 +1322,12 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
 #v-days .list>.stop:has(+ .leg),#v-days .list>.stop:last-child{border-bottom:1px solid var(--edge)}
 #v-days .list>.stop.is-done{background:var(--surface-2)}
 #v-days .list>.leg{margin:0 0 0 24px}
+
+/* v133: ไอคอนลากอยู่ในช่องว่างขวาของการ์ดเสมอ (ไม่ทับปุ่ม ⋯ ไม่ว่าการ์ดสูงเท่าไร/จอกว้างเท่าไร) */
+#v-days .list>.stop[data-pi]{padding-right:46px}
+#v-days .list>.stop[data-pi] .head-l{padding-right:0}
+#v-days .list>.stop[data-pi]>.drag{right:4px;top:50%;width:36px;height:44px;margin-top:-22px;font-size:20px}
+@media (max-width:640px){
+  #v-days .list>.stop[data-pi]{padding-right:34px}
+  #v-days .list>.stop[data-pi]>.drag{right:2px;width:28px;height:44px;margin-top:-22px;font-size:18px}
+}

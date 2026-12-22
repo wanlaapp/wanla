@@ -1896,4 +1896,6 @@ Object.assign(LANG_EN, {
   "📕 รีวิว 小红书": "📕 Reviews 小红书",
   "⭐ = ที่เที่ยวแนะนำที่คัดไว้ ที่เหลือมาจาก OpenStreetMap (ชื่อส่วนใหญ่เป็นอังกฤษ/จีน) แตะ \"รีวิว\" เพื่อดูรีวิวใน 小红书 (ที่พักดูใน Trip.com) ก่อนตัดสินใจ ระยะทางเป็นเส้นตรง": "⭐ = hand-picked recommended sights; the rest come from OpenStreetMap (names mostly in English/Chinese). Tap \"Reviews\" to read reviews on 小红书 (hotels: on Trip.com) before deciding. Distances are straight-line.",
   "ลิงก์เปิด 大众点评 / 美团 / 小红书 ค้นร้านนี้ + ดูโปรและรีวิว": "Links to open 大众点评 / 美团 / 小红书 to search this restaurant + see deals and reviews",
+  "คัดลอกชื่อ {*} แล้ว · วางค้นหาใน WeChat ได้เลย": "Copied {1} · paste it in the WeChat search",
+  "💬 ใน WeChat ค้นหา 毕棚沟景区 (บัญชีทางการของสถานที่) หรือมินิโปรแกรม 阿坝旅游": "💬 In WeChat search 毕棚沟景区 (the scenic area's official account) or the mini program 阿坝旅游",
 });

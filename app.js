@@ -2,8 +2,8 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
-function copy(t) {
-  const done = () => toast("คัดลอกแล้ว");
+function copy(t, msg) {
+  const done = () => toast(msg || "คัดลอกแล้ว");
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, () => fallbackCopy(t, done));
   else fallbackCopy(t, done);
 }

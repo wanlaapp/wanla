@@ -498,4 +498,18 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
   ok("tripcom: ตั๋วเข้าชม/ที่พักใน จองที่ไหน ยังเป็นตัวช่วยจอง (ไม่ใช่ปุ่มรีวิว)", /ค้นหาใน Trip\.com/.test(bk) && /if \(p\.kind === "hotel"\) return \{ app: "Trip\.com/.test(bk));
   ok("tripcom: คำแปล EN ของข้อความใหม่ (คีย์ใหม่ท้ายไฟล์)", /"📕 รีวิว 小红书": "📕 Reviews 小红书"/.test(en) && /แตะ \\"รีวิว\\" เพื่อดูรีวิวใน 小红书 \(ที่พักดูใน Trip\.com\)/.test(en) && /\}\);\s*$/.test(en));
 }
+// ===== 26. ไอคอนลากไม่ซ้อนปุ่ม ⋯ + ปุ่ม 💬 เปิด WeChat คัดลอกชื่อจีน =====
+{
+  const css = read("style.css"), app = read("app.js"), bk = read("booking.js"), en = read("lang-en-extra.js"), sw = read("sw.js");
+  const m = css.match(/\/\* v133: ไอคอนลาก[\s\S]*$/), blk = m ? m[0] : "";
+  ok("drag: CACHE ยัง cd-trip-v129", /CACHE\s*=\s*"cd-trip-v129"/.test(sw));
+  ok("drag: การ์ดที่ลากได้เว้นช่องขวาให้ไอคอนลาก (padding-right) ทั้งจอกว้างและมือถือ", /#v-days \.list>\.stop\[data-pi\]\{padding-right:46px\}/.test(blk) && /@media \(max-width:640px\)\{[\s\S]*padding-right:34px/.test(blk));
+  ok("drag: ไอคอนลากอยู่กลางการ์ดในช่องว่าง กว้างไม่เกินช่อง สูง ≥44px", /\.drag\{right:4px;top:50%;width:36px;height:44px;margin-top:-22px/.test(blk) && /\.drag\{right:2px;width:28px;height:44px;margin-top:-22px/.test(blk));
+  ok("drag: ช่องว่างขวา ≥ ความกว้างไอคอน + ระยะขอบ (46≥36+4, 34≥28+2)", 46 >= 36 + 4 && 34 >= 28 + 2);
+  ok("drag: ไม่เหลือ padding-right:34px ซ้อนใน head-l ของการ์ดที่ลากได้", /\.stop\[data-pi\] \.head-l\{padding-right:0\}/.test(blk));
+  ok("wechat: copy() รับข้อความ toast เอง (เรียกเดิมยังได้ 'คัดลอกแล้ว')", /function copy\(t, msg\)/.test(app) && /toast\(msg \|\| "คัดลอกแล้ว"\)/.test(app));
+  ok("wechat: data-wx ส่งชื่อจีนของสถานที่ คัดลอก + toast ก่อนเรียก openApp(weixin://)", /data-wx="\$\{zh\}"/.test(bk) && /copy\(q, "คัดลอกชื่อ " \+ q \+ " แล้ว · วางค้นหาใน WeChat ได้เลย"\)/.test(bk) && /openApp\("weixin:\/\/", "https:\/\/weixin\.qq\.com\/"\)/.test(bk));
+  ok("wechat: คำแนะนำเฉพาะปี้เผิงโกว (毕棚沟景区 / มินิโปรแกรม 阿坝旅游) แสดงเฉพาะสถานที่นี้", /wxHint = zh => \/毕棚沟\/\.test/.test(bk) && /หรือมินิโปรแกรม 阿坝旅游/.test(bk));
+  ok("wechat: คำแปล EN ของ toast + คำแนะนำ (คีย์ใหม่ท้ายไฟล์)", /"คัดลอกชื่อ \{\*\} แล้ว · วางค้นหาใน WeChat ได้เลย": "Copied \{1\} · paste it in the WeChat search"/.test(en) && /"💬 ใน WeChat ค้นหา 毕棚沟景区[^"]*": "💬 In WeChat search 毕棚沟景区/.test(en));
+}
 console.log(fail ? `quest2d: FAIL ${fail}/${n}` : `quest2d: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);
