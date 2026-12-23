@@ -5,7 +5,7 @@ function makeMT(CITY) {
   const HOP = 2.5, XFER = 5;           // นาที: ค่าประมาณเอง ไม่ใช่ตารางเดินรถจริง
   const st = METRO.stations, lines = METRO.lines;
   const lname = i => lines[i].n || ("สาย " + lines[i].id);
-  const lum = c => { const n = parseInt(c.slice(1), 16), f = x => { x /= 255; return x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
+  const lum = c => { if (typeof c !== "string") return 0; let h = c.trim(); if (/^#[0-9a-f]{3}$/i.test(h)) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; if (!/^#[0-9a-f]{6}$/i.test(h)) return 0; const n = parseInt(h.slice(1), 16), f = x => { x /= 255; return x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
   const txt = c => { const l = lum(c); return (1.05 / (l + 0.05)) >= ((l + 0.05) / 0.05) ? "#fff" : "#000"; };
   const lchip = i => `<span class="lchip" style="background:${lines[i].c};color:${txt(lines[i].c)}">${esc(lines[i].id)}</span>`;
   const label = s => `${s.e ? s.e + " · " : ""}${s.z}`;

@@ -341,8 +341,8 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
 /* ----- รถไฟฟ้า ----- */
 .lchip{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 7px;border-radius:var(--rb);font-size:13px;font-weight:500;vertical-align:middle}
 .linechips{display:flex;flex-wrap:wrap;gap:8px;max-width:100%;padding:10px 0 4px}
-.lc{flex:0 0 auto;min-width:44px;min-height:44px;max-width:100%;padding:6px 12px;border-radius:var(--rb);border:1px solid var(--lc,var(--edge));background:var(--surface);font-weight:500;font-size:15px;color:var(--fg);box-sizing:border-box;text-align:center}
-.lc.on{background:var(--lc,var(--fg));color:var(--lct,#fff);border-color:var(--lc,var(--fg))}
+.lc{flex:0 0 auto;min-width:44px;min-height:44px;max-width:100%;padding:6px 12px;border-radius:var(--rb);border:1px solid var(--edge);box-shadow:inset 4px 0 0 var(--lc,transparent);background:var(--surface);font-weight:500;font-size:15px;color:var(--fg);box-sizing:border-box;text-align:center}
+.lc.on{background:var(--lc,var(--fg));color:var(--lct,#fff);border-color:var(--edge);box-shadow:none}
 .lc[data-hl=""].on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .sel{margin-top:10px;padding:12px;border-radius:var(--rb);background:var(--surface-2)}
 /* รถไฟฟ้า: เลือกจุด A/B ตามวัน */
@@ -486,8 +486,9 @@ body.v-cal .hero,body.v-acct .hero{display:none}
 input.dmy{letter-spacing:.5px}
 
 /* ===== อากาศแบบย่อ · ปุ่มย้อนกลับ ===== */
-.wx-pill{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;margin-left:6px;padding:4px 10px;border:1px solid var(--edge);border-radius:var(--rp);background:var(--surface);color:var(--fg);font:inherit;font-size:15px;font-weight:400;cursor:pointer;white-space:nowrap}
+.wx-pill{display:inline-flex;align-items:center;justify-content:center;gap:4px;vertical-align:middle;min-width:44px;min-height:44px;box-sizing:border-box;margin:0;padding:6px 12px;border:1px solid var(--edge);border-radius:var(--rp);background:var(--surface);color:var(--fg);font:inherit;font-size:15px;font-weight:400;cursor:pointer;white-space:nowrap}
 .wx-pill .wx-i{font-size:15px;line-height:1}
+#wx-box:empty{display:none}
 .dlg-back{display:inline-flex;align-items:center;margin:0 0 8px;padding:6px 14px;border:1.5px solid var(--line);border-radius:var(--rp);background:var(--surface);color:var(--fg);font:inherit;font-size:15px;cursor:pointer}
 .pf-more{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.pf-more summary{cursor:pointer;font-size:15px;color:var(--accent-ink);padding:6px 0}
 .nm-quick{margin:8px 0}
@@ -849,7 +850,7 @@ body{padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 120px)}
 
 /* หัววัน: ป้าย DAY + ชื่อ + คำอธิบาย 1 บรรทัด · เวลาเริ่ม-จบ · แถบความคืบหน้า */
 .day-head{padding:14px 16px 0}
-.day-head h2{margin:6px 0 0;font-size:20px}
+.day-head h2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:6px 0 0;font-size:20px}
 .day-head p.dh-p{margin:2px 0 6px}
 .day-head p.dh-p.clamp{-webkit-line-clamp:1}
 .dh-more{min-height:36px}
