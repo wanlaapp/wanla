@@ -358,14 +358,35 @@ function aiqCode(e) {
   return e && AIQ_ERR[e.code] ? e.code : "failed";
 }
 /* สะกิด Edge Function (ai-worker) แบบ non-blocking หลังส่งงานเข้าคิว (ถ้าพลาดไม่ให้หน้าจอพัง เพราะงานอยู่ในคิวแล้ว) */
-function aiqKick(jid, tok) {
+const AIQ_RETRIES = new Map();
+function aiqKick(jid, tok, extra) {
   if (typeof jid !== "string" || !/^[0-9a-f-]{36}$/i.test(jid) || !tok || !CFG || !CFG.supabaseUrl) return;
   const base = CFG.supabaseUrl.replace(/\/$/, "");
   fetch(base + "/functions/v1/ai-worker", {
     method: "POST",
     headers: { Authorization: "Bearer " + tok, apikey: CFG.supabaseAnonKey, "Content-Type": "application/json" },
-    body: JSON.stringify({ job_id: jid })
+    body: JSON.stringify(Object.assign({ job_id: jid }, extra || {}))
   }).catch(() => { });
+}
+/* กู้งานค้าง: ถ้า aiqKick รอบแรกพลาด (เน็ตหลุด) ให้สะกิดซ้ำงาน queued (>20 วิ) หรือ processing เก่าเกิน 7 นาที (จำกัด ≤3 ครั้งต่องาน) */
+async function aiqRecoverStuck(jobs) {
+  if (!Array.isArray(jobs) || !jobs.length) return;
+  const now = Date.now(), due = [];
+  for (const j of jobs) {
+    if (!j || (j.status !== "queued" && j.status !== "processing")) continue;
+    const rec = AIQ_RETRIES.get(j.id) || { n: 0, at: 0 };
+    if (rec.n >= 3) continue;
+    if (j.status === "queued") {
+      const age = now - Date.parse(j.created_at || "");
+      if (age >= 20000 && now - rec.at >= 20000) due.push({ id: j.id, extra: null, rec });
+    } else {
+      const age = now - Date.parse(j.started_at || j.created_at || "");
+      if (age >= 420000 && now - rec.at >= 60000) due.push({ id: j.id, extra: { retry_stale: true }, rec });
+    }
+  }
+  if (!due.length) return;
+  let tok; try { tok = await aiqToken(); } catch (e) { return; }
+  due.forEach(x => { AIQ_RETRIES.set(x.id, { n: x.rec.n + 1, at: now }); aiqKick(x.id, tok, x.extra); });
 }
 async function aiqSubmitText(text) {
   const tok = await aiqToken();
@@ -405,7 +426,7 @@ async function aiqSubmitPhoto(kind, file) {
 }
 async function aiqList() {
   const tok = await aiqToken(), q = "&order=created_at.desc&limit=10";
-  try { return await sb("/rest/v1/clip_jobs?select=id," + (AIQ_HAS_KIND ? "kind," : "") + "status,result,error,created_at" + q, { token: tok }); }
+  try { return await sb("/rest/v1/clip_jobs?select=id," + (AIQ_HAS_KIND ? "kind," : "") + "status,result,error,started_at,created_at" + q, { token: tok }); }
   catch (e) { if (AIQ_HAS_KIND && /42703|kind/.test(String(e.message) + e.code)) { AIQ_HAS_KIND = false; return aiqList(); } throw { code: aiqCode(e) }; }
 }
 async function aiqDelete(id) { const tok = await aiqToken(); await sb("/rest/v1/clip_jobs?id=eq." + encodeURIComponent(id), { method: "DELETE", token: tok }); }
@@ -433,6 +454,7 @@ async function aiqRefresh() {
   const box = document.getElementById("aiq-jobs"); if (!box) return;
   if (!cloudOn() || !ACCT || ACCT.demo) { box.innerHTML = `<p class="mut" style="font-size:15px;margin:6px 0 0">เข้าสู่ระบบบัญชีออนไลน์เพื่อส่งงานให้ AI</p>`; return; }
   try { AIQ_JOBS = await aiqList(); } catch (e) { box.innerHTML = `<p class="mut" style="font-size:15px;margin:6px 0 0">${esc(AIQ_ERR[e.code] || AIQ_ERR.failed)}</p>`; return; }
+  aiqRecoverStuck(AIQ_JOBS);
   if (TKV) tkvRender();
   if (!document.getElementById("aiq-jobs")) return;
   document.getElementById("aiq-jobs").innerHTML = aiqJobsHTML(AIQ_JOBS);

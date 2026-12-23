@@ -28,6 +28,7 @@ export interface ClipJob {
   path: string | null;
   body: string | null;
   status: string;
+  started_at?: string | null;
 }
 
 const DEFAULT_MODEL = "gemini-3.1-flash-lite";
@@ -35,8 +36,9 @@ const DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_BASE = "https://generativelanguage.googleapis.com";
 const MAX_CLIP_BYTES = 52_428_800; // 50 MB
 const MAX_CLIP_SECONDS = 180; // 3 minutes
-const STALE_PROCESSING_MS = 5 * 60 * 1000; // 5 minutes
-const CLIP_POLL_DEADLINE_MS = 105_000; // leave headroom before 150s Free wall-clock limit
+const STALE_PROCESSING_MS = 7 * 60 * 1000; // 7 minutes (> 400s paid-plan max wall-clock)
+const TOTAL_DEADLINE_MS = 130_000; // 130s total budget (leaves 20s headroom before 150s Free wall-clock for finally cleanup)
+const CLEANUP_TIMEOUT_MS = 5_000;
 const CLIP_POLL_INTERVAL_MS = 2_000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIKTOK_URL_RE = /https?:\/\/(?:www\.|vt\.|vm\.|m\.)?tiktok\.com\/[^\s<>"')]+/gi;
@@ -290,6 +292,28 @@ function normalizePlaces(raw: unknown): Array<Record<string, unknown>> {
   return out;
 }
 
+/** Strip emails, phone numbers, national IDs (13/18-digit), and passport numbers from ticket fields. */
+export function scrubPII(input: string): string {
+  if (!input) return "";
+  let s = input;
+  // 1. Email addresses (with optional label)
+  s = s.replace(/(?:(?:e-?mail|อีเมล)\s*[:#：]?\s*)?[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/gi, "");
+  // 2. Explicit passport / national ID / phone labels with following identifier
+  s = s.replace(/(?:passport|พาสปอร์ต|หนังสือเดินทาง|national\s*id|citizen\s*id|\bid(?:\s*(?:no|number|card))?|บัตรประชาชน|เลขบัตร|tel|phone|mobile|โทร(?:ศัพท์)?|เบอร์(?:โทร)?)\s*[:#：]?\s*[+A-Za-z0-9().\-\s]{5,24}/gi, "");
+  // 3. Thai 13-digit national ID (with or without spaces/dashes) & Chinese 18-digit ID
+  s = s.replace(/\b\d[-\s]?\d{4}[-\s]?\d{5}[-\s]?\d{2}[-\s]?\d\b/g, "");
+  s = s.replace(/\b\d{17}[\dXx]\b/g, "");
+  // 4. Generic passport number pattern (1-2 uppercase letters + 7-8 digits)
+  s = s.replace(/\b[A-Z]{1,2}\d{7,8}\b/g, "");
+  // 5. Phone numbers (9+ digits with optional +/spaces/dashes/parens; preserves YYYY-MM-DD dates)
+  s = s.replace(/(?<!\d)(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?){2,4}\d{3,4}(?!\d)/g, (m) => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(m.trim())) return m;
+    const digits = m.replace(/\D/g, "");
+    return digits.length >= 9 ? "" : m;
+  });
+  return s.replace(/(?:\s*·\s*){2,}/g, " · ").replace(/\s{2,}/g, " ").replace(/^[\s·,;/:-]+|[\s·,;/:-]+$/g, "").trim();
+}
+
 export function normalizeResult(
   kind: ClipJob["kind"],
   raw: Record<string, unknown>,
@@ -319,6 +343,8 @@ export function normalizeResult(
   if (kind === "ticket") {
     if (raw.is_ticket === false) return { error: "not_a_ticket" };
     const type = ALLOWED_TICKET_TYPES.has(String(raw.type)) ? String(raw.type) : "other";
+    const refRaw = str(raw.ref, 40);
+    const refClean = /@/.test(refRaw) || /^\d{13,}$/.test(refRaw.replace(/\D/g, "")) ? "" : refRaw;
     const result: Record<string, unknown> = {
       type,
       number: str(raw.number, 40),
@@ -328,12 +354,12 @@ export function normalizeResult(
       end_time: str(raw.end_time, 8),
       from: str(raw.from, 60),
       to: str(raw.to, 60),
-      place_zh: str(raw.place_zh, 120),
-      address_zh: str(raw.address_zh, 160),
-      seat: str(raw.seat, 40),
-      ref: str(raw.ref, 40),
-      note_th: str(raw.note_th, 300),
-      note_en: str(raw.note_en, 300),
+      place_zh: scrubPII(str(raw.place_zh, 120)),
+      address_zh: scrubPII(str(raw.address_zh, 160)),
+      seat: scrubPII(str(raw.seat, 40)),
+      ref: refClean,
+      note_th: scrubPII(str(raw.note_th, 300)),
+      note_en: scrubPII(str(raw.note_en, 300)),
     };
     if (!result.number && !result.date && !result.place_zh && !result.ref) {
       return { error: "not_a_ticket" };
@@ -368,12 +394,25 @@ export function normalizeResult(
   return { result: out };
 }
 
+/* ----- Deadline & Timeout Helpers ----- */
+
+function remainingMs(deadlineMs: number): number {
+  const rem = deadlineMs - Date.now();
+  if (rem <= 1_000) throw new Error("deadline_exceeded");
+  return rem;
+}
+
+function signalFor(deadlineMs: number): AbortSignal {
+  return AbortSignal.timeout(remainingMs(deadlineMs));
+}
+
 /* ----- Gemini API Calls ----- */
 
 async function callGemini(
   env: WorkerEnv,
   parts: Array<Record<string, unknown>>,
   responseSchema: Record<string, unknown>,
+  deadlineMs: number,
   fetchImpl: typeof fetch = fetch,
 ): Promise<Record<string, unknown>> {
   const models = env.geminiFallbackModel && env.geminiFallbackModel !== env.geminiModel
@@ -398,6 +437,7 @@ async function callGemini(
           temperature: 0.1,
         },
       }),
+      signal: signalFor(deadlineMs),
     });
 
     if ((res.status === 429 || res.status === 503) && i + 1 < models.length) {
@@ -432,6 +472,7 @@ async function uploadClipToGeminiFiles(
   mimeType: string,
   contentLength: number | null,
   displayName: string,
+  deadlineMs: number,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ name: string; uri: string; state: string; durationSec: number | null }> {
   if (!storageRes.body) throw new Error("download_failed");
@@ -451,6 +492,7 @@ async function uploadClipToGeminiFiles(
     method: "POST",
     headers: startHeaders,
     body: JSON.stringify({ file: { display_name: displayName } }),
+    signal: signalFor(deadlineMs),
   });
   if (!startRes.ok) {
     await startRes.text().catch(() => "");
@@ -473,6 +515,7 @@ async function uploadClipToGeminiFiles(
     method: "POST",
     headers: uploadHeaders,
     body: storageRes.body,
+    signal: signalFor(deadlineMs),
   });
   if (!uploadRes.ok) {
     await uploadRes.text().catch(() => "");
@@ -495,12 +538,13 @@ async function uploadClipToGeminiFiles(
 async function waitForGeminiFileActive(
   env: WorkerEnv,
   fileName: string,
-  startedMs: number,
+  deadlineMs: number,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ uri: string; durationSec: number | null }> {
-  while (Date.now() - startedMs < CLIP_POLL_DEADLINE_MS) {
+  while (Date.now() < deadlineMs - 1_000) {
     const res = await fetchImpl(`${GEMINI_BASE}/v1beta/${fileName}`, {
       headers: { "x-goog-api-key": env.geminiApiKey },
+      signal: signalFor(deadlineMs),
     });
     if (!res.ok) {
       await res.text().catch(() => "");
@@ -518,7 +562,9 @@ async function waitForGeminiFileActive(
     if (meta.state === "FAILED") {
       throw new Error("gemini_file_failed");
     }
-    await new Promise((r) => setTimeout(r, CLIP_POLL_INTERVAL_MS));
+    const waitMs = Math.min(CLIP_POLL_INTERVAL_MS, Math.max(0, deadlineMs - Date.now() - 1_000));
+    if (waitMs <= 0) break;
+    await new Promise((r) => setTimeout(r, waitMs));
   }
   throw new Error("clip_timeout");
 }
@@ -528,6 +574,7 @@ async function deleteGeminiFile(env: WorkerEnv, fileName: string, fetchImpl: typ
     await fetchImpl(`${GEMINI_BASE}/v1beta/${fileName}`, {
       method: "DELETE",
       headers: { "x-goog-api-key": env.geminiApiKey },
+      signal: AbortSignal.timeout(CLEANUP_TIMEOUT_MS),
     });
   } catch {
     // best-effort cleanup
@@ -547,6 +594,7 @@ async function deleteStorageObject(
         apikey: env.serviceRoleKey,
         Authorization: `Bearer ${env.serviceRoleKey}`,
       },
+      signal: AbortSignal.timeout(CLEANUP_TIMEOUT_MS),
     });
   } catch {
     // best-effort cleanup
@@ -556,10 +604,15 @@ async function deleteStorageObject(
 async function finishJob(
   env: WorkerEnv,
   jobId: string,
+  claimedStartedAt: string | null | undefined,
   patch: { status: "done" | "error"; result?: Record<string, unknown> | null; error?: string | null },
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
-  await fetchImpl(`${env.supabaseUrl}/rest/v1/clip_jobs?id=eq.${encodeURIComponent(jobId)}`, {
+  let query = `id=eq.${encodeURIComponent(jobId)}&status=eq.processing`;
+  if (claimedStartedAt) {
+    query += `&started_at=eq.${encodeURIComponent(claimedStartedAt)}`;
+  }
+  await fetchImpl(`${env.supabaseUrl}/rest/v1/clip_jobs?${query}`, {
     method: "PATCH",
     headers: {
       apikey: env.serviceRoleKey,
@@ -574,6 +627,7 @@ async function finishJob(
       body: null, // always clear user text per clip_jobs_payload_check & privacy policy
       finished_at: new Date().toISOString(),
     }),
+    signal: AbortSignal.timeout(CLEANUP_TIMEOUT_MS),
   });
 }
 
@@ -584,7 +638,7 @@ export async function processJob(
   env: WorkerEnv,
   fetchImpl: typeof fetch = fetch,
 ): Promise<void> {
-  const startedMs = Date.now();
+  const deadlineMs = Date.now() + TOTAL_DEADLINE_MS;
   let geminiFileName: string | null = null;
   const storageBucket = job.kind === "clip" ? "clips" : job.kind === "text" ? null : "photos";
 
@@ -608,6 +662,7 @@ export async function processJob(
           env,
           [{ text: `${PROMPT_TEXT}\n\n---\n${bodyText}` }],
           PLACES_RESULT_SCHEMA,
+          deadlineMs,
           fetchImpl,
         );
         const norm = normalizeResult("text", raw, links);
@@ -624,6 +679,7 @@ export async function processJob(
             apikey: env.serviceRoleKey,
             Authorization: `Bearer ${env.serviceRoleKey}`,
           },
+          signal: signalFor(deadlineMs),
         },
       );
       if (!storageRes.ok) throw new Error("download_failed");
@@ -645,6 +701,7 @@ export async function processJob(
           { text: prompt },
         ],
         schema,
+        deadlineMs,
         fetchImpl,
       );
       const norm = normalizeResult(job.kind, raw);
@@ -666,6 +723,7 @@ export async function processJob(
             apikey: env.serviceRoleKey,
             Authorization: `Bearer ${env.serviceRoleKey}`,
           },
+          signal: signalFor(deadlineMs),
         },
       );
       if (!storageRes.ok || !storageRes.body) throw new Error("download_failed");
@@ -678,13 +736,13 @@ export async function processJob(
       }
       const mimeType = mimeFromClipPath(job.path, storageRes.headers.get("content-type"));
 
-      const uploaded = await uploadClipToGeminiFiles(env, storageRes, mimeType, contentLength, job.id, fetchImpl);
+      const uploaded = await uploadClipToGeminiFiles(env, storageRes, mimeType, contentLength, job.id, deadlineMs, fetchImpl);
       geminiFileName = uploaded.name;
 
       let fileUri = uploaded.uri;
       let durationSec = uploaded.durationSec;
       if (uploaded.state !== "ACTIVE") {
-        const active = await waitForGeminiFileActive(env, uploaded.name, startedMs, fetchImpl);
+        const active = await waitForGeminiFileActive(env, uploaded.name, deadlineMs, fetchImpl);
         fileUri = active.uri;
         if (active.durationSec !== null) durationSec = active.durationSec;
       }
@@ -701,6 +759,7 @@ export async function processJob(
             { text: PROMPT_CLIP },
           ],
           PLACES_RESULT_SCHEMA,
+          deadlineMs,
           fetchImpl,
         );
         const norm = normalizeResult("clip", raw);
@@ -731,6 +790,7 @@ export async function processJob(
       await finishJob(
         env,
         job.id,
+        job.started_at,
         { status: finalStatus, result: finalResult, error: finalError },
         fetchImpl,
       );
@@ -850,6 +910,7 @@ export async function handleRequest(
   }
 
   // 4. Non-blocking execution via EdgeRuntime.waitUntil (await fallback in non-Deno test env)
+  if (!claimed.started_at) claimed.started_at = nowIso;
   const work = processJob(claimed, env, fetchImpl);
   if (typeof EdgeRuntime !== "undefined" && EdgeRuntime && typeof EdgeRuntime.waitUntil === "function") {
     EdgeRuntime.waitUntil(work);
