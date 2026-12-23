@@ -298,8 +298,11 @@ export function scrubPII(input: string): string {
   let s = input;
   // 1. Email addresses (with optional label)
   s = s.replace(/(?:(?:e-?mail|อีเมล)\s*[:#：]?\s*)?[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/gi, "");
-  // 2. Explicit passport / national ID / phone labels with following identifier
-  s = s.replace(/(?:passport|พาสปอร์ต|หนังสือเดินทาง|national\s*id|citizen\s*id|\bid(?:\s*(?:no|number|card))?|บัตรประชาชน|เลขบัตร|tel|phone|mobile|โทร(?:ศัพท์)?|เบอร์(?:โทร)?)\s*[:#：]?\s*[+A-Za-z0-9().\-\s]{5,24}/gi, "");
+  // 2. Explicit passport / national ID / phone labels followed by an actual identifier containing digits
+  s = s.replace(
+    /(?:\b(?:passport|national\s*id|citizen\s*id|id(?:\s*(?:no|number|card))?|tel|telephone|phone|mobile)\b|(?:พาสปอร์ต|หนังสือเดินทาง|บัตรประชาชน|เลขบัตร|โทร(?:ศัพท์)?|เบอร์(?:โทร)?))\s*[:#：]?\s*(?:(?=(?:[\s+().\-]*\d){6,})\+?\(?\d[\d\s().\-]{5,22}\d|(?=(?:[A-Za-z0-9\-]*\d){4,})[A-Za-z0-9\-]{5,24})\b/gi,
+    "",
+  );
   // 3. Thai 13-digit national ID (with or without spaces/dashes) & Chinese 18-digit ID
   s = s.replace(/\b\d[-\s]?\d{4}[-\s]?\d{5}[-\s]?\d{2}[-\s]?\d\b/g, "");
   s = s.replace(/\b\d{17}[\dXx]\b/g, "");
