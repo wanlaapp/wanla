@@ -128,6 +128,102 @@ export function extractTikTokLinks(text: string): Array<{ url: string; author: s
   return out;
 }
 
+const TIKTOK_SAFE_HOST_RE = /^(?:www\.|vt\.|vm\.|m\.)?tiktok\.com$/i;
+const TIKTOK_VIDEO_ID_RE = /\/(?:video|player\/v1)\/(\d{6,})/;
+const TIKTOK_AUTHOR_RE = /^\/(@[^/?#]+)\/video\/\d{6,}/;
+const TIKTOK_RESOLVE_TIMEOUT_MS = 4_000;
+const TIKTOK_MAX_HOPS = 3;
+
+function parseSafeTikTokUrl(rawUrl: string): URL | null {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== "https:") return null;
+    if (!TIKTOK_SAFE_HOST_RE.test(u.hostname)) return null;
+    return u;
+  } catch {
+    return null;
+  }
+}
+
+function canonicalizeTikTok(u: URL): { url: string; author: string; hasVideoId: boolean } {
+  const vm = u.pathname.match(TIKTOK_VIDEO_ID_RE);
+  if (!vm) return { url: u.toString(), author: "", hasVideoId: false };
+  const vid = vm[1];
+  const am = u.pathname.match(TIKTOK_AUTHOR_RE);
+  const author = am ? am[1] : "";
+  const url = author
+    ? `https://www.tiktok.com/${author}/video/${vid}`
+    : `https://www.tiktok.com/video/${vid}`;
+  return { url, author, hasVideoId: true };
+}
+
+/**
+ * Expand short TikTok links (vt.tiktok.com / vm.tiktok.com) to canonical /video/<id> URLs
+ * so the in-app TikTok player iframe can load. Strict SSRF guard on every hop; never downloads video or calls oEmbed.
+ */
+export async function resolveTikTokLink(
+  rawUrl: string,
+  deadlineMs: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ url: string; author: string; ok: boolean }> {
+  const fallback = { url: rawUrl, author: "", ok: false };
+  let current = parseSafeTikTokUrl(rawUrl);
+  if (!current) return fallback;
+
+  const init = canonicalizeTikTok(current);
+  if (init.hasVideoId) return { url: init.url, author: init.author, ok: false };
+
+  try {
+    for (let hop = 0; hop < TIKTOK_MAX_HOPS; hop++) {
+      const rem = deadlineMs - Date.now() - 1_000;
+      if (rem <= 200) break;
+      const timeoutMs = Math.min(TIKTOK_RESOLVE_TIMEOUT_MS, rem);
+
+      let res = await fetchImpl(current.toString(), {
+        method: "HEAD",
+        redirect: "manual",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      await res.body?.cancel().catch(() => {});
+
+      if (res.status < 300 || res.status >= 400) {
+        const rem2 = deadlineMs - Date.now() - 1_000;
+        if (rem2 <= 200) break;
+        res = await fetchImpl(current.toString(), {
+          method: "GET",
+          redirect: "manual",
+          signal: AbortSignal.timeout(Math.min(TIKTOK_RESOLVE_TIMEOUT_MS, rem2)),
+        });
+        await res.body?.cancel().catch(() => {});
+      }
+
+      if (res.status < 300 || res.status >= 400) break;
+      const loc = res.headers.get("location");
+      if (!loc) break;
+
+      let nextStr: string;
+      try {
+        nextStr = new URL(loc, current).toString();
+      } catch {
+        break;
+      }
+
+      // Strict SSRF guard: every redirect hop must stay on https://(www.|vt.|vm.|m.)?tiktok.com
+      const nextUrl = parseSafeTikTokUrl(nextStr);
+      if (!nextUrl) return fallback;
+
+      const canon = canonicalizeTikTok(nextUrl);
+      if (canon.hasVideoId) {
+        return { url: canon.url, author: canon.author, ok: false };
+      }
+      current = nextUrl;
+    }
+  } catch {
+    // timeout or network error: safely fall back to original link without failing the job
+  }
+  return fallback;
+}
+
 export function parseVideoDurationSec(duration: unknown): number | null {
   if (typeof duration !== "string") return null;
   const m = duration.match(/^(\d+(?:\.\d+)?)s$/);
@@ -676,7 +772,10 @@ export async function processJob(
 
     if (job.kind === "text") {
       const bodyText = String(job.body || "").trim();
-      const links = extractTikTokLinks(bodyText);
+      const rawLinks = extractTikTokLinks(bodyText);
+      const links = rawLinks.length
+        ? await Promise.all(rawLinks.map((l) => resolveTikTokLink(l.url, deadlineMs, fetchImpl)))
+        : [];
       const nonUrlText = bodyText.replace(TIKTOK_URL_RE, "").trim();
       if (!nonUrlText && links.length) {
         finalStatus = "done";
