@@ -1898,4 +1898,5 @@ Object.assign(LANG_EN, {
   "ลิงก์เปิด 大众点评 / 美团 / 小红书 ค้นร้านนี้ + ดูโปรและรีวิว": "Links to open 大众点评 / 美团 / 小红书 to search this restaurant + see deals and reviews",
   "คัดลอกชื่อ {*} แล้ว · วางค้นหาใน WeChat ได้เลย": "Copied {1} · paste it in the WeChat search",
   "💬 ใน WeChat ค้นหา 毕棚沟景区 (บัญชีทางการของสถานที่) หรือมินิโปรแกรม 阿坝旅游": "💬 In WeChat search 毕棚沟景区 (the scenic area's official account) or the mini program 阿坝旅游",
+  "🤖 เปิดคลิป TikTok และให้ AI อ่านเพิ่ม": "🤖 Open TikTok clip & let AI read more",
 });

@@ -128,8 +128,10 @@ function bindAI() {
   g("am-local").onclick = () => { show("days"); placeForm(null); };
   g("tk-find").onclick = () => {
     const txt = g("tk-t").value.trim(); if (!txt) return toast("วางข้อความรีวิวก่อน");
-    const list = findPlacesInText(txt), links = (txt.match(/https?:\/\/\S+/g) || []).length;
-    g("tk-out").innerHTML = `${links ? `<p class="mut" style="font-size:15px;margin:8px 0 4px">พบลิงก์ ${links} ลิงก์ (แอปไม่ได้เปิดอ่านลิงก์)</p>` : ""}${list.length ? list.map((x, i) => `<div class="nv-row"><b>${esc(String(x.name).split(" (")[0])}</b><span class="mut">${esc(x.zh)} · ${esc((CITIES[x.city] || {}).th || "")}${x.ll ? "" : " · ไม่มีพิกัด (Amap หาให้ตอนนำทาง)"}</span>${addDayHTML(x, "tk|" + i)}</div>`).join("") : `<p class="mut" style="margin:8px 0 0">ไม่พบชื่อสถานที่ที่แอปรู้จัก ลองวางชื่อภาษาจีนของสถานที่ (เช่น 宽窄巷子)</p>`}`;
+    const list = findPlacesInText(txt), hasTk = TIKTOK_RE.test(txt), links = (txt.match(/https?:\/\/\S+/g) || []).length;
+    if (!list.length && hasTk) { aiqSend("text", txt.slice(0, 6000)); return; }
+    g("tk-out").innerHTML = `${links && !hasTk ? `<p class="mut" style="font-size:15px;margin:8px 0 4px">พบลิงก์ ${links} ลิงก์ (แอปไม่ได้เปิดอ่านลิงก์)</p>` : ""}${list.length ? list.map((x, i) => `<div class="nv-row"><b>${esc(String(x.name).split(" (")[0])}</b><span class="mut">${esc(x.zh)} · ${esc((CITIES[x.city] || {}).th || "")}${x.ll ? "" : " · ไม่มีพิกัด (Amap หาให้ตอนนำทาง)"}</span>${addDayHTML(x, "tk|" + i)}</div>`).join("") : `<p class="mut" style="margin:8px 0 0">ไม่พบชื่อสถานที่ที่แอปรู้จัก ลองวางชื่อภาษาจีนของสถานที่ (เช่น 宽窄巷子)</p>`}${list.length && hasTk ? `<div class="acts" style="margin-top:8px"><button class="btn sm" id="tk-ai-link">🤖 เปิดคลิป TikTok และให้ AI อ่านเพิ่ม</button></div>` : ""}`;
+    const ail = g("tk-ai-link"); if (ail) ail.onclick = () => aiqSend("text", txt.slice(0, 6000));
     g("tk-out").querySelectorAll("[data-tkadd]").forEach(b => b.onclick = () => { const x = list[+b.dataset.tkadd]; S.days[cur].points.push({ tag: x.tag, name: x.name, zh: x.zh, en: x.en, desc: x.desc, ll: x.ll || undefined }); save(); renderDays(); renderHero(); b.disabled = true; b.textContent = "✓ เพิ่มแล้ว"; toast("เพิ่ม " + String(x.name).split(" (")[0] + " แล้ว"); });
   };
 }

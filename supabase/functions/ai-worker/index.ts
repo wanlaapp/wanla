@@ -224,6 +224,155 @@ export async function resolveTikTokLink(
   return fallback;
 }
 
+const TIKTOK_CAPTION_HOST_RE = /^(?:www\.|m\.)?tiktok\.com$/i;
+const TIKTOK_CAPTION_TIMEOUT_MS = 6_000;
+const TIKTOK_CAPTION_MAX_BYTES = 1_572_864; // 1.5 MB
+const TIKTOK_CAPTION_MAX_CHARS = 3_000;
+const TIKTOK_BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+function decodeHtmlEntities(s: string): string {
+  return s
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)));
+}
+
+async function readTextLimited(res: Response, maxBytes: number): Promise<string> {
+  if (!res.body) return (await res.text()).slice(0, maxBytes);
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (total < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done || !value) break;
+      const take = Math.min(value.byteLength, maxBytes - total);
+      chunks.push(take === value.byteLength ? value : value.subarray(0, take));
+      total += take;
+      if (total >= maxBytes) {
+        await reader.cancel().catch(() => {});
+        break;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    merged.set(c, offset);
+    offset += c.byteLength;
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(merged);
+}
+
+/**
+ * Fetch public TikTok HTML page caption (never downloads video files).
+ * Strict SSRF guard: https://(www.|m.)?tiktok.com/.../video/<digits> only, <=6s timeout, <=1.5MB read cap.
+ */
+export async function fetchTikTokCaption(
+  canonicalUrl: string,
+  deadlineMs: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ caption: string; author: string }> {
+  const empty = { caption: "", author: "" };
+  let u: URL;
+  try {
+    u = new URL(canonicalUrl);
+  } catch {
+    return empty;
+  }
+  if (u.protocol !== "https:" || !TIKTOK_CAPTION_HOST_RE.test(u.hostname) || !TIKTOK_VIDEO_ID_RE.test(u.pathname)) {
+    return empty;
+  }
+
+  const rem = deadlineMs - Date.now() - 1_000;
+  if (rem <= 300) return empty;
+  const timeoutMs = Math.min(TIKTOK_CAPTION_TIMEOUT_MS, rem);
+
+  try {
+    const res = await fetchImpl(u.toString(), {
+      method: "GET",
+      redirect: "manual",
+      headers: {
+        "User-Agent": TIKTOK_BROWSER_UA,
+        "Accept": "text/html,application/xhtml+xml",
+        "Accept-Language": "th-TH,th;q=0.9,en;q=0.8",
+      },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => {});
+      return empty;
+    }
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (/^(video|audio)\/|application\/octet-stream/.test(ct)) {
+      await res.body?.cancel().catch(() => {});
+      return empty;
+    }
+
+    const html = await readTextLimited(res, TIKTOK_CAPTION_MAX_BYTES);
+    let caption = "";
+    let author = "";
+
+    // 1. Primary: __UNIVERSAL_DATA_FOR_REHYDRATION__ JSON script
+    const rehydMatch = html.match(/<script\s+id=["']__UNIVERSAL_DATA_FOR_REHYDRATION__["'][^>]*>([\s\S]*?)<\/script>/i);
+    if (rehydMatch && rehydMatch[1]) {
+      try {
+        const data = JSON.parse(rehydMatch[1]) as {
+          __DEFAULT_SCOPE__?: Record<string, {
+            itemInfo?: { itemStruct?: { desc?: unknown; author?: { uniqueId?: unknown } } };
+          }>;
+        };
+        const struct = data?.__DEFAULT_SCOPE__?.["webapp.video-detail"]?.itemInfo?.itemStruct;
+        if (struct && typeof struct.desc === "string") {
+          caption = struct.desc.trim();
+        }
+        const uid = struct?.author?.uniqueId;
+        if (typeof uid === "string" && uid.trim()) {
+          author = uid.trim().startsWith("@") ? uid.trim() : `@${uid.trim()}`;
+        }
+      } catch {
+        // fall through to regex fallbacks
+      }
+    }
+
+    // 2. Fallback: JSON "desc":"..." field
+    if (!caption) {
+      const dm = html.match(/"desc"\s*:\s*"((?:\\.|[^"\\]){4,4000})"/);
+      if (dm && dm[1]) {
+        try {
+          const decoded = JSON.parse(`"${dm[1]}"`);
+          if (typeof decoded === "string") caption = decoded.trim();
+        } catch {
+          // ignore malformed escape
+        }
+      }
+    }
+
+    // 3. Fallback: <meta name="description" content="...">
+    if (!caption) {
+      const mm =
+        html.match(/<meta\s+[^>]*name=["']description["'][^>]*content=["']([^"']+)["'][^>]*>/i) ||
+        html.match(/<meta\s+[^>]*content=["']([^"']+)["'][^>]*name=["']description["'][^>]*>/i);
+      if (mm && mm[1]) {
+        caption = decodeHtmlEntities(mm[1]).trim();
+      }
+    }
+
+    return {
+      caption: caption.slice(0, TIKTOK_CAPTION_MAX_CHARS),
+      author,
+    };
+  } catch {
+    return empty;
+  }
+}
+
 export function parseVideoDurationSec(duration: unknown): number | null {
   if (typeof duration !== "string") return null;
   const m = duration.match(/^(\d+(?:\.\d+)?)s$/);
@@ -352,9 +501,9 @@ const SIGN_RESULT_SCHEMA = {
 
 const PROMPT_TEXT =
   "You are a travel assistant for Thai travelers visiting abroad (China, Japan, and other countries). " +
-  "Extract every specific tourist attraction, restaurant, cafe, market, or shopping place mentioned in the review text. " +
+  "Extract every specific tourist attraction, restaurant, cafe, market, or shopping place mentioned in the review text or TikTok caption (including pure Thai descriptions and Thai transliterations such as 'ภูเขาหิมะหลงโถวซาน' -> 龙头山, 'วัดต้าฉือ' -> 大慈寺, 'ถนนคนเดินไท่กู๋หลี่' -> 成都远洋太古里, 'ชุนซีลู่' -> 春熙路, 'แพนด้ายักษ์ปีนตึก IFS' -> 成都IFS国际金融中心). " +
   "Identify the main city (lowercase English slug like chengdu, chongqing, shanghai, beijing, tokyo, sendai, osaka, kyoto, etc., or empty if unclear) and its local-script name (cityZh). " +
-  "For each place, set `zh` to its official local-script name (Chinese, Japanese, etc. — never empty), `en` to its English/Thai name, `tag` to see|eat|shop|cafe, `known` to canonical local name if famous, `sure` to false if ambiguous, and `as` to the original mention (<=60 chars). Return at most 30 places. Do not invent places.";
+  "For each place, set `zh` to its official local-script name (Chinese, Japanese, etc. — never empty), `en` to its English/Thai display name, `tag` to see|eat|shop|cafe, `known` to canonical local name if famous, `sure` to false if ambiguous, and `as` to the original mention snippet from the input (<=60 chars). Return at most 30 places. Do not invent places.";
 
 const PROMPT_CLIP =
   "You are a travel assistant for Thai travelers visiting abroad (China, Japan, and other countries). " +
@@ -776,15 +925,33 @@ export async function processJob(
       const links = rawLinks.length
         ? await Promise.all(rawLinks.map((l) => resolveTikTokLink(l.url, deadlineMs, fetchImpl)))
         : [];
+      const captionBlocks: string[] = [];
+      if (links.length) {
+        await Promise.all(links.map(async (link) => {
+          if (!TIKTOK_VIDEO_ID_RE.test(link.url)) return;
+          const got = await fetchTikTokCaption(link.url, deadlineMs, fetchImpl);
+          if (got.author && !link.author) link.author = got.author;
+          if (got.caption) {
+            link.ok = true;
+            captionBlocks.push(got.caption);
+          }
+        }));
+      }
       const nonUrlText = bodyText.replace(TIKTOK_URL_RE, "").trim();
-      if (!nonUrlText && links.length) {
+      if (!nonUrlText && !captionBlocks.length && links.length) {
         finalStatus = "done";
         finalResult = { city: "", cityZh: "", places: [], links };
         finalError = null;
       } else {
+        const inputParts: string[] = [];
+        if (nonUrlText) inputParts.push(nonUrlText);
+        if (captionBlocks.length) {
+          inputParts.push(captionBlocks.map((c, idx) => `[TikTok caption ${idx + 1}]\n${c}`).join("\n\n"));
+        }
+        const combined = inputParts.join("\n\n") || bodyText;
         const raw = await callGemini(
           env,
-          [{ text: `${PROMPT_TEXT}\n\n---\n${bodyText}` }],
+          [{ text: `${PROMPT_TEXT}\n\n---\n${combined}` }],
           PLACES_RESULT_SCHEMA,
           deadlineMs,
           fetchImpl,
