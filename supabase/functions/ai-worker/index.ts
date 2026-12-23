@@ -19,6 +19,7 @@ export interface WorkerEnv {
   geminiApiKey: string;
   geminiModel: string;
   geminiFallbackModel: string;
+  allowedExtraOrigins?: string;
 }
 
 export interface ClipJob {
@@ -52,19 +53,39 @@ const EXACT_ORIGINS = new Set([
   "https://wanlaapp.github.io",
 ]);
 
-export function isAllowedOrigin(origin: string | null): boolean {
-  if (!origin) return false;
-  if (EXACT_ORIGINS.has(origin)) return true;
-  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin);
+function parseExtraOrigins(raw?: string): Set<string> {
+  const out = new Set<string>();
+  const src = raw !== undefined ? raw : (typeof Deno !== "undefined" ? Deno.env.get("ALLOWED_EXTRA_ORIGINS") || "" : "");
+  if (!src) return out;
+  for (const part of src.split(",")) {
+    const trimmed = part.trim();
+    if (!trimmed || trimmed.includes("*")) continue;
+    try {
+      const u = new URL(trimmed);
+      if ((u.protocol === "https:" || u.protocol === "http:") && u.origin === trimmed) {
+        out.add(trimmed);
+      }
+    } catch {
+      // ignore invalid origin entry
+    }
+  }
+  return out;
 }
 
-export function buildCorsHeaders(origin: string | null): Record<string, string> {
+export function isAllowedOrigin(origin: string | null, extraRaw?: string): boolean {
+  if (!origin || origin === "*") return false;
+  if (EXACT_ORIGINS.has(origin)) return true;
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin)) return true;
+  return parseExtraOrigins(extraRaw).has(origin);
+}
+
+export function buildCorsHeaders(origin: string | null, extraRaw?: string): Record<string, string> {
   const headers: Record<string, string> = {
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Vary": "Origin",
   };
-  if (origin && isAllowedOrigin(origin)) {
+  if (origin && isAllowedOrigin(origin, extraRaw)) {
     headers["Access-Control-Allow-Origin"] = origin;
   }
   return headers;
@@ -134,7 +155,8 @@ function getEnv(): WorkerEnv {
   const geminiApiKey = Deno.env.get("GEMINI_API_KEY") || "";
   const geminiModel = (Deno.env.get("GEMINI_MODEL") || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
   const geminiFallbackModel = (Deno.env.get("GEMINI_FALLBACK_MODEL") || DEFAULT_FALLBACK_MODEL).trim() || DEFAULT_FALLBACK_MODEL;
-  return { supabaseUrl, serviceRoleKey, anonKey, geminiApiKey, geminiModel, geminiFallbackModel };
+  const allowedExtraOrigins = Deno.env.get("ALLOWED_EXTRA_ORIGINS") || "";
+  return { supabaseUrl, serviceRoleKey, anonKey, geminiApiKey, geminiModel, geminiFallbackModel, allowedExtraOrigins };
 }
 
 /* ----- Gemini Schemas & Prompts ----- */
@@ -811,7 +833,7 @@ export async function handleRequest(
   fetchImpl: typeof fetch = fetch,
 ): Promise<Response> {
   const origin = req.headers.get("origin");
-  const cors = buildCorsHeaders(origin);
+  const cors = buildCorsHeaders(origin, envOverride?.allowedExtraOrigins);
 
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: cors });
