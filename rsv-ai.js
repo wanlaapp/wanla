@@ -57,7 +57,7 @@ function rvaiNotice(title, msg, o) {
 }
 function rvaiWait(sub) {
   dlg(`<h3 style="margin-top:0">📷 AI กำลังอ่านใบจอง</h3><div class="ai-wait" id="rvai-wait" role="status"><span class="ai-spin" aria-hidden="true"></span><span id="rvai-sub">${esc(sub)}</span></div>
-    <p class="mut" style="margin:10px 0 0;font-size:15px;line-height:1.55">${esc("ปกติราว 1 นาที ถ้าเครื่องผู้พัฒนาปิดอยู่จะนานกว่านั้น · รูปถูกย่อและตัดตำแหน่ง GPS ในเครื่องก่อนส่ง และถูกลบหลังอ่านเสร็จ")}</p>
+    <p class="mut" style="margin:10px 0 0;font-size:15px;line-height:1.55">${esc("ปกติราว 5–30 วินาที (ประมวลผลผ่าน Google Gemini AI) · รูปถูกย่อและตัดตำแหน่ง GPS ในเครื่องก่อนส่ง และถูกลบหลังอ่านเสร็จ")}</p>
     <div class="acts rvai-acts"><button class="btn" id="rvai-man">✍️ กรอกเอง</button><button class="btn ghost" id="rvai-x">ปิด · ดูผลทีหลังในหน้า AI</button></div>`);
   const d = document.getElementById("dlg");
   document.getElementById("rvai-x").onclick = () => d.close();
@@ -111,7 +111,7 @@ async function rvaiStart(file) {
     }
     rvaiSub(j.status === "processing" ? "AI กำลังอ่านรูป…" : "รอคิว AI…");
   }
-  rvaiNotice("AI ยังไม่ตอบ", "รอนานกว่าปกติ (ถ้าเครื่องผู้พัฒนาปิดอยู่ จะได้ผลเมื่อเปิด) ผลจะขึ้นในหน้า AI เมื่ออ่านเสร็จ ระหว่างนี้กรอกเองได้", { go: ["ไปหน้า AI", rvaiGoAi] });
+  rvaiNotice("AI ยังไม่ตอบ", "รอนานกว่าปกติ ระบบยังประมวลผลต่อให้ ผลจะขึ้นในหน้า AI เมื่ออ่านเสร็จ ระหว่างนี้กรอกเองได้", { go: ["ไปหน้า AI", rvaiGoAi] });
 }
 /* บันทึกรายการจองแล้ว = งานอ่านรูปนี้หมดหน้าที่ ลบออกจากเซิร์ฟเวอร์ (พลาดก็ไม่เป็นไร ผู้ใช้ลบเองในหน้า AI ได้) */
 function rvaiCleanup(jid) {

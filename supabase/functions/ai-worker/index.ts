@@ -1,0 +1,865 @@
+// Wanla AI Worker — Supabase Edge Function (Deno)
+// Processes queued clip_jobs (text, clip, menu, ticket, sign) via Google Gemini API.
+// Env secrets: GEMINI_API_KEY (required), GEMINI_MODEL (optional), GEMINI_FALLBACK_MODEL (optional),
+// plus built-in SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY.
+
+declare const Deno: {
+  env: { get(key: string): string | undefined };
+  serve: (handler: (req: Request) => Response | Promise<Response>) => unknown;
+};
+
+declare const EdgeRuntime: {
+  waitUntil?: (promise: Promise<unknown>) => void;
+} | undefined;
+
+export interface WorkerEnv {
+  supabaseUrl: string;
+  serviceRoleKey: string;
+  anonKey?: string;
+  geminiApiKey: string;
+  geminiModel: string;
+  geminiFallbackModel: string;
+}
+
+export interface ClipJob {
+  id: string;
+  user_id: string;
+  kind: "text" | "clip" | "menu" | "ticket" | "sign";
+  path: string | null;
+  body: string | null;
+  status: string;
+}
+
+const DEFAULT_MODEL = "gemini-3.1-flash-lite";
+const DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+const GEMINI_BASE = "https://generativelanguage.googleapis.com";
+const MAX_CLIP_BYTES = 52_428_800; // 50 MB
+const MAX_CLIP_SECONDS = 180; // 3 minutes
+const STALE_PROCESSING_MS = 5 * 60 * 1000; // 5 minutes
+const CLIP_POLL_DEADLINE_MS = 105_000; // leave headroom before 150s Free wall-clock limit
+const CLIP_POLL_INTERVAL_MS = 2_000;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TIKTOK_URL_RE = /https?:\/\/(?:www\.|vt\.|vm\.|m\.)?tiktok\.com\/[^\s<>"')]+/gi;
+const ALLOWED_TAGS = new Set(["see", "eat", "shop", "cafe"]);
+const ALLOWED_MEATS = new Set(["pork", "beef", "chicken", "lamb", "fish", "seafood", "offal", "none"]);
+const ALLOWED_TICKET_TYPES = new Set(["flight", "train", "hotel", "attraction", "other"]);
+
+const EXACT_ORIGINS = new Set([
+  "https://wanla.app",
+  "https://www.wanla.app",
+  "https://wanlaapp.github.io",
+]);
+
+export function isAllowedOrigin(origin: string | null): boolean {
+  if (!origin) return false;
+  if (EXACT_ORIGINS.has(origin)) return true;
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin);
+}
+
+export function buildCorsHeaders(origin: string | null): Record<string, string> {
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Vary": "Origin",
+  };
+  if (origin && isAllowedOrigin(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
+}
+
+function jsonResponse(body: unknown, status: number, cors: Record<string, string>): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+/** Chunked Uint8Array -> base64 (avoids spread `...bytes` call-stack overflow on 5MB images). */
+export function bytesToBase64(bytes: Uint8Array): string {
+  const chunkSize = 0x2000; // 8 KB
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const slice = bytes.subarray(i, Math.min(i + chunkSize, bytes.length));
+    let s = "";
+    for (let j = 0; j < slice.length; j++) s += String.fromCharCode(slice[j]);
+    parts.push(s);
+  }
+  return btoa(parts.join(""));
+}
+
+/** Extract TikTok links from text and return ok:false immediately (no oEmbed call per BACKLOG P2). */
+export function extractTikTokLinks(text: string): Array<{ url: string; author: string; ok: boolean }> {
+  const matches = text.match(TIKTOK_URL_RE) || [];
+  const seen = new Set<string>();
+  const out: Array<{ url: string; author: string; ok: boolean }> = [];
+  for (const raw of matches) {
+    const cleaned = raw.replace(/[.,;!?]+$/, "").replace(/^http:\/\//i, "https://");
+    const normalized = cleaned.replace(/^https:\/\/m\.tiktok\.com\//i, "https://www.tiktok.com/");
+    if (!/^https:\/\/(www\.|vt\.|vm\.)?tiktok\.com\//i.test(normalized)) continue;
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    out.push({ url: normalized, author: "", ok: false });
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+export function parseVideoDurationSec(duration: unknown): number | null {
+  if (typeof duration !== "string") return null;
+  const m = duration.match(/^(\d+(?:\.\d+)?)s$/);
+  return m ? Number(m[1]) : null;
+}
+
+function encodeStoragePath(path: string): string {
+  return path.split("/").map((seg) => encodeURIComponent(seg)).join("/");
+}
+
+function mimeFromClipPath(path: string, headerType: string | null): string {
+  if (headerType && /^video\/(mp4|quicktime|webm)/i.test(headerType)) {
+    return headerType.split(";")[0].trim().toLowerCase();
+  }
+  const lower = path.toLowerCase();
+  if (lower.endsWith(".mov")) return "video/quicktime";
+  if (lower.endsWith(".webm")) return "video/webm";
+  return "video/mp4";
+}
+
+function getEnv(): WorkerEnv {
+  const supabaseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
+  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+  const geminiApiKey = Deno.env.get("GEMINI_API_KEY") || "";
+  const geminiModel = (Deno.env.get("GEMINI_MODEL") || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+  const geminiFallbackModel = (Deno.env.get("GEMINI_FALLBACK_MODEL") || DEFAULT_FALLBACK_MODEL).trim() || DEFAULT_FALLBACK_MODEL;
+  return { supabaseUrl, serviceRoleKey, anonKey, geminiApiKey, geminiModel, geminiFallbackModel };
+}
+
+/* ----- Gemini Schemas & Prompts ----- */
+
+const PLACE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    zh: { type: "STRING", description: "Official local-script name (Chinese/Japanese/local language; required non-empty)" },
+    en: { type: "STRING", description: "English or Thai display name" },
+    tag: { type: "STRING", enum: ["see", "eat", "shop", "cafe"] },
+    known: { type: "STRING", description: "Canonical local name if well-known landmark, else empty string" },
+    sure: { type: "BOOLEAN", description: "true if confident this is a real specific place" },
+    as: { type: "STRING", description: "Original snippet from input (max 60 chars)" },
+  },
+  required: ["zh", "en", "tag", "known", "sure", "as"],
+};
+
+const PLACES_RESULT_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    city: { type: "STRING", description: "Lowercase English city slug e.g. chengdu, tokyo, sendai, shanghai, beijing, or empty string" },
+    cityZh: { type: "STRING", description: "City name in local script e.g. 成都, 東京, or empty string" },
+    places: { type: "ARRAY", items: PLACE_SCHEMA },
+  },
+  required: ["city", "cityZh", "places"],
+};
+
+const MENU_RESULT_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    is_menu: { type: "BOOLEAN", description: "true if the image is a food/drink menu, false otherwise" },
+    items: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          zh: { type: "STRING", description: "Dish name in original language (Chinese/Japanese/local)" },
+          py: { type: "STRING", description: "Pinyin or romaji pronunciation (empty if not applicable)" },
+          th: { type: "STRING", description: "Thai dish name" },
+          en: { type: "STRING", description: "English dish name" },
+          price: { type: "STRING", description: "Numeric price without currency symbol, or empty string" },
+          spicy: { type: "INTEGER", description: "Spiciness level 0 to 3" },
+          meat: {
+            type: "ARRAY",
+            items: {
+              type: "STRING",
+              enum: ["pork", "beef", "chicken", "lamb", "fish", "seafood", "offal", "none"],
+            },
+          },
+          desc: { type: "STRING", description: "Short Thai description of ingredients/taste" },
+          desc_en: { type: "STRING", description: "Short English description of ingredients/taste" },
+        },
+        required: ["zh", "py", "th", "en", "price", "spicy", "meat", "desc", "desc_en"],
+      },
+    },
+  },
+  required: ["is_menu", "items"],
+};
+
+const TICKET_RESULT_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    is_ticket: { type: "BOOLEAN", description: "true if image is a travel ticket, boarding pass, or booking confirmation" },
+    type: { type: "STRING", enum: ["flight", "train", "hotel", "attraction", "other"] },
+    number: { type: "STRING", description: "Flight number (e.g. CA404), train number (e.g. G123), or booking title" },
+    date: { type: "STRING", description: "Start date in YYYY-MM-DD or empty string" },
+    time: { type: "STRING", description: "Start time in HH:MM (24h) or empty string" },
+    end_date: { type: "STRING", description: "End/checkout date in YYYY-MM-DD or empty string" },
+    end_time: { type: "STRING", description: "Arrival/end time in HH:MM (24h) or empty string" },
+    from: { type: "STRING", description: "Origin IATA 3-letter airport code or station name, or empty string" },
+    to: { type: "STRING", description: "Destination IATA 3-letter airport code or station name, or empty string" },
+    place_zh: { type: "STRING", description: "Hotel or attraction name in local/original script, or empty string" },
+    address_zh: { type: "STRING", description: "Address in local/original script, or empty string" },
+    seat: { type: "STRING", description: "Seat/car/room number, or empty string" },
+    ref: { type: "STRING", description: "Booking reference / PNR code, or empty string" },
+    note_th: { type: "STRING", description: "Short helpful Thai note (gate, terminal, baggage, check-in info). NO personal data." },
+    note_en: { type: "STRING", description: "Short helpful English note (gate, terminal, baggage, check-in info). NO personal data." },
+  },
+  required: [
+    "is_ticket", "type", "number", "date", "time", "end_date", "end_time",
+    "from", "to", "place_zh", "address_zh", "seat", "ref", "note_th", "note_en",
+  ],
+};
+
+const SIGN_RESULT_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    th: { type: "STRING", description: "Natural Thai explanation/translation of the sign or storefront" },
+    en: { type: "STRING", description: "Natural English explanation/translation of the sign or storefront" },
+    texts: { type: "ARRAY", items: { type: "STRING" }, description: "Key original text lines visible on the sign (max 8)" },
+    city: { type: "STRING", description: "Lowercase English city slug if identifiable, else empty string" },
+    cityZh: { type: "STRING", description: "City name in local script if identifiable, else empty string" },
+    places: { type: "ARRAY", items: PLACE_SCHEMA },
+  },
+  required: ["th", "en", "texts", "city", "cityZh", "places"],
+};
+
+const PROMPT_TEXT =
+  "You are a travel assistant for Thai travelers visiting abroad (China, Japan, and other countries). " +
+  "Extract every specific tourist attraction, restaurant, cafe, market, or shopping place mentioned in the review text. " +
+  "Identify the main city (lowercase English slug like chengdu, chongqing, shanghai, beijing, tokyo, sendai, osaka, kyoto, etc., or empty if unclear) and its local-script name (cityZh). " +
+  "For each place, set `zh` to its official local-script name (Chinese, Japanese, etc. — never empty), `en` to its English/Thai name, `tag` to see|eat|shop|cafe, `known` to canonical local name if famous, `sure` to false if ambiguous, and `as` to the original mention (<=60 chars). Return at most 30 places. Do not invent places.";
+
+const PROMPT_CLIP =
+  "You are a travel assistant for Thai travelers visiting abroad (China, Japan, and other countries). " +
+  "Watch and listen to this travel video clip (visual signs, subtitles, and spoken audio). " +
+  "Extract every specific tourist attraction, restaurant, cafe, or shopping place shown or mentioned. " +
+  "Identify the main city (lowercase English slug e.g. chengdu, tokyo, sendai) and local-script name (cityZh). " +
+  "For each place, set `zh` to its official local-script name (never empty), `en` to English/Thai name, `tag` to see|eat|shop|cafe, `known` to canonical local name, `sure` to false if uncertain, and `as` to the subtitle/speech snippet (<=60 chars). Return at most 30 places.";
+
+const PROMPT_MENU =
+  "You are a travel assistant for Thai travelers. Inspect this photo. " +
+  "If it is NOT a food or drink menu, set `is_menu` to false and `items` to []. " +
+  "Otherwise set `is_menu` to true and extract up to 60 dishes/drinks. " +
+  "For each item provide original name (`zh`), pinyin/romaji (`py`), Thai name (`th`), English name (`en`), numeric price (`price`), spiciness 0-3 (`spicy`), likely meats (`meat` array using only pork, beef, chicken, lamb, fish, seafood, offal, none), and short Thai (`desc`) and English (`desc_en`) descriptions.";
+
+const PROMPT_TICKET =
+  "You are a travel assistant for Thai travelers. Inspect this photo of a travel booking, flight/train ticket, hotel confirmation, or attraction ticket. " +
+  "If it is NOT a ticket or booking confirmation, set `is_ticket` to false. " +
+  "Otherwise set `is_ticket` to true and extract only non-sensitive booking details: type, number, date (YYYY-MM-DD), time (HH:MM), end_date, end_time, from (3-letter IATA code for flights if known), to, place_zh, address_zh, seat, ref, note_th, note_en. " +
+  "CRITICAL PRIVACY RULE: NEVER include passenger/guest names, national ID numbers, passport numbers, phone numbers, email addresses, or credit card numbers anywhere in any field. Leave unreadable fields as empty strings; do not guess.";
+
+const PROMPT_SIGN =
+  "You are a travel assistant for Thai travelers visiting abroad (China, Japan, etc.). " +
+  "Read the sign, storefront, notice, or screenshot in this photo. " +
+  "Provide a clear Thai translation/explanation (`th`), English translation (`en`), up to 8 key original text lines (`texts`), and if the sign names specific places/shops/attractions, also extract `city`, `cityZh`, and `places` (with non-empty local-script `zh`).";
+
+/* ----- Output Normalization ----- */
+
+function str(v: unknown, max = 200): string {
+  return typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max) : "";
+}
+
+function normalizePlaces(raw: unknown): Array<Record<string, unknown>> {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: Array<Record<string, unknown>> = [];
+  for (const x of raw) {
+    if (!x || typeof x !== "object") continue;
+    const o = x as Record<string, unknown>;
+    const zh = str(o.zh, 120);
+    if (!zh || seen.has(zh)) continue;
+    seen.add(zh);
+    const tag = ALLOWED_TAGS.has(String(o.tag)) ? String(o.tag) : "see";
+    out.push({
+      zh,
+      en: str(o.en, 120),
+      tag,
+      known: str(o.known, 120),
+      sure: o.sure !== false,
+      as: str(o.as, 60),
+    });
+    if (out.length >= 30) break;
+  }
+  return out;
+}
+
+export function normalizeResult(
+  kind: ClipJob["kind"],
+  raw: Record<string, unknown>,
+  links?: Array<{ url: string; author: string; ok: boolean }>,
+): { result?: Record<string, unknown>; error?: string } {
+  if (kind === "menu") {
+    const itemsRaw = Array.isArray(raw.items) ? raw.items : [];
+    const items = itemsRaw
+      .filter((x): x is Record<string, unknown> => !!x && typeof x === "object")
+      .map((x) => ({
+        zh: str(x.zh, 120),
+        py: str(x.py, 120),
+        th: str(x.th, 120),
+        en: str(x.en, 120),
+        price: str(x.price, 24).replace(/^¥/, ""),
+        spicy: Math.max(0, Math.min(3, Math.round(Number(x.spicy) || 0))),
+        meat: (Array.isArray(x.meat) ? x.meat : []).map(String).filter((m) => ALLOWED_MEATS.has(m)),
+        desc: str(x.desc, 240),
+        desc_en: str(x.desc_en, 240),
+      }))
+      .filter((x) => x.zh || x.th)
+      .slice(0, 60);
+    if (raw.is_menu === false || !items.length) return { error: "not_a_menu" };
+    return { result: { items } };
+  }
+
+  if (kind === "ticket") {
+    if (raw.is_ticket === false) return { error: "not_a_ticket" };
+    const type = ALLOWED_TICKET_TYPES.has(String(raw.type)) ? String(raw.type) : "other";
+    const result: Record<string, unknown> = {
+      type,
+      number: str(raw.number, 40),
+      date: str(raw.date, 10),
+      time: str(raw.time, 8),
+      end_date: str(raw.end_date, 10),
+      end_time: str(raw.end_time, 8),
+      from: str(raw.from, 60),
+      to: str(raw.to, 60),
+      place_zh: str(raw.place_zh, 120),
+      address_zh: str(raw.address_zh, 160),
+      seat: str(raw.seat, 40),
+      ref: str(raw.ref, 40),
+      note_th: str(raw.note_th, 300),
+      note_en: str(raw.note_en, 300),
+    };
+    if (!result.number && !result.date && !result.place_zh && !result.ref) {
+      return { error: "not_a_ticket" };
+    }
+    return { result };
+  }
+
+  if (kind === "sign") {
+    const texts = (Array.isArray(raw.texts) ? raw.texts : [])
+      .map((t) => str(t, 120))
+      .filter(Boolean)
+      .slice(0, 8);
+    return {
+      result: {
+        th: str(raw.th, 600),
+        en: str(raw.en, 600),
+        texts,
+        city: str(raw.city, 40).toLowerCase(),
+        cityZh: str(raw.cityZh, 40),
+        places: normalizePlaces(raw.places),
+      },
+    };
+  }
+
+  // text & clip
+  const out: Record<string, unknown> = {
+    city: str(raw.city, 40).toLowerCase(),
+    cityZh: str(raw.cityZh, 40),
+    places: normalizePlaces(raw.places),
+  };
+  if (links && links.length) out.links = links;
+  return { result: out };
+}
+
+/* ----- Gemini API Calls ----- */
+
+async function callGemini(
+  env: WorkerEnv,
+  parts: Array<Record<string, unknown>>,
+  responseSchema: Record<string, unknown>,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Record<string, unknown>> {
+  const models = env.geminiFallbackModel && env.geminiFallbackModel !== env.geminiModel
+    ? [env.geminiModel, env.geminiFallbackModel]
+    : [env.geminiModel];
+
+  let lastErr = "gemini_failed";
+  for (let i = 0; i < models.length; i++) {
+    const model = models[i];
+    const url = `${GEMINI_BASE}/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const res = await fetchImpl(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": env.geminiApiKey,
+      },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema,
+          temperature: 0.1,
+        },
+      }),
+    });
+
+    if ((res.status === 429 || res.status === 503) && i + 1 < models.length) {
+      await res.text().catch(() => "");
+      continue;
+    }
+
+    if (!res.ok) {
+      lastErr = `gemini_http_${res.status}`;
+      await res.text().catch(() => "");
+      throw new Error(lastErr);
+    }
+
+    const data = await res.json() as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+    };
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error("gemini_empty");
+    const parsed = JSON.parse(text);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("gemini_bad_json");
+    }
+    return parsed as Record<string, unknown>;
+  }
+  throw new Error(lastErr);
+}
+
+/** Stream video directly from Supabase Storage to Gemini Files API via Resumable Upload. */
+async function uploadClipToGeminiFiles(
+  env: WorkerEnv,
+  storageRes: Response,
+  mimeType: string,
+  contentLength: number | null,
+  displayName: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ name: string; uri: string; state: string; durationSec: number | null }> {
+  if (!storageRes.body) throw new Error("download_failed");
+
+  const startHeaders: Record<string, string> = {
+    "x-goog-api-key": env.geminiApiKey,
+    "X-Goog-Upload-Protocol": "resumable",
+    "X-Goog-Upload-Command": "start",
+    "X-Goog-Upload-Header-Content-Type": mimeType,
+    "Content-Type": "application/json",
+  };
+  if (contentLength !== null && contentLength > 0) {
+    startHeaders["X-Goog-Upload-Header-Content-Length"] = String(contentLength);
+  }
+
+  const startRes = await fetchImpl(`${GEMINI_BASE}/upload/v1beta/files`, {
+    method: "POST",
+    headers: startHeaders,
+    body: JSON.stringify({ file: { display_name: displayName } }),
+  });
+  if (!startRes.ok) {
+    await startRes.text().catch(() => "");
+    throw new Error(`gemini_upload_start_${startRes.status}`);
+  }
+  const uploadUrl = startRes.headers.get("x-goog-upload-url");
+  if (!uploadUrl) throw new Error("gemini_upload_no_url");
+
+  const uploadHeaders: Record<string, string> = {
+    "X-Goog-Upload-Offset": "0",
+    "X-Goog-Upload-Command": "upload, finalize",
+    "Content-Type": mimeType,
+  };
+  if (contentLength !== null && contentLength > 0) {
+    uploadHeaders["Content-Length"] = String(contentLength);
+  }
+
+  // Stream storageRes.body directly without buffering the entire 50MB file into RAM.
+  const uploadRes = await fetchImpl(uploadUrl, {
+    method: "POST",
+    headers: uploadHeaders,
+    body: storageRes.body,
+  });
+  if (!uploadRes.ok) {
+    await uploadRes.text().catch(() => "");
+    throw new Error(`gemini_upload_stream_${uploadRes.status}`);
+  }
+
+  const uploaded = await uploadRes.json() as {
+    file?: { name?: string; uri?: string; state?: string; videoMetadata?: { videoDuration?: string } };
+  };
+  const f = uploaded.file;
+  if (!f?.name || !f?.uri) throw new Error("gemini_upload_bad_meta");
+  return {
+    name: f.name,
+    uri: f.uri,
+    state: f.state || "PROCESSING",
+    durationSec: parseVideoDurationSec(f.videoMetadata?.videoDuration),
+  };
+}
+
+async function waitForGeminiFileActive(
+  env: WorkerEnv,
+  fileName: string,
+  startedMs: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ uri: string; durationSec: number | null }> {
+  while (Date.now() - startedMs < CLIP_POLL_DEADLINE_MS) {
+    const res = await fetchImpl(`${GEMINI_BASE}/v1beta/${fileName}`, {
+      headers: { "x-goog-api-key": env.geminiApiKey },
+    });
+    if (!res.ok) {
+      await res.text().catch(() => "");
+      throw new Error(`gemini_file_poll_${res.status}`);
+    }
+    const meta = await res.json() as {
+      uri?: string;
+      state?: string;
+      videoMetadata?: { videoDuration?: string };
+    };
+    if (meta.state === "ACTIVE") {
+      if (!meta.uri) throw new Error("gemini_file_no_uri");
+      return { uri: meta.uri, durationSec: parseVideoDurationSec(meta.videoMetadata?.videoDuration) };
+    }
+    if (meta.state === "FAILED") {
+      throw new Error("gemini_file_failed");
+    }
+    await new Promise((r) => setTimeout(r, CLIP_POLL_INTERVAL_MS));
+  }
+  throw new Error("clip_timeout");
+}
+
+async function deleteGeminiFile(env: WorkerEnv, fileName: string, fetchImpl: typeof fetch = fetch): Promise<void> {
+  try {
+    await fetchImpl(`${GEMINI_BASE}/v1beta/${fileName}`, {
+      method: "DELETE",
+      headers: { "x-goog-api-key": env.geminiApiKey },
+    });
+  } catch {
+    // best-effort cleanup
+  }
+}
+
+async function deleteStorageObject(
+  env: WorkerEnv,
+  bucket: string,
+  path: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  try {
+    await fetchImpl(`${env.supabaseUrl}/storage/v1/object/${bucket}/${encodeStoragePath(path)}`, {
+      method: "DELETE",
+      headers: {
+        apikey: env.serviceRoleKey,
+        Authorization: `Bearer ${env.serviceRoleKey}`,
+      },
+    });
+  } catch {
+    // best-effort cleanup
+  }
+}
+
+async function finishJob(
+  env: WorkerEnv,
+  jobId: string,
+  patch: { status: "done" | "error"; result?: Record<string, unknown> | null; error?: string | null },
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  await fetchImpl(`${env.supabaseUrl}/rest/v1/clip_jobs?id=eq.${encodeURIComponent(jobId)}`, {
+    method: "PATCH",
+    headers: {
+      apikey: env.serviceRoleKey,
+      Authorization: `Bearer ${env.serviceRoleKey}`,
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify({
+      status: patch.status,
+      result: patch.result ?? null,
+      error: patch.error ?? null,
+      body: null, // always clear user text per clip_jobs_payload_check & privacy policy
+      finished_at: new Date().toISOString(),
+    }),
+  });
+}
+
+/* ----- Job Processor ----- */
+
+export async function processJob(
+  job: ClipJob,
+  env: WorkerEnv,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  const startedMs = Date.now();
+  let geminiFileName: string | null = null;
+  const storageBucket = job.kind === "clip" ? "clips" : job.kind === "text" ? null : "photos";
+
+  let finalStatus: "done" | "error" = "error";
+  let finalResult: Record<string, unknown> | null = null;
+  let finalError: string | null = "ai_failed";
+
+  try {
+    if (!env.geminiApiKey) throw new Error("missing_gemini_key");
+
+    if (job.kind === "text") {
+      const bodyText = String(job.body || "").trim();
+      const links = extractTikTokLinks(bodyText);
+      const nonUrlText = bodyText.replace(TIKTOK_URL_RE, "").trim();
+      if (!nonUrlText && links.length) {
+        finalStatus = "done";
+        finalResult = { city: "", cityZh: "", places: [], links };
+        finalError = null;
+      } else {
+        const raw = await callGemini(
+          env,
+          [{ text: `${PROMPT_TEXT}\n\n---\n${bodyText}` }],
+          PLACES_RESULT_SCHEMA,
+          fetchImpl,
+        );
+        const norm = normalizeResult("text", raw, links);
+        finalStatus = "done";
+        finalResult = norm.result || { city: "", cityZh: "", places: [], links };
+        finalError = null;
+      }
+    } else if (job.kind === "menu" || job.kind === "ticket" || job.kind === "sign") {
+      if (!job.path) throw new Error("download_failed");
+      const storageRes = await fetchImpl(
+        `${env.supabaseUrl}/storage/v1/object/photos/${encodeStoragePath(job.path)}`,
+        {
+          headers: {
+            apikey: env.serviceRoleKey,
+            Authorization: `Bearer ${env.serviceRoleKey}`,
+          },
+        },
+      );
+      if (!storageRes.ok) throw new Error("download_failed");
+      const bytes = new Uint8Array(await storageRes.arrayBuffer());
+      if (!bytes.length) throw new Error("download_failed");
+      const base64 = bytesToBase64(bytes);
+
+      const prompt = job.kind === "menu" ? PROMPT_MENU : job.kind === "ticket" ? PROMPT_TICKET : PROMPT_SIGN;
+      const schema = job.kind === "menu"
+        ? MENU_RESULT_SCHEMA
+        : job.kind === "ticket"
+        ? TICKET_RESULT_SCHEMA
+        : SIGN_RESULT_SCHEMA;
+
+      const raw = await callGemini(
+        env,
+        [
+          { inlineData: { mimeType: "image/jpeg", data: base64 } },
+          { text: prompt },
+        ],
+        schema,
+        fetchImpl,
+      );
+      const norm = normalizeResult(job.kind, raw);
+      if (norm.error) {
+        finalStatus = "error";
+        finalResult = null;
+        finalError = norm.error;
+      } else {
+        finalStatus = "done";
+        finalResult = norm.result || {};
+        finalError = null;
+      }
+    } else if (job.kind === "clip") {
+      if (!job.path) throw new Error("download_failed");
+      const storageRes = await fetchImpl(
+        `${env.supabaseUrl}/storage/v1/object/clips/${encodeStoragePath(job.path)}`,
+        {
+          headers: {
+            apikey: env.serviceRoleKey,
+            Authorization: `Bearer ${env.serviceRoleKey}`,
+          },
+        },
+      );
+      if (!storageRes.ok || !storageRes.body) throw new Error("download_failed");
+
+      const lenHeader = storageRes.headers.get("content-length");
+      const contentLength = lenHeader && /^\d+$/.test(lenHeader) ? Number(lenHeader) : null;
+      if (contentLength !== null && contentLength > MAX_CLIP_BYTES) {
+        await storageRes.body.cancel().catch(() => {});
+        throw new Error("download_failed");
+      }
+      const mimeType = mimeFromClipPath(job.path, storageRes.headers.get("content-type"));
+
+      const uploaded = await uploadClipToGeminiFiles(env, storageRes, mimeType, contentLength, job.id, fetchImpl);
+      geminiFileName = uploaded.name;
+
+      let fileUri = uploaded.uri;
+      let durationSec = uploaded.durationSec;
+      if (uploaded.state !== "ACTIVE") {
+        const active = await waitForGeminiFileActive(env, uploaded.name, startedMs, fetchImpl);
+        fileUri = active.uri;
+        if (active.durationSec !== null) durationSec = active.durationSec;
+      }
+
+      if (durationSec !== null && durationSec > MAX_CLIP_SECONDS) {
+        finalStatus = "error";
+        finalResult = null;
+        finalError = `clip_too_long:${Math.round(durationSec)}`;
+      } else {
+        const raw = await callGemini(
+          env,
+          [
+            { fileData: { mimeType, fileUri } },
+            { text: PROMPT_CLIP },
+          ],
+          PLACES_RESULT_SCHEMA,
+          fetchImpl,
+        );
+        const norm = normalizeResult("clip", raw);
+        finalStatus = "done";
+        finalResult = norm.result || { city: "", cityZh: "", places: [] };
+        finalError = null;
+      }
+    } else {
+      finalError = "bad_kind";
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "ai_failed";
+    finalStatus = "error";
+    finalResult = null;
+    if (msg === "download_failed" || msg === "not_a_menu" || msg === "not_a_ticket" || /^clip_too_long:\d+$/.test(msg)) {
+      finalError = msg;
+    } else {
+      finalError = "ai_failed";
+    }
+  } finally {
+    if (geminiFileName) {
+      await deleteGeminiFile(env, geminiFileName, fetchImpl);
+    }
+    if (storageBucket && job.path) {
+      await deleteStorageObject(env, storageBucket, job.path, fetchImpl);
+    }
+    try {
+      await finishJob(
+        env,
+        job.id,
+        { status: finalStatus, result: finalResult, error: finalError },
+        fetchImpl,
+      );
+    } catch {
+      // avoid unhandled rejection in background task
+    }
+  }
+}
+
+/* ----- HTTP Handler ----- */
+
+export async function handleRequest(
+  req: Request,
+  envOverride?: WorkerEnv,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Response> {
+  const origin = req.headers.get("origin");
+  const cors = buildCorsHeaders(origin);
+
+  if (req.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: cors });
+  }
+  if (req.method !== "POST") {
+    return jsonResponse({ error: "method_not_allowed" }, 405, cors);
+  }
+
+  const env = envOverride || getEnv();
+  if (!env.supabaseUrl || !env.serviceRoleKey || !env.geminiApiKey) {
+    return jsonResponse({ error: "server_not_configured" }, 500, cors);
+  }
+
+  // 1. Verify caller JWT via Supabase Auth
+  const authHeader = req.headers.get("authorization") || "";
+  const tokenMatch = authHeader.match(/^Bearer\s+(\S+)$/i);
+  if (!tokenMatch) {
+    return jsonResponse({ error: "unauthorized" }, 401, cors);
+  }
+  const jwt = tokenMatch[1];
+
+  const userRes = await fetchImpl(`${env.supabaseUrl}/auth/v1/user`, {
+    headers: {
+      Authorization: `Bearer ${jwt}`,
+      apikey: env.anonKey || env.serviceRoleKey,
+    },
+  });
+  if (!userRes.ok) {
+    await userRes.text().catch(() => "");
+    return jsonResponse({ error: "unauthorized" }, 401, cors);
+  }
+  const userData = await userRes.json() as { id?: string };
+  const userId = userData?.id;
+  if (!userId || !UUID_RE.test(userId)) {
+    return jsonResponse({ error: "unauthorized" }, 401, cors);
+  }
+
+  // 2. Parse & validate job_id
+  let payload: { job_id?: unknown; retry_stale?: unknown };
+  try {
+    payload = await req.json() as { job_id?: unknown; retry_stale?: unknown };
+  } catch {
+    return jsonResponse({ error: "bad_json" }, 400, cors);
+  }
+  const jobId = typeof payload.job_id === "string" ? payload.job_id.trim() : "";
+  if (!UUID_RE.test(jobId)) {
+    return jsonResponse({ error: "bad_job_id" }, 400, cors);
+  }
+  const retryStale = payload.retry_stale === true;
+
+  // 3. Atomic claim (anti-IDOR: must match both job_id and verified userId)
+  const nowIso = new Date().toISOString();
+  const claim = async (filter: string): Promise<ClipJob | null> => {
+    const res = await fetchImpl(
+      `${env.supabaseUrl}/rest/v1/clip_jobs?id=eq.${encodeURIComponent(jobId)}&user_id=eq.${encodeURIComponent(userId)}&${filter}`,
+      {
+        method: "PATCH",
+        headers: {
+          apikey: env.serviceRoleKey,
+          Authorization: `Bearer ${env.serviceRoleKey}`,
+          "Content-Type": "application/json",
+          Prefer: "return=representation",
+        },
+        body: JSON.stringify({ status: "processing", started_at: nowIso }),
+      },
+    );
+    if (!res.ok) {
+      await res.text().catch(() => "");
+      return null;
+    }
+    const rows = await res.json() as ClipJob[];
+    return Array.isArray(rows) && rows.length ? rows[0] : null;
+  };
+
+  let claimed = await claim("status=eq.queued");
+  if (!claimed && retryStale) {
+    const staleCutoff = new Date(Date.now() - STALE_PROCESSING_MS).toISOString();
+    claimed = await claim(`status=eq.processing&started_at=lt.${encodeURIComponent(staleCutoff)}`);
+  }
+
+  if (!claimed) {
+    // Check if the job exists for this user (already processing/done/error) vs not found / other user
+    const checkRes = await fetchImpl(
+      `${env.supabaseUrl}/rest/v1/clip_jobs?id=eq.${encodeURIComponent(jobId)}&user_id=eq.${encodeURIComponent(userId)}&select=id,status`,
+      {
+        headers: {
+          apikey: env.serviceRoleKey,
+          Authorization: `Bearer ${env.serviceRoleKey}`,
+        },
+      },
+    );
+    if (checkRes.ok) {
+      const rows = await checkRes.json() as Array<{ id: string; status: string }>;
+      if (Array.isArray(rows) && rows.length) {
+        return jsonResponse({ ok: true, job_id: jobId, status: rows[0].status, skipped: true }, 200, cors);
+      }
+    }
+    return jsonResponse({ error: "not_found" }, 404, cors);
+  }
+
+  // 4. Non-blocking execution via EdgeRuntime.waitUntil (await fallback in non-Deno test env)
+  const work = processJob(claimed, env, fetchImpl);
+  if (typeof EdgeRuntime !== "undefined" && EdgeRuntime && typeof EdgeRuntime.waitUntil === "function") {
+    EdgeRuntime.waitUntil(work);
+  } else {
+    await work;
+  }
+
+  return jsonResponse({ ok: true, job_id: claimed.id, status: "processing" }, 202, cors);
+}
+
+if (typeof Deno !== "undefined" && typeof Deno.serve === "function") {
+  Deno.serve((req) => handleRequest(req));
+}
