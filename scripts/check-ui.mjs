@@ -216,4 +216,14 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
   ok("here: พื้นที่แตะ .here-mk 44×44 · สีผ่านตัวแปร", /\.here-mk\{width:44px;height:44px/.test(css) && /\.here-pin\{[^}]*background:var\(--accent\)/.test(css));
   ok("2d: ถอดเกม 2D ครบ (ไฟล์ · index.html · sw.js · accounts.js)", !fs.existsSync(path.join(root, "quest2d.js")) && !fs.existsSync(path.join(root, "quest2d-net.js")) && !/quest2d/.test(read("index.html") + read("sw.js")) && !/q2PurgeMine/.test(read("accounts.js")));
 }
+// ===== สเกลมือถือ: ข้อด้านบนตรวจค่าฐาน ข้อนี้ตรวจค่าที่จอมือถือได้จริง =====
+{
+  const raw = f => fs.readFileSync(path.join(root, f), "utf8"), css = raw("style.css"), at = css.indexOf("/* ===== exp: สเกลกระชับ"), blk = at < 0 ? "" : css.slice(at);
+  const vars = Object.fromEntries([...blk.matchAll(/--([fh]\d+):(\d+)px/g)].map(x => [x[1], +x[2]]));
+  const used = [...(css + raw("insurance.js")).matchAll(/var\(--([fh])(\d+),(\d+)px\)/g)];
+  ok("scale: มีบล็อกสเกลมือถือในจอ ≤640px เฉพาะ html.ui-tl", /@media \(max-width:640px\)\{\s*html\.ui-tl\{--f14:/.test(blk));
+  ok("scale: ตัวอักษรบนมือถือ ≥13px · ความสูงปุ่ม ≥44px", Object.entries(vars).every(([k, v]) => v >= (k[0] === "h" ? 44 : 13)) && !/font-size:(\d|1[0-2])(\.\d+)?px/.test(blk) && ![...blk.matchAll(/min-height:(\d+)px/g)].some(x => +x[1] < 44));
+  ok("scale: ทุกตัวแปรที่ใช้มีค่าในบล็อก และค่าฐานตรงกับชื่อ", used.length > 0 && used.every(x => x[1] + x[2] in vars && x[2] === x[3] && vars[x[1] + x[2]] <= +x[3]));
+  ok("scale: ช่องกรอก/ตัวเลือกบนมือถือคง 16px (กัน iOS ซูม)", /html\.ui-tl body :is\(input[^{]*select,textarea\)\{font-size:16px\}/.test(blk));
+}
 console.log(fail ? `ui: FAIL ${fail}/${n}` : `ui: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);
