@@ -228,4 +228,6 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
   ok("scale: กฎของช่องกรอก (input/textarea/select/.fld/#cm-f-cap) ไม่ใช้สเกลย่อ", ![...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].some(x => /(^|[\s,>+~])(input|textarea|select)(?![\w-])|\.fld(?![\w-])|#cm-f-cap/.test(x[1].replace(/:not\([^)]*\)/g, "")) && !/\[style\*=/.test(x[1]) && /font(-size)?:[^;]*var\(--f/.test(x[2])));
   ok("scale: ช่องกรอก/ตัวเลือกบนมือถือคง 16px (กัน iOS ซูม)", /html\.ui-tl body :is\(input[^{]*select,textarea\)\{font-size:16px\}/.test(blk));
 }
+// ===== ไทม์ไลน์: แถวที่ไม่มีช่วงเดินทางต่อท้าย (ไม่มีพิกัด) ต้องจัดวางเหมือนแถวอื่น =====
+ok("timeline: แถวย่อที่ไม่มีพิกัดยังเว้นช่องเวลา 60px (ไม่ให้เลขลำดับทับเวลา)", /\.ui-tl #v-days \.list > \.stop:not\(\.is-open\),\s*\.ui-tl[^{]*\{[^}]*padding:4px 10px 4px 60px/.test(read("style.css")));
 console.log(fail ? `ui: FAIL ${fail}/${n}` : `ui: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

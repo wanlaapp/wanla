@@ -1514,7 +1514,7 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
   .ui-tl #v-days .toolbar::-webkit-scrollbar{display:none}
   .ui-tl #v-days .toolbar .btn{flex:0 0 auto;font-size:13px;padding:0 12px;background:var(--surface-2);border-color:transparent}
   .ui-tl #v-days .list{gap:0;padding:6px 0;background:var(--surface);border:1px solid var(--edge);border-radius:var(--r)}
-  .ui-tl #v-days .list > .stop,.ui-tl #v-days .list > .stop.is-done,
+  .ui-tl #v-days .list > .stop,.ui-tl #v-days .list > .stop.is-done,.ui-tl #v-days .list > .stop:not(.is-open),
   .ui-tl #v-days .list > .stop:has(+ .leg),.ui-tl #v-days .list > .stop:last-child{position:relative;border:0;border-radius:0;box-shadow:none;background:none;padding:4px 10px 4px 60px;gap:10px;align-items:flex-start}
   .ui-tl #v-days .list > .stop[data-pi]{padding-right:34px}
   .ui-tl #v-days .list > .stop::before{content:"";position:absolute;left:73px;top:0;bottom:0;width:2px;background:var(--line)}
