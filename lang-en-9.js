@@ -418,5 +418,9 @@ Object.assign(LANG_EN, {
   "พีค 22 ก.ค. 2026": "Peak: 22 Jul 2026",
   "พีค ปลาย ก.ย.–กลาง ต.ค. 2025": "Peak: late Sep–mid Oct 2025",
   "พีค กลาง พ.ย.–ต้น ธ.ค. 2026": "Peak: mid Nov–early Dec 2026",
-  "ฤดูกาล 2026–27 เปิด 6 พ.ย. 2026 (56 เส้น)": "2026–27 season opens 6 Nov 2026 (56 runs)"
+  "ฤดูกาล 2026–27 เปิด 6 พ.ย. 2026 (56 เส้น)": "2026–27 season opens 6 Nov 2026 (56 runs)",
+  "ตามแผน: อยู่ที่จุดที่ {n} {*}": "By plan: at stop {1} · {2}",
+  "ตามแผน: จุดเริ่มต้นของวัน {*}": "By plan: day's starting point · {1}",
+  "ตำแหน่ง GPS ของฉัน": "My GPS location",
+  "คุณอยู่ห่างจากแผนวันนี้ ~{n} กม. แผนที่จึงไม่เลื่อนตาม": "You're ~{1} km from today's plan, so the map stays put"
 });

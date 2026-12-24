@@ -26,8 +26,12 @@ async function getMyPos() {
   });
 }
 const geoErrText = e => e && (e.code === 1 || /denied|permission/i.test(e.message || "")) ? "ยังไม่ได้อนุญาตตำแหน่ง เปิดได้ในการตั้งค่าของเครื่อง > แอปนี้ > ตำแหน่ง" : "หาตำแหน่งไม่ได้ ลองไปที่โล่งหรือเปิด GPS";
-/* ปุ่ม 📍 บนแผนที่ (MapLibre) แสดงจุดสีฟ้าที่ตำแหน่งปัจจุบัน */
-function addLocateButton(o) {
+/* ไอคอนคนเดิน ใช้ทั้งตำแหน่งตามแผน (app.js) และตำแหน่ง GPS จริง */
+const PERSON_PATH = '<circle cx="13" cy="4.5" r="2.7" fill="currentColor"/><path d="M12.5 9 11 14.5l3.5 3 .8 4.5M11 14.5l-3 7M12.5 9.5 8.2 11.5v3M12.5 9.5l2.3 3.2 3.2 1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+const personIcon = () => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${PERSON_PATH}</svg>`;
+/* ปุ่ม 📍 บนแผนที่ (MapLibre) แสดงไอคอนคนที่ตำแหน่งปัจจุบัน
+   near (ไม่บังคับ) = ฟังก์ชันคืนจุดของวัน (WGS-84): ถ้าเราอยู่ไกลทุกจุดเกิน FAR_KM จะไม่ลากแผนที่หลุดจากแผนของวัน */
+function addLocateButton(o, near) {
   if (!o || !o.el || o.el.querySelector(".locate-btn")) return;
   const b = document.createElement("button");
   b.className = "locate-btn"; b.type = "button"; b.setAttribute("aria-label", "ตำแหน่งของฉัน"); b.textContent = "📍";
@@ -35,10 +39,14 @@ function addLocateButton(o) {
     e.stopPropagation(); b.classList.add("busy");
     try {
       const [lng, lat, acc] = await getMyPos();
-      if (!o.me) { const el = document.createElement("div"); el.className = "me-dot"; o.me = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(o.map); }
+      if (!o.me) { const el = document.createElement("div"); el.className = "me-dot"; el.innerHTML = personIcon(); o.me = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(o.map); el.setAttribute("role", "img"); el.setAttribute("aria-label", "ตำแหน่ง GPS ของฉัน"); }
       else o.me.setLngLat([lng, lat]);
-      o.map.easeTo({ center: [lng, lat], zoom: Math.max(o.map.getZoom(), 15), duration: 600 });
-      if (acc > 200) toast("ตำแหน่งคลาดเคลื่อน ~" + Math.round(acc) + " ม.");
+      const pts = near ? near() : [], away = pts.length ? Math.min(...pts.map(q => km([lng, lat], q))) : 0;   // GPS = WGS-84 อยู่แล้ว ห้ามแปลงซ้ำ
+      if (away > FAR_KM) toast("คุณอยู่ห่างจากแผนวันนี้ ~" + Math.round(away).toLocaleString("en-US") + " กม. แผนที่จึงไม่เลื่อนตาม");
+      else {
+        o.map.easeTo({ center: [lng, lat], zoom: Math.max(o.map.getZoom(), 15), duration: 600 });
+        if (acc > 200) toast("ตำแหน่งคลาดเคลื่อน ~" + Math.round(acc) + " ม.");
+      }
     } catch (err) { toast(geoErrText(err)); }
     b.classList.remove("busy");
   };

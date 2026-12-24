@@ -48,10 +48,39 @@ function sequence(day) {
   return s;
 }
 
+/* ===== ไอคอนคน "ตามแผน ตอนนี้อยู่ที่ไหน" =====
+   จุดที่ติ๊ก "ไปแล้ว" ล่าสุด (ตามเวลาที่ติ๊ก · ข้อมูลเก่าที่เก็บเป็น true ใช้จุดท้ายสุดตามลำดับ) ยังไม่ติ๊ก = จุดเริ่มต้นของวัน */
+function hereOf(day, seq) {
+  let p = null, at = 0;
+  seq.forEach(q => { if (q.kind !== "stop" || !q.ll) return; const v = S.done && S.done[day.id + "|" + q.zh]; if (v && +v >= at) { p = q; at = +v; } });
+  const ticked = !!p;
+  if (!p) p = day.start && day.start.ll ? seq[0] : seq.find(q => q.kind === "stop" && q.ll) || seq.find(q => q.ll);
+  if (!p) return null;
+  const name = String(p.name).split(" · ")[0];
+  return { p, id: p.kind === "stop" ? "stop-" + p.no : "", label: ticked ? `ตามแผน: อยู่ที่จุดที่ ${p.no} ${name}` : `ตามแผน: จุดเริ่มต้นของวัน ${name}` };
+}
+/* แตะไอคอนคน = เลื่อนไปการ์ดของจุดนั้น (จุดเริ่มต้นที่ไม่ใช่จุดเที่ยว = การ์ดใบแรก) */
+function goHere(id) {
+  const el = id ? document.getElementById(id) : document.querySelector("#v-days .list > .stop");
+  if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400); }
+}
+const onHere = e => { const h = e.target.closest && e.target.closest("[data-here]"); if (h && !pickCb) goHere(h.dataset.here); };
+document.addEventListener("click", onHere);
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("g[data-here]")) { e.preventDefault(); onHere(e); } });
+/* แผนที่ไทม์ไลน์บนมือถือสูง 190px (ตรงกับ style.css บล็อก exp) */
+const tlCompact = () => document.documentElement.classList.contains("ui-tl") && matchMedia("(max-width:640px)").matches;
+/* ผัง SVG กว้าง 640 หน่วย: คืนจำนวนหน่วยต่อ 1px บนจอ เพื่อให้ไอคอนมีขนาดเท่าบนแผนที่ถนน */
+const svgUnit = () => 640 / (Math.min(640, document.documentElement.clientWidth || 375) - 58);
+function hereSVG(x, y, h) {   // ไอคอนอยู่ข้างจุด (ชิดขอบขวาของผังจะกลับไปข้างซ้าย) ไม่บังเลขหมุด · พื้นที่แตะ 44×44px
+  const u = svgUnit(), f = x + 52 * u > 640 ? -1 : 1;
+  return `<g class="here-svg" data-here="${h.id}" role="button" tabindex="0" aria-label="${esc(h.label)}" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${u.toFixed(3)})"><rect x="${f > 0 ? 8 : -52}" y="-22" width="44" height="44" fill="transparent"/><path class="here-tail" d="M${15 * f},-6 L${8 * f},0 L${15 * f},6 Z"/><circle class="here-c" cx="${28 * f}" cy="0" r="15"/><g transform="translate(${28 * f - 9},-9) scale(.75)">${PERSON_PATH}</g></g>`;
+}
+
 /* ===== map (SVG ออฟไลน์) ===== */
 /* ov = มีแถบสรุป (บน) และการ์ดลำดับจุด (ล่าง) ลอยทับ จึงเว้นที่บน-ล่างให้หมุดไม่ถูกบัง */
 function drawMap(day, seq, ov) {
-  const W = 640, H = ov ? 640 : 480, P = 56, PT = ov ? 84 : P, PB = ov ? 176 : P;
+  const cmp = ov && tlCompact(), u = svgUnit();   // cmp = ไทม์ไลน์มือถือ: ผังต้องพอดีความสูง 190px
+  const W = 640, P = 56, H = cmp ? Math.round(190 * u) : ov ? 640 : 480, PT = ov ? Math.round(66 * u) : P, PB = cmp ? Math.round(22 * u) : ov ? 176 : P;
   const extras = (day.extra || []).filter(p => p.ll).map(p => Object.assign({}, p));
   const all = seq.filter(p => p.ll).concat(extras);
   if (all.length < 1) return "";
@@ -78,7 +107,7 @@ function drawMap(day, seq, ov) {
       }
       if (!moved) break;
     }
-    n.xy = [Math.min(W - 22, Math.max(22, n.xy[0])), Math.min(H - PB + 30, Math.max(PT - 30, n.xy[1]))];
+    n.xy = [Math.min(W - 22, Math.max(22, n.xy[0])), Math.min(H - Math.max(16, PB - 30), Math.max(PT - 30, n.xy[1]))];
   });
   const placed = seq.filter(p => p._n);
   let halo = "", line = "";
@@ -101,7 +130,7 @@ function drawMap(day, seq, ov) {
     if (p.kind === "hotel") m += `<g><rect x="${(x - 12).toFixed(1)}" y="${(y - 12).toFixed(1)}" width="24" height="24" rx="7" fill="var(--jade)" stroke="var(--halo)" stroke-width="2.5"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle">H</text></g>`;
     else if (p.kind === "air") m += `<g><rect x="${(x - 21).toFixed(1)}" y="${(y - 12).toFixed(1)}" width="42" height="24" rx="7" fill="var(--sky)" stroke="var(--halo)" stroke-width="2.5"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${esc(p.code)}</text></g>`;
     else if (p.kind === "extra") m += `<g><circle cx="${X}" cy="${Y}" r="11" fill="var(--map)" stroke="var(--muted)" stroke-width="2" stroke-dasharray="3 2"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle" style="fill:var(--muted)">+</text></g>`;
-    else m += `<g class="mk" data-no="${p.no}"><circle cx="${X}" cy="${Y}" r="18" fill="transparent"/><circle cx="${X}" cy="${Y}" r="13" fill="${day.c}" stroke="var(--halo)" stroke-width="2.5"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${p.no}</text></g>`;
+    else m += `<g class="mk" data-no="${p.no}"><circle cx="${X}" cy="${Y}" r="18" fill="transparent"/><circle cx="${X}" cy="${Y}" r="13" fill="${day.c}" stroke="var(--halo)" stroke-width="2.5"/><text class="m-num" x="${X}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${p.no}</text>${S.done && S.done[day.id + "|" + p.zh] ? `<circle cx="${(x + 11).toFixed(1)}" cy="${(y + 11).toFixed(1)}" r="8" fill="var(--jade)" stroke="var(--halo)" stroke-width="1.5"/><path d="M${(x + 7).toFixed(1)},${(y + 11).toFixed(1)} l3,3 l5,-6" fill="none" stroke="var(--pin-ring)" stroke-width="2"/>` : ""}</g>`;
   });
   let labs = "";
   if (nodes.length <= 6) nodes.forEach(n => {
@@ -111,12 +140,13 @@ function drawMap(day, seq, ov) {
     const right = x < W * .6, dx = p.kind === "air" ? 27 : 19;
     labs += `<text class="m-lab" x="${(right ? x + dx : x - dx).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${right ? "start" : "end"}">${esc(name)}</text>`;
   });
+  const h = hereOf(day, seq), here = h && h.p._n ? hereSVG(h.p._n.xy[0], h.p._n.xy[1], h) : "";
   const kmPerPx = km([minX / kx, -maxY], [(minX + 100 / s) / kx, -maxY]) / 100;
   const nice = [.1, .2, .5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
   const bk = nice.filter(v => v / kmPerPx <= 130).pop() || .1, bp = bk / kmPerPx;
   const scale = `<g transform="translate(${(W - bp - 20).toFixed(1)},${ov ? 86 : H - 30})"><rect x="-8" y="-16" width="${(bp + 16).toFixed(1)}" height="28" rx="8" fill="var(--surface)" opacity=".9"/><path d="M0,0 v6 h${bp.toFixed(1)} v-6" fill="none" stroke="var(--fg)" stroke-width="1.6"/><text class="m-grid" x="${(bp / 2).toFixed(1)}" y="-4" text-anchor="middle" style="fill:var(--fg);opacity:1">${bk < 1 ? bk * 1000 + " ม." : bk + " กม."}</text></g>`;
   const north = `<g transform="translate(${ov ? W - 30 : 30},34)"><circle r="16" fill="var(--surface)" opacity=".9"/><path d="M0,-10 L5,5 L0,2 L-5,5 Z" fill="var(--fg)"/></g>`;
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="แผนที่เส้นทาง ${esc(day.date)}"><defs><radialGradient id="bg-${day.id}" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="var(--map)"/><stop offset="1" stop-color="var(--map-2)"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#bg-${day.id})"/>${halo}${line}${m}${labs}${north}${scale}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="แผนที่เส้นทาง ${esc(day.date)}"><defs><radialGradient id="bg-${day.id}" cx="50%" cy="45%" r="70%"><stop offset="0" stop-color="var(--map)"/><stop offset="1" stop-color="var(--map-2)"/></radialGradient></defs><rect width="${W}" height="${H}" fill="url(#bg-${day.id})"/>${halo}${line}${m}${labs}${here}${north}${scale}</svg>`;
 }
 
 /* ===== views ===== */
@@ -392,7 +422,7 @@ window.addEventListener("online", () => { if (WEBMAP_DEAD) { WEBMAP_DEAD = false
 function dayMapInit(o) {
   const m = o.map;
   m.on("click", e => { if (pickCb) pickCb(GEO.wgs2gcj([e.lngLat.lng, e.lngLat.lat])); });
-  addLocateButton(o);
+  addLocateButton(o, () => sequence(S.days[cur]).filter(p => p.ll).map(p => GEO.gcj2wgs(p.ll)));
   const legVis = () => o.el.classList.toggle("show-legs", m.getZoom() >= 14.3);   // ป้ายเวลาบนเส้นทาง แสดงเมื่อซูมเข้าเท่านั้น
   m.on("zoom", legVis); legVis();
   m.addSource("dl", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -407,6 +437,7 @@ function dayMapUpdate() {
       const el = document.createElement("div"); el.className = "mk nmk " + cls; el.textContent = txt; el.style.setProperty("--c", day.c);
       if (extra) el.dataset.no = extra;
       if (pi !== undefined) el.dataset.pi = pi;
+      if (p.kind === "stop" && S.done && S.done[day.id + "|" + p.zh]) el.classList.add("is-done");
       o.markers.push(new maplibregl.Marker({ element: el }).setLngLat(GEO.gcj2wgs(p.ll)).addTo(m));
     };
     (day.extra || []).forEach((p, xi) => { if (!p.ll) return; add(p, "xtra", "+"); const el = o.markers[o.markers.length - 1].getElement(); el.title = String(p.name).split(" · ")[0]; el.style.cursor = "pointer"; el.addEventListener("click", ev => { ev.stopPropagation(); if (typeof extraSheet === "function") extraSheet(xi); }); });
@@ -432,11 +463,20 @@ function dayMapUpdate() {
       const el = document.createElement("div"); el.className = "leglab"; el.textContent = (e.mode === "walk" ? "👣" : legIcon(e)) + " " + fmtMin(e.min);
       o.markers.push(new maplibregl.Marker({ element: el }).setLngLat(mid).addTo(m));
     }
+    const h = hereOf(day, seq);   // ไอคอนคนตามแผน (ใส่ท้ายสุดให้อยู่บนหมุดและป้ายเวลา · วางข้างหมุด ไม่ให้ชนแถบสรุปด้านบน)
+    if (h) {
+      const cur = h.id && o.markers.find(mk => mk.getElement().dataset.no === h.id.slice(5));
+      if (cur) cur.getElement().classList.add("is-here");   // ดันหมุดจุดปัจจุบันขึ้นหน้า ไม่ให้หมุดข้างเคียงบังเลข
+      const el = document.createElement("button"); el.type = "button"; el.className = "here-mk"; el.dataset.here = h.id;
+      el.innerHTML = `<span class="here-pin">${personIcon()}</span>`;
+      o.markers.push(new maplibregl.Marker({ element: el, anchor: "left", offset: [12, 0] }).setLngLat(GEO.gcj2wgs(h.p.ll)).addTo(m));
+      el.setAttribute("aria-label", h.label);   // ต้องตั้งหลังสร้าง Marker (MapLibre เขียนทับเป็น "Map marker")
+    }
     m.getSource("dl").setData({ type: "FeatureCollection", features: lineF });
     m.getSource("dw").setData({ type: "FeatureCollection", features: walkF });
     if (!coords.length) { const ci = CITIES[o.city] || CITIES.chengdu; m.jumpTo({ center: ci.center, zoom: ci.zoom }); return; }   // วันว่าง: แสดงใจกลางเมือง
     const xs = coords.map(c => c[0]), ys = coords.map(c => c[1]);
-    m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: { top: 64, bottom: 132, left: 32, right: 32 }, maxZoom: 15.5, duration: 0 });
+    m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: tlCompact() ? { top: 66, bottom: 44, left: 28, right: 64 } : { top: 64, bottom: 132, left: 32, right: 64 }, maxZoom: 15.5, duration: 0 });
   } catch (err) { console.warn("day map", err); } });
 }
 
@@ -653,7 +693,7 @@ document.addEventListener("click", e => {
   if (t.id === "pick-x") return cancelPick();
   if (t.dataset.edit !== undefined) return placeForm(+t.dataset.edit);
   if (t.dataset.mtplan) { const x = PLAN[+t.dataset.mtplan]; if (x) M().planTo(x.p, x.prev && x.prev.kind !== "air" ? x.prev : null); return; }
-  if (t.dataset.done) { S.done = S.done || {}; S.done[t.dataset.done] = !S.done[t.dataset.done]; if (!S.done[t.dataset.done]) delete S.done[t.dataset.done]; save(); haptic(); const y = window.scrollY; renderDays(); window.scrollTo(0, y); return; }
+  if (t.dataset.done) { S.done = S.done || {}; if (S.done[t.dataset.done]) delete S.done[t.dataset.done]; else S.done[t.dataset.done] = Date.now(); save(); haptic(); const y = window.scrollY; renderDays(); window.scrollTo(0, y); return; }
   if (t.classList.contains("chip")) { cur = +t.dataset.i; editing = false; renderChips(); renderDays(); return; }
   if (t.classList.contains("tab")) return show(t.dataset.v);
   if (t.dataset.copy) return copy(t.dataset.copy);
