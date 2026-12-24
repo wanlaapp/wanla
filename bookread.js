@@ -7,18 +7,41 @@ const brClean = s => String(s || "").replace(/[：]/g, ":").replace(/[ 　]/g, "
 const brLabel = (t, labels, len) => {   // ค่าหลังป้าย เช่น "Hotel: XXX" (จบที่ท้ายบรรทัด)
   const m = t.match(new RegExp("(?:" + labels + ")\\s*[:\\-]?\\s*([^\\n]{2," + (len || 80) + "})", "i")); return m ? m[1].trim() : "";
 };
+/* รหัสจอง: ต้องหน้าตาเป็นรหัสจริง (มีตัวเลข หรือเป็นตัวพิมพ์ใหญ่ล้วน) ไม่ใช่คำถัดไปในหัวอีเมล เช่น "Confirmation / Hotel: ..." · หาไม่เจอ = เว้นว่าง */
+function brRef(t) {
+  const strong = "(?:Confirmation|Booking|Reservation)[ \\t]*(?:Code|Ref(?:erence)?|ID|No\\b\\.?|Number)(?:[ \\t]*(?:Code|ID|No\\b\\.?|Number))?|订单号|订单编号|预订号|确认号|รหัส(?:การ)?จอง|หมายเลข(?:การ)?จอง";
+  for (const [lab, gap, sure] of [[strong, "\\s*[:#\\-]*\\s*", true], ["\\b(?:Confirmation|Reservation|Booking)", "[ \\t]*[:#][ \\t#]*", true], ["\\b(?:Confirmation|Reservation)", "[ \\t]+", false]]) {
+    for (const m of t.matchAll(new RegExp("(?:" + lab + ")" + gap + "([A-Za-z0-9][A-Za-z0-9.\\-]{3,29})", "gi"))) {
+      const v = m[1].replace(/[.\-]+$/, "");
+      if (/^\d{4}[.\-]\d{1,2}[.\-]\d{1,2}$|^\d{1,2}[.\-]\d{1,2}[.\-]\d{2,4}$/.test(v) || (!sure && /^(?:19|20|25)\d\d$/.test(v))) continue;   // วันที่/ปี ไม่ใช่รหัส
+      if (/\d/.test(v) || (sure && /^[A-Z]{5,10}$/.test(v) && !/HOTEL|CONFIRM|BOOK|CHECK|STAY|GUEST|PAID|STATUS|ROOM|DETAIL|RESERV|PENDING/.test(v))) return v.replace(/[^\w-]/g, "");
+    }
+  }
+  return "";
+}
+/* ชื่อที่พัก: ป้ายที่มี ":" ก่อน แล้วค่อยบรรทัดที่เป็นชื่อโรงแรม · ข้ามข้อความหัวอีเมล (booking confirmation ฯลฯ) */
+function brHotelName(t, lines) {
+  const junk = /check|confirm|booking|reserv|address|phone|total|price|\d{1,2}:\d{2}|预订|订单|确认|地址|电话|入住|退房|จอง|ที่อยู่|เช็ค/i;
+  const full = "Hotel(?:[ \\t]*name)?|Property(?:[ \\t]*name)?|Accommodation|酒店名称|酒店|ชื่อ(?:โรงแรม|ที่พัก)|โรงแรม|ที่พัก";
+  const pick = re => { for (const m of t.matchAll(re)) { const v = m[1].trim(); if (v.length > 1 && !junk.test(v)) return v; } return ""; };
+  let n = pick(new RegExp("(?:" + full + ")[ \\t]*[:\\-][ \\t]*([^\\n]{2,80})", "gi"))
+    || pick(new RegExp("^[ \\t]*(?:(?:Your[ \\t]*)?stay[ \\t]*at|(?:Hotel|Property)[ \\t]*name|酒店名称|酒店|ชื่อ(?:โรงแรม|ที่พัก)|โรงแรม|ที่พัก)[ \\t]+([^\\n]{2,80})", "gim"));
+  if (n) return n;
+  const l = lines.map(x => x.replace(/^(?:your\s+)?(?:reservation|stay|booking)\s+(?:at|for)\s+/i, "")).find(x => /hotel|resort|hostel|inn\b|suites?\b|酒店|宾馆|民宿|โรงแรม|รีสอร์ท/i.test(x) && x.length <= 70 && !junk.test(x));
+  if (l) return l.replace(/^[\W_]+(?=[A-Za-z0-9])|[\s:,\-]+$/g, "");
+  return pick(new RegExp("(?:" + full + "|Stay[ \\t]*at)[ \\t]*([^\\n]{2,80})", "gi"));
+}
 function parseHotelText(raw, startISO) {
   const t = brClean(raw); if (!BR_HOTEL_RE.test(t)) return null;
   const lines = t.split(/\n/).map(x => x.trim()).filter(Boolean);
-  let name = brLabel(t, "Hotel(?:\\s*name)?|Property(?:\\s*name)?|Accommodation|Stay\\s*at|Your\\s*stay\\s*at|酒店名称|酒店|ชื่อ(?:โรงแรม|ที่พัก)|โรงแรม|ที่พัก");
-  if (!name) { const l = lines.find(x => /hotel|resort|hostel|inn\b|suites?\b|酒店|宾馆|民宿|โรงแรม|รีสอร์ท/i.test(x) && x.length <= 70 && !/check|confirm|booking|total|price|\d{1,2}:\d{2}/i.test(x)); if (l) name = l.replace(/^[\W_]+|[\W_]+$/g, ""); }
+  const name = brHotelName(t, lines);
   const ds = findDates(t, startISO);
-  const near = (re) => { const m = re.exec(t); if (!m) return ""; const p = m.index + m[0].length; const d = ds.filter(x => x.pos >= p - 2).sort((a, b) => a.pos - b.pos)[0]; return d && d.pos - p < 40 ? d.iso : ""; };
-  let cin = near(/(?:check[\s-]?in|arrival|入住(?:日期|时间)?|เช็คอิน|เข้าพัก)[^\n\d]{0,25}/i), cout = near(/(?:check[\s-]?out|departure|退房|离店|(?:退房|离店)(?:日期|时间)|เช็คเอาท์|ออก)[^\n\d]{0,25}/i);
+  const near = (re) => { const m = re.exec(t); if (!m) return ""; const p = m.index + m[0].length; const d = ds.filter(x => x.pos >= p - 2).sort((a, b) => a.pos - b.pos)[0]; return d && d.pos - p < 60 ? d.iso : ""; };   // p = ท้ายป้าย (ไม่กลืนชื่อเดือน เช่น "Check-in: Jan 2, 2027")
+  let cin = near(/(?:check[\s-]?in|arrival|入住(?:日期|时间)?|เช็คอิน|เข้าพัก)/i), cout = near(/(?:check[\s-]?out|departure|退房|离店|(?:退房|离店)(?:日期|时间)|เช็คเอาท์|ออก)/i);
   if (!cin && ds.length >= 2) { cin = ds[0].iso; cout = cout || ds[1].iso; }
   if (cin && !cout && ds.length >= 2) cout = ds.find(x => x.iso > cin) ? ds.find(x => x.iso > cin).iso : "";
   const tm = (re) => { const m = re.exec(t); if (!m) return ""; const x = t.slice(m.index, m.index + 60).match(/([01]?\d|2[0-3]):([0-5]\d)/); return x ? x[1].padStart(2, "0") + ":" + x[2] : ""; };
-  const ref = brLabel(t, "Confirmation\\s*(?:Code|No\\.?|Number)?|Booking\\s*(?:Ref(?:erence)?|ID|No\\.?|Number)|Reservation\\s*(?:Code|No\\.?|ID)?|订单号|订单编号|预订号|确认号|รหัส(?:การ)?จอง|หมายเลข(?:การ)?จอง", 30).replace(/\s.*$/, "").replace(/[^\w-]/g, "");
+  const ref = brRef(t);
   const addr = brLabel(t, "Address|地址|ที่อยู่", 120);
   const guests = (t.match(/(\d{1,2})\s*(?:guests?|adults?|persons?|人|ท่าน|ผู้เข้าพัก|ผู้ใหญ่)/i) || [])[1] || "";
   const room = brLabel(t, "Room(?:\\s*type)?|房型|ห้อง(?:พัก)?|ประเภทห้อง", 60);

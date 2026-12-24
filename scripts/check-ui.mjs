@@ -81,7 +81,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
   const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'])\/\/[^\n]*/g, "$1");
   const code = strip(ra);
   ok("rsvai: rsv-ai.js อยู่ใน FILES ของ sw.js และ index.html", /"rsv-ai\.js"/.test(sw) && /<script src="rsv-ai\.js"><\/script>/.test(ih));
-  ok("rsvai: CACHE เป็น cd-trip-v135", /CACHE\s*=\s*"cd-trip-v135"/.test(sw));
+  ok("rsvai: CACHE เป็น cd-trip-v136", /CACHE\s*=\s*"cd-trip-v136"/.test(sw));
   ok("rsvai: rsv.js/rsv-core.js ไม่มีโค้ดเครือข่าย/ซิงก์", !/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|\bsb\(|cloudSync|\bsave\(\)|\bALL\b/.test(strip(rs) + strip(rc)));
   ok("rsvai: rsv-ai.js ไม่เขียน S/ALL ไม่ซิงก์ ไม่ใช้ fetch ตรง", !/\bALL\b|\bS\.[A-Za-z_]+\s*=[^=]|cloudSync|\bsave\(\)|\bfetch\(|XMLHttpRequest|localStorage/.test(code));
   ok("rsvai: ใช้ระบบ AI เดิม (aiqSubmitPhoto ticket, gated ai) ไม่ใช้ endpoint ใหม่", /aiqSubmitPhoto\("ticket", file\)/.test(code) && /gated\("ai"\)/.test(code) && !/https?:\/\//.test(code));
@@ -123,7 +123,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
   const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'])\/\/[^\n]*/g, "$1");
   const code = strip(sg);
   ok("sheetgrip: sheet-grip.js อยู่ใน FILES ของ sw.js และ index.html", /"sheet-grip\.js"/.test(sw) && /<script src="sheet-grip\.js"><\/script>/.test(ih));
-  ok("sheetgrip: CACHE เป็น cd-trip-v135", /CACHE\s*=\s*"cd-trip-v135"/.test(sw));
+  ok("sheetgrip: CACHE เป็น cd-trip-v136", /CACHE\s*=\s*"cd-trip-v136"/.test(sw));
   ok("sheetgrip: ไม่มีเครือข่าย/ที่เก็บข้อมูล", !/\bfetch\(|XMLHttpRequest|sendBeacon|localStorage|\bsb\(|cloudSync/.test(code));
   ok("sheetgrip: sheet() ใส่แถบขีดจริง (ไม่ใช่ pseudo-element) และล้าง transform เก่า", /sheetGripHTML\(\) \+ backBarHTML\(\)/.test(app) && /class=\\?"sh-grip\\?"/.test(app));
   ok("sheetgrip: CSS .sh-grip สูง ≥ 44px กว้างเต็มแผ่น touch-action:none", /\.sh-grip\{[^}]*height:44px[^}]*touch-action:none/.test(css) && /\.sh-grip\{[^}]*margin:-10px -16px/.test(css));
@@ -137,7 +137,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
 // ===== 23. ปุ่มดูรีวิว: กดได้ทันที ไม่ค้าง (nearby/search/native/sheet) =====
 {
   const nb = read("nearby.js"), se = read("search.js"), nv = read("native.js"), app = read("app.js"), sg = read("sheet-grip.js"), sw = read("sw.js"), css = read("style.css"), en = read("lang-en-extra.js");
-  ok("review: CACHE เป็น cd-trip-v135", /CACHE\s*=\s*"cd-trip-v135"/.test(sw));
+  ok("review: CACHE เป็น cd-trip-v136", /CACHE\s*=\s*"cd-trip-v136"/.test(sw));
   ok("review: nearby ใช้ปุ่ม .rw-lk ผ่าน reviewLinkHTML (ไม่ใช่ลิงก์เล็กในบรรทัด)", /class="rw-lk"[^>]*href="\$\{esc\(tripcomUrl\(x\.zh\)\)\}"[^>]*target="_blank"[^>]*rel="noopener"/.test(nb) && /\$\{reviewLinkHTML\(x, "⭐ รีวิว"\)\}/.test(nb) && !/นาที · <a href/.test(nb));
   ok("review: ค้นหาสถานที่ใช้ปุ่ม .rw-lk ทั้ง ดูหมุด และ คะแนน/รีวิว", (se.match(/class="rw-lk"/g) || []).length >= 1 && /reviewLinkHTML\(x, "⭐ คะแนน\/รีวิว"\)/.test(se));
   ok("review: CSS .rw-lk สูง/กว้าง ≥ 44px ใช้ตัวแปรสี", /\.rw-lk\{[^}]*min-height:44px[^}]*min-width:44px/.test(css) && /\.rw-lk\{[^}]*background:var\(--accent-2\)/.test(css) && !/\.rw-lk\{[^}]*#[0-9a-fA-F]{3,8}\b/.test(css));
@@ -150,7 +150,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
 // ===== 24. ลิงก์ 小红书 บนเว็บมือถือ: ลองเปิดแอปก่อน แล้วสำรองเว็บ + หมายเหตุในแผ่น ⋯ =====
 {
   const app = read("app.js"), en = read("lang-en-extra.js"), nv = read("native.js"), sw = read("sw.js");
-  ok("xhs: CACHE เป็น cd-trip-v135", /CACHE\s*=\s*"cd-trip-v135"/.test(sw));
+  ok("xhs: CACHE เป็น cd-trip-v136", /CACHE\s*=\s*"cd-trip-v136"/.test(sw));
   ok("xhs: ตัวดักคลิกบนเว็บมือถือรับลิงก์ www.xiaohongshu.com/search_result", /closest\('a\[href\^="https:\/\/uri\.amap\.com\/"\],a\[href\^="https:\/\/www\.xiaohongshu\.com\/search_result"\]'\)/.test(app));
   ok("xhs: ลอง xhsdiscover://search/result?keyword= ก่อน (encodeURIComponent)", /"xhsdiscover:\/\/search\/result\?keyword=" \+ encodeURIComponent\(kw\)/.test(app));
   ok("xhs: ไม่ทำงานในแอป native (native.js จัดการเอง) และเฉพาะ iOS/Android", /isNative\) return/.test(app) && /iPhone\|iPad\|iPod/.test(app) && /if \(!ios && !and\) return/.test(app));
@@ -164,7 +164,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
 // ===== 25. Trip.com เฉพาะที่พัก: ที่เที่ยว/ร้านอาหาร/คาเฟ่ไม่มีปุ่มรีวิว Trip.com (ใช้ 小红书) =====
 {
   const app = read("app.js"), nb = read("nearby.js"), se = read("search.js"), bk = read("booking.js"), en = read("lang-en-extra.js"), sw = read("sw.js");
-  ok("tripcom: CACHE เป็น cd-trip-v135", /CACHE\s*=\s*"cd-trip-v135"/.test(sw));
+  ok("tripcom: CACHE เป็น cd-trip-v136", /CACHE\s*=\s*"cd-trip-v136"/.test(sw));
   ok("tripcom: แผ่น ⋯ ปุ่มรีวิว Trip.com แสดงเฉพาะ k === \"hotel\" (และ 小红书 ยังอยู่ทุกประเภท)", /if \(k === "hotel"\) A\("info", "⭐", "รีวิว<br>Trip\.com", tripcomUrl\(p\.zh\)\);/.test(app) && /A\("info", "📕", "รีวิว<br>小红书", xhsUrl\(p\.zh\)\)/.test(app) && (app.match(/รีวิว<br>Trip\.com/g) || []).length === 1);
   ok("tripcom: app.js ไม่มี tripcomUrl ที่ไม่ผ่านเงื่อนไขที่พัก", (app.match(/tripcomUrl\(/g) || []).length === 1);
   ok("tripcom: nearby/search ใช้ reviewLinkHTML — Trip.com เฉพาะไอคอน 🏨 ที่เหลือ 小红书", /const isStayItem = x => !!x && x\.icon === "🏨"/.test(nb) && /isStayItem\(x\)\s*\?\s*`<a class="rw-lk" href="\$\{esc\(tripcomUrl\(x\.zh\)\)\}"/.test(nb) && /: `<a class="rw-lk" href="\$\{esc\(xhsUrl\(x\.zh\)\)\}"[^>]*>📕 รีวิว 小红书<\/a>`/.test(nb) && !/tripcomUrl/.test(se.replace(/reviewLinkHTML/g, "")));
@@ -176,7 +176,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
 {
   const css = read("style.css"), app = read("app.js"), bk = read("booking.js"), en = read("lang-en-extra.js"), sw = read("sw.js");
   const m = css.match(/\/\* v133: ไอคอนลาก[\s\S]*$/), blk = m ? m[0] : "";
-  ok("drag: CACHE เป็น cd-trip-v135", /CACHE\s*=\s*"cd-trip-v135"/.test(sw));
+  ok("drag: CACHE เป็น cd-trip-v136", /CACHE\s*=\s*"cd-trip-v136"/.test(sw));
   ok("drag: การ์ดที่ลากได้เว้นช่องขวาให้ไอคอนลาก (padding-right) ทั้งจอกว้างและมือถือ", /#v-days \.list>\.stop\[data-pi\]\{padding-right:46px\}/.test(blk) && /@media \(max-width:640px\)\{[\s\S]*padding-right:34px/.test(blk));
   ok("drag: ไอคอนลากอยู่กลางการ์ดในช่องว่าง กว้างไม่เกินช่อง สูง ≥44px", /\.drag\{right:4px;top:50%;width:36px;height:44px;margin-top:-22px/.test(blk) && /\.drag\{right:2px;width:28px;height:44px;margin-top:-22px/.test(blk));
   ok("drag: ช่องว่างขวา ≥ ความกว้างไอคอน + ระยะขอบ (46≥36+4, 34≥28+2)", 46 >= 36 + 4 && 34 >= 28 + 2);
@@ -278,5 +278,25 @@ ok("timeline: แถวย่อที่ไม่มีพิกัดยัง
   const w = { window: {} }; vm.createContext(w); vm.runInContext(read("geo.js") + ";this.G = GEO;", w);
   const moved = p => w.G.gcj2wgs(p).join() !== p.join();
   ok("geo: พิกัดกรุงเทพไม่ถูกเลื่อน · เฉิงตูและซานย่ายังแปลงเหมือนเดิม", !moved([100.5, 13.75]) && moved([104.066, 30.657]) && moved([109.51, 18.25]));
+}
+{   // v136: ไทยเหนือ 17.9°N ไม่เลื่อน · จีนใต้สุดยังแปลง
+  const w = { window: {} }; vm.createContext(w); vm.runInContext(read("geo.js") + ";this.G = GEO;", w);
+  const moved = p => w.G.gcj2wgs(p).join() !== p.join();
+  ok("geo: เชียงใหม่ เชียงราย แม่สาย หนองคาย บึงกาฬ ไม่ถูกเลื่อน", ![[98.985, 18.788], [99.832, 19.91], [99.881, 20.433], [102.742, 17.878], [103.646, 18.361]].some(moved));
+  ok("geo: สิบสองปันนา รุ่ยลี่ เหมิงล่า โม่ฮาน เหอโข่ว ตงซิง ซานย่า อิงเกอไห่ ยังแปลง", [[100.797, 22.008], [97.855, 24.013], [101.567, 21.459], [101.69, 21.19], [103.96, 22.529], [107.972, 21.547], [109.512, 18.253], [108.69, 18.51]].every(moved));
+}
+{   // v136: อ่านใบจองโรงแรม · รหัสจองต้องไม่ใช่คำว่า Hotel
+  const w = { window: {}, document: { addEventListener() {} }, localStorage: { getItem: () => null }, console, esc: x => x }; vm.createContext(w);
+  vm.runInContext([/const MON_EN[\s\S]*?\nfunction parseTicket/.exec(read("flights.js"))[0].replace(/function parseTicket$/, ""), /function parseISO[^\n]*\nfunction isoOf[^\n]*/.exec(read("trips.js"))[0], /const BR_HOTEL_RE[\s\S]*?\nfunction parseTrainText/.exec(read("bookread.js"))[0].replace(/function parseTrainText$/, "")].join("\n"), w);
+  const h = s => { const r = w.parseHotelText(s, "2027-01-01"); return r && [r.ref, r.name, r.cin, r.cout].join("|"); }, d = "\nCheck-in: 2027-01-02\nCheck-out: 2027-01-04";
+  ok("bookread: หัวเมล Booking Confirmation แล้วบรรทัด Hotel: ได้รหัสจริง", h("Booking Confirmation\nHotel: Atour Hotel\nConfirmation number: 987654321" + d) === "987654321|Atour Hotel|2027-01-02|2027-01-04");
+  ok("bookread: Hotel booking confirmation ไม่กลายเป็นชื่อที่พัก · วันที่แบบ Jan 2, 2027", h("Hotel booking confirmation\nHoliday Inn Chengdu\nBooking ID: HX-1234\nCheck-in: Jan 2, 2027\nCheck-out: Jan 4, 2027") === "HX-1234|Holiday Inn Chengdu|2027-01-02|2027-01-04");
+  ok("bookread: ไม่มีรหัส = เว้นว่าง · รหัสไทย/จีนยังอ่านได้", h("Confirmation\nHotel: Atour" + d) === "|Atour|2027-01-02|2027-01-04" && /^KX92PL\|/.test(h("โรงแรม: อาทัวร์\nรหัสการจอง: KX92PL" + d)) && /^3322110099\|亚朵酒店/.test(h("酒店名称：亚朵酒店\n订单号：3322110099" + d)));
+}
+{   // v136: แผนที่เมืองโหลดไม่ได้ = ผังแบบย่อ + ลองใหม่ · จอแคบไม่ตัดชื่อเมือง/ปี
+  const bm = read("basemap.js"), app = read("app.js"), mt = read("metro-ui.js"), css = read("style.css");
+  ok("basemap: อ่านหัวไฟล์ก่อนสร้างแผนที่ ล้มเหลวแล้วแจ้ง onFail", /await Promise\.race\(\[pm\.getHeader\(\)/.test(bm) && /MAP_DEAD\.add\(city\)/.test(bm) && /data-off="retry"/.test(bm));
+  ok("basemap: หน้าแผนรายวันและรถไฟฟ้าใช้ผังแบบย่อเมื่อโหลดไม่ได้", /cityMap = canGL && inCity && !cityDead/.test(app) && /glOK = \(\) => BM\.ok\(\) && !MAP_DEAD\.has\(CITY\)/.test(mt));
+  ok("narrow: แถวเมืองแยกสองบรรทัด และช่องวันที่เที่ยวบินเต็มแถวที่ ≤340px", /\.w-row:has\(\[data-wr\]\) \.w-step\{grid-row:2/.test(css) && /\.wz-grid>label:has\(\[data-k="date"\]\)/.test(css));
 }
 console.log(fail ? `ui: FAIL ${fail}/${n}` : `ui: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

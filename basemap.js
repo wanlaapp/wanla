@@ -5,6 +5,10 @@
 const MAP_REMOTE = "https://wanlaapp.github.io/wanla/";
 /* เมืองที่มี remote (ญี่ปุ่น) ดึงจากที่เก็บใน MAPS_REMOTE (cities.js ตั้งค่าได้) ทั้งเว็บและแอป · เมืองจีนเหมือนเดิม */
 const mapSrc = ci => ci.remote ? MAPS_REMOTE[ci.remote] + ci.file : (typeof isNative !== "undefined" && isNative && !ci.bundled) ? MAP_REMOTE + ci.file : ci.file;
+/* เมืองที่โหลดแผนที่ถนนไม่ได้ในรอบนี้ (ยังไม่ดาวน์โหลดและไม่มีเน็ต) → หน้าแผนรายวัน/รถไฟฟ้าใช้ผังแบบย่อแทนกล่องว่าง · ลองใหม่เมื่อกลับมาออนไลน์หรือกด "ลองใหม่" */
+const MAP_DEAD = new Set();
+function mapRedraw() { if (view === "days") renderDays(); else if (view === "metro") renderMetro(); }
+window.addEventListener("online", () => { if (MAP_DEAD.size) { MAP_DEAD.clear(); mapRedraw(); } });
 const BM = (() => {
   const CACHE = "cd-map-v1";
   const webgl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
@@ -125,14 +129,19 @@ const BM = (() => {
       const el = document.createElement("div");
       el.className = "bmap"; el.style.height = (opts && opts.height || 420) + "px";
       o = inst[key] = { el, city, map: null, loaded: false, onLoad: [], markers: [] };
-      ensureOffline(ci.file).then(has => {
+      ensureOffline(ci.file).then(async has => {
+        if (!has) {   // อ่านหัวไฟล์ก่อน: ไม่มีเน็ต/โหลดไม่ได้ = แจ้ง onFail ไม่ปล่อยกล่องว่าง
+          const pm = new pmtiles.PMTiles(mapSrc(ci));
+          await Promise.race([pm.getHeader(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 12000))]);
+          proto.add(pm);
+        }
         if (inst[key] !== o) return;
         const b = ci.bbox, pad = .15;
         const m = new maplibregl.Map({ container: el, style: style(has ? ci.file : mapSrc(ci)), center: ci.center, zoom: ci.zoom, minZoom: 8, maxZoom: 17.5, maxBounds: [[b[0] - pad, b[1] - pad], [b[2] + pad, b[3] + pad]], attributionControl: { compact: true }, dragRotate: false, pitchWithRotate: false });
         m.touchZoomRotate.disableRotation();
         o.map = m;
         m.on("load", () => { o.loaded = true; init && init(o); o.onLoad.forEach(f => f(o)); o.onLoad = []; });
-      }).catch(() => { o.failed = true; });
+      }).catch(() => { o.failed = true; if (inst[key] !== o) return; delete inst[key]; MAP_DEAD.add(city); opts && opts.onFail && opts.onFail(); });
     }
     o.el.style.height = (opts && opts.height || 420) + "px";
     placeholder.replaceWith(o.el);
@@ -170,6 +179,10 @@ async function refreshOfflineBars() {
     document.querySelectorAll("[data-offbar]").forEach(b => { b.innerHTML = `<span class="off-t">✓ แผนที่ถนน${ci.th}ติดมากับแอป ใช้ออฟไลน์ได้เลย</span>`; });
     return;
   }
+  if (MAP_DEAD.has(city)) {
+    document.querySelectorAll("[data-offbar]").forEach(b => { b.innerHTML = `<span class="off-t">โหลดแผนที่ถนน${ci.th}ไม่ได้ (ไม่มีเน็ตหรือเน็ตช้า) แสดงผังแบบย่อแทน</span><button class="btn sm" data-off="retry">ลองใหม่</button>`; });
+    return;
+  }
   const cached = await BM.isCached(city);
   document.querySelectorAll("[data-offbar]").forEach(b => {
     b.innerHTML = cached
@@ -180,6 +193,7 @@ async function refreshOfflineBars() {
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-off]"); if (!b) return;
   const city = tripCity(); if (!CITIES[city]) return;
+  if (b.dataset.off === "retry") { MAP_DEAD.delete(city); mapRedraw(); return; }
   if (b.dataset.off === "rm") { await BM.remove(city); toast("ลบแผนที่ออฟไลน์แล้ว (รีโหลดแอปหนึ่งครั้ง)"); refreshOfflineBars(); return; }
   document.querySelectorAll("[data-offbar]").forEach(x => x.innerHTML = `<span class="off-t" data-offprog>กำลังดาวน์โหลด 0%</span>`);
   try {

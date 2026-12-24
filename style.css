@@ -1660,3 +1660,15 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
 }
 /* จอแคบมาก: ช่องวันที่คู่ต้องโชว์ปีครบที่ 16px */
 @media (max-width:340px){html.ui-tl body .dmy-w .dmy{padding-left:8px;padding-right:30px}}
+/* จอแคบ: แถวเมืองหลายเมืองแยกเป็นสองบรรทัด ชื่อเมืองจึงไม่ถูกตัด · ช่องวันที่ของเที่ยวบินเต็มแถวที่จอ 340px ลงไป */
+@media (max-width:430px){
+  .w-row:has([data-wr]){grid-template-columns:22px 1fr auto}
+  .w-row:has([data-wr]) .w-step{grid-row:2;grid-column:2/-1}
+  .w-row:has([data-wr]) .w-step button{width:44px;height:44px}
+}
+@media (max-width:340px){
+  .w-row:not(:has([data-wr])){grid-template-columns:22px 1fr}
+  .w-row:not(:has([data-wr])) .w-step{grid-row:2;grid-column:2/-1}
+  .w-row .w-step button{width:44px;height:44px}
+  .wz-grid>label:has([data-k="no"]),.wz-grid>label:has([data-k="date"]),.fl-grid>label:has([data-k="no"]),.fl-grid>label:has([data-k="date"]){grid-column:1/-1}
+}

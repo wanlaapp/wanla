@@ -439,5 +439,10 @@ Object.assign(LANG_EN, {
   "⚠ ลิงก์นี้อ่านชื่อและตำแหน่งไม่ได้ (มักเป็นลิงก์สั้น) พิมพ์ชื่อสถานที่ในช่องค้นหาแทน แล้วแตะผลค้นหาที่ตรง": "⚠ This link has no readable name or location (usually a short link). Type the place name instead and tap the matching result.",
   "ชื่อภาษาจีน/ญี่ปุ่น ไว้โชว์คนขับ (ไม่ใส่ก็ได้)": "Name in Chinese/Japanese to show drivers (optional)",
   "แตะ 📍 อีกครั้งเพื่อดูทั้งวัน": "Tap 📍 again to see the whole day",
-  "ดูเดือนที่ออกเดินทาง: {*}": "Go to departure month: {1}"
+  "ดูเดือนที่ออกเดินทาง: {*}": "Go to departure month: {1}",
+  "โหลดแผนที่ถนน{*}ไม่ได้ (ไม่มีเน็ตหรือเน็ตช้า) แสดงผังแบบย่อแทน": "Couldn't load the {1} street map (no or slow internet). Showing a simplified map instead",
+  "ลองใหม่": "Try again",
+  "· ใส่แล้ว {n} วัน": "· {n} days assigned",
+  "จางเจียเจี้ย": "Zhangjiajie",
+  "ซูโจว": "Suzhou"
 });
