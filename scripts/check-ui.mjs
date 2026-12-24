@@ -224,6 +224,8 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
   ok("scale: มีบล็อกสเกลมือถือในจอ ≤640px เฉพาะ html.ui-tl", /@media \(max-width:640px\)\{\s*html\.ui-tl\{--f14:/.test(blk));
   ok("scale: ตัวอักษรบนมือถือ ≥13px · ความสูงปุ่ม ≥44px", Object.entries(vars).every(([k, v]) => v >= (k[0] === "h" ? 44 : 13)) && !/font-size:(\d|1[0-2])(\.\d+)?px/.test(blk) && ![...blk.matchAll(/min-height:(\d+)px/g)].some(x => +x[1] < 44));
   ok("scale: ทุกตัวแปรที่ใช้มีค่าในบล็อก และค่าฐานตรงกับชื่อ", used.length > 0 && used.every(x => x[1] + x[2] in vars && x[2] === x[3] && vars[x[1] + x[2]] <= +x[3]));
+  ok("scale: ตัวใหญ่ที่เปิดให้คนท้องถิ่นดู (.big-zh · .mn-dish) ไม่ถูกย่อ", /\.big-zh\{font-size:34px/.test(css) && /\.mn-dish\{font-size:40px/.test(css));
+  ok("scale: กฎของช่องกรอก (input/textarea/select/.fld/#cm-f-cap) ไม่ใช้สเกลย่อ", ![...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].some(x => /(^|[\s,>+~])(input|textarea|select)(?![\w-])|\.fld(?![\w-])|#cm-f-cap/.test(x[1].replace(/:not\([^)]*\)/g, "")) && !/\[style\*=/.test(x[1]) && /font(-size)?:[^;]*var\(--f/.test(x[2])));
   ok("scale: ช่องกรอก/ตัวเลือกบนมือถือคง 16px (กัน iOS ซูม)", /html\.ui-tl body :is\(input[^{]*select,textarea\)\{font-size:16px\}/.test(blk));
 }
 console.log(fail ? `ui: FAIL ${fail}/${n}` : `ui: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

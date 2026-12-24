@@ -350,7 +350,7 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
 .tripcard{margin-bottom:12px}.tripcard.on{outline:2.5px solid var(--accent)}
 .phrase{width:100%;text-align:left;background:var(--surface);border:0;border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-height:64px;color:var(--fg)}
 .p-th{font-size:var(--f15,15px);color:var(--muted)}.p-zh{font-size:var(--f20,20px);font-weight:500}.p-py{font-size:13px;color:var(--jade)}
-.big-zh{font-size:var(--f34,34px);font-weight:500;line-height:1.3;word-break:break-all}.big-py{margin-top:8px;font-size:var(--f17,17px);color:var(--jade)}.big-th{margin-top:10px;color:var(--muted)}
+.big-zh{font-size:34px;font-weight:500;line-height:1.3;word-break:break-all}.big-py{margin-top:8px;font-size:var(--f17,17px);color:var(--jade)}.big-th{margin-top:10px;color:var(--muted)}
 
 /* ----- รถไฟฟ้า ----- */
 .lchip{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 7px;border-radius:var(--rb);font-size:13px;font-weight:500;vertical-align:middle}
@@ -615,7 +615,7 @@ span.tmini{cursor:default}
 .mn-sp{font-size:13px}
 .tk-box{margin-top:6px;padding:8px 10px;border-radius:var(--rb);background:var(--surface);font-size:var(--f14,14px)}
 .tk-r{display:flex;gap:8px;padding:2px 0}.tk-r .mut{flex:none;width:88px;font-size:var(--f15,15px)}
-.mn-big{text-align:center;padding:10px 0}.mn-zh{font-size:var(--f22,22px)}.mn-dish{font-size:var(--f40,40px);font-weight:700;line-height:1.3;margin:6px 0;word-break:break-all}
+.mn-big{text-align:center;padding:10px 0}.mn-zh{font-size:var(--f22,22px)}.mn-dish{font-size:40px;font-weight:700;line-height:1.3;margin:6px 0;word-break:break-all}
 .aiq-links{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
 
 .tkv-player{display:flex;justify-content:center;min-height:60px}.tkv-player iframe{display:block;height:min(48vh,440px);width:auto;max-width:100%;aspect-ratio:9/16;border:0;border-radius:var(--rb);background:#000}
@@ -980,7 +980,7 @@ body.v-community .hero,body.v-community .minibar{display:none}
 .cm-th img{width:100%;height:100%;object-fit:cover;border:2px solid var(--ink);border-radius:var(--r)}
 .cm-rm{position:absolute;top:-6px;right:-6px;min-width:44px;min-height:44px;padding:0}
 .cm-addph{width:96px;height:96px;display:flex;align-items:center;justify-content:center;text-align:center;border-style:dashed;cursor:pointer}
-#cm-f-cap{width:100%;box-sizing:border-box;padding:10px 12px;font:inherit;font-size:var(--f16,16px);line-height:1.5;background:var(--surface-2);color:var(--fg);resize:vertical}
+#cm-f-cap{width:100%;box-sizing:border-box;padding:10px 12px;font:inherit;font-size:16px;line-height:1.5;background:var(--surface-2);color:var(--fg);resize:vertical}
 
 /* v117: ข้อมูลเสริมที่เที่ยวในจีน "ข้อมูลน่ารู้" (spot-extras.js) */
 .sx{margin:0 0 10px}
@@ -1616,7 +1616,7 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
 /* ===== exp: สเกลกระชับทุกหน้าบนมือถือ (ผู้ใช้สั่ง 24 ธ.ค. ให้ทุกหน้าเหมือนการ์ดวัน) · ค่าเดิมอยู่ใน var(--fNN,NNpx) ด้านบน แก้สเกลที่บล็อกนี้จุดเดียว
    เดสก์ท็อปและหน้าตา ?ui=card ไม่เปลี่ยน · ช่องกรอกคง 16px กัน iOS ซูมเอง · ปุ่มยังสูง ≥44px */
 @media (max-width:640px){
-  html.ui-tl{--f14:13px;--f15:14px;--f16:14px;--f17:15px;--f18:16px;--f19:16px;--f20:17px;--f21:18px;--f22:18px;--f24:19px;--f25:20px;--f26:21px;--f28:22px;--f30:23px;--f32:24px;--f34:26px;--f40:32px;--f44:36px;--f48:38px;--f68:52px;--h46:44px;--h48:44px;--h50:44px;--h52:44px;--h56:48px;--f56:44px;}
+  html.ui-tl{--f14:13px;--f15:14px;--f16:14px;--f17:15px;--f18:16px;--f19:16px;--f20:17px;--f21:18px;--f22:18px;--f24:19px;--f25:20px;--f26:21px;--f28:22px;--f30:23px;--f32:24px;--f40:32px;--f44:36px;--f48:38px;--f68:52px;--h46:44px;--h48:44px;--h50:44px;--h52:44px;--h56:48px;--f56:44px;}
   html.ui-tl body :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea){font-size:16px}
   /* ขนาดที่เขียน style="" ไว้ในสคริปต์ */
   html.ui-tl [style*="font-size:14px"]:not(input,select,textarea){font-size:var(--f14)!important}
