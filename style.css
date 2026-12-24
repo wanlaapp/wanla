@@ -1576,3 +1576,39 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
   /* แผนที่ไทม์ไลน์เตี้ย 190px: เครดิตแผนที่บรรทัดเดียว (ยังแสดงครบ) ไม่บังหมุด */
   .ui-tl #v-days .mapwrap .maplibregl-ctrl-attrib.maplibregl-compact{margin:4px;font-size:10px;line-height:16px}
 }
+/* exp: การ์ดวันแบบกระชับ (ผู้ใช้ขอ 24 ธ.ค.: ตัวอักษร/ช่องใหญ่เกะกะ) ตัวอักษร 12–16px · ปุ่มที่ดูเตี้ยกว่า 44px ขยายพื้นที่แตะด้วย ::after */
+@media (max-width:640px){
+  .ui-tl #v-days .day-head{display:flex;align-items:baseline;gap:8px;padding:10px 12px 0}
+  .ui-tl #v-days .day-head .no{flex:none;padding:0 8px;font-size:12px;line-height:20px}
+  .ui-tl #v-days .day-head h2{flex:1;min-width:0;margin:0;gap:2px 6px;font-size:16px;line-height:1.35}
+
+  .ui-tl #v-days .apc{margin:0 12px;padding:0;background:none}
+  .ui-tl #v-days .apc,.ui-tl #v-days .apc-r,.ui-tl #v-days .apc-r>span,.ui-tl #v-days .apc-s,.ui-tl #v-days .apc .btn,.ui-tl #v-days .apc .lnk{font-size:13px}
+  .ui-tl #v-days .apc[open]{padding-bottom:8px}
+  .ui-tl #v-days .apc summary{flex-wrap:nowrap}
+  .ui-tl #v-days .apc summary>.mut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .ui-tl #v-days .nx{margin:0 12px;padding:8px 10px;column-gap:8px;row-gap:0;border-radius:var(--rb)}
+  .ui-tl #v-days .nx-k{grid-column:1;justify-content:flex-start;gap:6px;font-size:12px;line-height:16px}
+  .ui-tl #v-days .nx:not(.fin) .nx-r{grid-column:1;margin-top:2px}
+  .ui-tl #v-days .nx-r .tl-n{min-width:22px;height:22px;padding:0;font-size:12px}
+  .ui-tl #v-days .nx-b{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px}
+  .ui-tl #v-days .nx-n{flex:0 1 auto;min-width:0;max-width:100%;font-size:15px;line-height:22px}
+  .ui-tl #v-days .nx .cn{min-width:0;max-width:100%;margin:0;font-size:12px}
+  .ui-tl #v-days .nx-m{grid-column:1;padding-left:30px;column-gap:4px;font-size:12px;line-height:18px}
+  .ui-tl #v-days .nx-t{margin-right:4px;font-size:13px}
+  .ui-tl #v-days .nx-go{grid-column:2;grid-row:1/4;position:relative;min-height:36px;padding:0 12px;font-size:13px}
+  .ui-tl #v-days .nx-go::after{content:"";position:absolute;inset:-5px -2px}
+
+  .ui-tl #v-days .mapbox{margin-top:8px}
+  .ui-tl #v-days .map-stats{left:8px;top:8px;gap:4px;padding:3px 10px;font-size:12px}
+  .ui-tl #v-days .locate-btn{top:8px;right:8px;width:36px;height:36px;font-size:16px}
+  .ui-tl #v-days .locate-btn::after{content:"";position:absolute;inset:-4px}
+  .ui-tl #v-days .offbar{margin-top:4px;padding:2px 0;background:none;font-size:12px;line-height:1.35;color:var(--muted)}
+  .ui-tl #v-days .offbar .btn{position:relative;flex:none;min-height:32px;padding:0 10px;font-size:12px;white-space:nowrap}
+  .ui-tl #v-days .offbar .btn::after{content:"";position:absolute;inset:-6px 0}
+
+  .ui-tl #v-days .toolbar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;overflow:visible;padding:6px 12px 8px}
+  .ui-tl #v-days .toolbar .btn{flex-wrap:wrap;align-content:center;justify-content:center;gap:0 3px;min-width:0;min-height:44px;padding:2px 4px;font-size:12px;line-height:1.3;text-align:center}
+  .ui-tl #v-days .toolbar .btn svg{display:none}
+}
