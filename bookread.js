@@ -85,6 +85,10 @@ function bookReadDialog() {
     <div id="br-res"></div>`);
   const $$ = id => document.getElementById(id);
   $$("br-x").onclick = () => $$("dlg").close();
+  $$("br-img").onclick = e => {   // ยังไม่เป็นสมาชิก: ปิดหน้าต่างนี้ก่อน ไม่งั้นหน้าสมัครสมาชิกถูกบังอยู่ข้างหลังเหมือนกดแล้วไม่เกิดอะไร
+    if (typeof gated !== "function" || !gated("ai")) return;
+    e.preventDefault(); $$("dlg").close(); show("ai"); toast("อ่านจากรูปเป็นฟีเจอร์สำหรับสมาชิก");
+  };
   $$("br-img").onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) aiqSend("ticket", f); };
   $$("br-go").onclick = () => {
     const raw = $$("br-txt").value, box = $$("br-res"), start = activeTrip().start;

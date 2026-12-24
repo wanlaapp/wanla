@@ -54,7 +54,7 @@ function placeForm(idx, draft) {
         const item = { tag: "see", name: q, zh: q, en: "", desc: "" };
         if (parsed.ll) item.ll = parsed.ll;
         if (!(await askFarOk(day, item.ll))) return;
-        day.points.push(item); save(); renderDays(); renderHero();
+        dayAddPoint(day, item); save(); renderDays(); renderHero();
         toast(parsed.ll ? "เพิ่ม " + q + " พร้อมพิกัดแล้ว" : "เพิ่ม " + q + " แล้ว (" + navName(tripCountry()) + " จะหาตำแหน่งตอนกดนำทาง)");
         fq.value = ""; upd();
       };
@@ -66,7 +66,7 @@ function placeForm(idx, draft) {
       const ok = $("#f-ok"); ok.scrollIntoView({ behavior: "smooth", block: "center" }); ok.classList.add("pulse"); setTimeout(() => ok.classList.remove("pulse"), 1500);
       toast("เติมข้อมูลแล้ว ตรวจแล้วกด \"เพิ่มเข้าแผน\"");
     },
-    async x => { if (!(await askFarOk(day, x.ll))) return; day.points.push({ tag: x.tag || "see", name: x.name, zh: x.zh, en: x.en || "", desc: x.sub || "", ll: x.ll }); save(); renderDays(); renderHero(); toast("เพิ่ม " + x.name + " แล้ว"); },
+    async x => { if (!(await askFarOk(day, x.ll))) return; dayAddPoint(day, { tag: x.tag || "see", name: x.name, zh: x.zh, en: x.en || "", desc: x.sub || "", ll: x.ll }); save(); renderDays(); renderHero(); toast("เพิ่ม " + x.name + " แล้ว"); },
     on => { const d = $("#fd-def"); if (d) d.classList.toggle("hide", on); }
   );
   const nbBtn = $("#nb-open"); if (nbBtn) nbBtn.onclick = () => { const a = nearbyAnchor(); nearbyDialog(a.ll, a.label, day.points.length); };
@@ -95,7 +95,7 @@ function placeForm(idx, draft) {
     if (ll) p.ll = ll; else delete p.ll;
     if (moved) delete p.link;
     if (!editing) { const d = Object.assign({}, f, { ll: ll || null }); delete d.raw; if (!(await askFarOk(day, p.ll))) return placeForm(idx, d); }   // ไม่ยืนยัน = กลับไปฟอร์มเดิม ข้อมูลที่พิมพ์ไม่หาย
-    if (!editing) day.points.push(p);
+    if (!editing) dayAddPoint(day, p);
     save(); $("#dlg").close(); renderDays();
     if (!editing && !p.ll) toast("เพิ่มแล้ว (ยังไม่มีพิกัด จึงไม่ขึ้นบนแผนที่)");
   };
@@ -153,13 +153,13 @@ function renderSg() {
       const [bi, k] = t.dataset.sgnb.split(":").map(Number), b = SUGGEST[sgCity][bi], n = b && b.nb && b.nb[k]; if (!n) return;
       const ll = suggestLL({ w: n.w }), nm = n.th || n.z, ct = (typeof NB_CAT !== "undefined" && NB_CAT[n.ct]) || ["", "สถานที่"];
       if (!(await askFarOk(day, ll))) return;
-      day.points.push({ tag: "see", name: nm, zh: n.z, en: n.e || "", desc: ct[1], ll });
+      dayAddPoint(day, { tag: "see", name: nm, zh: n.z, en: n.e || "", desc: ct[1], ll });
       sgOpenDet = bi; save(); renderDays(); renderHero(); renderSg(); toast("เพิ่ม " + nm + " แล้ว"); return;
     }
     if (t.dataset.sg !== undefined) {
       const s = SUGGEST[sgCity][+t.dataset.sg];
       if (!(await askFarOk(day, suggestLL(s)))) return;
-      day.points.push({ tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc, ll: suggestLL(s) });
+      dayAddPoint(day, { tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc, ll: suggestLL(s) });
       save(); renderDays(); renderHero(); renderSg(); toast("เพิ่ม " + s.name + " แล้ว");
     }
   };

@@ -1,5 +1,10 @@
 /* ชุดที่ 9: สถานะผู้เยี่ยมชม (ยังไม่ล็อกอิน/ไม่ใช่สมาชิก) การสมัครสมาชิก และข้อความที่ผู้ตรวจพบว่ายังเป็นไทย · ใช้กับ lang.js */
 Object.assign(LANG_EN, {
+  "อ่านจากรูปเป็นฟีเจอร์สำหรับสมาชิก": "Reading from a photo is a member feature",
+  "ทริปเลื่อนออกไป {n} วัน เลื่อนวันเที่ยวบินตามด้วยไหม (ถ้าตั๋วจริงยังเป็นวันเดิม เลือกใช้วันตามตั๋ว)": "Trip moved {n} day(s) later. Move the flight dates too? (If your tickets are unchanged, keep the ticket dates.)",
+  "ทริปเลื่อนเร็วขึ้น {n} วัน เลื่อนวันเที่ยวบินตามด้วยไหม (ถ้าตั๋วจริงยังเป็นวันเดิม เลือกใช้วันตามตั๋ว)": "Trip moved {n} day(s) earlier. Move the flight dates too? (If your tickets are unchanged, keep the ticket dates.)",
+  "เลื่อนตาม": "Move flights",
+  "ใช้วันตามตั๋ว": "Keep ticket dates",
   "ผู้เยี่ยมชม": "Guest",
   "ข้อมูลทริปอยู่ในเครื่องนี้เท่านั้น": "Trip data is stored on this device only",
   "สมัครบัญชีเพื่อแยกข้อมูลของแต่ละคน และซิงก์ทริปข้ามมือถือ/แท็บเล็ต (ไม่บังคับ ใช้แบบผู้เยี่ยมชมต่อได้)": "Sign up to keep each person's data separate and sync trips across phones and tablets (optional; you can keep using the app as a guest).",

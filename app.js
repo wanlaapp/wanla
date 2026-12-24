@@ -39,11 +39,34 @@ const amapOpen = p => NAV.pin(p, placeCountry(p));   // จีน = หมุด
 const googleOpen = p => p.ll ? GEO.googleUrl(p.ll) : "https://www.google.com/maps/search/?api=1&query=" + enc(p.zh);
 const navMode = (a, b, mode) => NAV.route(a, b, mode, placeCountry(b));
 
+/* สนามบินที่อยู่ไกลจากที่พัก/เมืองของวันเกิน 200 กม. = อีกฝั่งของเที่ยวบิน */
+function farAir(day, air, from) {
+  if (!air || !air.ll) return false;
+  const c = CITIES[day.city || cityOf(activeTrip())], ref = (from && from.ll) || (c && GEO.wgs2gcj(c.center));
+  return !!ref && km(ref, air.ll) > 200;
+}
+const flewOut = day => { const z = day.points[day.points.length - 1]; return !!z && z.kind === "air" && z.leg === "flight"; };
+/* วันบินมาถึง: ไม่ได้เริ่มวันจากที่พัก · วันบินกลับ: ไม่ได้จบวันที่ที่พัก (ข้อมูลที่พักยังเก็บอยู่ครบ ลบเที่ยวบินแล้วกลับมาเอง) */
+function dayEnds(day) {
+  const [a, b] = day.points, z = day.points[day.points.length - 1];
+  const flyIn = !!a && a.kind === "air" && !!b && b.kind === "air" && b.leg === "flight";
+  return {
+    start: flyIn && day.start && farAir(day, a, day.start) ? null : day.start,
+    end: day.end && flewOut(day) && farAir(day, z, day.end) ? null : day.end
+  };
+}
+/* จุดที่เพิ่มใหม่ในวันบินกลับต้องอยู่ก่อนไปสนามบิน ไม่ใช่ต่อท้ายหลังบินออกไปแล้ว */
+function dayAddPoint(day, item) {
+  const p = day.points; let at = p.length;
+  if (flewOut(day) && farAir(day, p[at - 1])) while (at > 0 && p[at - 1].kind === "air") at--;
+  p.splice(at, 0, item);
+}
+
 function sequence(day) {
-  const s = [];
-  if (day.start) s.push(Object.assign({}, day.start, { leg: undefined, legText: undefined }));
+  const s = [], e = dayEnds(day);
+  if (e.start) s.push(Object.assign({}, e.start, { leg: undefined, legText: undefined }));
   day.points.forEach((p, idx) => s.push(Object.assign({ kind: "stop" }, p, { _pi: idx })));   // _pi = ลำดับจริงใน day.points (การ์ดสนามบินใช้เอาออก/เปลี่ยน)
-  if (day.end) s.push(Object.assign({}, day.end));
+  if (e.end) s.push(Object.assign({}, e.end));
   let n = 0; s.forEach(p => { if (p.kind === "stop") p.no = ++n; });
   return s;
 }
@@ -54,7 +77,7 @@ function hereOf(day, seq) {
   let p = null, at = 0;
   seq.forEach(q => { if (q.kind !== "stop" || !q.ll) return; const v = S.done && S.done[day.id + "|" + q.zh]; if (v && +v >= at) { p = q; at = +v; } });
   const ticked = !!p;
-  if (!p) p = day.start && day.start.ll ? seq[0] : seq.find(q => q.kind === "stop" && q.ll) || seq.find(q => q.ll);
+  if (!p) p = day.start && day.start.ll && seq[0] && seq[0].kind !== "air" ? seq[0] : seq.find(q => q.kind === "stop" && q.ll) || seq.find(q => q.ll);
   if (!p) return null;
   const name = String(p.name).split(" · ")[0];
   return { p, id: p.kind === "stop" ? "stop-" + p.no : "", label: ticked ? `ตามแผน: อยู่ที่จุดที่ ${p.no} ${name}` : `ตามแผน: จุดเริ่มต้นของวัน ${name}` };
@@ -71,9 +94,14 @@ document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === 
 const tlCompact = () => document.documentElement.classList.contains("ui-tl") && matchMedia("(max-width:640px)").matches;
 /* ผัง SVG กว้าง 640 หน่วย: คืนจำนวนหน่วยต่อ 1px บนจอ เพื่อให้ไอคอนมีขนาดเท่าบนแผนที่ถนน */
 const svgUnit = () => 640 / (Math.min(640, document.documentElement.clientWidth || 375) - 58);
-function hereSVG(x, y, h) {   // ไอคอนอยู่ข้างจุด (ชิดขอบขวาของผังจะกลับไปข้างซ้าย) ไม่บังเลขหมุด · พื้นที่แตะ 44×44px
-  const u = svgUnit(), f = x + 52 * u > 640 ? -1 : 1;
-  return `<g class="here-svg" data-here="${h.id}" role="button" tabindex="0" aria-label="${esc(h.label)}" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${u.toFixed(3)})"><rect x="${f > 0 ? 8 : -52}" y="-22" width="44" height="44" fill="transparent"/><path class="here-tail" d="M${15 * f},-6 L${8 * f},0 L${15 * f},6 Z"/><circle class="here-c" cx="${28 * f}" cy="0" r="15"/><g transform="translate(${28 * f - 9},-9) scale(.75)">${PERSON_PATH}</g></g>`;
+function hereSVG(x, y, h, side) {   // ไอคอนอยู่ข้างจุด (side = ด้านที่ไม่มีป้ายชื่อ) ถ้าด้านนั้นล้นผังจะขึ้นไปอยู่ด้านบน · พื้นที่แตะ 44×44px
+  const u = svgUnit(), fits = { left: x - 52 * u >= 0, right: x + 52 * u <= 640 };
+  let s = side || (fits.right ? "right" : "left");
+  if (s !== "up" && !fits[s]) s = "up";
+  const f = s === "left" ? -1 : 1, up = s === "up", cx = up ? 0 : 28 * f, cy = up ? -28 : 0;
+  const box = up ? 'x="-22" y="-52"' : `x="${f > 0 ? 8 : -52}" y="-22"`;
+  const tail = up ? "M-6,-15 L0,-8 L6,-15 Z" : `M${15 * f},-6 L${8 * f},0 L${15 * f},6 Z`;
+  return `<g class="here-svg" data-here="${h.id}" role="button" tabindex="0" aria-label="${esc(h.label)}" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${u.toFixed(3)})"><rect ${box} width="44" height="44" fill="transparent"/><path class="here-tail" d="${tail}"/><circle class="here-c" cx="${cx}" cy="${cy}" r="15"/><g transform="translate(${cx - 9},${cy - 9}) scale(.75)">${PERSON_PATH}</g></g>`;
 }
 
 /* ===== map (SVG ออฟไลน์) ===== */
@@ -138,9 +166,10 @@ function drawMap(day, seq, ov) {
     if (nodes.some(o => o !== n && Math.hypot(o.xy[0] - x, o.xy[1] - y) < 64)) return;
     const name = p.kind === "air" ? p.name : String(p.name).split(" · ")[0];
     const right = x < W * .6, dx = p.kind === "air" ? 27 : 19;
+    n.lab = right ? "right" : "left";
     labs += `<text class="m-lab" x="${(right ? x + dx : x - dx).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${right ? "start" : "end"}">${esc(name)}</text>`;
   });
-  const h = hereOf(day, seq), here = h && h.p._n ? hereSVG(h.p._n.xy[0], h.p._n.xy[1], h) : "";
+  const h = hereOf(day, seq), here = h && h.p._n ? hereSVG(h.p._n.xy[0], h.p._n.xy[1], h, { right: "left", left: "right" }[h.p._n.lab]) : "";
   const kmPerPx = km([minX / kx, -maxY], [(minX + 100 / s) / kx, -maxY]) / 100;
   const nice = [.1, .2, .5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
   const bk = nice.filter(v => v / kmPerPx <= 130).pop() || .1, bp = bk / kmPerPx;
@@ -419,12 +448,26 @@ function renderDays() {
 let WEBMAP_DEAD = false, wxChipsDone = false;   // แผนที่ออนไลน์โหลดไม่ได้ในรอบนี้ (ไม่มีเน็ต/ถูกบล็อก) ลองใหม่เมื่อกลับมาออนไลน์
 window.addEventListener("online", () => { if (WEBMAP_DEAD) { WEBMAP_DEAD = false; if (view === "days") renderDays(); } });
 
+/* ป้ายเวลาที่ทับหมุด ไอคอนคน หรือป้ายอื่น: ขยับขึ้น/ลง ถ้ายังทับก็ซ่อน (เวลายังดูได้ในรายการข้างล่าง) */
+function legTidy(o) {
+  const box = e => e.getBoundingClientRect(), hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const all = (o.markers || []).map(mk => [mk, mk.getElement()]), used = [];
+  all.forEach(([, e]) => { if (!e.classList.contains("leglab")) used.push(box(e.querySelector(".here-pin") || e)); });
+  all.forEach(([mk, e]) => {
+    if (!e.classList.contains("leglab")) return;
+    e.style.visibility = "";
+    const free = [0, -24, 24, -40, 40].some(dy => { mk.setOffset([0, dy]); const r = box(e); if (!r.width) return true; if (used.some(u => hit(r, u))) return false; used.push(r); return true; });
+    if (!free) { mk.setOffset([0, 0]); e.style.visibility = "hidden"; }
+  });
+}
+
 function dayMapInit(o) {
   const m = o.map;
   m.on("click", e => { if (pickCb) pickCb(GEO.wgs2gcj([e.lngLat.lng, e.lngLat.lat])); });
   addLocateButton(o, () => sequence(S.days[cur]).filter(p => p.ll).map(p => GEO.gcj2wgs(p.ll)));
   const legVis = () => o.el.classList.toggle("show-legs", m.getZoom() >= 14.3);   // ป้ายเวลาบนเส้นทาง แสดงเมื่อซูมเข้าเท่านั้น
   m.on("zoom", legVis); legVis();
+  m.on("moveend", () => legTidy(o));
   m.addSource("dl", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   m.addLayer({ id: "dl-case", type: "line", source: "dl", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 9, "line-opacity": .85 } });
   m.addLayer({ id: "dl-line", type: "line", source: "dl", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "c"], "line-width": 4.5 } });
@@ -477,6 +520,7 @@ function dayMapUpdate() {
     if (!coords.length) { const ci = CITIES[o.city] || CITIES.chengdu; m.jumpTo({ center: ci.center, zoom: ci.zoom }); return; }   // วันว่าง: แสดงใจกลางเมือง
     const xs = coords.map(c => c[0]), ys = coords.map(c => c[1]);
     m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: tlCompact() ? { top: 66, bottom: 44, left: 28, right: 64 } : { top: 64, bottom: 132, left: 32, right: 64 }, maxZoom: 15.5, duration: 0 });
+    requestAnimationFrame(() => legTidy(o));
   } catch (err) { console.warn("day map", err); } });
 }
 

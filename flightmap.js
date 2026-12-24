@@ -95,7 +95,9 @@ function flightMapSVG(day, seq, ov) {
     }
   });
 
-  const h = typeof hereOf === "function" ? hereOf(day, seq) : null, here = h ? hereSVG(...pj(h.p.ll[0], h.p.ll[1]), h) : "";   // ไอคอนคนตามแผน
+  const h = typeof hereOf === "function" ? hereOf(day, seq) : null;   // ไอคอนคนตามแผน
+  const at = h && pj(h.p.ll[0], h.p.ll[1]), ap = at && pts.map(p => p.kind === "air" && pj(p.ll[0], p.ll[1])).find(q => q && Math.hypot(q[0] - at[0], q[1] - at[1]) < 40);   // อยู่ที่/ติดสนามบิน = วางฝั่งที่ไม่มีชื่อสนามบิน
+  const here = h ? hereSVG(...pj(h.p.ll[0], h.p.ll[1]), h, ap ? (ap[0] < W * .62 ? "left" : "right") : "") : "";
 
   // มาตราส่วน (1 หน่วยฉาย = 1° ละติจูด ≈ 111 กม.)
   const kmPerPx = 111.32 / s, nice = [10, 20, 50, 100, 200, 500, 1000, 2000];

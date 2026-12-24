@@ -189,7 +189,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
 // ===== 27. ไอคอนคนบนแผนที่รายวัน (แทนเกม 2D): ตามแผน (S.done) + GPS จริง =====
 {
   const app = read("app.js"), nv = read("native.js"), fm = read("flightmap.js"), css = read("style.css"), en = read("lang-en-9.js");
-  const src = /function hereOf\(day, seq\) \{[\s\S]*?\n\}\n/.exec(app), svg = /const svgUnit = [^\n]*\n[\s\S]*?function hereSVG\(x, y, h\) \{[\s\S]*?\n\}\n/.exec(app);
+  const src = /function hereOf\(day, seq\) \{[\s\S]*?\n\}\n/.exec(app), svg = /const svgUnit = [^\n]*\n[\s\S]*?function hereSVG\(x, y, h, side\) \{[\s\S]*?\n\}\n/.exec(app);
   ok("here: มี hereOf และ hereSVG ใน app.js", !!src && !!svg);
   if (src && svg) {
     const g = { S: { done: {} }, document: { documentElement: { clientWidth: 375 } }, matchMedia: () => ({ matches: true }), esc: x => String(x), PERSON_PATH: "" };
@@ -230,4 +230,31 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
 }
 // ===== ไทม์ไลน์: แถวที่ไม่มีช่วงเดินทางต่อท้าย (ไม่มีพิกัด) ต้องจัดวางเหมือนแถวอื่น =====
 ok("timeline: แถวย่อที่ไม่มีพิกัดยังเว้นช่องเวลา 60px (ไม่ให้เลขลำดับทับเวลา)", /\.ui-tl #v-days \.list > \.stop:not\(\.is-open\),\s*\.ui-tl[^{]*\{[^}]*padding:4px 10px 4px 60px/.test(read("style.css")));
+// ===== วันบินกับที่พัก · จุดใหม่ในวันบินกลับ · ไอคอนหลบป้าย · เที่ยวบินตามวันเริ่มทริป =====
+{
+  const app = read("app.js"), src = /\/\* สนามบินที่อยู่ไกลจากที่พัก[\s\S]*?function sequence\(day\) \{[\s\S]*?\n\}\n/.exec(app);
+  ok("flyday: มี dayEnds/dayAddPoint/sequence ใน app.js", !!src);
+  if (src) {
+    const g = { CITIES: { chengdu: { center: [104.06, 30.66] } }, GEO: { wgs2gcj: x => x }, cityOf: () => "chengdu", activeTrip: () => ({}), km: (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * 100 };
+    vm.createContext(g); vm.runInContext(src[0] + "; this.sequence = sequence; this.dayAddPoint = dayAddPoint;", g);
+    const hotel = { kind: "hotel", zh: "H", ll: [104.08, 30.66] }, air = (code, ll, leg) => ({ kind: "air", code, zh: code, ll, leg });
+    const bkk = leg => air("BKK", [100.75, 13.68], leg), tfu = leg => air("TFU", [104.44, 30.31], leg), tag = d => g.sequence(d).map(p => p.kind === "air" ? p.code : p.kind === "hotel" ? "H" : "S").join(" ");
+    const arrive = { start: hotel, end: hotel, points: [bkk(), tfu("flight")] }, leave = { start: hotel, end: hotel, points: [tfu(), bkk("flight")] };
+    ok("flyday: วันบินมาถึง ไม่เริ่มจากที่พัก แต่จบที่ที่พัก", tag(arrive) === "BKK TFU H" && arrive.start === hotel);
+    ok("flyday: วันบินกลับ เริ่มจากที่พัก ไม่จบที่ที่พัก", tag(leave) === "H TFU BKK" && leave.end === hotel);
+    ok("flyday: ที่พักไม่มีพิกัด ใช้กลางเมืองของวันตัดสิน", tag({ start: { kind: "hotel" }, end: { kind: "hotel" }, points: [bkk(), tfu("flight")] }) === "BKK TFU H");
+    ok("flyday: วันธรรมดา และวันที่ต้นทางอยู่เมืองเดียวกับที่พัก ไม่เปลี่ยน", tag({ start: hotel, end: hotel, points: [{ zh: "a" }] }) === "H S H" && tag({ start: hotel, end: hotel, points: [tfu()] }) === "H TFU H");
+    g.dayAddPoint(leave, { zh: "ใหม่" }); g.dayAddPoint(arrive, { zh: "ใหม่" });
+    ok("flyday: จุดใหม่ในวันบินกลับแทรกก่อนไปสนามบิน · วันบินมาถึงต่อท้ายตามเดิม", tag(leave) === "H S TFU BKK" && tag(arrive) === "BKK TFU S H");
+  }
+  const svg = /const svgUnit = [^\n]*\n[\s\S]*?function hereSVG\(x, y, h, side\) \{[\s\S]*?\n\}\n/.exec(app);
+  const g2 = { document: { documentElement: { clientWidth: 375 } }, esc: x => String(x), PERSON_PATH: "" };
+  vm.createContext(g2); vm.runInContext(svg[0] + "; this.hereSVG = hereSVG;", g2);
+  ok("here: สั่งวางด้านซ้ายได้ · ด้านนั้นล้นผังขึ้นไปด้านบน", /<rect x="-52" y="-22"/.test(g2.hereSVG(300, 100, {}, "left")) && /<rect x="-22" y="-52"/.test(g2.hereSVG(40, 100, {}, "left")));
+  ok("legs: ป้ายเวลาหลบหมุดหลังจัดแผนที่และหลังเลื่อน/ซูม", /m\.on\("moveend", \(\) => legTidy\(o\)\)/.test(app) && /requestAnimationFrame\(\(\) => legTidy\(o\)\)/.test(app));
+  const tr = read("trips.js"), wz = read("wizard.js"), br = read("bookread.js");
+  ok("trip: เปลี่ยนวันเริ่มแล้วถามเรื่องเที่ยวบิน โดยไม่ปิดหน้าต่างก่อนถาม", /save\(\); renderAll\(\); renderTrips\(\); shiftFlights\(t, oldStart\)/.test(tr) && /if \(!fl\.length \|\| !n\) return \$\("#dlg"\)\.close\(\);/.test(tr));
+  ok("wizard: แบนเนอร์ทำต่อวาดใหม่หลังโหลดและหลังปิดหน้าต่าง · จุดอ้างอิงไม่ใช้สนามบิน", /addEventListener\("close", \(\) => \{ if \(wizTrip\(\)\) renderDays\(\)/.test(wz) && /DOMContentLoaded/.test(wz) && /p\.ll && p\.kind !== "air"/.test(wz));
+  ok("bookread: ไม่ใช่สมาชิกกดอ่านจากรูปแล้วไปหน้าสมาชิก (ไม่เปิดตัวเลือกไฟล์)", /e\.preventDefault\(\); \$\$\("dlg"\)\.close\(\); show\("ai"\)/.test(br));
+}
 console.log(fail ? `ui: FAIL ${fail}/${n}` : `ui: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

@@ -129,14 +129,30 @@ function tripForm(id) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(start)) return toast("ใส่วันเริ่มเดินทางเป็น วว/ดด/ปปปป");
     if (t) {
       delete t.sample;   // แก้ไขทริปตัวอย่างเองแล้ว = ทริปของผู้ใช้
+      const oldStart = t.start;
       t.name = name; t.start = start; t.city = city; if (!(t.cities && t.cities.length > 1)) { t.cities = [{ city, days: t.data.days.length }]; t.data.days.forEach(d => { delete d.city; }); }
       t.data.days.forEach((d, i) => Object.assign(d, dayLabels(start, i)));
-      save(); $("#dlg").close(); renderAll(); renderTrips(); return;
+      save(); renderAll(); renderTrips(); shiftFlights(t, oldStart); return;
     }
     const n = Math.max(1, Math.min(30, parseInt($("#t-d").value, 10) || 1));
     const nt = { id: uid("t"), name, start, city, data: blankData(start, n) };
     ALL.trips.push(nt); save(); $("#dlg").close(); openTrip(nt.id); if (typeof wizStart === "function") wizStart(nt.id); else toast("สร้างทริปแล้ว กด \"+ เพิ่มสถานที่\" เพื่อเริ่มใส่ข้อมูล");
   };
+}
+/* เปลี่ยนวันเริ่มทริป: สนามบินยังอยู่ DAY เดิม แต่วันบินยังเป็นวันเก่า · ถามก่อน เพราะตั๋วจริงอาจไม่ได้เลื่อนตาม
+   เลื่อนตาม = เปลี่ยนวันบิน · ใช้วันตั๋วเดิม = ย้ายสนามบินไป DAY ที่ตรงกับวันบิน (อยู่นอกทริปก็เอาออกจากแผน เที่ยวบินยังอยู่ในแท็บเที่ยวบิน) */
+async function shiftFlights(t, oldStart) {
+  const fl = (t.data.flights || []).filter(f => f.date), n = Math.round((parseISO(t.start) - parseISO(oldStart)) / 86400000);
+  if (!fl.length || !n) return $("#dlg").close();   // ถามในหน้าต่างเดิมที่ยังเปิดอยู่: ถ้าปิดก่อน event close ที่ค้างจะยกเลิกคำถามเอง
+  const move = await askYes(n > 0 ? `ทริปเลื่อนออกไป ${n} วัน เลื่อนวันเที่ยวบินตามด้วยไหม (ถ้าตั๋วจริงยังเป็นวันเดิม เลือกใช้วันตามตั๋ว)` : `ทริปเลื่อนเร็วขึ้น ${-n} วัน เลื่อนวันเที่ยวบินตามด้วยไหม (ถ้าตั๋วจริงยังเป็นวันเดิม เลือกใช้วันตามตั๋ว)`, "เลื่อนตาม", "ใช้วันตามตั๋ว");
+  if (move) fl.forEach(f => { const d = parseISO(f.date); d.setDate(d.getDate() + n); f.date = isoOf(d); });
+  else {
+    const was = ALL.active; ALL.active = t.id; setActiveData(t.data);
+    addFlightsToDays(fl.filter(f => flUnplace(f, flLegText(f))));
+    S.days.forEach(d => { if (/^✈ /.test(d.title || "") && !d.points.some(p => p.kind === "air")) d.title = "วันที่ " + d.no; });
+    ALL.active = was; setActiveData(activeTrip().data);
+  }
+  save(); renderAll(); renderTrips();
 }
 /* ลบทริป (ลบได้จนไม่เหลือทริป แล้วกลับไปหน้ารายการทริปที่ว่าง) */
 function dropTrip(id) {

@@ -38,6 +38,10 @@ function wizOpen() {
 function wizLater(t) { return `<button class="btn ghost wz-later" type="button" id="wz-later"><span>ไว้ทีหลัง</span></button>`; }
 function wizGo(t, step) { t.wiz.step = step; if (step === "days") { t.wiz.d = 0; t.wiz.more = 0; } save(); wizOpen(); }
 
+/* แบนเนอร์ "ทำต่อ": ไฟล์นี้โหลดหลังวาดหน้าวันครั้งแรก และปิดหน้าต่างได้หลายทาง (ไว้ทีหลัง / Esc / อ่านจากตั๋ว) จึงวาดใหม่ที่นี่ที่เดียว */
+$("#dlg").addEventListener("close", () => { if (wizTrip()) renderDays(); });
+document.addEventListener("DOMContentLoaded", () => { if (wizTrip()) renderDays(); });
+
 /* ---------- ขั้น 1: ตั๋วเครื่องบิน ---------- */
 function wizFlightBox(k, f, label) {
   return `<fieldset class="wz-fl" id="wz-f${k}"><legend>${label}</legend><div class="wz-grid">${[["no", "เลขไฟลต์", "เช่น TG614", "text"], ["date", "วันที่", "", "date"], ["from", "ต้นทาง (รหัส 3 ตัว)", "BKK", "text"], ["to", "ปลายทาง", "CAN", "text"]].map(([key, l, ph, ty]) => `<label><span>${l}</span><input class="fld" data-k="${key}" type="${ty}" value="${esc(f[key] || "")}" placeholder="${esc(ph)}" ${ty === "text" ? 'autocapitalize="characters" autocomplete="off" spellcheck="false"' : ""}></label>`).join("")}</div></fieldset>`;
@@ -119,7 +123,7 @@ function wizBindHotel(t) {
 /* ---------- ขั้น 3: เลือกที่เที่ยวทีละวัน ---------- */
 function wizAnchor(di) {
   const day = S.days[di];
-  const last = [...day.points].reverse().find(p => p.ll); if (last) return { ll: last.ll, why: "prev" };
+  const last = [...day.points].reverse().find(p => p.ll && p.kind !== "air"); if (last) return { ll: last.ll, why: "prev" };
   if (day.start && day.start.ll) return { ll: day.start.ll, why: "hotel" };
   const c = CITIES[dayCity(di)]; return { ll: c ? GEO.wgs2gcj(c.center) : null, why: "city" };
 }
@@ -152,7 +156,7 @@ function wizDays(t) {
 }
 function wizBindDays(t) {
   const w = t.wiz, di = Math.min(w.d, S.days.length - 1), city = dayCity(di), list = (SUGGEST[city] || []).filter(wizOk);
-  const later = $("#wz-later"); if (later) later.onclick = () => { $("#dlg").close(); renderDays(); };
+  const later = $("#wz-later"); if (later) later.onclick = () => $("#dlg").close();
   const step = n => { if (di + n >= S.days.length) { w.step = "done"; save(); $("#dlg").close(); renderAll(); toast("จัดทริปเสร็จแล้ว แก้ไขเพิ่มได้ทุกวัน"); return; } w.d = Math.max(0, di + n); w.more = 0; w.sub = "all"; save(); wizOpen(); renderDays(); };
   const nx = $("#wz-next"); if (!nx) return;
   nx.onclick = () => step(1); $("#wz-skipd").onclick = () => step(1);
@@ -164,7 +168,7 @@ function wizBindDays(t) {
   document.querySelectorAll("[data-wz-add]").forEach(b => b.onclick = async () => {
     const s = list[+b.dataset.wzAdd], day = S.days[di], ll = suggestLL(s);
     if (!(await askFarOk(day, ll))) { wizKeep(); return; }
-    day.points.push({ tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc, ll });
+    dayAddPoint(day, { tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc, ll });
     save(); wizKeep(); renderDays(); renderHero(); toast("เพิ่ม " + s.name + " แล้ว");
   });
 }
