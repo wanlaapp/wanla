@@ -1523,8 +1523,31 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
   .ui-tl #v-days .list > .stop:not(.is-open) .acts .go ~ .more-btn{display:none}
   .ui-tl #v-days .list > .stop:not(.is-open) .acts .btn{border-color:transparent;background:var(--surface-2);border-radius:50%}
   .ui-tl #v-days .list > .stop > .drag{color:var(--muted);opacity:.7}
-  .ui-tl #v-days .list > .stop.is-open .stop-head{row-gap:6px}
-  .ui-tl #v-days .list > .stop.is-open .stop-head > .acts{margin-left:0}
+  .ui-tl #v-days .list > .stop.is-open,
+  .ui-tl #v-days .list > .stop.is-open.is-done,
+  .ui-tl #v-days .list > .stop.is-open:has(+ .leg),
+  .ui-tl #v-days .list > .stop.is-open:last-child,
+  .ui-tl #v-days .list > .stop.is-open[data-pi]{display:grid;grid-template-columns:48px auto 1fr;column-gap:0;row-gap:8px;padding:8px 12px 12px 12px;align-items:start}
+  .ui-tl #v-days .list > .stop.is-open > .body,
+  .ui-tl #v-days .list > .stop.is-open .stop-head{display:contents}
+  .ui-tl #v-days .list > .stop.is-open > .badge{grid-column:2;grid-row:1;margin-top:2px}
+  .ui-tl #v-days .list > .stop.is-open .head-l{grid-column:3;grid-row:1;padding-left:10px;padding-right:0;min-width:0}
+  .ui-tl #v-days .list > .stop.is-open[data-pi] .head-l{margin-right:28px;padding-right:0}
+  .ui-tl #v-days .list > .stop.is-open .stop-head > .tmini{grid-area:auto;top:2px;left:4px}
+  .ui-tl #v-days .list > .stop.is-open[data-pi] > .drag{top:6px;right:2px;margin-top:0;width:28px;height:44px}
+  .ui-tl #v-days .list > .stop.is-open .stop-head > .acts{grid-column:1 / -1;justify-self:stretch;position:relative;z-index:2;display:flex;align-items:center;gap:8px;margin:2px 0 0;padding:2px 0;background:var(--surface)}
+  .ui-tl #v-days .list > .stop.is-open .stop-head > .acts .go{flex:1;justify-content:center;min-height:44px}
+  .ui-tl #v-days .list > .stop.is-open .stop-head > .acts .more-btn{flex:none;width:44px;min-width:44px;min-height:44px}
+  .ui-tl #v-days .list > .stop.is-open .stop-more{grid-column:1 / -1;position:relative;z-index:2;margin-top:0;padding:10px 12px;border-radius:var(--rb);background:var(--surface-2)}
+  .ui-tl #v-days .list > .stop.is-open .stop-more .tchip:not(.bad){background:var(--surface);border:1px solid var(--edge)}
+  .ui-tl #v-days .list > .stop.is-open .stop-more .tchip{margin-top:0;margin-bottom:4px}
+  .ui-tl #v-days .list > .stop.is-open .stop-more .en{color:var(--en-link)}
+  .ui-tl #v-days .list > .stop.is-open .ss,
+  .ui-tl #v-days .list > .stop.is-open .pt-note,
+  .ui-tl #v-days .list > .stop.is-open .far-warn,
+  .ui-tl #v-days .list > .stop.is-open .edit-row{grid-column:1 / -1;position:relative;z-index:2;margin-top:0}
+  .ui-tl #v-days .list > .stop.is-open .ss,
+  .ui-tl #v-days .list > .stop.is-open .edit-row{background:var(--surface)}
   .ui-tl #v-days .list > .leg{position:relative;margin:0;border:0;padding:0 10px 0 92px}
   .ui-tl #v-days .list > .leg::before{content:"";position:absolute;left:73px;top:0;bottom:0;border-left:2px dotted var(--field,var(--line))}
   .ui-tl #v-days .leg-btn{padding:2px 0;width:auto}
