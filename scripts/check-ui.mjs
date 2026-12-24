@@ -3,7 +3,7 @@
 import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"; import { fileURLToPath } from "node:url";
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 let fail = 0, n = 0; const ok = (name, c) => { n++; if (!c) { fail++; console.log("FAIL " + name); } };
-const read = f => fs.readFileSync(path.join(root, f), "utf8");
+const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[fh]\d+,(\d+px)\)/g, "$1");   // สเกลมือถือ (var(--f15,15px)): ตรวจที่ค่าฐาน
 // ===== 17. ลดขนาดตัวหัวข้อ/ปุ่มให้พอดีจอ 375px (เนื้อหา ≥15px · ปุ่มกด ≥44px) =====
 {
   const css = read("style.css"), m = css.match(/\/\* ===== v131[\s\S]*?(?=\/\* ===== exp|$)/), blk = m ? m[0] : "";   // รายการแผนแบบย่อ/ไทม์ไลน์ (บล็อก exp) ผู้ใช้เลือกตัวอักษรเล็กเอง 24 ธ.ค.
