@@ -8,6 +8,7 @@ Object.assign(LANG_EN, {
   "📍 ติ๊กให้เองเมื่อถึง: เปิดอยู่": "📍 Auto check-in on arrival: on",
   "📍 ติ๊กให้เองเมื่อถึง: ปิด": "📍 Auto check-in on arrival: off",
   "ถึงจุดที่ {n} แล้ว ติ๊กให้เอง": "Arrived at stop {n}, checked off",
+  "⚠ ยังไม่มีตำแหน่ง จุดนี้จึงไม่ขึ้นแผนที่และไม่ติ๊กให้เอง แตะ ⋯ เพื่อแก้ไข": "⚠ No location yet, so this stop is not on the map and won't auto check in. Tap ⋯ to edit",
   "ปิดติ๊กอัตโนมัติแล้ว": "Auto check-in is off",
   "เปิดแล้ว จะเริ่มทำงานในวันเดินทาง": "On. It starts working on your travel days",
   "เปิดแล้ว ตอนถึงให้เปิดแอปค้างไว้": "On. Keep the app open when you arrive",

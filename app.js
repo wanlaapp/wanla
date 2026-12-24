@@ -245,7 +245,7 @@ function stopHTML(p, prev, i, total, isExtra) {
   if (isExtra) ed = `<div class="edit-row"><button class="btn sm primary" data-addx="${i}">+ เพิ่มเข้าแผนวันนี้</button></div>`;
   const bdg = k === "stop" ? `<button class="badge ${isDone ? "done" : ""}" data-done="${esc(dk)}" aria-label="ไปแล้ว" aria-pressed="${!!isDone}">${isDone ? "✓" : badge}</button>` : `<span class="badge ${cls}">${badge}</span>`;
   const drag = k === "stop" && !isExtra && total > 1 ? `<span class="drag" aria-hidden="true" title="ลากเพื่อสลับลำดับ">⠿</span>` : "";
-  return `<li class="stop ${isDone ? "is-done" : ""}${open ? " is-open" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="stop-head"><div class="head-l"><button class="top-row name-tog" type="button" data-opencard="${esc(openKey)}" aria-expanded="${open}"><span class="name">${esc(String(p.name).split(" · ")[0])}</span>${tag}<span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button><div class="cn">${esc(p.zh)}</div>${open ? farBadgeHTML(p, prev) : ""}</div>${isExtra || typeof timeMiniHTML !== "function" ? "" : timeMiniHTML(p, p._t, i)}${acts ? `<div class="acts">${acts}</div>` : ""}</div>${open ? "" : farBadgeHTML(p, prev)}${typeof seasonHTML === "function" ? seasonHTML(p, cur, S.days[cur].id) : ""}${p.ptNote ? `<div class="pt-note">📸 ${esc(p.ptNote)}</div>` : ""}${open ? `<div class="stop-more">${isExtra ? "" : timeChipHTML(p, p._t, i)}${String(p.name).includes(" · ") ? `<div class="en">${esc(String(p.name).split(" · ").slice(1).join(" · "))}</div>` : ""}${(e => e && e !== String(p.name).split(" · ")[0] && e !== p.zh ? `<div class="en">${esc(e)}</div>` : "")(k === "air" ? "" : enOf(p))}${(d => d ? `<p class="desc">${esc(d)}</p>` : "")(k === "air" ? airDesc(p.desc) : p.desc)}${typeof promoHTML === "function" ? promoHTML(p) : ""}${metro}${more ? `<div class="more">${more}</div>` : ""}</div>` : ""}${ed}</div></li>`;
+  return `<li class="stop ${isDone ? "is-done" : ""}${open ? " is-open" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="stop-head"><div class="head-l"><button class="top-row name-tog" type="button" data-opencard="${esc(openKey)}" aria-expanded="${open}"><span class="name">${esc(String(p.name).split(" · ")[0])}</span>${tag}<span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button><div class="cn">${esc(p.zh)}</div>${open ? farBadgeHTML(p, prev) : ""}</div>${isExtra || typeof timeMiniHTML !== "function" ? "" : timeMiniHTML(p, p._t, i)}${acts ? `<div class="acts">${acts}</div>` : ""}</div>${open ? "" : farBadgeHTML(p, prev)}${k === "stop" && !p.ll ? `<div class="pt-note noll">⚠ ยังไม่มีตำแหน่ง จุดนี้จึงไม่ขึ้นแผนที่และไม่ติ๊กให้เอง แตะ ⋯ เพื่อแก้ไข</div>` : ""}${typeof seasonHTML === "function" ? seasonHTML(p, cur, S.days[cur].id) : ""}${p.ptNote ? `<div class="pt-note">📸 ${esc(p.ptNote)}</div>` : ""}${open ? `<div class="stop-more">${isExtra ? "" : timeChipHTML(p, p._t, i)}${String(p.name).includes(" · ") ? `<div class="en">${esc(String(p.name).split(" · ").slice(1).join(" · "))}</div>` : ""}${(e => e && e !== String(p.name).split(" · ")[0] && e !== p.zh ? `<div class="en">${esc(e)}</div>` : "")(k === "air" ? "" : enOf(p))}${(d => d ? `<p class="desc">${esc(d)}</p>` : "")(k === "air" ? airDesc(p.desc) : p.desc)}${typeof promoHTML === "function" ? promoHTML(p) : ""}${metro}${more ? `<div class="more">${more}</div>` : ""}</div>` : ""}${ed}</div></li>`;
 }
 /* คำอธิบายการ์ดสนามบิน: ตัดวลีเวลา (ออก/ถึง/ต่อเครื่อง HH:MM) ที่ซ้ำกับป้ายเวลาของการ์ดอยู่แล้ว เหลือแต่ข้อความอื่น เช่น ขามา/ขากลับ */
 const airDesc = d => String(d || "").split(" · ").filter(x => x && !/^(?:ออก|ถึง|ต่อเครื่อง) \d{1,2}:\d{2}$/.test(x.trim())).join(" · ");
@@ -469,6 +469,7 @@ function dayMapInit(o) {
   const legVis = () => o.el.classList.toggle("show-legs", m.getZoom() >= 14.3);   // ป้ายเวลาบนเส้นทาง แสดงเมื่อซูมเข้าเท่านั้น
   m.on("zoom", legVis); legVis();
   m.on("moveend", () => legTidy(o));
+  if (window.ResizeObserver) new ResizeObserver(() => { if (o.fit && o.el.clientWidth && o.el.clientWidth + "x" + o.el.clientHeight !== o.fitSize) o.fit(); }).observe(o.el);
   m.addSource("dl", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
   m.addLayer({ id: "dl-case", type: "line", source: "dl", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#fff", "line-width": 9, "line-opacity": .85 } });
   m.addLayer({ id: "dl-line", type: "line", source: "dl", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "c"], "line-width": 4.5 } });
@@ -518,10 +519,14 @@ function dayMapUpdate() {
     }
     m.getSource("dl").setData({ type: "FeatureCollection", features: lineF });
     m.getSource("dw").setData({ type: "FeatureCollection", features: walkF });
-    if (!coords.length) { const ci = CITIES[o.city] || CITIES.chengdu; m.jumpTo({ center: ci.center, zoom: ci.zoom }); return; }   // วันว่าง: แสดงใจกลางเมือง
+    if (!coords.length) { o.fit = null; const ci = CITIES[o.city] || CITIES.chengdu; m.jumpTo({ center: ci.center, zoom: ci.zoom }); return; }   // วันว่าง: แสดงใจกลางเมือง
     const xs = coords.map(c => c[0]), ys = coords.map(c => c[1]);
-    m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: tlCompact() ? { top: 66, bottom: 44, left: 28, right: 64 } : { top: 64, bottom: 132, left: 32, right: 64 }, maxZoom: 15.5, duration: 0 });
-    requestAnimationFrame(() => legTidy(o));
+    o.fit = () => {   // จำขนาดกล่องตอนจัดกรอบไว้ ถ้าตอนนั้นซ่อนอยู่ (ขนาดผิด) ResizeObserver ใน dayMapInit จะจัดใหม่เมื่อมองเห็น
+      o.fitSize = o.el.clientWidth + "x" + o.el.clientHeight; if (o.el.clientWidth) m.resize();
+      m.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: tlCompact() ? { top: 66, bottom: 44, left: 28, right: 64 } : { top: 64, bottom: 132, left: 32, right: 64 }, maxZoom: 15.5, duration: 0 });
+      requestAnimationFrame(() => legTidy(o));
+    };
+    o.fit();
   } catch (err) { console.warn("day map", err); } });
 }
 
@@ -666,6 +671,7 @@ function show(v) {
   $("#chips").classList.toggle("hide", v !== "days"); if (v === "days") railCenter($("#chips"), $("#chips .on"));
   document.body.classList.toggle("v-trips", v === "trips"); document.body.classList.toggle("v-cal", v === "cal"); document.body.classList.toggle("v-acct", v === "acct"); document.body.classList.toggle("v-community", v === "community");
   renderSubnav(v);
+  if (v === "days" && daysStale) { daysStale = false; renderDays(); }   // มีการติ๊กอัตโนมัติ/ขึ้นวันใหม่ตอนอยู่หน้าอื่น
   if (v === "trips") renderTrips();
   if (v === "cal") renderCal();
   if (v === "acct") renderAcct();
@@ -780,6 +786,16 @@ document.addEventListener("click", e => {
 
 { const di = tripDayIndex(); if (di >= 0 && di < S.days.length) cur = di; }
 renderAll(); show("days");
+/* เปิดแอปค้างข้ามคืน: ขยับ "วันนี้" ตามวันจริง */
+let dayStamp = isoOf(new Date());
+function dayRollover() {
+  const now = isoOf(new Date()); if (now === dayStamp || document.hidden || editing || typing() || $("#dlg").open) return;
+  dayStamp = now; const di = hasTrips() ? tripDayIndex() : -1;
+  if (di >= 0 && di < S.days.length) cur = di;
+  if (!hasTrips()) return;
+  renderHero(); renderChips(); if (view === "days") renderDays(); else daysStale = true;
+}
+setInterval(dayRollover, 30000); document.addEventListener("visibilitychange", dayRollover);
 { const hero = document.querySelector(".hero"); if (hero && "IntersectionObserver" in window) new IntersectionObserver(es => document.body.classList.toggle("scrolled", !es[0].isIntersecting), { threshold: 0 }).observe(hero); }   // หัวใหญ่พ้นจอ = แสดงแถบหัวย่อ
 if ("serviceWorker" in navigator && location.protocol !== "file:" && !isNative) {   // แอปจริงมีไฟล์ทั้งหมดในตัวแอปแล้ว ไม่ต้องใช้ service worker
   const hadSW = !!navigator.serviceWorker.controller;

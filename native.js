@@ -75,15 +75,18 @@ function autoTick(pos, acc) {
   const k = day.id + "|" + p.zh;
   (S.done = S.done || {})[k] = Date.now(); (S.autoSeen = S.autoSeen || {})[k] = 1;   // autoSeen: ยกเลิกติ๊กแล้วจะไม่ติ๊กซ้ำเอง
   save(); haptic(); toast(tl(`ถึงจุดที่ ${p.no} แล้ว ติ๊กให้เอง`) + " · " + String(p.name).split(" · ")[0]);
-  if (view === "days" && cur === di) { const y = window.scrollY; renderDays(); window.scrollTo(0, y); }
+  if (cur !== di) return;
+  if (view === "days") { const y = window.scrollY; renderDays(); window.scrollTo(0, y); } else daysStale = true;
 }
 const geoDenied = e => !!e && (e.code === 1 || /denied|permission/i.test(e.message || ""));
 function autoStop(e) { if (!geoDenied(e)) return; autoSet(false); if (view === "days") renderDays(); toast(geoErrText(e)); }
-let autoBusy = false;
+let autoBusy = false, daysStale = false;   // daysStale: แผนรายวันต้องวาดใหม่เมื่อกลับมาเปิด
+const typing = () => { const e = document.activeElement; return !!e && e.matches("textarea, select, input:not([type=checkbox]):not([type=radio])"); };
 async function autoCheck() {
   if (!autoOn() || autoBusy || document.hidden || editing || autoDay() < 0) return;   // ไม่ใช่วันเดินทาง = ไม่ขอตำแหน่งเลย
+  if (typing()) return;   // กำลังพิมพ์: การวาดหน้าใหม่จะทำให้ตัวอักษรหาย รอรอบถัดไป
   autoBusy = true;
-  try { const [lng, lat, acc] = await getMyPos(0); if (autoOn() && !editing) autoTick([lng, lat], acc); }
+  try { const [lng, lat, acc] = await getMyPos(0); if (autoOn() && !editing && !typing()) autoTick([lng, lat], acc); }
   catch (e) { autoStop(e); }
   autoBusy = false;
 }

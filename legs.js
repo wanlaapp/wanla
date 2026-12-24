@@ -45,7 +45,7 @@ function legInfo(a, b, force) {
   const carInfo = fetchIt => {
     const r = carRoute(a, b, fetchIt);
     if (r) return { mode: "car", km: r.km, min: r.min + 4, icon: "🚗", text: `รถยนต์ ~${r.min + 4} นาที · ${fmtM(r.km)} ตามถนน`, geo: [{ k: "car", coords: r.coords }] };
-    const road = d * 1.3, min = Math.round(road / 25 * 60 + 5);
+    const road = d * 1.3, min = Math.round(d >= 15 ? road / 50 * 60 + 10 : road / 25 * 60 + 5);
     return { mode: "car", km: road, min, icon: "🚗", text: `รถยนต์ ~${min} นาที · ~${fmtM(road)} (ประมาณ${fetchIt && navigator.onLine !== false ? " กำลังโหลดเส้นทางถนน" : ""})`, geo: [{ k: "car", coords: straight }] };
   };
   if (mode === "walk") return walkInfo();
