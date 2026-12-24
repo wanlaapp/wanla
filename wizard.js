@@ -51,7 +51,7 @@ function wizFlight(t) {
   const have = S.flights || [];
   const f0 = have[0] || { date: a, from: o, to: dst }, f1 = have[1] || { date: b, from: dst, to: o };
   const sky = dst && typeof skyUrl === "function" ? skyUrl(o, dst, a, b, LANG) : "";
-  return `<h3 class="wz-h">✈️ <span>ตั๋วเครื่องบิน</span></h3><p class="wz-p">ใส่ตั๋วไป-กลับ หรือข้ามไปก่อนก็ได้ เพิ่มทีหลังได้ที่แท็บเที่ยวบิน</p>
+  return `<h3 class="wz-h">✈️ <span>ตั๋วเครื่องบิน</span></h3><p class="wz-p">ใส่ตั๋วไป-กลับ หรือข้ามไปก่อนก็ได้ เพิ่มทีหลังได้ที่หน้ากระเป๋า</p>
     ${sky ? `<a class="btn wz-sky" href="${esc(sky)}" target="_blank" rel="noopener"><span>🔎 ค้นตั๋วบน Skyscanner</span></a>` : ""}
     ${wizFlightBox(0, f0, "ขาไป")}${wizFlightBox(1, f1, "ขากลับ")}
     <button class="btn ghost wz-imp" type="button" id="wz-imp"><span>📄 อ่านจากตั๋ว</span></button>
@@ -93,6 +93,7 @@ function wizHotel(t) {
   return `<h3 class="wz-h">🏨 <span>ที่พัก</span></h3><p class="wz-p">ใช้เป็นจุดเริ่มต้นของทุกวัน ข้ามไปก่อนก็ได้</p>
     ${cs.map((c, k) => { const h = wizHotelHas(c); return `<fieldset class="wz-fl" data-c="${c}"><legend>${cs.length > 1 ? esc(cityName(c)) : "<span>ชื่อที่พัก</span>"}</legend>
       <label><span>ชื่อที่พัก</span><input class="fld" data-h="name" value="${esc(h ? h.name : "")}" placeholder="เช่น Holiday Inn Express Chunxi" autocomplete="off"></label>
+      <label><span>ชื่อภาษาจีน/ญี่ปุ่น ไว้โชว์คนขับ (ไม่ใส่ก็ได้)</span><input class="fld" data-h="zh" value="${esc(h && h.zh !== h.name ? h.zh : "")}" autocomplete="off"></label>
       <label><span>ตำแหน่ง (ลิงก์ Amap/Google หรือพิกัด)</span><input class="fld" data-h="pos" value="${h && h.ll ? esc(fmtLL(h.ll)) : ""}" placeholder="เช่น 30.657,104.066" inputmode="text" autocomplete="off"></label></fieldset>`; }).join("")}
     <p class="wz-err" id="wz-err" role="alert"></p>
     <div class="wz-acts"><button class="btn primary" type="button" id="wz-ok"><span>บันทึกและไปต่อ</span></button><button class="btn" type="button" id="wz-skip"><span>ข้ามขั้นนี้</span></button><button class="btn ghost" type="button" id="wz-back"><span>← ย้อนกลับ</span></button>${wizLater(t)}</div>`;
@@ -108,11 +109,11 @@ function wizBindHotel(t) {
       if (!name && !pos) continue;
       if (!name) { $("#wz-err").textContent = tl("ใส่ชื่อที่พักด้วย"); return; }
       let ll = null; if (pos) { const p = parsePos(pos); if (!p) { $("#wz-err").textContent = tl("อ่านตำแหน่งไม่ได้ ลองวางลิงก์ Amap/Google หรือพิกัด เช่น 30.657,104.066"); return; } ll = p; }
-      todo.push({ city: b.dataset.c, name, ll });
+      todo.push({ city: b.dataset.c, name, ll, zh: b.querySelector('[data-h="zh"]').value.trim() });
     }
     todo.forEach(h => S.days.forEach((d, i) => {
       if (dayCity(i) !== h.city) return;
-      const pt = () => { const o = { kind: "hotel", name: h.name, zh: h.name, desc: "" }; if (h.ll) o.ll = h.ll.slice(); return o; };
+      const pt = () => { const o = { kind: "hotel", name: h.name, zh: h.zh || h.name, desc: "" }; if (h.ll) o.ll = h.ll.slice(); return o; };
       d.start = pt(); d.end = pt();
     }));
     if (todo.length) { save(); renderAll(); }
@@ -150,7 +151,7 @@ function wizDays(t) {
     <div class="sg-f" role="group" aria-label="ประเภท">${tags.map(k => `<button class="sg-tag ${k === tag ? "on" : ""}" type="button" data-wz-tag="${k}">${TAGI[k]} <span>${TAG[k]}</span></button>`).join("")}</div>
     ${subKeys.length > 1 ? `<div class="sg-f sg-sub" role="group" aria-label="ประเภทย่อย">${["all"].concat(subKeys).map(k => `<button class="sg-tag sm ${k === sub ? "on" : ""}" type="button" data-wz-sub="${k}">${k === "all" ? "<span>ทุกประเภท</span>" : (CN_SUBI[k] || "") + " <span>" + CN_SUBL[k] + "</span>"}</button>`).join("")}</div>` : ""}
     <p class="wz-near">${an.ll ? `📏 <span>${hereLabel}</span>` : ""}</p>
-    <div class="sg-list wz-list">${show.map(({ s, d }) => { const u = wizUsed(s.zh), idx = list.indexOf(s); return `<div class="sg-row">${placeThumb(s.zh, typeof cnIcon === "function" ? cnIcon(s) : (TAGI[s.tag] || "📍"))}<div class="sg-b"><b>${esc(spDisp(s))}</b><span class="sg-z">${esc(s.zh)}${d < 9999 ? " · " + fmtKm(d) : ""}</span>${s.desc ? `<span class="sg-d">${esc(s.desc)}</span>` : ""}</div>${u === di ? `<span class="wz-in" aria-label="เพิ่มแล้ว">✔</span>` : `<button class="sg-add" type="button" data-wz-add="${idx}" aria-label="เพิ่มลงวันนี้: ${esc(s.name)}">${u >= 0 ? "↪" : "+"}</button>`}</div>`; }).join("") || `<p class="wz-p">ยังไม่มีรายการประเภทนี้</p>`}</div>
+    <div class="sg-list wz-list">${show.map(({ s, d }) => { const u = day.points.some(p => p.zh === s.zh) ? di : wizUsed(s.zh), idx = list.indexOf(s); return `<div class="sg-row">${placeThumb(s.zh, typeof cnIcon === "function" ? cnIcon(s) : (TAGI[s.tag] || "📍"))}<div class="sg-b"><b>${esc(spDisp(s))}</b><span class="sg-z">${esc(s.zh)}${d < 9999 ? " · " + fmtKm(d) : ""}</span>${s.desc ? `<span class="sg-d">${esc(s.desc)}</span>` : ""}</div>${u === di ? `<span class="wz-in" aria-label="เพิ่มแล้ว">✔</span>` : `<button class="sg-add" type="button" data-wz-add="${idx}" aria-label="เพิ่มลงวันนี้: ${esc(s.name)}">${u >= 0 ? "↪" : "+"}</button>`}</div>`; }).join("") || `<p class="wz-p">ยังไม่มีรายการประเภทนี้</p>`}</div>
     ${rows.length > show.length ? `<button class="btn sg-more" type="button" id="wz-more"><span>แสดงเพิ่ม</span> (+${rows.length - show.length})</button>` : ""}
     <div class="wz-acts wz-sticky"><button class="btn primary" type="button" id="wz-next"><span>${last ? "เสร็จสิ้น" : "วันถัดไป →"}</span></button><button class="btn" type="button" id="wz-skipd"><span>${last ? "ข้ามวันนี้และจบ" : "ข้ามวันนี้"}</span></button>${di > 0 ? `<button class="btn ghost" type="button" id="wz-prev"><span>← วันก่อนหน้า</span></button>` : `<button class="btn ghost" type="button" id="wz-back"><span>← ย้อนกลับ</span></button>`}${wizLater(t)}</div>`;
 }
@@ -167,6 +168,7 @@ function wizBindDays(t) {
   document.querySelectorAll("[data-wz-sub]").forEach(b => b.onclick = () => { w.sub = b.dataset.wzSub; w.more = 0; save(); wizOpen(); });
   document.querySelectorAll("[data-wz-add]").forEach(b => b.onclick = async () => {
     const s = list[+b.dataset.wzAdd], day = S.days[di], ll = suggestLL(s);
+    if (day.points.some(p => p.zh === s.zh)) return wizKeep();
     if (!(await askFarOk(day, ll))) { wizKeep(); return; }
     dayAddPoint(day, { tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc, ll });
     save(); wizKeep(); renderDays(); renderHero(); toast("เพิ่ม " + s.name + " แล้ว");

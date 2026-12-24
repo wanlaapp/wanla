@@ -371,14 +371,22 @@ function nextStopHTML(seq, day) {
   const stops = seq.filter(p => p.kind === "stop");
   if (!stops.length) return "";
   const isDone = p => !!(S.done && S.done[day.id + "|" + p.zh]), left = stops.filter(p => !isDone(p)), nx = left[0];
-  if (!nx) return `<div class="nx fin"><div class="nx-k"><span>ครบทุกจุดของวันนี้แล้ว</span></div></div>`;
+  const auto = `<button class="nx-auto" type="button" data-autotick aria-pressed="${autoOn()}">${autoOn() ? "📍 ติ๊กให้เองเมื่อถึง: เปิดอยู่" : "📍 ติ๊กให้เองเมื่อถึง: ปิด"}</button>`;
+  if (!nx) return `<div class="nx fin"><div class="nx-k"><span>ครบทุกจุดของวันนี้แล้ว</span></div>${autoOn() ? auto : ""}</div>`;
   const prev = seq[seq.indexOf(nx) - 1] || null, e = prev ? legEstimate(prev, nx) : null;
   const tm = nx._t ? (nx._t.arr != null ? nx._t.arr : nx._t.dep) : null;
   return `<div class="nx"><div class="nx-k"><span>จุดต่อไป</span><b>${stops.length - left.length + 1}/${stops.length}</b></div>
     <div class="nx-r"><span class="tl-n" style="--c:${day.c}">${nx.no}</span><div class="nx-b"><div class="nx-n">${esc(String(nx.name).split(" · ")[0])}</div><div class="cn">${esc(nx.zh)}</div></div></div>
     <div class="nx-m">${tm != null ? `<b class="nx-t">${hhmm(tm)}</b>` : ""}${e ? `<span>เดินทาง</span> <b>${fmtMin(e.min)}</b>` : ""}</div>
     <a class="btn primary nx-go" href="${esc(goUrl(nx))}" target="_blank" rel="noopener">พาไปเลย</a>
-    <button class="nx-auto" type="button" data-autotick aria-pressed="${autoOn()}">${autoOn() ? "📍 ติ๊กให้เองเมื่อถึง: เปิดอยู่" : "📍 ติ๊กให้เองเมื่อถึง: ปิด"}</button></div>`;
+    ${auto}</div>`;
+}
+/* วันบินที่มีที่เที่ยวด้วย: แผนที่โชว์เมืองที่เที่ยว ไม่ปักสนามบิน (เส้นบินอยู่ในหัวข้อเที่ยวบินด้านล่าง) · จุดเที่ยว/ที่พักกระจายหลายเมือง = ใช้แผนที่ภาพรวมเหมือนเดิม */
+function daySeqMap(seq) {
+  const st = seq.filter(p => p.kind === "stop" && p.ll);
+  if (!hasFlight(seq) || !st.length || !flightsForDay(cur).length || seq.some(p => p.kind !== "air" && p.ll && km(p.ll, st[0].ll) > 80)) return seq;
+  const out = seq.filter(p => p.kind !== "air");
+  out.local = true; return out;
 }
 let PLAN = [];
 function renderDays() {
@@ -398,11 +406,12 @@ function renderDays() {
   let extras = "";
   if (day.extra && day.extra.length) extras = `<div class="section-title">ตัวเลือกเพิ่มเติม (คาเฟ่ใกล้เคียง)</div><ul class="list">${day.extra.map((p, i) => stopHTML(Object.assign({ kind: "extra" }, p), null, i, 0, true)).join("")}</ul>`;
   const city = tripCity(), ci = CITIES[city];
-  const inCity = !!ci && mapReady(ci) && seq.length > 0 && seq.every(p => !p.ll || inBBox(p.ll, ci.bbox));
-  const fly = hasFlight(seq), canGL = BM.ok() && !day.flightMap && !fly;
+  const mapSeq = daySeqMap(seq);
+  const inCity = !!ci && mapReady(ci) && seq.length > 0 && mapSeq.every(p => !p.ll || inBBox(p.ll, ci.bbox));
+  const fly = hasFlight(mapSeq) && !mapSeq.local, canGL = BM.ok() && !day.flightMap && !fly;
   const cityMap = canGL && inCity;
   // นอกเขตแผนที่ออฟไลน์ (เช่น เที่ยวนอกเมือง หรือเมืองอื่น) ใช้แผนที่ออนไลน์ ถ้าไม่มีเน็ต/โหลดไม่ได้ ค่อยเป็นผังเส้นตรง
-  const webMap = canGL && !inCity && seq.some(p => p.ll) && navigator.onLine !== false && !WEBMAP_DEAD;
+  const webMap = canGL && !inCity && mapSeq.some(p => p.ll) && navigator.onLine !== false && !WEBMAP_DEAD;
   const flyOnly = !fly && !day.points.length && !!dayFlightMapHTML(cur);   // v129: วันที่มีแต่เที่ยวบิน ยังไม่มีสถานที่ = ใช้แผนที่เส้นบินในกล่องแผนที่ (ไม่ใช่กล่องแผนที่ถนนว่างที่มีแค่ที่พัก)
   const useGL = (cityMap || webMap) && !flyOnly;
   if (!seq.length) items = `<li class="empty-li">ยังไม่มีสถานที่ในวันนี้<br><button class="btn primary" data-addplace="1" style="margin:12px auto 6px">⭐ เลือกจากที่เที่ยวฮิต</button><br>หรือเพิ่มเอง ${ci ? "แล้วปักหมุดบนแผนที่" : "ด้วยลิงก์ Amap/Google Maps หรือพิกัด"}</li>`;
@@ -420,7 +429,7 @@ function renderDays() {
   const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `${typeof wizBannerHTML === "function" ? wizBannerHTML() : ""}<div class="card" style="--c:${day.c}">
     <div class="day-head">${/^วันที่\s*\d+$/.test(day.title) ? "" : `<span class="no">DAY ${esc(day.no)}</span>`}<h2>${esc(day.title)} <span id="wx-box">${typeof wxPill === "function" ? wxPill(cur) : ""}</span></h2></div>${airportCardHTML(cur)}${nextStopHTML(seq, day)}
-    <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, seq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? estNote() : ""}</div>
+    <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, mapSeq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>`}${sumInfo.est ? estNote() : ""}</div>
     ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:15px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
       ${allLink ? `<a class="btn" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}${dayCountry === "cn" ? "เปิดทั้งวันใน Amap" : "เปิดเส้นทางทั้งวันใน " + navName(dayCountry)}</a>` : ""}
@@ -465,7 +474,7 @@ function legTidy(o) {
 function dayMapInit(o) {
   const m = o.map;
   m.on("click", e => { if (pickCb) pickCb(GEO.wgs2gcj([e.lngLat.lng, e.lngLat.lat])); });
-  addLocateButton(o, () => sequence(S.days[cur]).filter(p => p.ll).map(p => GEO.gcj2wgs(p.ll)));
+  addLocateButton(o, () => daySeqMap(sequence(S.days[cur])).filter(p => p.ll).map(p => GEO.gcj2wgs(p.ll)));
   const legVis = () => o.el.classList.toggle("show-legs", m.getZoom() >= 14.3);   // ป้ายเวลาบนเส้นทาง แสดงเมื่อซูมเข้าเท่านั้น
   m.on("zoom", legVis); legVis();
   m.on("moveend", () => legTidy(o));
@@ -476,7 +485,7 @@ function dayMapInit(o) {
 }
 function dayMapUpdate() {
   BM.whenReady("day", o => { try {
-    const m = o.map, day = S.days[cur], seq = sequence(day).filter(p => p.ll);
+    const m = o.map, day = S.days[cur], seq = daySeqMap(sequence(day)).filter(p => p.ll);
     o.markers.forEach(x => x.remove()); o.markers = [];
     const add = (p, cls, txt, extra, pi) => {
       const el = document.createElement("div"); el.className = "mk nmk " + cls; el.textContent = txt; el.style.setProperty("--c", day.c);

@@ -18,14 +18,14 @@ function dayTimeline(day, di) {
     const r = { arr: null, dep: null, stay: 0 };
     if (i > 0) {
       const prev = seq[i - 1];
-      if (p.leg === "flight") { const f = arrFlight(p, prev) || {}; const a = toMin(f.arr); if (a != null) { if (a < t - 120) t = a + 1440 * Math.ceil((t - a) / 1440); else t = Math.max(t, a); } }
+      if (p.leg === "flight") { const f = arrFlight(p, prev) || {}; const a = toMin(f.arr); if (a != null) { if (a < t - 120) t = a + 1440 * Math.ceil((t - a) / 1440); else t = Math.max(t, a); } else r.noArr = true; }
       else { const e = legEstimate(prev, p); if (e) t += e.min; }
     }
     if (p.kind === "air") {
       const f = depFlight(p), d = f ? toMin(f.dep) : null;
       if (i === 0 || airGap(seq[i - 1], p)) { if (d != null) t = d; r.dep = t; if (f) r.fdep = f.dep; }   // จุดแรก หรือสนามบินแยกที่ไม่ได้ต่อจากเที่ยวก่อน = เริ่มนับที่เวลาเครื่องออก
       else {
-        r.arr = t;
+        r.arr = r.noArr ? null : t;   // ไม่ได้ใส่เวลาถึง = ไม่แสดง (ไม่เอาเวลาเริ่มวันมาเป็นเวลาเครื่องลง)
         if (f && d != null) {
           r.fdep = f.dep; if (d - t > 0) r.spare = d - t;
           if (p.leg === "flight") { if (t > d - 60) r.warn = `เวลาต่อเครื่องน้อย (เครื่องออก ${f.dep})`; }   // ต่อเครื่อง

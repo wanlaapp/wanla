@@ -45,6 +45,9 @@ function addLocateButton(o, near) {
       if (away > FAR_KM) toast("คุณอยู่ห่างจากแผนวันนี้ ~" + Math.round(away).toLocaleString("en-US") + " กม. แผนที่จึงไม่เลื่อนตาม");
       else {
         o.map.easeTo({ center: [lng, lat], zoom: Math.max(o.map.getZoom(), 15), duration: 600 });
+        if (b.dataset.whole && pts.length) { const bb = new maplibregl.LngLatBounds([lng, lat], [lng, lat]); pts.forEach(q => bb.extend(q)); o.map.fitBounds(bb, { padding: { top: 60, bottom: 60, left: 40, right: 60 }, maxZoom: 15, duration: 600 }); }   // แตะครั้งที่สอง = เห็นตัวเองพร้อมจุดของวันครบ
+        else if (pts.length) toast("แตะ 📍 อีกครั้งเพื่อดูทั้งวัน");
+        b.dataset.whole = b.dataset.whole ? "" : "1";
         if (acc > 200) toast("ตำแหน่งคลาดเคลื่อน ~" + Math.round(acc) + " ม.");
       }
     } catch (err) { toast(geoErrText(err)); }

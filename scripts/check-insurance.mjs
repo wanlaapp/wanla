@@ -87,7 +87,7 @@ ok("ไฟล์ที่ synced ขึ้นบัญชี (accounts.js) ไ�
 
 /* 8) ไฟล์และแคช */
 const sw = read("sw.js"), ix = read("index.html");
-ok("sw.js FILES มี insurance.js และ CACHE cd-trip-v134", /"insurance\.js"/.test(sw) && /CACHE\s*=\s*"cd-trip-v134"/.test(sw));
+ok("sw.js FILES มี insurance.js และ CACHE cd-trip-v135", /"insurance\.js"/.test(sw) && /CACHE\s*=\s*"cd-trip-v135"/.test(sw));
 ok("index.html โหลด insurance.js (หลัง lang)", ix.indexOf("insurance.js") > ix.indexOf("lang-en-extra.js") && ix.indexOf("insurance.js") > ix.indexOf("lang.js"));
 ok("flags ไม่ถูกแตะ (sharedTripsOn/japanOn = false)", /sharedTripsOn:\s*false/.test(read("config.js")) && /japanOn:\s*false/.test(read("config.js")));
 

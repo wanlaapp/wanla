@@ -42,14 +42,17 @@ function placeForm(idx, draft) {
       const upd = () => {
         const raw = fq.value.trim(), parsed = typeof parsePastedPlace === "function" ? parsePastedPlace(raw) : { cleanQ: raw, ll: null };
         const q = parsed.cleanQ || raw;
+        const bare = !parsed.ll && !parsed.cleanQ && /https?:\/\//i.test(raw);   // ลิงก์ล้วนที่อ่านชื่อ/พิกัดไม่ได้ (เช่น ลิงก์สั้น) ห้ามเอา URL มาเป็นชื่อสถานที่
         nq.classList.toggle("hide", !raw);
-        if (raw) nq.innerHTML = `<div class="acts"><button class="btn primary" id="nm-add" type="button" style="--c:var(--accent)">+ เพิ่ม “${esc(q)}” เลย</button><a class="btn" href="${esc(amapNear(q, null))}" target="_blank" rel="noopener">📍 ตรวจใน ${navName(tripCountry())}</a></div><p class="mut" style="font-size:15px;margin:4px 0 0">${parsed.ll ? "พบพิกัดจากลิงก์/ข้อความที่วางแล้ว กดเพิ่มได้เลย" : "ไม่ต้องมีพิกัด ปุ่ม “พาไปเลย” จะให้ " + navName(tripCountry()) + " ค้นชื่อนี้และหาตำแหน่งให้เอง (ชื่อภาษา" + (tripCountry() === "jp" ? "ญี่ปุ่น" : "จีน") + "แม่นที่สุด) ถ้ามีผลค้นหาด้านล่าง แตะเพื่อเอาตำแหน่งที่ตรงกว่า"}</p>`;
+        if (bare) nq.innerHTML = `<p class="mut" style="font-size:15px;margin:4px 0 0">⚠ ลิงก์นี้อ่านชื่อและตำแหน่งไม่ได้ (มักเป็นลิงก์สั้น) พิมพ์ชื่อสถานที่ในช่องค้นหาแทน แล้วแตะผลค้นหาที่ตรง</p>`;
+        else if (raw) nq.innerHTML = `<div class="acts"><button class="btn${parsed.ll ? " primary" : ""}" id="nm-add" type="button" style="--c:var(--accent)">+ เพิ่ม “${esc(q)}” เลย</button><a class="btn" href="${esc(amapNear(q, null))}" target="_blank" rel="noopener">📍 ตรวจใน ${navName(tripCountry())}</a></div><p class="mut" style="font-size:15px;margin:4px 0 0">${parsed.ll ? "พบพิกัดจากลิงก์/ข้อความที่วางแล้ว กดเพิ่มได้เลย" : "ไม่ต้องมีพิกัด ปุ่ม “พาไปเลย” จะให้ " + navName(tripCountry()) + " ค้นชื่อนี้และหาตำแหน่งให้เอง (ชื่อภาษา" + (tripCountry() === "jp" ? "ญี่ปุ่น" : "จีน") + "แม่นที่สุด) ถ้ามีผลค้นหาด้านล่าง แตะเพื่อเอาตำแหน่งที่ตรงกว่า"}</p>`;
       };
       fq.addEventListener("input", upd);
       nq.onclick = async e => {
         if (!e.target.closest("#nm-add")) return;
         const raw = fq.value.trim(); if (!raw) return;
         const parsed = typeof parsePastedPlace === "function" ? parsePastedPlace(raw) : { cleanQ: raw, ll: null };
+        if (!parsed.ll && !parsed.cleanQ && /https?:\/\//i.test(raw)) return;
         const q = parsed.cleanQ || raw;
         const item = { tag: "see", name: q, zh: q, en: "", desc: "" };
         if (parsed.ll) item.ll = parsed.ll;

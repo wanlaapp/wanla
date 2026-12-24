@@ -197,9 +197,18 @@ function dayForm() {
   $("#y-ok").onclick = () => { d.title = $("#y-t").value.trim() || d.title; d.sum = $("#y-s").value.trim(); save(); $("#dlg").close(); renderChips(); renderDays(); };
   const del = $("#y-del");
   if (del) del.onclick = async () => {
-    if (!(await askYes("ลบ DAY " + d.no + " พร้อมสถานที่ทั้งหมดในวันนี้? ย้อนกลับไม่ได้", "ลบวันนี้", "ยกเลิก", true))) return;
+    const n = S.days.length, endOld = tripISO(n - 1), endNew = tripISO(n - 2), endTxt = dayLabels(activeTrip().start, n - 2).short;
+    const out = (S.flights || []).filter(f => f.date && f.date > endNew && f.date <= endOld);   // ตั๋วที่จะหลุดออกนอกทริป
+    let msg = "ลบ DAY " + d.no + " พร้อมสถานที่ทั้งหมดในวันนี้? ย้อนกลับไม่ได้ · ทริปจะสั้นลง 1 วัน จบ " + endTxt;
+    if (out.length) msg += " · ⚠ เที่ยวบิน " + out.map(f => (f.no ? f.no + " " : "") + f.from + "→" + f.to).join(", ") + " จะอยู่นอกแผน (วันบนตั๋วไม่ถูกแก้)";
+    if (!(await askYes(msg, "ลบวันนี้", "ยกเลิก", true))) return;
+    const placed = (S.flights || []).filter(f => f.date && S.days.some(x => x.points.some(p => flMine(p, f))));
     S.days.splice(cur, 1);
-    S.days.forEach((x, i) => { x.no = String(i + 1); Object.assign(x, dayLabels(activeTrip().start, i)); });
+    S.days.forEach((x, i) => { x.no = String(i + 1); Object.assign(x, dayLabels(activeTrip().start, i)); if (/^วันที่ \d+$/.test(x.title || "")) x.title = "วันที่ " + x.no; });
+    if (placed.length) {   // วางจุดสนามบินใหม่ให้ตรงวันบนตั๋ว (ไม่เลื่อนตามวันที่ลบ)
+      placed.forEach(f => flUnplace(f, flLegText(f))); addFlightsToDays(placed);
+      S.days.forEach(x => { if (/^✈ /.test(x.title || "") && !x.points.some(p => p.kind === "air")) x.title = "วันที่ " + x.no; });
+    }
     if (cur >= S.days.length) cur = S.days.length - 1;
     save(); $("#dlg").close(); renderAll();
   };

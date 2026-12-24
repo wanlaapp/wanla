@@ -434,5 +434,10 @@ Object.assign(LANG_EN, {
   "ตามแผน: อยู่ที่จุดที่ {n} {*}": "By plan: at stop {1} · {2}",
   "ตามแผน: จุดเริ่มต้นของวัน {*}": "By plan: day's starting point · {1}",
   "ตำแหน่ง GPS ของฉัน": "My GPS location",
-  "คุณอยู่ห่างจากแผนวันนี้ ~{n} กม. แผนที่จึงไม่เลื่อนตาม": "You're ~{1} km from today's plan, so the map stays put"
+  "คุณอยู่ห่างจากแผนวันนี้ ~{n} กม. แผนที่จึงไม่เลื่อนตาม": "You're ~{1} km from today's plan, so the map stays put",
+  "ใส่ตั๋วไป-กลับ หรือข้ามไปก่อนก็ได้ เพิ่มทีหลังได้ที่หน้ากระเป๋า": "Add your outbound and return tickets, or skip for now. You can add them later on the Bag page.",
+  "⚠ ลิงก์นี้อ่านชื่อและตำแหน่งไม่ได้ (มักเป็นลิงก์สั้น) พิมพ์ชื่อสถานที่ในช่องค้นหาแทน แล้วแตะผลค้นหาที่ตรง": "⚠ This link has no readable name or location (usually a short link). Type the place name instead and tap the matching result.",
+  "ชื่อภาษาจีน/ญี่ปุ่น ไว้โชว์คนขับ (ไม่ใส่ก็ได้)": "Name in Chinese/Japanese to show drivers (optional)",
+  "แตะ 📍 อีกครั้งเพื่อดูทั้งวัน": "Tap 📍 again to see the whole day",
+  "ดูเดือนที่ออกเดินทาง: {*}": "Go to departure month: {1}"
 });

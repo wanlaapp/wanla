@@ -8,7 +8,7 @@
 :root{
   --bg:#FFF7EC; --surface:#FFFFFF; --surface-2:#FCEEDD; --fg:#4A2511; --muted:#855839; --line:#F1DDC6;
   --accent:#E8622C; --accent-2:#FFE2C7; --accent-ink:#8A3C12; --warn-bg:#FFF1C9; --warn-ink:#6B4A00; --warn-line:#C98A1B;
-  --jade:#0F7A70; --sky:#3F5FA8; --gold:#C98A1B;
+  --jade:#0F7A70; --jade-ink:#0F7A70; --sky:#3F5FA8; --gold:#C98A1B;
   --map:#F3E6D2; --map-2:#EADBC3; --grid:rgba(140,90,50,.12); --halo:#fff;
   --sea:#D7E8EE; --land:#F6EEE2; --land-line:#D8C4A8; --land-th:#CFE0F4; --land-cn:#F9D3C2; --land-jp:#E3EDD2;--en-link:#2F4E94;
   --ink:#3B1D0E; --shc:#3B1D0E; --shadow:3px 3px 0 var(--shc); --r:4px; --rb:3px; --rp:3px; --tab-h:66px;
@@ -19,14 +19,14 @@
     --bg:#1E1712; --surface:#2A211A; --surface-2:#33281F; --fg:#F6E9DA; --muted:#C2A68C; --line:#85705A;
     --accent:#F07A45; --accent-2:#4A2A18; --accent-ink:#FFC9A8; --warn-bg:#3D2F0F; --warn-ink:#FFE08A; --warn-line:#C98A1B;
     --map:#2C231B; --map-2:#241C15; --grid:rgba(255,220,180,.08); --halo:#2A211A; --ink:#CDB394; --shc:#0A0604; --shadow:3px 3px 0 var(--shc);
-    --sea:#1A2328; --land:#2E261F; --land-line:#4A3D31; --land-th:#233752; --land-cn:#4A2A20; --land-jp:#2B3A22;--en-link:#9DB8F2;
+    --sea:#1A2328; --land:#2E261F; --land-line:#4A3D31; --land-th:#233752; --land-cn:#4A2A20; --land-jp:#2B3A22;--en-link:#9DB8F2; --jade-ink:#4FC2B4;
   }
 }
 :root[data-theme="dark"]{
   --bg:#1E1712; --surface:#2A211A; --surface-2:#33281F; --fg:#F6E9DA; --muted:#C2A68C; --line:#85705A;
   --accent:#F07A45; --accent-2:#4A2A18; --accent-ink:#FFC9A8; --warn-bg:#3D2F0F; --warn-ink:#FFE08A; --warn-line:#C98A1B;
   --map:#2C231B; --map-2:#241C15; --grid:rgba(255,220,180,.08); --halo:#2A211A; --ink:#CDB394; --shc:#0A0604; --shadow:3px 3px 0 var(--shc);
-  --sea:#1A2328; --land:#2E261F; --land-line:#4A3D31; --land-th:#233752; --land-cn:#4A2A20; --land-jp:#2B3A22;--en-link:#9DB8F2;
+  --sea:#1A2328; --land:#2E261F; --land-line:#4A3D31; --land-th:#233752; --land-cn:#4A2A20; --land-jp:#2B3A22;--en-link:#9DB8F2; --jade-ink:#4FC2B4;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:var(--f16,16px);line-height:1.55;font-weight:400}
@@ -349,8 +349,8 @@ textarea.fld{padding:10px 12px;min-height:84px;resize:vertical;line-height:1.5}
 .hide{display:none!important}
 .tripcard{margin-bottom:12px}.tripcard.on{outline:2.5px solid var(--accent)}
 .phrase{width:100%;text-align:left;background:var(--surface);border:0;border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-height:64px;color:var(--fg)}
-.p-th{font-size:var(--f15,15px);color:var(--muted)}.p-zh{font-size:var(--f20,20px);font-weight:500}.p-py{font-size:13px;color:var(--jade)}
-.big-zh{font-size:34px;font-weight:500;line-height:1.3;word-break:break-all}.big-py{margin-top:8px;font-size:var(--f17,17px);color:var(--jade)}.big-th{margin-top:10px;color:var(--muted)}
+.p-th{font-size:var(--f15,15px);color:var(--muted)}.p-zh{font-size:var(--f20,20px);font-weight:500}.p-py{font-size:13px;color:var(--jade-ink)}
+.big-zh{font-size:34px;font-weight:500;line-height:1.3;word-break:break-all}.big-py{margin-top:8px;font-size:var(--f17,17px);color:var(--jade-ink)}.big-th{margin-top:10px;color:var(--muted)}
 
 /* ----- รถไฟฟ้า ----- */
 .lchip{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 7px;border-radius:var(--rb);font-size:13px;font-weight:500;vertical-align:middle}
