@@ -48,7 +48,7 @@ const tRange = r => r.arr != null && r.dep != null && r.dep !== r.arr ? hhmm(r.a
 /* ป้ายเวลาแบบย่อ อยู่แถวเดียวกับชื่อ: บนเป็นเวลาเริ่ม ล่างเป็นเวลาออก/ข้อความสั้น (รายละเอียดเต็มอยู่ในการ์ดตอนกดเปิด) */
 function timeMiniHTML(p, r, stopIdx) {
   if (!r) return "";
-  const box = (top, sub, bad, attr) => `<${attr ? "button" : "span"} class="tmini ${bad ? "bad" : ""}" ${attr || ""}><b>${top}</b><i>${sub}</i></${attr ? "button" : "span"}>`;
+  const box = (top, sub, bad, attr) => `<${attr ? "button" : "span"} class="tmini ${bad ? "bad" : ""}${p.kind === "stop" ? "" : " tm-l"}" ${attr || ""}><b>${top.replace(" (+1)", ' <span class="tm-nd">(+1)</span>')}</b><i>${sub}</i></${attr ? "button" : "span"}>`;
   if (p.kind === "stop") {
     const a = hhmm(r.arr ?? r.dep), d = r.dep != null && r.dep !== r.arr ? "–" + hhmm(r.dep) : "";
     return box(esc(a), esc(r.late ? "⚠️ ช้า" : d), r.late, `data-stay="${stopIdx}" aria-label="ตั้งเวลา ${esc(tRange(r))}"`);
