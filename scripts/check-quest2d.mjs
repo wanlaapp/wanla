@@ -331,7 +331,7 @@ ok("รูป: ปิดเกม/เปลี่ยนวันไม่ทำ�
 }
 // ===== 17. ลดขนาดตัวหัวข้อ/ปุ่มให้พอดีจอ 375px (เนื้อหา ≥15px · ปุ่มกด ≥44px) =====
 {
-  const css = read("style.css"), m = css.match(/\/\* ===== v131[\s\S]*$/), blk = m ? m[0] : "";
+  const css = read("style.css"), m = css.match(/\/\* ===== v131[\s\S]*?(?=\/\* ===== exp|$)/), blk = m ? m[0] : "";   // รายการแผนแบบย่อ/ไทม์ไลน์ (บล็อก exp) ผู้ใช้เลือกตัวอักษรเล็กเอง 24 ธ.ค.
   const px = (sel, prop) => { const r = new RegExp("(?:^|[\\s,{}])" + sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?:,[^{]*)?\\{[^}]*" + prop + ":(\\d+)px", "m").exec(blk); return r ? +r[1] : NaN; };
   ok("font: มีบล็อกลดขนาดสำหรับจอ ≤430px ต่อท้าย style.css", /@media \(max-width:430px\)/.test(blk));
   ok("font: ชื่อทริป ≤19px · ชื่อวัน ≤18px · หัวหน้าชุมชน ≤22px", px(".hero h1", "font-size") <= 19 && px(".day-head h2", "font-size") <= 18 && px(".page-h h1", "font-size") <= 22);

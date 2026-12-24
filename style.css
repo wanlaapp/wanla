@@ -1491,7 +1491,7 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
   #v-days .list > .stop .pt-note,#v-days .list > .stop .far-warn{font-size:13px;padding:4px 8px}
 }
 
-/* ===== exp: หน้าแผนแบบไทม์ไลน์ (?ui=tl) · รายการเดียวต่อเนื่อง เวลาซ้าย เส้นเวลากลาง แผนที่เตี้ยลง รายการขึ้นมาใกล้จอแรก ===== */
+/* ===== exp: หน้าแผนแบบไทม์ไลน์ (ค่าเริ่มต้น) · รายการเดียวต่อเนื่อง เวลาซ้าย เส้นเวลากลาง แผนที่เตี้ยลง รายการขึ้นมาใกล้จอแรก ===== */
 @media (max-width:640px){
   .ui-tl #v-days .mapbox .bmap,.ui-tl #v-days > .card:first-child > .mapbox .bmap{height:190px!important}
   .ui-tl #v-days .mapwrap.flat{max-height:190px;overflow:hidden}
