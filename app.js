@@ -348,6 +348,11 @@ function mapOverlayHTML(seq) {
 }
 function flyToStep(i) {
   const pts = sequence(S.days[cur]).filter(p => p.ll), p = pts[i]; if (!p) return;
+  if (p.kind === "air" && !daySeqMap(sequence(S.days[cur])).some(x => x.kind === "air")) {   // แผนที่เมืองไม่มีหมุดสนามบิน: ไม่เลื่อนแผนที่ พาไปดูแผนที่เส้นบินแทน
+    document.querySelectorAll(".step.on, .nmk.on, .mapwrap svg .on").forEach(x => x.classList.remove("on"));
+    const fm = document.querySelector("#v-days .fl-map"); if (fm) fm.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
   const flat = !document.querySelector("#v-days .bmap"), o = flat ? null : BM.get("day");
   if (!flat && (!o || !o.loaded)) return;
   const btn = document.querySelector(`.step[data-step="${i}"]`);
@@ -486,7 +491,7 @@ function dayMapInit(o) {
 }
 function dayMapUpdate() {
   BM.whenReady("day", o => { try {
-    const m = o.map, day = S.days[cur], seq = daySeqMap(sequence(day)).filter(p => p.ll);
+    const m = o.map, day = S.days[cur], full = sequence(day), all = full.filter(p => p.ll), seq = daySeqMap(full).filter(p => p.ll);   // all = ลำดับเดียวกับชิปใต้แผนที่ (รวมสนามบิน)
     o.markers.forEach(x => x.remove()); o.markers = [];
     const add = (p, cls, txt, extra, pi) => {
       const el = document.createElement("div"); el.className = "mk nmk " + cls; el.textContent = txt; el.style.setProperty("--c", day.c);
@@ -496,7 +501,7 @@ function dayMapUpdate() {
       o.markers.push(new maplibregl.Marker({ element: el }).setLngLat(GEO.gcj2wgs(p.ll)).addTo(m));
     };
     (day.extra || []).forEach((p, xi) => { if (!p.ll) return; add(p, "xtra", "+"); const el = o.markers[o.markers.length - 1].getElement(); el.title = String(p.name).split(" · ")[0]; el.style.cursor = "pointer"; el.addEventListener("click", ev => { ev.stopPropagation(); if (typeof extraSheet === "function") extraSheet(xi); }); });
-    seq.forEach((p, i) => add(p, p.kind === "hotel" ? "hotel" : p.kind === "air" ? "air" : "", p.kind === "hotel" ? "H" : p.kind === "air" ? p.code : p.no, p.kind === "stop" ? String(p.no) : "", i));
+    seq.forEach((p, i) => add(p, p.kind === "hotel" ? "hotel" : p.kind === "air" ? "air" : "", p.kind === "hotel" ? "H" : p.kind === "air" ? p.code : p.no, p.kind === "stop" ? String(p.no) : "", all.indexOf(p)));
     /* เส้นแต่ละช่วงตามวิธีเดินทาง: เดิน = เส้นประรอยเท้า, รถไฟฟ้า = สีของสาย, รถยนต์ = ตามถนน (เมื่อโหลดเส้นทางแล้ว) */
     if (!m.getSource("dw")) {
       m.addSource("dw", { type: "geojson", data: { type: "FeatureCollection", features: [] } });

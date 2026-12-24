@@ -444,5 +444,9 @@ Object.assign(LANG_EN, {
   "ลองใหม่": "Try again",
   "· ใส่แล้ว {n} วัน": "· {n} days assigned",
   "จางเจียเจี้ย": "Zhangjiajie",
-  "ซูโจว": "Suzhou"
+  "ซูโจว": "Suzhou",
+  "ทริปจะสั้นลง {n} วัน จบ {*}": "The trip gets {1} day shorter and ends on {2}",
+  "⚠ เที่ยวบิน {*} จะอยู่นอกแผน (วันบนตั๋วไม่ถูกแก้)": "⚠ Flight {1} will fall outside the plan (ticket dates are not changed)",
+  "เช่น Holiday Inn Express Chunxi": "e.g. Holiday Inn Express Chunxi",
+  "เช่น {n}": "e.g. {n}"
 });

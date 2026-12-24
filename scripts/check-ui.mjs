@@ -299,4 +299,24 @@ ok("timeline: แถวย่อที่ไม่มีพิกัดยัง
   ok("basemap: หน้าแผนรายวันและรถไฟฟ้าใช้ผังแบบย่อเมื่อโหลดไม่ได้", /cityMap = canGL && inCity && !cityDead/.test(app) && /glOK = \(\) => BM\.ok\(\) && !MAP_DEAD\.has\(CITY\)/.test(mt));
   ok("narrow: แถวเมืองแยกสองบรรทัด และช่องวันที่เที่ยวบินเต็มแถวที่ ≤340px", /\.w-row:has\(\[data-wr\]\) \.w-step\{grid-row:2/.test(css) && /\.wz-grid>label:has\(\[data-k="date"\]\)/.test(css));
 }
+{   // v136: วันบินที่มีที่เที่ยว: ชิปกับหมุดใช้ลำดับเดียวกัน · ชิปสนามบินไม่เลื่อนแผนที่เมือง
+  const app = read("app.js"), air = c => ({ kind: "air", code: c, ll: [1, 1] }), stp = (no, x) => ({ kind: "stop", no, ll: [x, 30.6] });
+  const run = (seq, i) => {
+    const log = { ease: null, on: null, scroll: 0 };
+    const pins = {}, cl = k => ({ classList: { add: () => { log.on = k; }, remove() {}, contains: () => false }, scrollIntoView() {} });
+    const map = { easeTo: o => { log.ease = o.center; }, getZoom: () => 12 }, o = { loaded: true, map, el: { querySelector: s => { const k = /data-pi="(\d+)"/.exec(s)[1]; return pins[k] ? cl(pins[k]) : null; } } };
+    const w = { S: { days: [{}] }, cur: 0, sequence: () => seq, hasFlight: s => s.some(p => p.kind === "air"), flightsForDay: () => [1], km: () => 1, GEO: { gcj2wgs: l => l }, BM: { get: () => o }, CSS: { escape: x => x },
+      document: { querySelector: s => s.includes(".fl-map") ? { scrollIntoView() { log.scroll++; } } : s.includes(".bmap") ? {} : null, querySelectorAll: () => [] } };
+    vm.createContext(w); vm.runInContext(/function daySeqMap\(seq\) \{[\s\S]*?\n\}\n/.exec(app)[0] + /function flyToStep\(i\) \{[\s\S]*?\n\}\n/.exec(app)[0], w);
+    const all = seq.filter(p => p.ll); w.daySeqMap(seq).filter(p => p.ll).forEach(p => { pins[all.indexOf(p)] = p.code || String(p.no); });
+    w.flyToStep(i); return log;
+  };
+  const day = [air("BKK"), air("TFU"), stp(1, 104.08), stp(2, 104.07)], a = run(day, 0), b = run(day, 1), c = run(day, 2), d = run(day, 3);
+  ok("steps: ชิป BKK/TFU ไม่เลื่อนแผนที่เมืองและไม่เน้นหมุดผิด พาไปแผนที่เส้นบิน", !a.ease && !a.on && a.scroll === 1 && !b.ease && !b.on && b.scroll === 1);
+  ok("steps: ชิปจุด 1/2 เน้นหมุด 1/2", c.on === "1" && c.ease[0] === 104.08 && d.on === "2" && d.ease[0] === 104.07 && /all\.indexOf\(p\)\)\);/.test(app));
+}
+{   // v136: โหมดอังกฤษ: กล่องยืนยันลบวันและตัวอย่างในช่องที่พักของตัวช่วย
+  const w = {}; vm.createContext(w); vm.runInContext("var LANG_EN = {};" + read("lang-en-9.js") + ";this.K = LANG_EN;", w);
+  ok("en: มีคำแปลลบวัน/ตั๋วนอกแผน/ตัวอย่างที่พัก", ["ทริปจะสั้นลง {n} วัน จบ {*}", "⚠ เที่ยวบิน {*} จะอยู่นอกแผน (วันบนตั๋วไม่ถูกแก้)", "เช่น Holiday Inn Express Chunxi", "เช่น {n}"].every(k => w.K[k] && !/[ก-๙]/.test(w.K[k])));
+}
 console.log(fail ? `ui: FAIL ${fail}/${n}` : `ui: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);
