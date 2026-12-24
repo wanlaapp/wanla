@@ -274,4 +274,9 @@ ok("timeline: แถวย่อที่ไม่มีพิกัดยัง
   ok("auto: จุดที่เคยติ๊กให้แล้วถูกยกเลิก ไม่ติ๊กซ้ำ", at(0.001, {}, { "d|1": 1 }) === "");
   ok("auto: ปิดเป็นค่าเริ่มต้น · ไม่ใช่วันเดินทางไม่ขอตำแหน่ง · แอปถูกซ่อนไม่ทำงาน", /getItem\(AUTO_KEY\) === "1"/.test(nv) && /if \(!autoOn\(\) \|\| autoBusy \|\| document\.hidden \|\| editing \|\| autoDay\(\) < 0\) return;/.test(nv));
 }
+{
+  const w = { window: {} }; vm.createContext(w); vm.runInContext(read("geo.js") + ";this.G = GEO;", w);
+  const moved = p => w.G.gcj2wgs(p).join() !== p.join();
+  ok("geo: พิกัดกรุงเทพไม่ถูกเลื่อน · เฉิงตูและซานย่ายังแปลงเหมือนเดิม", !moved([100.5, 13.75]) && moved([104.066, 30.657]) && moved([109.51, 18.25]));
+}
 console.log(fail ? `ui: FAIL ${fail}/${n}` : `ui: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);
