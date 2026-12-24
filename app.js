@@ -1,5 +1,7 @@
 /* state และหลายทริปอยู่ใน trips.js (S = ข้อมูลของทริปที่เปิดอยู่) */
 const $ = s => document.querySelector(s);
+/* ทดลองหน้าแผนแบบไทม์ไลน์: เปิดด้วย ?ui=tl ปิดด้วย ?ui=card (จำไว้ในเครื่อง) ไม่ใส่อะไร = แบบการ์ดเดิม */
+try { const ui = new URLSearchParams(location.search).get("ui"); if (ui) localStorage.setItem("cd-ui", ui === "tl" ? "tl" : "card"); document.documentElement.classList.toggle("ui-tl", localStorage.getItem("cd-ui") === "tl"); } catch (e) { }
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
 function copy(t, msg) {

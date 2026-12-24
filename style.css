@@ -1467,3 +1467,65 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
     border:1px solid var(--edge);
   }
 }
+
+/* ===== exp: ย่อแถวเดินทาง + ตัวอักษรในรายการแผน (ผู้ใช้ขอ 24 ธ.ค.) · ปุ่มดูเล็กลงแต่พื้นที่แตะยัง 44px ===== */
+@media (max-width:640px){
+  #v-days .list{gap:4px}
+  #v-days .list > .leg{margin:0 0 0 21px;padding-left:10px;font-size:13px}
+  #v-days .leg-btn{border:0;padding:1px 6px;gap:6px;min-height:22px;color:var(--muted)}
+  #v-days .leg-btn::after{top:-11px;bottom:-11px}
+  #v-days .leg-btn .lg-i,#v-days .leg-btn .lg-t{font-size:13px;line-height:1.35}
+  #v-days .leg-btn .lg-t .mut{display:none}
+  #v-days .leg-btn .lg-e{font-size:0}
+  #v-days .leg-btn .lg-e::after{content:"▾";font-size:13px;color:var(--muted)}
+  #v-days .list > .stop:not(.is-open){padding-top:4px;padding-bottom:4px}
+  #v-days .list > .stop:not(.is-open) .stop-head .name-tog{min-height:40px}
+  #v-days .list > .stop:not(.is-open) .stop-head .name-tog .name{font-size:14px}
+  #v-days .list > .stop:not(.is-open) .stop-head > .tmini{min-width:40px;min-height:40px;padding:0 2px}
+  #v-days .list > .stop:not(.is-open) .stop-head > .tmini b{font-size:14px}
+  #v-days .list > .stop:not(.is-open) .stop-head > .tmini i,
+  #v-days .list > .stop:not(.is-open) .stop-head > .tmini .tm-nd{font-size:12px}
+  #v-days .list > .stop:not(.is-open) .stop-head > .acts{gap:8px}
+  #v-days .list > .stop:not(.is-open) .acts .btn{position:relative;width:36px;min-width:36px;min-height:36px;height:36px}
+  #v-days .list > .stop:not(.is-open) .acts .btn::after{content:"";position:absolute;inset:-4px}
+  #v-days .list > .stop .pt-note,#v-days .list > .stop .far-warn{font-size:13px;padding:4px 8px}
+}
+
+/* ===== exp: หน้าแผนแบบไทม์ไลน์ (?ui=tl) · รายการเดียวต่อเนื่อง เวลาซ้าย เส้นเวลากลาง แผนที่เตี้ยลง รายการขึ้นมาใกล้จอแรก ===== */
+@media (max-width:640px){
+  .ui-tl #v-days .mapbox .bmap,.ui-tl #v-days > .card:first-child > .mapbox .bmap{height:190px!important}
+  .ui-tl #v-days .mapwrap.flat{max-height:190px;overflow:hidden}
+  .ui-tl #v-days .mapbox .steps,.ui-tl #v-days .mapbox .est{display:none}
+  .ui-tl #v-days .toolbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px 14px 10px}
+  .ui-tl #v-days .toolbar::-webkit-scrollbar{display:none}
+  .ui-tl #v-days .toolbar .btn{flex:0 0 auto;font-size:13px;padding:0 12px;background:var(--surface-2);border-color:transparent}
+  .ui-tl #v-days .list{gap:0;padding:6px 0;background:var(--surface);border:1px solid var(--edge);border-radius:var(--r)}
+  .ui-tl #v-days .list > .stop,.ui-tl #v-days .list > .stop.is-done,
+  .ui-tl #v-days .list > .stop:has(+ .leg),.ui-tl #v-days .list > .stop:last-child{position:relative;border:0;border-radius:0;box-shadow:none;background:none;padding:4px 10px 4px 60px;gap:10px;align-items:flex-start}
+  .ui-tl #v-days .list > .stop[data-pi]{padding-right:34px}
+  .ui-tl #v-days .list > .stop::before{content:"";position:absolute;left:73px;top:0;bottom:0;width:2px;background:var(--line)}
+  .ui-tl #v-days .list > .stop:first-child::before{top:24px}
+  .ui-tl #v-days .list > .stop:last-child::before{bottom:auto;height:24px}
+  .ui-tl #v-days .list > .stop > .badge{position:relative;z-index:1;align-self:flex-start;margin-top:6px;box-shadow:0 0 0 3px var(--surface)}
+  .ui-tl #v-days .list > .stop > .badge.air{margin-left:-3px;margin-right:-3px}
+  .ui-tl #v-days .list > .stop .stop-head > .tmini,
+  .ui-tl #v-days .list > .stop:not(.is-open) .stop-head > .tmini{position:absolute;left:4px;top:2px;width:52px;min-width:0;min-height:44px;padding:0;margin:0;flex-direction:column;gap:0;border:0;background:none}
+  .ui-tl #v-days .list > .stop .stop-head > .tmini b{font-size:13px;display:block;text-align:center;line-height:1.2}
+  .ui-tl #v-days .list > .stop .stop-head > .tmini i{font-size:12px}
+  .ui-tl #v-days .list > .stop .stop-head > .tmini .tm-nd{display:block;font-size:12px;font-weight:400;line-height:1.1}
+  .ui-tl #v-days .list > .stop.is-open .stop-head > .tmini:not(.bad):not(.tm-l) i{display:none}
+  .ui-tl #v-days .list > .stop:not(.is-open) .stop-head > .tmini.bad i{font-size:12px;white-space:nowrap}
+  .ui-tl #v-days .list > .stop:not(.is-open) .stop-head .name-tog{min-height:0;padding-top:2px}
+  .ui-tl #v-days .list > .stop:not(.is-open) .head-l{min-height:40px;display:flex;flex-direction:column;justify-content:center;position:relative}
+  .ui-tl #v-days .list > .stop:not(.is-open) .stop-head .name-tog{position:static}
+  .ui-tl #v-days .list > .stop:not(.is-open) .stop-head .name-tog::after{content:"";position:absolute;inset:-2px 0}
+  .ui-tl #v-days .list > .stop:not(.is-open) .cn{display:block;font-size:12px;line-height:1.3;color:var(--muted)}
+  .ui-tl #v-days .list > .stop:not(.is-open) .acts .go ~ .more-btn{display:none}
+  .ui-tl #v-days .list > .stop:not(.is-open) .acts .btn{border-color:transparent;background:var(--surface-2);border-radius:50%}
+  .ui-tl #v-days .list > .stop > .drag{color:var(--muted);opacity:.7}
+  .ui-tl #v-days .list > .stop.is-open .stop-head{row-gap:6px}
+  .ui-tl #v-days .list > .stop.is-open .stop-head > .acts{margin-left:0}
+  .ui-tl #v-days .list > .leg{position:relative;margin:0;border:0;padding:0 10px 0 92px}
+  .ui-tl #v-days .list > .leg::before{content:"";position:absolute;left:73px;top:0;bottom:0;border-left:2px dotted var(--field,var(--line))}
+  .ui-tl #v-days .leg-btn{padding:2px 0;width:auto}
+}
