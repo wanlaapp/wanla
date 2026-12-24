@@ -1650,6 +1650,7 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
   html.ui-tl .br-big small{font-size:13px}
   /* ลิงก์/ปุ่มข้อความที่เตี้ย: ขยายพื้นที่แตะเป็น 44px (เบอร์ฉุกเฉิน · ชื่อเดือนในปฏิทินปี · ลิงก์เกี่ยวกับแอป) */
   html.ui-tl .tbl tr:has(a[href^="tel:"]) td{padding-top:0;padding-bottom:0;vertical-align:middle}
+  html.ui-tl .tbl tr:has(a[href^="tel:"]) td:first-child{padding-top:6px;padding-bottom:6px}
   html.ui-tl .tbl a[href^="tel:"]{display:inline-flex;align-items:center;justify-content:flex-end;min-width:44px;min-height:44px}
   html.ui-tl .mm-t{min-height:44px}
   html.ui-tl .about{gap:4px}
