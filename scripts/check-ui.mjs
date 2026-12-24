@@ -81,7 +81,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
   const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'])\/\/[^\n]*/g, "$1");
   const code = strip(ra);
   ok("rsvai: rsv-ai.js อยู่ใน FILES ของ sw.js และ index.html", /"rsv-ai\.js"/.test(sw) && /<script src="rsv-ai\.js"><\/script>/.test(ih));
-  ok("rsvai: CACHE เป็น cd-trip-v131", /CACHE\s*=\s*"cd-trip-v131"/.test(sw));
+  ok("rsvai: CACHE เป็น cd-trip-v132", /CACHE\s*=\s*"cd-trip-v132"/.test(sw));
   ok("rsvai: rsv.js/rsv-core.js ไม่มีโค้ดเครือข่าย/ซิงก์", !/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|\bsb\(|cloudSync|\bsave\(\)|\bALL\b/.test(strip(rs) + strip(rc)));
   ok("rsvai: rsv-ai.js ไม่เขียน S/ALL ไม่ซิงก์ ไม่ใช้ fetch ตรง", !/\bALL\b|\bS\.[A-Za-z_]+\s*=[^=]|cloudSync|\bsave\(\)|\bfetch\(|XMLHttpRequest|localStorage/.test(code));
   ok("rsvai: ใช้ระบบ AI เดิม (aiqSubmitPhoto ticket, gated ai) ไม่ใช้ endpoint ใหม่", /aiqSubmitPhoto\("ticket", file\)/.test(code) && /gated\("ai"\)/.test(code) && !/https?:\/\//.test(code));
@@ -123,7 +123,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
   const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'])\/\/[^\n]*/g, "$1");
   const code = strip(sg);
   ok("sheetgrip: sheet-grip.js อยู่ใน FILES ของ sw.js และ index.html", /"sheet-grip\.js"/.test(sw) && /<script src="sheet-grip\.js"><\/script>/.test(ih));
-  ok("sheetgrip: CACHE เป็น cd-trip-v131", /CACHE\s*=\s*"cd-trip-v131"/.test(sw));
+  ok("sheetgrip: CACHE เป็น cd-trip-v132", /CACHE\s*=\s*"cd-trip-v132"/.test(sw));
   ok("sheetgrip: ไม่มีเครือข่าย/ที่เก็บข้อมูล", !/\bfetch\(|XMLHttpRequest|sendBeacon|localStorage|\bsb\(|cloudSync/.test(code));
   ok("sheetgrip: sheet() ใส่แถบขีดจริง (ไม่ใช่ pseudo-element) และล้าง transform เก่า", /sheetGripHTML\(\) \+ backBarHTML\(\)/.test(app) && /class=\\?"sh-grip\\?"/.test(app));
   ok("sheetgrip: CSS .sh-grip สูง ≥ 44px กว้างเต็มแผ่น touch-action:none", /\.sh-grip\{[^}]*height:44px[^}]*touch-action:none/.test(css) && /\.sh-grip\{[^}]*margin:-10px -16px/.test(css));
@@ -137,7 +137,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
 // ===== 23. ปุ่มดูรีวิว: กดได้ทันที ไม่ค้าง (nearby/search/native/sheet) =====
 {
   const nb = read("nearby.js"), se = read("search.js"), nv = read("native.js"), app = read("app.js"), sg = read("sheet-grip.js"), sw = read("sw.js"), css = read("style.css"), en = read("lang-en-extra.js");
-  ok("review: CACHE เป็น cd-trip-v131", /CACHE\s*=\s*"cd-trip-v131"/.test(sw));
+  ok("review: CACHE เป็น cd-trip-v132", /CACHE\s*=\s*"cd-trip-v132"/.test(sw));
   ok("review: nearby ใช้ปุ่ม .rw-lk ผ่าน reviewLinkHTML (ไม่ใช่ลิงก์เล็กในบรรทัด)", /class="rw-lk"[^>]*href="\$\{esc\(tripcomUrl\(x\.zh\)\)\}"[^>]*target="_blank"[^>]*rel="noopener"/.test(nb) && /\$\{reviewLinkHTML\(x, "⭐ รีวิว"\)\}/.test(nb) && !/นาที · <a href/.test(nb));
   ok("review: ค้นหาสถานที่ใช้ปุ่ม .rw-lk ทั้ง ดูหมุด และ คะแนน/รีวิว", (se.match(/class="rw-lk"/g) || []).length >= 1 && /reviewLinkHTML\(x, "⭐ คะแนน\/รีวิว"\)/.test(se));
   ok("review: CSS .rw-lk สูง/กว้าง ≥ 44px ใช้ตัวแปรสี", /\.rw-lk\{[^}]*min-height:44px[^}]*min-width:44px/.test(css) && /\.rw-lk\{[^}]*background:var\(--accent-2\)/.test(css) && !/\.rw-lk\{[^}]*#[0-9a-fA-F]{3,8}\b/.test(css));
@@ -150,7 +150,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
 // ===== 24. ลิงก์ 小红书 บนเว็บมือถือ: ลองเปิดแอปก่อน แล้วสำรองเว็บ + หมายเหตุในแผ่น ⋯ =====
 {
   const app = read("app.js"), en = read("lang-en-extra.js"), nv = read("native.js"), sw = read("sw.js");
-  ok("xhs: CACHE เป็น cd-trip-v131", /CACHE\s*=\s*"cd-trip-v131"/.test(sw));
+  ok("xhs: CACHE เป็น cd-trip-v132", /CACHE\s*=\s*"cd-trip-v132"/.test(sw));
   ok("xhs: ตัวดักคลิกบนเว็บมือถือรับลิงก์ www.xiaohongshu.com/search_result", /closest\('a\[href\^="https:\/\/uri\.amap\.com\/"\],a\[href\^="https:\/\/www\.xiaohongshu\.com\/search_result"\]'\)/.test(app));
   ok("xhs: ลอง xhsdiscover://search/result?keyword= ก่อน (encodeURIComponent)", /"xhsdiscover:\/\/search\/result\?keyword=" \+ encodeURIComponent\(kw\)/.test(app));
   ok("xhs: ไม่ทำงานในแอป native (native.js จัดการเอง) และเฉพาะ iOS/Android", /isNative\) return/.test(app) && /iPhone\|iPad\|iPod/.test(app) && /if \(!ios && !and\) return/.test(app));
@@ -164,7 +164,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
 // ===== 25. Trip.com เฉพาะที่พัก: ที่เที่ยว/ร้านอาหาร/คาเฟ่ไม่มีปุ่มรีวิว Trip.com (ใช้ 小红书) =====
 {
   const app = read("app.js"), nb = read("nearby.js"), se = read("search.js"), bk = read("booking.js"), en = read("lang-en-extra.js"), sw = read("sw.js");
-  ok("tripcom: CACHE เป็น cd-trip-v131", /CACHE\s*=\s*"cd-trip-v131"/.test(sw));
+  ok("tripcom: CACHE เป็น cd-trip-v132", /CACHE\s*=\s*"cd-trip-v132"/.test(sw));
   ok("tripcom: แผ่น ⋯ ปุ่มรีวิว Trip.com แสดงเฉพาะ k === \"hotel\" (และ 小红书 ยังอยู่ทุกประเภท)", /if \(k === "hotel"\) A\("info", "⭐", "รีวิว<br>Trip\.com", tripcomUrl\(p\.zh\)\);/.test(app) && /A\("info", "📕", "รีวิว<br>小红书", xhsUrl\(p\.zh\)\)/.test(app) && (app.match(/รีวิว<br>Trip\.com/g) || []).length === 1);
   ok("tripcom: app.js ไม่มี tripcomUrl ที่ไม่ผ่านเงื่อนไขที่พัก", (app.match(/tripcomUrl\(/g) || []).length === 1);
   ok("tripcom: nearby/search ใช้ reviewLinkHTML — Trip.com เฉพาะไอคอน 🏨 ที่เหลือ 小红书", /const isStayItem = x => !!x && x\.icon === "🏨"/.test(nb) && /isStayItem\(x\)\s*\?\s*`<a class="rw-lk" href="\$\{esc\(tripcomUrl\(x\.zh\)\)\}"/.test(nb) && /: `<a class="rw-lk" href="\$\{esc\(xhsUrl\(x\.zh\)\)\}"[^>]*>📕 รีวิว 小红书<\/a>`/.test(nb) && !/tripcomUrl/.test(se.replace(/reviewLinkHTML/g, "")));
@@ -176,7 +176,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
 {
   const css = read("style.css"), app = read("app.js"), bk = read("booking.js"), en = read("lang-en-extra.js"), sw = read("sw.js");
   const m = css.match(/\/\* v133: ไอคอนลาก[\s\S]*$/), blk = m ? m[0] : "";
-  ok("drag: CACHE เป็น cd-trip-v131", /CACHE\s*=\s*"cd-trip-v131"/.test(sw));
+  ok("drag: CACHE เป็น cd-trip-v132", /CACHE\s*=\s*"cd-trip-v132"/.test(sw));
   ok("drag: การ์ดที่ลากได้เว้นช่องขวาให้ไอคอนลาก (padding-right) ทั้งจอกว้างและมือถือ", /#v-days \.list>\.stop\[data-pi\]\{padding-right:46px\}/.test(blk) && /@media \(max-width:640px\)\{[\s\S]*padding-right:34px/.test(blk));
   ok("drag: ไอคอนลากอยู่กลางการ์ดในช่องว่าง กว้างไม่เกินช่อง สูง ≥44px", /\.drag\{right:4px;top:50%;width:36px;height:44px;margin-top:-22px/.test(blk) && /\.drag\{right:2px;width:28px;height:44px;margin-top:-22px/.test(blk));
   ok("drag: ช่องว่างขวา ≥ ความกว้างไอคอน + ระยะขอบ (46≥36+4, 34≥28+2)", 46 >= 36 + 4 && 34 >= 28 + 2);
