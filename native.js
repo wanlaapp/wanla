@@ -13,7 +13,7 @@ function haptic(kind) {
 }
 
 /* ---------- ตำแหน่งฉัน (GPS ให้พิกัด WGS-84 ตรงกับแผนที่ OSM) ---------- */
-async function getMyPos() {
+async function getMyPos(maxAge = 30000) {
   const G = plug("Geolocation");
   if (G) {
     try { await G.requestPermissions(); } catch (e) { }
@@ -22,7 +22,7 @@ async function getMyPos() {
   }
   return new Promise((res, rej) => {
     if (!navigator.geolocation) return rej(new Error("ไม่รองรับ"));
-    navigator.geolocation.getCurrentPosition(p => res([p.coords.longitude, p.coords.latitude, p.coords.accuracy]), rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+    navigator.geolocation.getCurrentPosition(p => res([p.coords.longitude, p.coords.latitude, p.coords.accuracy]), rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: maxAge });
   });
 }
 const geoErrText = e => e && (e.code === 1 || /denied|permission/i.test(e.message || "")) ? "ยังไม่ได้อนุญาตตำแหน่ง เปิดได้ในการตั้งค่าของเครื่อง > แอปนี้ > ตำแหน่ง" : "หาตำแหน่งไม่ได้ ลองไปที่โล่งหรือเปิด GPS";
@@ -52,6 +52,51 @@ function addLocateButton(o, near) {
   };
   o.el.appendChild(b);
 }
+
+/* ---------- ติ๊ก "ไปแล้ว" ให้เองเมื่อถึง (ผู้ใช้กดเปิดเอง) ----------
+   ทำงานเฉพาะตอนเปิดแอปค้างอยู่ และเฉพาะแผนของวันนี้ในช่วงเดินทาง · เช็กตอนเปิด/สลับกลับมา และทุก 30 วินาที */
+const AUTO_KEY = "cd-autotick", AUTO_NEAR = 0.08, AUTO_ACC = 80, AUTO_CLOSER = 0.5;   // km · m · ต้องใกล้จุดใหม่กว่าจุดก่อนหน้าเกินครึ่ง (จุดห่างกันแค่ 70 ม. ไม่ติ๊กล่วงหน้า)
+const autoOn = () => { try { return localStorage.getItem(AUTO_KEY) === "1"; } catch (e) { return false; } };
+const autoSet = on => { try { localStorage.setItem(AUTO_KEY, on ? "1" : "0"); } catch (e) { } };
+/* จุดที่ควรติ๊กจากตำแหน่ง pos [lng,lat] (WGS-84): จุดถัดจากที่ติ๊กล่าสุด (เผื่อข้ามได้ 1 จุด) อยู่ในระยะ และเราใกล้มันกว่าที่ที่เพิ่งออกมา */
+function autoPick(day, seq, pos) {
+  const stops = seq.filter(p => p.kind === "stop"), key = p => day.id + "|" + p.zh, done = S.done || {}, seen = S.autoSeen || {};
+  let last = null, at = 0;
+  stops.forEach(p => { const v = done[key(p)]; if (v && +v >= at) { last = p; at = +v; } });
+  const from = last || (seq[0] && seq[0].kind !== "stop" ? seq[0] : null), dist = p => p && p.ll ? km(pos, GEO.gcj2wgs(p.ll)) : Infinity;
+  const [a, b] = stops.slice(last ? stops.indexOf(last) + 1 : 0).filter(p => p.ll && !done[key(p)]);
+  const skip = b && km(a.ll, b.ll) > AUTO_NEAR ? b : null;   // ข้ามจุดได้เฉพาะเมื่อสองจุดไม่ติดกัน
+  return [a, skip].filter(p => p && !seen[key(p)] && dist(p) <= AUTO_NEAR && dist(p) < dist(from) * AUTO_CLOSER).sort((x, y) => dist(x) - dist(y))[0] || null;
+}
+const autoDay = () => { if (!hasTrips()) return -1; const i = tripDayIndex(); return i >= 0 && i < S.days.length ? i : -1; };
+function autoTick(pos, acc) {
+  const di = autoDay(); if (di < 0 || acc > AUTO_ACC) return;
+  const day = S.days[di], p = autoPick(day, sequence(day), pos); if (!p) return;
+  const k = day.id + "|" + p.zh;
+  (S.done = S.done || {})[k] = Date.now(); (S.autoSeen = S.autoSeen || {})[k] = 1;   // autoSeen: ยกเลิกติ๊กแล้วจะไม่ติ๊กซ้ำเอง
+  save(); haptic(); toast(tl(`ถึงจุดที่ ${p.no} แล้ว ติ๊กให้เอง`) + " · " + String(p.name).split(" · ")[0]);
+  if (view === "days" && cur === di) { const y = window.scrollY; renderDays(); window.scrollTo(0, y); }
+}
+const geoDenied = e => !!e && (e.code === 1 || /denied|permission/i.test(e.message || ""));
+function autoStop(e) { if (!geoDenied(e)) return; autoSet(false); if (view === "days") renderDays(); toast(geoErrText(e)); }
+let autoBusy = false;
+async function autoCheck() {
+  if (!autoOn() || autoBusy || document.hidden || editing || autoDay() < 0) return;   // ไม่ใช่วันเดินทาง = ไม่ขอตำแหน่งเลย
+  autoBusy = true;
+  try { const [lng, lat, acc] = await getMyPos(0); if (autoOn() && !editing) autoTick([lng, lat], acc); }
+  catch (e) { autoStop(e); }
+  autoBusy = false;
+}
+setInterval(autoCheck, 30000);
+document.addEventListener("visibilitychange", autoCheck);
+document.addEventListener("DOMContentLoaded", () => setTimeout(autoCheck, 1000));
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-autotick]")) return;
+  const on = !autoOn(), y = window.scrollY; autoSet(on); renderDays(); window.scrollTo(0, y);
+  if (!on) return toast("ปิดติ๊กอัตโนมัติแล้ว");
+  if (autoDay() < 0) { toast("เปิดแล้ว จะเริ่มทำงานในวันเดินทาง"); getMyPos().catch(autoStop); return; }   // ขออนุญาตตำแหน่งไว้เลยตั้งแต่ตอนกดเปิด
+  toast("เปิดแล้ว ตอนถึงให้เปิดแอปค้างไว้"); autoCheck();
+});
 
 /* ---------- แชร์แผนของวัน ---------- */
 function dayShareText(di) {

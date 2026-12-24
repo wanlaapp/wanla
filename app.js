@@ -377,7 +377,8 @@ function nextStopHTML(seq, day) {
   return `<div class="nx"><div class="nx-k"><span>จุดต่อไป</span><b>${stops.length - left.length + 1}/${stops.length}</b></div>
     <div class="nx-r"><span class="tl-n" style="--c:${day.c}">${nx.no}</span><div class="nx-b"><div class="nx-n">${esc(String(nx.name).split(" · ")[0])}</div><div class="cn">${esc(nx.zh)}</div></div></div>
     <div class="nx-m">${tm != null ? `<b class="nx-t">${hhmm(tm)}</b>` : ""}${e ? `<span>เดินทาง</span> <b>${fmtMin(e.min)}</b>` : ""}</div>
-    <a class="btn primary nx-go" href="${esc(goUrl(nx))}" target="_blank" rel="noopener">พาไปเลย</a></div>`;
+    <a class="btn primary nx-go" href="${esc(goUrl(nx))}" target="_blank" rel="noopener">พาไปเลย</a>
+    <button class="nx-auto" type="button" data-autotick aria-pressed="${autoOn()}">${autoOn() ? "📍 ติ๊กให้เองเมื่อถึง: เปิดอยู่" : "📍 ติ๊กให้เองเมื่อถึง: ปิด"}</button></div>`;
 }
 let PLAN = [];
 function renderDays() {
