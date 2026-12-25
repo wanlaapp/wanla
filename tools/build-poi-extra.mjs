@@ -25,6 +25,9 @@ const curated = new Set();
 for (const f of readdirSync(".").filter(f => /^(spots.*|suggest)\.js$/.test(f)))
   for (const m of read(f).matchAll(/(?:\bzh|\bz)\s*:\s*["']([^"']+)["']/g)) curated.add(norm(m[1]));
 
+// รายชื่อที่คัดมือทั้งหมดตอนแอปรันจริง (SUGGEST หลัง loadAllCn) · บางไฟล์ประกอบข้อมูลตอนรัน จึงอ่านจากข้อความในไฟล์อย่างเดียวไม่ครบ
+if (existsSync("data/curated-zh.json")) for (const z of json("data/curated-zh.json")) curated.add(norm(z));
+
 const KIND = { museum: "museum", buddhist_temple: "temple", monastery: "temple", shrine: "temple", park: "park", garden: "park", national_park: "park", nature_reserve: "park",
   historic_site: "historic", archaeology: "historic", castle: "historic", palace: "historic", monument: "historic", zoo: "zoo", aquarium: "aquarium", theme_park: "theme_park" };
 const score = n => n >= 20 ? 8 : n >= 8 ? 7 : n >= 3 ? 6 : n >= 1 ? 4 : 3;
@@ -41,6 +44,7 @@ function osmKind(t) {
   return null;
 }
 
+const curatedBare = new Set([...curated].map(bare));
 const extra = {}, thFill = {}, stat = {};
 for (const [city, c] of Object.entries(CITIES)) {
   if (String(c.country || "CN").toUpperCase() !== "CN") continue;
@@ -56,7 +60,7 @@ for (const [city, c] of Object.entries(CITIES)) {
       if (th && !d.th && bare(d.z) === bare(z)) { (thFill[city] ||= {})[d.z] = th; d.th = th; st.thFilled++; }
       return;
     }
-    if (curated.has(z)) { st.dup++; return; }
+    if (curated.has(z) || curatedBare.has(bare(z))) { st.dup++; return; }
     have.push({ w, z, th });
     rows.push([w[0], w[1], zh, en || "", th || "", kind, sc].concat(!en && py ? [py] : []));
     st[src]++;
