@@ -820,7 +820,8 @@ const SPOTS = {
       "en": "Ganken Hakka Town",
       "desc": "เมืองเก่าสไตล์ฮากกา มีร้านและกิจกรรมตามเทศกาล",
       "kw": "ฮากกา หมู่บ้าน เมืองเก่า แมว",
-      "photo": true
+      "photo": true,
+      "far": true
     },
     {
       "tag": "shop",
@@ -861,7 +862,8 @@ const SPOTS = {
       "en": "Jiaochangwei",
       "desc": "หาดและร้านบาร์ริมทะเลของต้าเผิง",
       "kw": "หาด ทะเล บาร์ ซันเซ็ต beach",
-      "photo": true
+      "photo": true,
+      "far": true
     },
     {
       "tag": "see",

@@ -52,7 +52,7 @@ function foodIcon(zh, cu, type) {
 }
 const walkMin = d => Math.max(1, Math.round(d * 1.3 / 4.5 * 60));
 const fmtDist = d => d < 1 ? Math.round(d * 100) * 10 + " ม." : d.toFixed(1) + " กม.";
-function cityAt(ll) { const w = GEO.gcj2wgs(ll); return Object.keys(CITIES).find(k => inBBox(w, CITIES[k].bbox)) || null; }
+function cityAt(ll) { const w = GEO.toWgs(ll, countryOfLL(ll)); return Object.keys(CITIES).find(k => inBBox(w, CITIES[k].bbox)) || null; }
 
 /* v125: ints = ความสนใจของสมาชิก (ว่าง = ไม่ใช่สมาชิก/ไม่ได้เลือก → เรียงเหมือนเดิมทุกประการ) · food = แถวจาก food/<เมือง>.json ที่โหลดแล้ว (หรือ null) */
 const nbAngle = zh => { const e = typeof sxFind === "function" ? sxFind(zh) : null; return !!(e && e.angle); };
@@ -72,12 +72,12 @@ function nearbyList(ll, R, ints, food) {
     out.push({ name: main, zh: r[2], en, sub: kd[1], tag: kd[2], icon: kd[0], ll: p, d, sc: r[6], desc: kd[1], kind: r[5], angle: nbAngle(r[2]) });
   });
   if (ints.length && intWantsFood(ints) && food) {   // ร้านคาเฟ่/อาหาร/หมาล่าจากข้อมูลจริง เฉพาะที่ตรงหมวดที่เลือก (ใกล้สุด 12 ร้าน)
-    const fo = [], dl = R / 111, dn = R / (111 * Math.cos(GEO.gcj2wgs(ll)[1] * Math.PI / 180));
-    const w = GEO.gcj2wgs(ll);
+    const co = countryOfCity(city), w = GEO.toWgs(ll, co);
+    const fo = [], dl = R / 111, dn = R / (111 * Math.cos(w[1] * Math.PI / 180));
     food.forEach(r => {
       const x = r[0] / 1e5, y = r[1] / 1e5; if (Math.abs(y - w[1]) > dl || Math.abs(x - w[0]) > dn || !r[2] || seen.has(r[2])) return;
       const it = { ft: r[4], cu: r[5] || "", zh: r[2] }; if (!intHits(it, ints).length) return;
-      const p = GEO.wgs2gcj([x, y]), d = km(ll, p); if (d > R || d < .03) return;
+      const p = GEO.fromWgs([x, y], co), d = km(ll, p); if (d > R || d < .03) return;
       const ic = foodIcon(r[2], r[5], r[4]), lab = (typeof FOOD_TYPE !== "undefined" ? FOOD_TYPE[r[4]] : "ร้าน") + (typeof cuisineTh === "function" && cuisineTh(r[5]) ? " · " + cuisineTh(r[5]) : "");
       fo.push({ name: r[3] || r[6] || r[2], zh: r[2], en: r[3] || r[6] || "", sub: lab, tag: r[4] === "c" ? "cafe" : "eat", icon: ic, ll: p, d, sc: 2, desc: lab, ft: r[4], cu: r[5] || "", food: true });
     });
@@ -140,7 +140,7 @@ function nearbyAnchor() {
   for (let i = cur + 1; !p && i < S.days.length; i++) { p = first(S.days[i]); if (p) why = "near-next"; }
   if (p) return { ll: p.ll, label: String(p.name).split(" · ")[0] + (why === "near-prev" ? " (จุดท้ายของวันก่อนหน้า)" : why === "near-next" ? " (จุดแรกของวันถัดไป)" : ""), why };
   const city = typeof tripCity === "function" ? tripCity() : null, ci = city && CITIES[city];
-  if (ci && ci.center) { const w = ci.center; return { ll: tripCountry() === "cn" ? GEO.wgs2gcj(w) : w, label: ci.th + " (ใจกลางเมือง)", why: "center" }; }
+  if (ci && ci.center) { const w = ci.center; return { ll: GEO.fromWgs(w, tripCountry()), label: ci.th + " (ใจกลางเมือง)", why: "center" }; }
   return null;
 }
 

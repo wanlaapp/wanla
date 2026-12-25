@@ -319,12 +319,24 @@ ok("timeline: แถวย่อที่ไม่มีพิกัดยัง
   const w = {}; vm.createContext(w); vm.runInContext("var LANG_EN = {};" + read("lang-en-9.js") + ";this.K = LANG_EN;", w);
   ok("en: มีคำแปลลบวัน/ตั๋วนอกแผน/ตัวอย่างที่พัก", ["ทริปจะสั้นลง {n} วัน จบ {*}", "⚠ เที่ยวบิน {*} จะอยู่นอกแผน (วันบนตั๋วไม่ถูกแก้)", "เช่น Holiday Inn Express Chunxi", "เช่น {n}"].every(k => w.K[k] && !/[ก-๙]/.test(w.K[k])));
 }
-{   // v138: ฟุกุโอกะ/ญี่ปุ่น WGS-84 + poi-extra.js ญี่ปุ่น 6 เมือง + ไม่ซ้ำ zh ใน SUGGEST
+{   // v138: ฟุกุโอกะ/ญี่ปุ่น WGS-84 + poi-extra.js ญี่ปุ่น 6 เมือง + กรองปิดกิจการ/ซ้ำ/เขต + ไม่ซ้ำ zh ใน SUGGEST
   const se = read("search.js"), nb = read("nearby.js");
   ok("v138: search.js และ nearby.js ใช้ GEO.fromWgs(..., countryOfCity(city)) สำหรับ POI[city]",
     /ll:\s*GEO\.fromWgs\(\[r\[0\],\s*r\[1\]\],\s*countryOfCity\(city\)\)/.test(se) &&
     /const p = GEO\.fromWgs\(\[r\[0\],\s*r\[1\]\],\s*countryOfCity\(city\)\)/.test(nb));
-  const pCtx = { POI: {} }; vm.createContext(pCtx); vm.runInContext(read("poi-extra.js"), pCtx);
+  const fnBody = (src, name) => {
+    const m = new RegExp(`(?:async\\s+)?function\\s+${name}\\s*\\([\\s\\S]*?\\n\\}`).exec(src);
+    return m ? m[0] : "";
+  };
+  const seFns = ["findAnchors", "findPlaces", "photonSearch", "nominatimSearch"].map(n => fnBody(se, n)).join("\n");
+  ok("v138: search.js (findAnchors/findPlaces/photonSearch/nominatimSearch) ไม่มี bare GEO.wgs2gcj(/gcj2wgs(",
+    seFns.length > 0 && !/GEO\.(?:wgs2gcj|gcj2wgs)\(/.test(seFns) && /GEO\.fromWgs\(/.test(seFns) && /GEO\.toWgs\(/.test(seFns));
+  ok("v138: nearby.js ไม่มี bare GEO.wgs2gcj(/gcj2wgs(",
+    !/GEO\.(?:wgs2gcj|gcj2wgs)\(/.test(nb) && /GEO\.fromWgs\(/.test(nb) && /GEO\.toWgs\(/.test(nb));
+  const pxRaw = read("poi-extra.js");
+  const badJp = ["東京ワンピースタワー", "交通博物館", "大阪人権博物館", "SHIBUYA SKY", "大観密寺", "猿楽町"];
+  ok("v138: poi-extra.js ไม่มี JP ปิดกิจการ/ซ้ำ/เขต (" + badJp.join(", ") + ")", badJp.every(t => !pxRaw.includes(t)));
+  const pCtx = { POI: {} }; vm.createContext(pCtx); vm.runInContext(pxRaw, pCtx);
   const jpCities = ["tokyo", "sendai", "osaka", "kyoto", "sapporo", "fukuoka"];
   ok("v138: poi-extra.js มีข้อมูลครบ 6 เมืองญี่ปุ่น", jpCities.every(c => Array.isArray(pCtx.POI[c]) && pCtx.POI[c].length > 0));
   const sCtx = { window: {} }; vm.createContext(sCtx);
