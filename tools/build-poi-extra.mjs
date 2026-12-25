@@ -1,0 +1,94 @@
+// สร้าง poi-extra.js จาก data/places-cn.json (Wikidata) + data/osm-extra.json (OpenStreetMap)
+// ใส่เฉพาะที่อยู่ในกรอบเมืองของแอป ไม่ซ้ำกับ poi.js / ที่เที่ยวคัดมือ และไม่ถูกระบุว่าเลิกใช้
+// ใช้: node tools/build-poi-extra.mjs
+import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
+const read = f => readFileSync(f, "utf8"), json = f => JSON.parse(read(f));
+const CITIES = new Function("window", "localStorage", read("cities.js").split("function cityAt")[0] + ";return CITIES")({}, { getItem: () => null });
+const POI = new Function(read("poi.js") + ";return POI")();
+const wd = json("data/places-cn.json").places;
+const dead = existsSync("data/defunct.json") ? json("data/defunct.json").defunct : {};
+const osm = existsSync("data/osm-extra.json") ? json("data/osm-extra.json").cities : {};
+
+const norm = s => String(s || "").replace(/[\s·・()（）\-—]/g, "").replace(/(风景名胜区|风景区|景区|旅游区)$/, "");
+const meters = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos(a[1] * Math.PI / 180), (a[1] - b[1]) * 110540);
+const inBox = (w, b) => w[0] >= b[0] && w[0] <= b[2] && w[1] >= b[1] && w[1] <= b[3];
+const CJK = /[\u3400-\u9fff]/;
+const isAdmin = z => /(市|县|省|自治区|自治州)$/.test(z) || (/区$/.test(z) && !/(景区|园区|护区|社区|旅游区|街区|度假区)$/.test(z));
+const DISNEY = [121.665, 31.144];
+// ไม่ใช่จุดที่ไปเที่ยวได้: เขตปกครอง/เขตอุตสาหกรรม, ชื่อรวมหลายแห่ง, ที่ทำการรัฐ
+const NOT_A_PLACE = /(工业园区|开发区|高新区)$|^(苏州园林|中南海)$/;
+const coarse = w => w.every(v => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6);   // พิกัดหยาบระดับกิโลเมตร
+// ใช้เทียบซ้ำเท่านั้น: ตัดชื่อเมืองนำหน้า (成都武侯祠 = 武侯祠)
+const bare = z => z.replace(/^(北京|上海|成都|重庆|广州|深圳|西安|杭州|哈尔滨|昆明|丽江|张家界|苏州)市?(?=.{2})/, "");
+
+const curated = new Set();
+for (const f of readdirSync(".").filter(f => /^(spots.*|suggest)\.js$/.test(f)))
+  for (const m of read(f).matchAll(/(?:\bzh|\bz)\s*:\s*["']([^"']+)["']/g)) curated.add(norm(m[1]));
+
+// รายชื่อที่คัดมือทั้งหมดตอนแอปรันจริง (SUGGEST หลัง loadAllCn) · บางไฟล์ประกอบข้อมูลตอนรัน จึงอ่านจากข้อความในไฟล์อย่างเดียวไม่ครบ
+if (existsSync("data/curated-zh.json")) for (const z of json("data/curated-zh.json")) curated.add(norm(z));
+
+const KIND = { museum: "museum", buddhist_temple: "temple", monastery: "temple", shrine: "temple", park: "park", garden: "park", national_park: "park", nature_reserve: "park",
+  historic_site: "historic", archaeology: "historic", castle: "historic", palace: "historic", monument: "historic", zoo: "zoo", aquarium: "aquarium", theme_park: "theme_park" };
+const score = n => n >= 20 ? 8 : n >= 8 ? 7 : n >= 3 ? 6 : n >= 1 ? 4 : 3;
+
+function osmKind(t) {
+  if (["museum", "zoo", "theme_park", "aquarium", "gallery", "viewpoint"].includes(t.tourism)) return t.tourism;
+  if (t.historic) return /^(boundary_stone|milestone|plaque|wayside_cross|yes_no)$/.test(t.historic) ? null : "historic";
+  if (t.tourism === "attraction") return "attraction";
+  if (t.leisure === "park") return "park";
+  if (t.amenity === "place_of_worship") return { buddhist: "temple", taoist: "taoist", muslim: "mosque", christian: "church", confucian: "confucian" }[t.religion] || "worship";
+  if (t.shop === "mall") return "mall";
+  if (t.amenity === "marketplace") return "market";
+  if (t.highway === "pedestrian") return "street";
+  return null;
+}
+
+const curatedBare = new Set([...curated].map(bare));
+const extra = {}, thFill = {}, stat = {};
+for (const [city, c] of Object.entries(CITIES)) {
+  if (String(c.country || "CN").toUpperCase() !== "CN") continue;
+  const have = (POI[city] || []).map(r => ({ w: [r[0], r[1]], z: norm(r[2]), th: r[4] }));
+  const rows = [], st = stat[city] = { wikidata: 0, osm: 0, dup: 0, filtered: 0, thFilled: 0 };
+  const dupOf = (w, z) => have.find(h => { const d = meters(w, h.w), a = bare(h.z), b = bare(z); return (a === b && d < 3000) || (d < 500 && Math.min(a.length, b.length) >= 3 && (a.includes(b) || b.includes(a))); });
+  const add = (w, zh, en, th, kind, sc, src, py) => {
+    const z = norm(zh);
+    if (!z) { st.filtered++; return; }
+    const d = dupOf(w, z);
+    if (d) {
+      st.dup++;
+      if (th && !d.th && bare(d.z) === bare(z)) { (thFill[city] ||= {})[d.z] = th; d.th = th; st.thFilled++; }
+      return;
+    }
+    if (curated.has(z) || curatedBare.has(bare(z))) { st.dup++; return; }
+    have.push({ w, z, th });
+    rows.push([w[0], w[1], zh, en || "", th || "", kind, sc].concat(!en && py ? [py] : []));
+    st[src]++;
+  };
+  for (const p of wd) {
+    if (!inBox(p.w, c.bbox)) continue;
+    if (!p.zh || !CJK.test(p.zh) || dead[p.wd] || isAdmin(p.zh) || NOT_A_PLACE.test(p.zh) || coarse(p.w) || (city === "shanghai" && p.kind === "attraction" && meters(p.w, DISNEY) < 1200 && !/(乐园|度假区)/.test(p.zh))) { st.filtered++; continue; }
+    add(p.w, p.zh, p.en, p.th, KIND[p.kind] || "attraction", score(p.n), "wikidata", p.py);
+  }
+  for (const e of osm[city] || []) {
+    const t = e.tags, zh = t["name:zh"] || t.name, kind = osmKind(t);
+    if (!kind || !zh || !CJK.test(zh) || NOT_A_PLACE.test(zh) || !inBox(e.w, c.bbox)) { st.filtered++; continue; }
+    add(e.w, zh.split(/[;；/]/)[0].trim(), t["name:en"], t["name:th"], kind, t.wikidata || t.wikipedia ? 6 : 3, "osm", e.py);
+  }
+  if (rows.length) extra[city] = rows.sort((a, b) => b[6] - a[6]);
+}
+
+// ชื่อไทยเติมให้รายการเดิมใน poi.js: เทียบชื่อจีนหลังตัดอักขระคั่น
+const out = `/* สร้างโดย tools/build-poi-extra.mjs · ห้ามแก้มือ
+   ที่เที่ยวเพิ่มจาก Wikidata (CC0) และ OpenStreetMap (© ผู้ร่วมพัฒนา OpenStreetMap, ODbL) · รูปแถวเดียวกับ poi.js */
+(() => {
+  const EXTRA = ${JSON.stringify(extra)};
+  const TH = ${JSON.stringify(thFill)};
+  const norm = ${norm.toString()};
+  for (const [c, th] of Object.entries(TH)) (POI[c] || []).forEach(r => { if (!r[4] && th[norm(r[2])]) r[4] = th[norm(r[2])]; });
+  for (const [c, rows] of Object.entries(EXTRA)) POI[c] = (POI[c] || []).concat(rows);
+})();
+`;
+writeFileSync("poi-extra.js", out);
+console.table(stat);
+console.log("เพิ่มรวม", Object.values(extra).reduce((a, l) => a + l.length, 0), "แห่ง · เติมชื่อไทย", Object.values(stat).reduce((a, s) => a + s.thFilled, 0), "·", Buffer.byteLength(out), "bytes");

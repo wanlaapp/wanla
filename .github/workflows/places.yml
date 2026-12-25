@@ -1,0 +1,44 @@
+# ดึงข้อมูลที่เที่ยวจาก Wikidata แล้วเก็บกลับเข้าสาขาข้อมูล (ไม่แตะ main)
+name: Places data
+on:
+  push:
+    branches: [data/places-cn-jp]
+    paths: ["tools/fetch_places.py", "tools/fetch_more.py", "data/check-ids.json"]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    if: contains(github.event.head_commit.message, '[wikidata]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        country: [cn, jp]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u tools/fetch_places.py ${{ matrix.country }}
+        env:
+          BUDGET_MIN: "90"
+      - name: เก็บผลเข้าสาขา
+        if: always()
+        run: |
+          test -f data/places-${{ matrix.country }}.json || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/places-${{ matrix.country }}.json
+          git commit -m "ข้อมูลที่เที่ยว ${{ matrix.country }} จาก Wikidata (ดึงอัตโนมัติ)" || exit 0
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 20; done; exit 1
+  more:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u tools/fetch_more.py
+      - name: เก็บผลเข้าสาขา
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/osm-extra.json data/defunct.json
+          git commit -m "ข้อมูลเสริมจาก OpenStreetMap + รายการเลิกใช้จาก Wikidata (ดึงอัตโนมัติ)" || exit 0
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 20; done; exit 1
