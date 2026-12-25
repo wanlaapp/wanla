@@ -200,7 +200,7 @@ async function findPlaces(q, anchor) {
       const kd = POI_KIND[r[5]] || POI_KIND.attraction;
       const nameHit = byName(r[2]) || byName(r[3]) || byName(r[4]) || byName(r[7]) || nm(r[2], r[3], r[4], r[7]);
       const hit = nameHit || (word && ((word.kinds && word.kinds.includes(r[5]) && !(word.not || []).some(k => r[2].includes(k))) || (hitZh(r[2]) && word.tag !== "eat" && word.tag !== "cafe")));
-      if (hit) add({ nameHit, name: r[4] || r[3] || r[7] || r[2], zh: r[2], en: r[3] || r[7] || "", sub: kd[1], type: kd[0] + " " + kd[1], tag: kd[2], icon: kd[0], ll: GEO.wgs2gcj([r[0], r[1]]) });
+      if (hit) add({ nameHit, name: r[4] || r[3] || r[7] || r[2], zh: r[2], en: r[3] || r[7] || "", sub: kd[1], type: kd[0] + " " + kd[1], tag: kd[2], icon: kd[0], ll: GEO.fromWgs([r[0], r[1]], countryOfCity(city)) });
     });
     const food = await loadFood(city);
     food.forEach(r => {
@@ -211,7 +211,7 @@ async function findPlaces(q, anchor) {
       if (!hit) return;
       const t = r[4] === "c" ? "cafe" : "eat", fic = foodIcon(zh, cu, r[4]);
       const ct = cuisineTh(cu), lab = FOOD_TYPE[r[4]] + (ct ? " · " + ct : isFoodWord && word.th !== "ร้านอาหาร" && !word.th.includes(FOOD_TYPE[r[4]]) ? " · " + word.th : "");
-      add({ nameHit, name: r[3] || r[6] || zh, zh, en: r[3] || r[6] || "", sub: lab, type: fic + " " + lab, tag: t, icon: fic, ll: GEO.wgs2gcj([r[0] / 1e5, r[1] / 1e5]), food: true });
+      add({ nameHit, name: r[3] || r[6] || zh, zh, en: r[3] || r[6] || "", sub: lab, type: fic + " " + lab, tag: t, icon: fic, ll: GEO.fromWgs([r[0] / 1e5, r[1] / 1e5], countryOfCity(city)), food: true });
     });
   }
   const rank = x => {
