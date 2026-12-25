@@ -9,14 +9,22 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        country: [cn, jp]
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/fetch_places.py cn jp
+      - run: python3 -u tools/fetch_places.py ${{ matrix.country }}
+        env:
+          BUDGET_MIN: "90"
       - name: เก็บผลเข้าสาขา
+        if: always()
         run: |
+          test -f data/places-${{ matrix.country }}.json || exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/places-cn.json data/places-jp.json
-          git commit -m "ข้อมูลที่เที่ยวจีน/ญี่ปุ่นจาก Wikidata (ดึงอัตโนมัติ)"
-          git push
+          git add data/places-${{ matrix.country }}.json
+          git commit -m "ข้อมูลที่เที่ยว ${{ matrix.country }} จาก Wikidata (ดึงอัตโนมัติ)" || exit 0
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 20; done; exit 1
