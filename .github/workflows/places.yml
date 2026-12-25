@@ -1,0 +1,22 @@
+# ดึงข้อมูลที่เที่ยวจาก Wikidata แล้วเก็บกลับเข้าสาขาข้อมูล (ไม่แตะ main)
+name: Places data
+on:
+  push:
+    branches: [data/places-cn-jp]
+    paths: ["tools/fetch_places.py", ".github/workflows/places.yml"]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/fetch_places.py cn jp
+      - name: เก็บผลเข้าสาขา
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/places-cn.json data/places-jp.json
+          git commit -m "ข้อมูลที่เที่ยวจีน/ญี่ปุ่นจาก Wikidata (ดึงอัตโนมัติ)"
+          git push
