@@ -169,7 +169,7 @@ function findAnchors() {
   if (day.start && day.start.kind === "hotel") push(day.start, "ที่พัก: " + String(day.start.name).split(" · ")[0], 0);
   if (day.end && day.end.kind === "hotel") push(day.end, "ที่พัก: " + String(day.end.name).split(" · ")[0], day.points.length);
   day.points.forEach((p, i) => push(p, (i + 1) + ". " + String(p.name).split(" · ")[0], i + 1));
-  if (!out.length) { const ci = CITIES[tripCity()]; if (ci) out.push({ ll: GEO.wgs2gcj(ci.center), label: "ใจกลาง" + ci.th }); }
+  if (!out.length) { const ci = CITIES[tripCity()]; if (ci) out.push({ ll: GEO.fromWgs(ci.center, countryOfCity(tripCity())), label: "ใจกลาง" + ci.th }); }
   return out;
 }
 
@@ -200,7 +200,7 @@ async function findPlaces(q, anchor) {
       const kd = POI_KIND[r[5]] || POI_KIND.attraction;
       const nameHit = byName(r[2]) || byName(r[3]) || byName(r[4]) || byName(r[7]) || nm(r[2], r[3], r[4], r[7]);
       const hit = nameHit || (word && ((word.kinds && word.kinds.includes(r[5]) && !(word.not || []).some(k => r[2].includes(k))) || (hitZh(r[2]) && word.tag !== "eat" && word.tag !== "cafe")));
-      if (hit) add({ nameHit, name: r[4] || r[3] || r[7] || r[2], zh: r[2], en: r[3] || r[7] || "", sub: kd[1], type: kd[0] + " " + kd[1], tag: kd[2], icon: kd[0], ll: GEO.wgs2gcj([r[0], r[1]]) });
+      if (hit) add({ nameHit, name: r[4] || r[3] || r[7] || r[2], zh: r[2], en: r[3] || r[7] || "", sub: kd[1], type: kd[0] + " " + kd[1], tag: kd[2], icon: kd[0], ll: GEO.fromWgs([r[0], r[1]], countryOfCity(city)) });
     });
     const food = await loadFood(city);
     food.forEach(r => {
@@ -211,7 +211,7 @@ async function findPlaces(q, anchor) {
       if (!hit) return;
       const t = r[4] === "c" ? "cafe" : "eat", fic = foodIcon(zh, cu, r[4]);
       const ct = cuisineTh(cu), lab = FOOD_TYPE[r[4]] + (ct ? " · " + ct : isFoodWord && word.th !== "ร้านอาหาร" && !word.th.includes(FOOD_TYPE[r[4]]) ? " · " + word.th : "");
-      add({ nameHit, name: r[3] || r[6] || zh, zh, en: r[3] || r[6] || "", sub: lab, type: fic + " " + lab, tag: t, icon: fic, ll: GEO.wgs2gcj([r[0] / 1e5, r[1] / 1e5]), food: true });
+      add({ nameHit, name: r[3] || r[6] || zh, zh, en: r[3] || r[6] || "", sub: lab, type: fic + " " + lab, tag: t, icon: fic, ll: GEO.fromWgs([r[0] / 1e5, r[1] / 1e5], countryOfCity(city)), food: true });
     });
   }
   const rank = x => {
@@ -241,10 +241,10 @@ async function photonSearch(q, anchor, wide, signal) {
   const f4 = n => n.toFixed(4);
   let near = "";
   if (anchor.ll && !wide) {
-    const w = GEO.gcj2wgs(anchor.ll);
+    const w = GEO.toWgs(anchor.ll, countryOfLL(anchor.ll));
     near = `&lat=${f4(w[1])}&lon=${f4(w[0])}&bbox=${[w[0] - 1.2, w[1] - .9, w[0] + 1.2, w[1] + .9].map(f4).join(",")}`;
   } else if (anchor.ll) {
-    const w = GEO.gcj2wgs(anchor.ll);
+    const w = GEO.toWgs(anchor.ll, countryOfLL(anchor.ll));
     near = `&lat=${f4(w[1])}&lon=${f4(w[0])}`;
   }
   try {
@@ -253,7 +253,8 @@ async function photonSearch(q, anchor, wide, signal) {
     const j = await r.json();
     return (j.features || []).map(f => {
       const p = f.properties || {}, c = f.geometry && f.geometry.coordinates; if (!c || !p.name) return null;
-      const ll = GEO.wgs2gcj([c[0], c[1]]), where = [p.district, p.city].filter(Boolean).join(" · ");
+      const co = p.countrycode ? String(p.countrycode).toLowerCase() : countryOfLL([c[0], c[1]]);
+      const ll = GEO.fromWgs([c[0], c[1]], co), where = [p.district, p.city].filter(Boolean).join(" · ");
       const [ic, lab, tag] = osmTypeTh(p.osm_key, p.osm_value);
       return { web: true, src: "Photon", name: p.name, zh: p.name, en: /[a-z]/i.test(p.name) ? p.name : "", sub: lab + (where ? " · " + where : ""), type: ic + " " + lab, tag, icon: ic, ll, d: anchor.ll ? km(anchor.ll, ll) : null };
     }).filter(Boolean);
@@ -268,9 +269,10 @@ async function nominatimSearch(q, anchor, city, wide, signal) {
   if (signal && signal.aborted) return [];
   const f4 = n => n.toFixed(4);
   let box = "";
-  const centerLL = wide && city && CITIES[city] ? GEO.wgs2gcj(CITIES[city].center) : anchor.ll;
+  const co = wide && city && CITIES[city] ? countryOfCity(city) : countryOfLL(anchor.ll);
+  const centerLL = wide && city && CITIES[city] ? GEO.fromWgs(CITIES[city].center, co) : anchor.ll;
   if (centerLL) {
-    const w = GEO.gcj2wgs(centerLL);
+    const w = GEO.toWgs(centerLL, co);
     const dx = wide ? 2.5 : 1.0, dy = wide ? 2.0 : 0.8;
     box = `&viewbox=${[w[0] - dx, w[1] + dy, w[0] + dx, w[1] - dy].map(f4).join(",")}&bounded=${wide ? 0 : 0}`;
   }
@@ -281,8 +283,10 @@ async function nominatimSearch(q, anchor, city, wide, signal) {
     return (Array.isArray(j) ? j : []).map(x => {
       const lon = +x.lon, lat = +x.lat; if (!isFinite(lon) || !isFinite(lat)) return null;
       const name = x.name || String(x.display_name || "").split(",")[0].trim(); if (!name) return null;
-      const ll = GEO.wgs2gcj([lon, lat]);
-      const addr = x.address || {}, where = [addr.suburb || addr.district || addr.county, addr.city || addr.town].filter(Boolean).join(" · ");
+      const addr = x.address || {};
+      const rco = addr.country_code ? String(addr.country_code).toLowerCase() : countryOfLL([lon, lat]);
+      const ll = GEO.fromWgs([lon, lat], rco);
+      const where = [addr.suburb || addr.district || addr.county, addr.city || addr.town].filter(Boolean).join(" · ");
       const [ic, lab, tag] = osmTypeTh(x.category || x.class, x.type);
       return { web: true, src: "OSM", name, zh: name, en: /[a-z]/i.test(name) ? name : "", sub: lab + (where ? " · " + where : ""), type: ic + " " + lab, tag, icon: ic, ll, d: anchor.ll ? km(anchor.ll, ll) : null };
     }).filter(Boolean);
