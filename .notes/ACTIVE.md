@@ -5,24 +5,18 @@
 > **Phase 3 (Headless Factory)**: **OFF** (disabled; never run autonomous headless edits to `main`, Auth/RLS, or Security).
 
 - **Updated**: `2026-12-25`
-- **`main`**: `2db6e8c` (`v137` — CN POIs 1,575 added via `poi-extra.js`)
+- **`main`**: `c92b7b4` (`v138` — merged PR #3 `f19a894` + PR #4 `c92b7b4`)
 
-## Active Feature Branches (NOT merged to `main` — pending owner approval)
+## Recently Merged to `main` (2026-12-25)
 
-- **`feat/more-spots-12x`** (`13c774e`, `v138`)
-  - +206 curated spots (6 JP + 6 CN), 11/11 missing coords filled
-  - JP Wikidata POIs wired (`poi-extra.js` total 3,993 POIs / 311,407 B)
-  - `data/defunct-jp.json` (51 entries)
-  - Fukuoka WGS-84 fix complete (`search.js` / `nearby.js`)
-  - Tier 1 Blind Court: **2/2 PASS**
-  - Status: awaiting owner approval to merge; **not tested on real iPhone/Android yet**
+- **PR #3 — `feat/more-spots-12x` (`f19a894`, `v138`)**: +206 curated spots (6 JP + 6 CN), 11/11 missing coords filled, JP Wikidata POIs wired (`poi-extra.js` 3,993 POIs / 311,407 B), `data/defunct-jp.json` (51 entries), Fukuoka WGS-84 fix (`search.js`/`nearby.js`), `sw.js` `cd-trip-v138`; CI `Check` + Tier 1 (2/2) + High Court (2/2) **PASS**; **not tested on real iPhone/Android yet**.
+- **PR #4 — `feat/agy-harness` (`c92b7b4`)**: `AGENTS.md`, `.notes/ACTIVE.md`, `.notes/archive/LOG.md`, `.agents/hooks.json` + 3 hooks (95/95 unit tests); CI `Check` + Tier 1 + High Court (2/2) **PASS**.
 
-- **`feat/agy-harness`** (current harness branch)
-  - Adds `AGENTS.md`, `.notes/ACTIVE.md`, `.notes/archive/LOG.md`, `.agents/hooks.json` + 3 hooks (`load-active-notes.mjs`, `context-150k-guard.mjs`, `safety-guard.mjs`)
-  - Docs/harness only — no `sw.js` `CACHE` bump needed
+## Active Feature Branches / Open PRs
 
 - **PR #1 — `feat/gemini-edge-worker`** (`OPEN`, `v132`/`v133`)
   - Protected files (do not touch on unrelated branches): `lang-en-1.js`, `lang-en-6.js`, `lang-en-extra.js`, `members.js`, `privacy*.html`, `rsv-ai.js`, `supabase/*`
+  - Note: overlaps PR #3 on `sw.js` — rebase and pick a fresh `CACHE` version before merging PR #1.
 
 ## Known Deferred Items
 
