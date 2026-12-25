@@ -53,9 +53,13 @@ const GIT_COMMIT_VALUE_OPTS = new Set([
   "--pathspec-from-file",
   "-t",
   "--template",
+  "-U",
+  "--unified",
+  "--inter-hunk-context",
 ]);
 
-const GIT_COMMIT_SHORT_VALUE_CHARS = new Set(["m", "F", "C", "c", "t"]);
+const GIT_COMMIT_SHORT_VALUE_CHARS = new Set(["m", "F", "C", "c", "t", "U"]);
+const GIT_COMMIT_SHORT_OPTIONAL_VALUE_CHARS = new Set(["S", "u"]);
 
 const GIT_PUSH_VALUE_OPTS = new Set([
   "--repo",
@@ -63,7 +67,39 @@ const GIT_PUSH_VALUE_OPTS = new Set([
   "--exec",
   "-o",
   "--push-option",
+  "--recurse-submodules",
 ]);
+
+const GIT_PUSH_SHORT_VALUE_CHARS = new Set(["o"]);
+
+const WRAPPER_VALUE_OPTS = {
+  sudo: {
+    long: new Set([
+      "--user",
+      "--group",
+      "--close-from",
+      "--chdir",
+      "--chroot",
+      "--command-timeout",
+      "--other-user",
+      "--host",
+      "--prompt",
+      "--role",
+      "--type",
+      "--auth-type",
+      "--login-class",
+    ]),
+    short: new Set(["u", "g", "C", "D", "R", "T", "U", "h", "p", "r", "t", "a", "c"]),
+  },
+  env: {
+    long: new Set(["--unset", "--chdir", "--split-string"]),
+    short: new Set(["u", "C", "S"]),
+  },
+  command: {
+    long: new Set(),
+    short: new Set(),
+  },
+};
 
 function readStdin() {
   try {
@@ -216,8 +252,32 @@ function extractGitCommand(tokens) {
     }
     const base = path.basename(t);
     if (base === "sudo" || base === "env" || base === "command") {
+      const spec = WRAPPER_VALUE_OPTS[base];
       i++;
-      while (i < tokens.length && tokens[i].startsWith("-")) i++;
+      while (i < tokens.length && tokens[i].startsWith("-")) {
+        const wt = tokens[i];
+        if (wt === "--") {
+          i++;
+          break;
+        }
+        if (spec.long.has(wt)) {
+          i += 2;
+          continue;
+        }
+        if (wt.startsWith("--") || wt === "-") {
+          i++;
+          continue;
+        }
+        const flags = wt.slice(1);
+        let skipNext = false;
+        for (let j = 0; j < flags.length; j++) {
+          if (spec.short.has(flags[j])) {
+            if (j === flags.length - 1) skipNext = true;
+            break;
+          }
+        }
+        i += skipNext ? 2 : 1;
+      }
       continue;
     }
     break;
@@ -302,13 +362,17 @@ function checkGitCommit(args) {
           if (j === flags.length - 1) i++;
           break;
         }
+        if (GIT_COMMIT_SHORT_OPTIONAL_VALUE_CHARS.has(c)) {
+          // Optional value is attached only; never consume the next arg.
+          break;
+        }
       }
     }
   }
   return null;
 }
 
-function checkGitPush(args) {
+function checkGitPush(args, checkedOutMain) {
   let afterDashDash = false;
   const positionals = [];
   for (let i = 0; i < args.length; i++) {
@@ -317,7 +381,7 @@ function checkGitPush(args) {
       afterDashDash = true;
       continue;
     }
-    if (!afterDashDash && tok.startsWith("-")) {
+    if (!afterDashDash && tok.startsWith("-") && tok.length > 1) {
       if (
         tok === "--force" ||
         tok === "-f" ||
@@ -329,24 +393,39 @@ function checkGitPush(args) {
       ) {
         return FORCE_ASK_MAIN_REASON;
       }
-      if (/^-[A-Za-z]*f[A-Za-z]*$/.test(tok)) {
-        return FORCE_ASK_MAIN_REASON;
-      }
       if (GIT_PUSH_VALUE_OPTS.has(tok)) {
         i++;
+        continue;
+      }
+      if (tok.startsWith("--")) continue;
+      const flags = tok.slice(1);
+      for (let j = 0; j < flags.length; j++) {
+        const c = flags[j];
+        if (c === "f") return FORCE_ASK_MAIN_REASON;
+        if (GIT_PUSH_SHORT_VALUE_CHARS.has(c)) {
+          // Rest of token (or next arg if at end) is the option value.
+          if (j === flags.length - 1) i++;
+          break;
+        }
       }
       continue;
     }
     positionals.push(tok);
   }
 
-  // First positional is normally remote name; check refspecs after remote (or all if single).
+  // First positional is normally remote name; when on main, implicit/HEAD pushes need confirmation.
+  if (checkedOutMain && positionals.length <= 1) {
+    return FORCE_ASK_MAIN_REASON;
+  }
   const refspecs = positionals.length > 1 ? positionals.slice(1) : positionals;
   for (const spec of refspecs) {
     if (spec.startsWith("+")) return FORCE_ASK_MAIN_REASON;
     const colonIdx = spec.indexOf(":");
     const target = colonIdx >= 0 ? spec.slice(colonIdx + 1) : spec;
     if (isProtectedBranchRef(target)) return FORCE_ASK_MAIN_REASON;
+    if (checkedOutMain && (target === "HEAD" || target === "@")) {
+      return FORCE_ASK_MAIN_REASON;
+    }
   }
   return null;
 }
@@ -423,7 +502,7 @@ function main() {
         return;
       }
     } else if (git.subcmd === "push") {
-      const reason = checkGitPush(git.args);
+      const reason = checkGitPush(git.args, checkedOutMain);
       if (reason && !askReason) askReason = reason;
     } else if (git.subcmd === "merge") {
       const reason = checkGitMerge(git.args, checkedOutMain);

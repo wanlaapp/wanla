@@ -10,7 +10,7 @@ Completed history and Keep/Revert records live in `.notes/archive/LOG.md` (appen
 - **Worker x N**: isolated fresh context per task or shard; never collide on shared files; commit only explicit task files on a dedicated branch/worktree.
 - **Read-only Blind Review Court (2/2 `PASS`)**: independent UI reviewer + Code reviewer (no numeric scores, no builder self-opinion or rationale passed in). Require **Final Judge** before merging to `main` or touching Auth, SQL, RLS, Paywall, or Security.
 - **2-Tier Memory**:
-  - `.notes/ACTIVE.md` — active state shared by Antigravity & Claude Code (`<= 150` lines, hard cap `200`).
+  - `.notes/ACTIVE.md` — active state shared by Antigravity & Claude Code (hard cap `<= 150` lines / `8,000` bytes; move completed history to `.notes/archive/LOG.md`).
   - `.notes/archive/LOG.md` — append-only archive of completed milestones and Keep/Revert experiment rows.
 
 ## Context Compact & Handoff (~150k Tokens)

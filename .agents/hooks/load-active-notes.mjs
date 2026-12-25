@@ -43,7 +43,7 @@ function capContent(raw) {
   const budget = Math.max(0, MAX_BYTES - noteBytes);
   const kept = [];
   let used = 0;
-  for (const line of lines.slice(0, MAX_LINES)) {
+  for (const line of lines.slice(0, MAX_LINES - 1)) {
     const sep = kept.length > 0 ? 1 : 0;
     const lineBytes = Buffer.byteLength(line, "utf8");
     if (used + sep + lineBytes > budget) break;

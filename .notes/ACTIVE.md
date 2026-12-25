@@ -1,7 +1,7 @@
 # Wanla — Active Notes
 
 > Shared 2-tier state board for Antigravity & Claude Code (`wanlaapp/wanla` PUBLIC repo — Wanla-only, zero private/personal data).
-> **Hard cap**: keep `<= 150` lines (move completed history to `.notes/archive/LOG.md`).
+> **Hard cap**: keep `<= 150` lines / `8,000` bytes (move completed history to `.notes/archive/LOG.md`).
 > **Phase 3 (Headless Factory)**: **OFF** (disabled; never run autonomous headless edits to `main`, Auth/RLS, or Security).
 
 - **Updated**: `2026-12-25`
