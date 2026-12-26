@@ -457,7 +457,7 @@ function aiqIataList(v) {
   const own = Object.keys(AIRPORTS).filter(c => AIRPORTS[c].slice(2, 4).some(x => String(x).toLowerCase().includes(nm)));
   return own.length === 1 ? own : [];   // ชื่อเมืองที่มีหลายสนามบิน (成都, 上海) = เว้นว่างให้ผู้ใช้เลือก
 }
-/* เลขไฟลต์ทุกตัวในช่องเดียว: "CZ3082 / CZ3403", "TG614/615" */
+/* เลขไฟลต์ทุกตัวในช่องเดียว: "CZ9003 / CZ9002", "TG614/615" */
 function aiqFlightNos(v) {
   const s = _aiqCleanStr(v, 80).toUpperCase(), out = [], re = /(^|[^A-Z0-9])([A-Z][A-Z0-9]|[0-9][A-Z])\s?-?\s?(\d{1,4})(?![A-Z0-9])((?:\s*\/\s*\d{2,4}(?![A-Z0-9]))*)/g; let m;
   while ((m = re.exec(s))) [m[3]].concat(m[4].match(/\d+/g) || []).forEach(n => { if (!out.includes(m[2] + n)) out.push(m[2] + n); });
@@ -500,6 +500,15 @@ function aiqIsHotel(r, expect) {
   const a = _aiqCleanDate(r.date), b = _aiqCleanDate(r.end_date), range = !!a && b > a, own = AIQ_HOTEL_RE.test(_aiqCleanStr(r.place_zh, 120) + " " + _aiqCleanStr(r.number, 40));
   return (own && !!(a || b)) || (expect === "hotel" && (range || own || (!!a && AIQ_HOTEL_RE.test(_aiqCleanStr(r.note_th, 300) + " " + _aiqCleanStr(r.note_en, 300)))));
 }
+/* v143: เอกสารเดินทาง: ประเภทจาก worker ใหม่ หรือเดาจากคำบนใบ (worker เก่าส่งมาเป็น doc/other) · ไม่ใช่เอกสาร = "" */
+function aiqDocKind(r) {
+  const ty = _aiqCleanStr(r.type, 20), k = { insurance: "ประกันเดินทาง", visa: "วีซ่า", esim: "eSIM" }[ty]; if (k) return k;
+  if (ty !== "doc" && ty !== "other") return "";
+  const t = [r.place_zh, r.number, r.note_th, r.note_en].map(x => _aiqCleanStr(x, 200)).join(" ");
+  if (/ประกัน(?:ภัย|การเดินทาง|เดินทาง)|กรมธรรม์|insurance|policy\s*(?:no|number|schedule)|保险|保單|保单/i.test(t)) return "ประกันเดินทาง";
+  if (/\be-?sim\b/i.test(t)) return "eSIM"; if (/\bvisa\b|วีซ่า|签证/i.test(t)) return "วีซ่า";
+  return ty === "doc" ? "อื่นๆ" : "";
+}
 const _aiqCleanAp = v => { const s = _aiqCleanStr(v, 60); return /^[A-Za-z]{3}$/.test(s) ? s.toUpperCase() : s; };
 /* ทุกขาบินในผลเดียว (legs[] ของ worker ใหม่ · ช่องรวมหลายขาของ worker เก่า · หมายเหตุ) fromTxt/toTxt = ข้อความเดิมเมื่อแปลงเป็นรหัสไม่ได้ */
 function aiqFlightRows(r) {
@@ -511,7 +520,7 @@ function aiqFlightRows(r) {
     termD: up(y.term_d || y.termD, 10), termA: up(y.term_a || y.termA, 10), gate: up(y.gate, 12), seat: up(y.seat, 20), pnr: _aiqCleanStr(y.ref || y.pnr, 40) || pnr, airline: _aiqCleanStr(y.airline, 60) || airline0, bag: _aiqCleanStr(y.bag, 40) || bag0,
     fromTxt: y.from || i ? "" : _aiqCleanStr(x.from, 60), toTxt: y.to || i < a.length - 1 ? "" : _aiqCleanStr(x.to, 60)
   })).filter(f => f.no || f.from || f.to || f.fromTxt || f.toTxt);
-  const legs = (Array.isArray(r.legs) ? r.legs : []).filter(x => x && typeof x === "object").slice(0, 6);
+  const legs = (Array.isArray(r.legs) && (!r.type || r.type === "flight") ? r.legs : []).filter(x => x && typeof x === "object").slice(0, 6);
   if (!legs.length && r.type !== "flight") return [];
   const out = legs.flatMap(rows);
   const add = f => {   // เลขไฟลต์เดียวกัน = ขาเดิม เติมเฉพาะช่องที่ว่าง · ไม่มีเลขไฟลต์ = ใช้เมื่อยังไม่มีขาไหนเลย
@@ -530,16 +539,17 @@ function aiqExtractFlights(r) {
 function aiqExtractBookingItems(r, expect) {
   if (!r || typeof r !== "object" || Array.isArray(r)) return [];
   const ty = _aiqCleanStr(r.type, 20);
-  if (ty === "flight" || (Array.isArray(r.legs) && r.legs.length)) return aiqExtractFlights(r);
+  if (ty === "flight" || (!ty && Array.isArray(r.legs) && r.legs.length)) return aiqExtractFlights(r);
   const num = _aiqCleanStr(r.number, 40), place = _aiqCleanStr(r.place_zh, 120), addr = _aiqCleanStr(r.address_zh, 160), ref = _aiqCleanStr(r.ref, 40), seat = _aiqCleanStr(r.seat, 40);
   const date = _aiqCleanDate(r.date), endDate = _aiqCleanDate(r.end_date), time = _aiqCleanTime(r.time), endTime = _aiqCleanTime(r.end_time);
   const from = _aiqCleanAp(r.from), to = _aiqCleanAp(r.to), note = _aiqCleanStr(typeof LANG !== "undefined" && LANG === "en" && r.note_en ? r.note_en : r.note_th, 300);
-  const phone = _aiqCleanStr(r.phone, 40), price = _aiqCleanStr(r.price, 60), freeCancel = _aiqCleanDate(r.free_cancel);
+  const phone = _aiqCleanStr(r.hotline || r.phone, 40), kind = aiqDocKind(r), price = _aiqCleanStr(r.price, 60), freeCancel = _aiqCleanDate(r.free_cancel);
   if (!ty && !date && !num && !place && !ref) return [];
-  if (aiqIsHotel(r, expect)) return [{ type: "hotel", name: aiqHotelName(r), zh: /[一-龥぀-ヿ]/.test(place) ? place : "", cin: date, cout: endDate, tin: time, tout: endTime, addr, ref: ref || (aiqIsName(num) ? "" : num), room: seat, phone, price, freeCancel, note }];
-  if (ty === "train") return [{ type: "train", no: num, from, to, date, dep: time, arr: endTime, seat, ref, price, note }];
-  if (ty === "transfer") return [{ type: "transfer", title: place || num || "รถรับส่ง", pickup: from || addr, dropoff: to, date, time, code: ref, phone, price, note }];
-  if (ty === "attraction") return [{ type: "ticket", title: place || num || "ตั๋ว/กิจกรรม", place: addr, date, time, code: ref || num, phone, price, note }];
+  if (aiqIsHotel(r, expect)) return [{ type: "hotel", name: aiqHotelName(r), nameEn: _aiqCleanStr(r.name_en, 120), nameTh: _aiqCleanStr(r.name_th, 120), zh: _aiqCleanStr(r.name_zh, 120) || (/[一-龥぀-ヿ]/.test(place) ? place : ""), cin: date, cout: endDate, tin: time, tout: endTime, addr, ref: ref || (aiqIsName(num) ? "" : num), room: seat, phone, price, freeCancel, note }];
+  if (kind) return [{ type: "doc", kind, title: place || (aiqIsName(num) ? num : "") || kind, date, endDate, code: ref || (aiqIsName(num) ? "" : num), phone, note }];
+  if (ty === "train" || ty === "bus" || ty === "ferry") return [{ type: "train", no: num, from, to, date, dep: time, arr: endTime, seat, ref, price, note }];
+  if (ty === "transfer" || ty === "car") return [{ type: "transfer", title: place || num || (ty === "car" ? "รถเช่า" : "รถรับส่ง"), car: _aiqCleanStr(r.car, 80), pickup: from || addr, dropoff: to, date, time, endDate, endTime, code: ref, phone, price, note }];
+  if (ty === "attraction" || ty === "restaurant") return [{ type: "ticket", title: place || num || "ตั๋ว/กิจกรรม", place: addr, date, time, code: ref || num, phone, price, note }];
   if (ty === "doc") return [{ type: "doc", title: place || num || "เอกสาร", date, endDate, code: ref, phone, note }];
   return [{ type: "other", title: place || num || "การจอง", date, time, endDate, endTime, addr, code: ref, price, note }];
 }
@@ -618,6 +628,8 @@ async function aiqReadTicketPhotos(fileList, opts) {
     const got = aiqExtractBookingItems(x.result, opts.expect); if (got.length) items.push(...got); else errors.push({ code: "no_data", jid: x.jid, n: i + 1 });
   });
   if (!jids.length) throw { code: errors[0].code };
+  const fl = items.filter(x => x.type === "flight"), merged = fl.length ? flFillFromRsv(flMergeLegs(fl)) : [];   // v143: ตั๋วใบเดียวกันหลายรูป = รวมเป็นขาเดียว เติมช่องที่อีกรูปมี
+  if (fl.length) items.splice(0, items.length, ...merged, ...items.filter(x => x.type !== "flight"));
   return { items, rawResults, jids, errors, total: files.length, skipped: all.length - files.length };
 }
 const aiqErrText = c => AIQ_ERR[c] || (/^deadline_exceeded|TimeoutError|timed? ?out/i.test(c || "") ? "AI ใช้เวลานานเกินไป ลองส่งใหม่" : JOB_ERR(c));
@@ -698,7 +710,7 @@ function aiqMenuHTML(j) {
     return `<div class="aiq-pl"><span><b>${esc(LANG === "en" ? (x.en || x.th || x.zh) : (x.th || x.en || x.zh))}</b>${sp ? ` <span class="mn-sp" aria-label="เผ็ดระดับ ${sp}">${"🌶️".repeat(sp)}</span>` : ""}${x.price ? ` <span class="mut">¥${esc(String(x.price).replace(/^¥/, ""))}</span>` : ""}<br><span class="mut">${esc(x.zh || "")}${x.py ? " · " + esc(x.py) : ""}${LANG !== "en" && x.th && x.en ? " · " + esc(x.en) : ""}</span>${(LANG === "en" ? x.desc_en : x.desc) || meat ? `<br><span style="font-size:15px">${esc(LANG === "en" ? (x.desc_en || "") : (x.desc || ""))}${(LANG === "en" ? x.desc_en : x.desc) && meat ? " · " : ""}${meat ? (LANG === "en" ? "Contains " : "มี ") + esc(meat) : ""}</span>` : ""}</span>${x.zh ? `<button class="btn sm" data-mnshow="${esc(j.id)}|${i}">ชี้ให้ร้านดู</button>` : ""}</div>`;
   }).join("") + `<p class="aiq-warn" style="margin:6px 0 0">AI ประเมินจากสูตรทั่วไป ถามร้านก่อนถ้าแพ้อาหาร/ไม่ทานหมู-เนื้อ (ใช้ประโยคในหน้า "พูดจีน")</p>`;
 }
-const TK_TYPE = { flight: "✈️ เที่ยวบิน", train: "🚄 รถไฟ", hotel: "🏨 ที่พัก", transfer: "🚕 รถรับส่ง", attraction: "🎟️ บัตรเข้าชม", doc: "📑 เอกสาร", other: "🎫 การจอง" };
+const TK_TYPE = { insurance: "🛡️ ประกันเดินทาง", visa: "📑 วีซ่า", esim: "📶 eSIM", car: "🚗 รถเช่า", bus: "🚌 รถบัส", ferry: "⛴️ เรือ", restaurant: "🍽️ ร้านอาหาร", flight: "✈️ เที่ยวบิน", train: "🚄 รถไฟ", hotel: "🏨 ที่พัก", transfer: "🚕 รถรับส่ง", attraction: "🎟️ บัตรเข้าชม", doc: "📑 เอกสาร", other: "🎫 การจอง" };
 function aiqTicketHTML(j) {
   const r = j.result || {};
   if (!r.type && !r.date && !r.number && !r.place_zh && !(Array.isArray(r.legs) && r.legs.length)) return `<p class="mut" style="margin:4px 0 0;font-size:15px">อ่านรายละเอียดไม่ได้</p>`;
@@ -765,7 +777,8 @@ document.addEventListener("click", e => {
     return;
   }
   const k = e.target.closest && e.target.closest("[data-tkai]");
-  if (k) { const j = aiqJob(k.dataset.tkai); if (!j || !j.result) return; const msg = aiqAddTicket(aiqTicketFix(j.result)); save(); renderAll(); k.disabled = true; k.textContent = "✓ เพิ่มแล้ว"; toast(msg); }
+  if (k) { const j = aiqJob(k.dataset.tkai); if (!j || !j.result) return; const fx = aiqTicketFix(j.result), nf = fx.type === "flight" ? [] : rvaiMapAll(j.result, LANG).map(d => Object.assign({ type: d.type }, d.f)).filter(rsvValid);
+    const msg = nf.length && rsvUpsert(nf).length ? "เพิ่มในการจองแล้ว" + rsvPlanMsg() : aiqAddTicket(fx); save(); renderAll(); k.disabled = true; k.textContent = "✓ เพิ่มแล้ว"; toast(msg); }
 });
 /* ----- รับของที่ "แชร์" เข้าแอป (Android: แกลเลอรี/TikTok/Files → แชร์ → Wanla) -----
    คลิป → ถามแล้วส่งให้ AI อ่าน · รูป → เลือกว่าเป็นเมนู/ตั๋ว/ป้าย · ข้อความ/ลิงก์ → วางในช่องรีวิว */

@@ -61,7 +61,7 @@ function wizFlight(t) {
   return `<h3 class="wz-h">✈️ <span>ตั๋วเครื่องบิน</span></h3><p class="wz-p">ส่งรูปตั๋ว (เลือกหลายรูปได้) หรือกรอกเอง กด "🔄 + ต่อเครื่อง" ถ้ามีเปลี่ยนเครื่อง</p>
     <div class="acts" style="margin:0 0 10px;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านจากรูปตั๋ว (เลือกได้หลายรูป)<input type="file" accept="image/*" multiple id="wz-flimg" hidden></label><button class="btn" type="button" id="wz-imp"><span>📋 วางข้อความตั๋ว</span></button>${sky ? `<a class="btn wz-sky" href="${esc(sky)}" target="_blank" rel="noopener"><span>🔎 ค้นตั๋ว</span></a>` : ""}</div>
     <div id="wz-flmsg"></div>
-    ${legs.map((f, k) => `${k > 0 && typeof flLayoverHTML === "function" ? flLayoverHTML(legs[k - 1], f) : ""}${wizFlightBox(k, f, f._label || (legs.length === 2 && !legs.some(x => x._split) ? (k === 0 ? "ขาไป" : "ขากลับ") : "เที่ยวบิน " + (k + 1)), legs.length > 1)}`).join("")}
+    ${legs.map((f, k) => `${k > 0 && typeof flLayoverHTML === "function" ? flLayoverHTML(legs[k - 1], f) : ""}${wizFlightBox(k, f, f._label || (legs.length === 2 && !legs.some(x => x._split) && legs[1].to === legs[0].from ? (k === 0 ? "ขาไป" : "ขากลับ") : "เที่ยวบิน " + (k + 1)), legs.length > 1)}`).join("")}
     <div class="acts" style="margin-top:8px"><button class="btn sm" type="button" id="wz-addleg">+ เพิ่มเที่ยวบิน</button></div>
     <div class="wz-acts"><button class="btn primary" type="button" id="wz-ok"><span>บันทึกและไปต่อ</span></button><button class="btn" type="button" id="wz-skip"><span>ข้ามขั้นนี้</span></button>${wizLater(t)}</div>`;
 }
@@ -121,6 +121,7 @@ function wizBindFlight(t) {
         if (msgBox) msgBox.innerHTML = `<div class="warn" role="alert">${esc(aiqPhotoSummary(res) || 'ไม่พบเที่ยวบินในรูป ลองถ่ายให้ชัดเห็นเลขไฟลต์ สนามบิน และเวลา หรือกด "📋 วางข้อความตั๋ว"')}</div>`;
         return;
       }
+      got.forEach((f, i) => { const n = got[i + 1]; if (n && !f.to && !n.from) f._mirror = 1; });   // กรอกสนามบินต่อเครื่องครั้งเดียว ขาถัดไปเติมให้
       t.wiz.legs = got; t.wiz.flJids = (t.wiz.flJids || []).concat(res.jids || []);
       wizKeep();
       const mb2 = $("#wz-flmsg"); if (mb2) mb2.innerHTML = `<div class="rv-ai-note" role="status">✨ Gemini อ่านได้ ${got.length} เที่ยวบิน (รวมต่อเครื่อง) ตรวจให้ถูกแล้วกด "บันทึกและไปต่อ"</div>${wizPhotoWarn(res)}`;
@@ -149,46 +150,61 @@ const wizPhotoWarn = res => { const s = aiqPhotoSummary(res); return s ? `<div c
 
 /* ---------- ขั้น 2: ที่พัก (รองรับอ่านใบจองจากรูป) ---------- */
 const wizCityList = t => { const seen = []; S.days.forEach((d, i) => { const c = dayCity(i); if (!seen.includes(c)) seen.push(c); }); return seen; };
-function wizHotelHas(city) { const i = S.days.findIndex((_, k) => dayCity(k) === city); const h = i >= 0 && S.days[i].start; return h && h.kind === "hotel" ? h : null; }
+/* v143: ใช้ข้อมูลชุดเดียวกับหน้า "การจอง" (อ่านรูปด้วยตัวแปลงเดียวกัน บันทึกลงที่เดียวกัน) · ใส่ได้หลายแห่ง ลงแผนตามวันเช็กอิน–เช็กเอาต์จริง
+   ร่างที่ยังไม่บันทึกอยู่ในหน่วยความจำเท่านั้น (มีรหัสจอง ห้ามเก็บลง t.wiz ซึ่งซิงก์กับบัญชี) */
+let WIZ_HO = null;   // { id: ทริป, list: [รายการจองที่พัก + pos], note, warn, jids }
+function wizHoDefault(t) {
+  const have = typeof rsvLoad === "function" ? rsvSort(rsvLoad().filter(r => r.type === "hotel" && r.status !== "cancel")) : [];
+  if (have.length) return have.map(r => { const d = S.days.find(x => (x.end && x.end.rsv === r.id) || (x.start && x.start.rsv === r.id)), p = d && (d.end && d.end.rsv === r.id ? d.end : d.start); return Object.assign({}, r, { pos: p && p.ll ? fmtLL(p.ll) : "" }); });
+  return wizCityList(t).map(c => {
+    const idx = S.days.map((_, i) => i).filter(i => dayCity(i) === c), a = idx[0], b = Math.min(idx[idx.length - 1] + 1, S.days.length - 1), h = S.days[a].end && S.days[a].end.kind === "hotel" ? S.days[a].end : S.days[a].start && S.days[a].start.kind === "hotel" ? S.days[a].start : null;
+    return { title: h ? h.name : "", nameZh: h && h.zh !== h.name ? h.zh : "", date: tripISO(a), endDate: tripISO(b), pos: h && h.ll ? fmtLL(h.ll) : "", city: c };
+  });
+}
+const wizHo = t => WIZ_HO && WIZ_HO.id === t.id ? WIZ_HO : (WIZ_HO = { id: t.id, list: wizHoDefault(t), note: "", warn: "", jids: [] });
+const WIZ_HO_F = [["title", "ชื่อที่พัก", "text", "เช่น Holiday Inn Express Chunxi"], ["nameEn", "ชื่ออังกฤษ", "text", ""], ["nameTh", "ชื่อไทย", "text", ""], ["nameZh", "ชื่อจีน/ญี่ปุ่น ไว้โชว์คนขับ (ไม่ใส่ก็ได้)", "text", ""], ["date", "เช็กอิน", "date", ""], ["endDate", "เช็กเอาต์", "date", ""], ["address", "ที่อยู่", "text", ""], ["code", "รหัสจอง (เก็บในเครื่องนี้)", "text", ""], ["pos", "ตำแหน่ง (ลิงก์ Amap/Google หรือพิกัด)", "text", "เช่น 30.657,104.066"]];
 function wizHotel(t) {
-  const cs = wizCityList(t), meta = t.wiz.hotels || {};
-  return `<h3 class="wz-h">🏨 <span>ที่พัก</span></h3><p class="wz-p">ใช้เป็นจุดเริ่มต้นของทุกวัน ส่งรูปใบจองให้ Gemini กรอกให้ หรือข้ามไปก่อนก็ได้</p>
+  const H = wizHo(t), many = H.list.length > 1;
+  return `<h3 class="wz-h">🏨 <span>ที่พัก</span></h3><p class="wz-p">ส่งรูปใบจองให้ Gemini กรอกให้ (หลายแห่งได้) แอปใส่ที่พักให้ตรงคืนที่เข้าพัก และเก็บในหน้าการจองด้วย ข้ามไปก่อนก็ได้</p>
     <div class="acts" style="margin:0 0 10px;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านใบจองที่พักจากรูป<input type="file" accept="image/*" multiple id="wz-hoimg" hidden></label></div>
-    <div id="wz-homsg">${meta._note ? `<div class="rv-ai-note" role="status">${esc(meta._note)}</div>` : ""}</div>
-    ${cs.map((c, k) => { const h = wizHotelHas(c), pm = meta[c] || {}; return `<fieldset class="wz-fl" data-c="${c}"><legend>${cs.length > 1 ? esc(cityName(c)) : "<span>ชื่อที่พัก</span>"}</legend>
-      ${pm.cin || pm.ref ? `<p class="mut" style="font-size:13px;margin:0">${pm.cin ? "เช็กอิน " + esc(dmyOf(pm.cin)) : ""}${pm.cout ? " → " + esc(dmyOf(pm.cout)) : ""}${pm.ref ? " · รหัส " + esc(pm.ref) : ""}</p>` : ""}
-      <label><span>ชื่อที่พัก</span><input class="fld" data-h="name" value="${esc(pm.name || (h ? h.name : ""))}" placeholder="เช่น Holiday Inn Express Chunxi" autocomplete="off"></label>
-      <label><span>ชื่อภาษาจีน/ญี่ปุ่น ไว้โชว์คนขับ (ไม่ใส่ก็ได้)</span><input class="fld" data-h="zh" value="${esc(pm.zh || (h && h.zh !== h.name ? h.zh : ""))}" autocomplete="off"></label>
-      <label><span>ตำแหน่ง (ลิงก์ Amap/Google หรือพิกัด)</span><input class="fld" data-h="pos" value="${h && h.ll ? esc(fmtLL(h.ll)) : ""}" placeholder="เช่น 30.657,104.066" inputmode="text" autocomplete="off"></label></fieldset>`; }).join("")}
+    <div id="wz-homsg">${H.note ? `<div class="rv-ai-note" role="status">${esc(H.note)}</div>` : ""}${H.warn ? `<div class="warn" role="alert" style="margin-top:8px">${esc(H.warn)}</div>` : ""}</div>
+    ${H.list.map((h, k) => `<fieldset class="wz-fl" data-ho="${k}"><legend class="wz-fl-h"><span>${many ? "ที่พัก " + (k + 1) : "ที่พัก"}</span>${many ? `<button type="button" class="btn sm ghost" data-ho-rm="${k}" aria-label="ลบที่พักนี้">✕</button>` : ""}</legend>
+      <div class="wz-grid wz-ho">${WIZ_HO_F.map(([key, l, ty, ph]) => `<label class="${/^(title|nameZh|address|pos)$/.test(key) ? "w2" : ""}"><span>${l}</span><input class="fld" data-h="${key}" type="${ty}" value="${esc(h[key] || "")}" placeholder="${esc(ph)}" autocomplete="off"></label>`).join("")}</div></fieldset>`).join("")}
+    <div class="acts" style="margin-top:8px"><button class="btn sm" type="button" id="wz-hoadd">+ เพิ่มที่พักอีกแห่ง</button></div>
     <p class="wz-err" id="wz-err" role="alert"></p>
     <div class="wz-acts"><button class="btn primary" type="button" id="wz-ok"><span>บันทึกและไปต่อ</span></button><button class="btn" type="button" id="wz-skip"><span>ข้ามขั้นนี้</span></button><button class="btn ghost" type="button" id="wz-back"><span>← ย้อนกลับ</span></button>${wizLater(t)}</div>`;
 }
 function wizBindHotel(t) {
-  $("#wz-later").onclick = () => $("#dlg").close();
-  $("#wz-skip").onclick = () => { delete t.wiz.hotels; delete t.wiz.hoJids; wizGo(t, "days"); };
-  $("#wz-back").onclick = () => wizGo(t, "flight");
+  const H = wizHo(t), read = () => { document.querySelectorAll("#dlg fieldset[data-ho]").forEach(b => { const o = H.list[+b.dataset.ho]; b.querySelectorAll("[data-h]").forEach(x => { o[x.dataset.h] = x.value.trim(); }); }); };
+  $("#wz-later").onclick = () => { read(); $("#dlg").close(); };
+  $("#wz-skip").onclick = () => { WIZ_HO = null; wizGo(t, "days"); };
+  $("#wz-back").onclick = () => { read(); wizGo(t, "flight"); };
+  $("#wz-hoadd").onclick = () => { read(); const l = H.list[H.list.length - 1] || {}; H.list.push({ title: "", date: l.endDate || tripISO(0), endDate: tripISO(S.days.length - 1) }); wizKeep(); };
+  document.querySelectorAll("[data-ho-rm]").forEach(b => b.onclick = () => { read(); const x = H.list.splice(+b.dataset.hoRm, 1)[0]; if (x.id) (H.gone = H.gone || []).push(x.id); wizKeep(); });
   const imgInp = $("#wz-hoimg");
   if (imgInp) imgInp.onchange = async e => {
     const files = e.target.files ? Array.from(e.target.files) : []; e.target.value = ""; if (!files.length) return;
+    read();
     const msgBox = $("#wz-homsg");
     if (typeof aiqReadTicketPhotos !== "function") { toast("ระบบ AI ยังไม่พร้อม"); return; }
     if (msgBox) msgBox.innerHTML = `<div class="br-wait" role="status"><span class="ai-spin" aria-hidden="true"></span><span id="wz-hosub">กำลังย่อรูปและส่งให้ Gemini…</span></div>`;
     try {
       const res = await aiqReadTicketPhotos(files, { onStatus: txt => { const s = document.getElementById("wz-hosub"); if (s) s.textContent = txt; }, expect: "hotel", shouldStop: () => !document.getElementById("wz-hosub") });
       if (res.stopped) return;
-      const hos = res.items.filter(x => x.type === "hotel");
+      const hos = res.rawResults.flatMap(x => rvaiMapAll(x.result, LANG, "hotel")).filter(x => x.type === "hotel").map(x => x.f);   // ตัวแปลงเดียวกับหน้าการจอง
       if (!hos.length) {
         if (msgBox) msgBox.innerHTML = `<div class="warn" role="alert">${esc(aiqPhotoSummary(res) || "ไม่พบข้อมูลที่พักในรูปนี้ ลองถ่ายหน้าใบยืนยันที่เห็นชื่อโรงแรมและวันเช็กอิน")}</div>`;
         return;
       }
-      const cs = wizCityList(t);
-      t.wiz.hotels = t.wiz.hotels || {};
-      const uniq = hos.filter((h, i) => hos.findIndex(x => x.name === h.name && x.ref === h.ref && x.cin === h.cin) === i);   // หลายรูปของใบจองเดียวกัน = ที่พักเดียว
-      uniq.slice(0, cs.length).forEach((h, idx) => { t.wiz.hotels[cs[idx]] = Object.assign({}, h); });
-      t.wiz.hotels._note = `✨ Gemini อ่านใบจองที่พักได้ ${uniq.length} แห่ง ตรวจให้ถูกแล้วกด "บันทึกและไปต่อ"` + (uniq.length > cs.length ? ` · ใส่ในแผนได้เมืองละ 1 แห่ง ที่เหลืออีก ${uniq.length - cs.length} แห่งเพิ่มได้ในหน้าการจอง` : "");
-      t.wiz.hoJids = (t.wiz.hoJids || []).concat(res.jids || []);
+      const key = h => (h.code ? "c" + h.code : "n" + (h.title || "")) + "|" + (h.date || "");
+      H.list = H.list.filter(h => h.title);   // กล่องว่างที่ตั้งต้นไว้
+      hos.forEach(h => { const o = H.list.find(x => key(x) === key(h) || (x.title === h.title && x.date === h.date)); if (o) Object.keys(h).forEach(k => { if (h[k]) o[k] = h[k]; }); else H.list.push(Object.assign({}, h)); });
+      H.list.sort((a, b) => (a.date || "9").localeCompare(b.date || "9"));
+      const a = tripISO(0), z = tripISO(S.days.length - 1), off = H.list.filter(h => (h.date && h.date > z) || (h.endDate && h.endDate < a)).length, nd = H.list.filter(h => !h.date || !h.endDate).length;
+      H.note = `✨ Gemini อ่านใบจองที่พักได้ ${H.list.length} แห่ง ตรวจให้ถูกแล้วกด "บันทึกและไปต่อ"`;
+      H.warn = [aiqPhotoSummary(res), off ? `ที่พัก ${off} แห่งอยู่นอกช่วงวันทริป ตรวจวันที่อีกครั้ง` : "", nd ? `ที่พัก ${nd} แห่งยังไม่มีวันเช็กอิน/เช็กเอาต์ครบ ใส่เพิ่มเพื่อให้ลงแผนถูกคืน` : ""].filter(Boolean).join(" · ");
+      H.jids = H.jids.concat(res.jids || []);
       wizKeep();
-      const mb2 = $("#wz-homsg"); if (mb2) mb2.insertAdjacentHTML("beforeend", wizPhotoWarn(res));
     } catch (err) {
       const code = (err && err.code) || "failed";
       if (code === "gated") { toast("ฟีเจอร์อ่านรูปสำหรับสมาชิก"); $("#dlg").close(); show("ai"); return; }
@@ -197,31 +213,25 @@ function wizBindHotel(t) {
     }
   };
   $("#wz-ok").onclick = () => {
-    const boxes = [...document.querySelectorAll("#dlg fieldset[data-c]")], todo = [], meta = t.wiz.hotels || {};
-    for (const b of boxes) {
-      const name = b.querySelector('[data-h="name"]').value.trim(), pos = b.querySelector('[data-h="pos"]').value.trim();
-      if (!name && !pos) continue;
-      if (!name) { $("#wz-err").textContent = tl("ใส่ชื่อที่พักด้วย"); return; }
-      let ll = null; if (pos) { const p = parsePos(pos); if (!p) { $("#wz-err").textContent = tl("อ่านตำแหน่งไม่ได้ ลองวางลิงก์ Amap/Google หรือพิกัด เช่น 30.657,104.066"); return; } ll = p; }
-      todo.push({ city: b.dataset.c, name, ll, zh: b.querySelector('[data-h="zh"]').value.trim(), meta: meta[b.dataset.c] || null });
+    read(); const err = m => { $("#wz-err").textContent = tl(m); }, todo = [];
+    for (const h of H.list) {
+      if (!h.title && (h.nameEn || h.nameTh || h.nameZh)) h.title = h.nameEn || h.nameTh || h.nameZh;
+      if (!h.title && !h.pos && !h.code && !h.address) continue;
+      if (!h.title) return err("ใส่ชื่อที่พักด้วย");
+      if (!h.date) return err("ใส่วันเช็กอินของที่พัก");
+      if (h.endDate && h.endDate <= h.date) return err("วันเช็กเอาต์ต้องหลังวันเช็กอิน");
+      let ll = null; if (h.pos) { ll = parsePos(h.pos); if (!ll) return err("อ่านตำแหน่งไม่ได้ ลองวางลิงก์ Amap/Google หรือพิกัด เช่น 30.657,104.066"); }
+      todo.push({ h, ll });
     }
-    todo.forEach(h => {
-      S.days.forEach((d, i) => {
-        if (dayCity(i) !== h.city) return;
-        const pt = () => { const o = { kind: "hotel", name: h.name, zh: h.zh || h.name, desc: h.meta && h.meta.ref ? "รหัสจอง " + h.meta.ref : "" }; if (h.ll) o.ll = h.ll.slice(); return o; };
-        d.start = pt(); d.end = pt();
-      });
-      if (h.meta && (h.meta.ref || h.meta.cin || h.meta.addr)) {
-        if (typeof brSaveHotel === "function") brSaveHotel(Object.assign({}, h.meta, { name: h.name, zh: h.zh || h.name }), false);
-        if (typeof rsvLoad === "function" && typeof rsvClean === "function" && typeof rsvSave === "function") {
-          const curR = rsvLoad(), item = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: "hotel", status: "ok", title: h.name, address: h.meta.addr || "", date: h.meta.cin || "", time: h.meta.tin || "", endDate: h.meta.cout || "", endTime: h.meta.tout || "", code: h.meta.ref || "", phone: h.meta.phone || "", price: h.meta.price || "", freeCancel: h.meta.freeCancel || "", note: h.meta.note || "" };
-          if (!curR.some(r => r.type === "hotel" && r.title === item.title && r.date === item.date)) rsvSave(curR.concat(rsvClean([item])));
-        }
-      }
-    });
-    if (Array.isArray(t.wiz.hoJids) && typeof rvaiCleanup === "function") t.wiz.hoJids.forEach(rvaiCleanup);
-    delete t.wiz.hotels; delete t.wiz.hoJids;
-    if (todo.length) { save(); renderAll(); }
+    if (H.gone && H.gone.length) rsvSave(rsvLoad().filter(r => !H.gone.includes(r.id)));
+    if (todo.length) {
+      const ids = rsvUpsert(todo.map(({ h }) => { const o = Object.assign({ type: "hotel" }, h); delete o.pos; delete o.city; return o; }));
+      if (!ids.length) return;
+      ids.forEach((id, i) => S.days.forEach(d => ["start", "end"].forEach(k => { if (d[k] && d[k].rsv === id) { if (todo[i].ll) d[k].ll = todo[i].ll.slice(); else if (!todo[i].h.pos) delete d[k].ll; } })));
+      save(); renderAll();
+    }
+    if (H.jids.length && typeof rvaiCleanup === "function") H.jids.forEach(rvaiCleanup);
+    WIZ_HO = null; delete t.wiz.hotels; delete t.wiz.hoJids;
     wizGo(t, "days");
   };
 }
@@ -230,7 +240,7 @@ function wizBindHotel(t) {
 function wizAnchor(di) {
   const day = S.days[di];
   const last = [...day.points].reverse().find(p => p.ll && p.kind !== "air"); if (last) return { ll: last.ll, why: "prev" };
-  if (day.start && day.start.ll) return { ll: day.start.ll, why: "hotel" };
+  const ho = [day.start, day.end].find(x => x && x.ll); if (ho) return { ll: ho.ll, why: "hotel" };
   const c = CITIES[dayCity(di)]; return { ll: c ? GEO.wgs2gcj(c.center) : null, why: "city" };
 }
 /* ไม่เอาทริปวันเดียว และสนามบิน/สถานีรถไฟ (เป็นจุดเดินทาง ไม่ใช่ที่เที่ยว) */

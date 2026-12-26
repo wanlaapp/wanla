@@ -60,10 +60,10 @@ function renderRsv() {
   list.forEach(it => { const d = it.date || ""; if (d !== lastDate) { body += `<div class="section-title rv-d">${d ? esc(rsvDateLabel(d)) : "ยังไม่ใส่วันที่"}</div>`; lastDate = d; } body += rsvCardHTML(it); });
   const soonHTML = soon.length ? `<div class="rv-soon" role="status"><b>⏰ ใกล้ถึงแล้ว</b>${soon.map(s => `<div>${RSV_TYPES[s.it.type].ico} ${esc(rsvTitle(s.it))} · ${s.kind === "cancel" ? "ยกเลิกฟรีหมดเขต" : s.kind === "checkin" ? "เช็กอิน" : "ถึงวันจริง"} ${rsvLeftText(s.left)}</div>`).join("")}</div>` : "";
   el.innerHTML = `<div class="page-h"><h1>🧾 การจอง</h1><p class="mut">จดรายละเอียดที่จองไว้ เพื่อเปิดเช็กได้ทุกที่ เรียงตามวันและเวลา</p></div>
-    <div class="rv-priv">🔒 เก็บในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ไม่ซิงก์ข้ามเครื่อง ไม่แชร์ในทริปร่วมหรือคอมมูนิตี้</div>
+    <div class="rv-priv">🔒 รหัสจอง เบอร์โทร ราคา และโน้ต เก็บในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ · ชื่อ วัน เวลา และที่อยู่ที่พัก จะลงแผนรายวันให้ (ซิงก์ตามบัญชีของคุณ)</div>
     ${soonHTML}
-    <div class="acts rv-top"><button class="btn primary" id="rv-add" style="--c:var(--accent)">➕ เพิ่มการจอง</button>${typeof rvaiStart === "function" ? rsvAiBtn("ส่งรูปให้ AI กรอก") : ""}${all.length ? `<button class="btn" id="rv-copyall">📋 คัดลอกทั้งหมดเป็นข้อความ</button>` : ""}</div>
-    ${typeof rvaiStart === "function" ? `<p class="mut rv-ainote">📷 ส่งรูปใบจองหรือแคปหน้าจอยืนยัน (เลือกหลายรูปได้) ให้ Google Gemini AI อ่านแล้วกรอกให้ (สมาชิก ต้องมีเน็ต · ราว 5–30 วินาที) รูปถูกย่อและตัดตำแหน่ง GPS ในเครื่องก่อนส่ง และลบหลังอ่านเสร็จ ส่วนรายการที่บันทึกยังเก็บในเครื่องนี้เท่านั้น</p>` : ""}
+    <div class="acts rv-top"><button class="btn primary" id="rv-add" style="--c:var(--accent)">➕ เพิ่มการจอง</button>${typeof rvaiStart === "function" ? rsvAiBtn("ส่งรูปให้ AI กรอก") : ""}${all.length ? `<button class="btn" id="rv-toplan">📅 อัปเดตลงแผนทุกวัน</button><button class="btn" id="rv-copyall">📋 คัดลอกทั้งหมดเป็นข้อความ</button>` : ""}</div>
+    ${typeof rvaiStart === "function" ? `<p class="mut rv-ainote">📷 ส่งรูปใบจองหรือแคปหน้าจอยืนยัน (เลือกหลายรูปได้) ให้ Google Gemini AI อ่านแล้วกรอกให้ (สมาชิก ต้องมีเน็ต · ราว 5–30 วินาที) รูปถูกย่อและตัดตำแหน่ง GPS ในเครื่องก่อนส่ง และลบหลังอ่านเสร็จ ส่วนรหัสจอง เบอร์โทร และราคาที่บันทึก เก็บในเครื่องนี้เท่านั้น · อ่านได้ทั้งตั๋ว ที่พัก ประกันเดินทาง รถเช่า/รถรับส่ง รถไฟ บัส เรือ ร้านอาหาร วีซ่า และ eSIM</p>` : ""}
     ${all.length ? `<div class="rv-chips" role="group" aria-label="กรองตามประเภท">${chips}</div>${body || `<p class="mut" style="margin:14px">ไม่มีรายการในประเภทนี้</p>`}`
       : `<div class="card"><div class="panel rv-empty"><b>ยังไม่มีการจอง</b><p class="mut">จดไว้ที่นี่ เช่น ที่พัก ไฟลต์ รถรับส่ง ตั๋ว ประกัน eSIM จะได้เปิดเช็กรหัสจองและเบอร์โทรได้ในที่เดียว แม้ไม่มีเน็ต</p></div></div>`}`;
 }
@@ -96,7 +96,7 @@ function rsvForm(id, type, draft) {
     const c = rsvClean([o])[0], next = cur ? all.map(x => x.id === cur.id ? c : x) : all.concat(c);
     if (!rsvSave(next)) return;
     if (draft && draft.jid && typeof rvaiCleanup === "function") rvaiCleanup(draft.jid);
-    $("#dlg").close(); renderRsv(); toast("บันทึกแล้ว");
+    $("#dlg").close(); renderRsv(); toast("บันทึกแล้ว" + (typeof rsvPlanMsg === "function" ? rsvPlanMsg() : ""));
   };
 }
 
@@ -108,5 +108,5 @@ document.addEventListener("click", ev => {
   const id = t.dataset.rvCopy || t.dataset.rvEdit || t.dataset.rvDel, it = rsvLoad().find(x => x.id === id); if (!it) return;
   if (t.dataset.rvCopy) return copy(rsvText(it));
   if (t.dataset.rvEdit) return rsvForm(id);
-  confirmDlg("ลบรายการ " + rsvTitle(it) + "?", () => { rsvSave(rsvLoad().filter(x => x.id !== id)); renderRsv(); toast("ลบแล้ว"); });
+  confirmDlg("ลบรายการ " + rsvTitle(it) + "? ที่ลงไว้ในแผนรายวันจากรายการนี้จะถูกเอาออกด้วย", () => { rsvSave(rsvLoad().filter(x => x.id !== id)); renderRsv(); toast("ลบแล้ว" + (typeof rsvPlanMsg === "function" ? rsvPlanMsg() : "")); });
 });

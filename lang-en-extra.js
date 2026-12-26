@@ -1918,3 +1918,33 @@ Object.assign(LANG_EN, {
   "AI ใช้เวลานานเกินไป ลองส่งใหม่": "AI took too long. Try sending it again",
   "ระบบแชร์ทริปยังไม่เปิดที่เซิร์ฟเวอร์ ลองใหม่ภายหลัง": "Trip sharing is not enabled on the server yet. Try again later"
 });
+/* v143 การจอง → แผนรายวัน */
+Object.assign(LANG_EN, {
+  "ชื่อไทย": "Thai name",
+  "ชื่อจีน/ญี่ปุ่น (โชว์คนขับ)": "Chinese/Japanese name (show the driver)",
+  "ชื่อจีน/ญี่ปุ่น ไว้โชว์คนขับ (ไม่ใส่ก็ได้)": "Chinese/Japanese name to show the driver (optional)",
+  "รุ่นรถ/ทะเบียน": "Car model / plate",
+  "วันที่รับ": "Pickup date",
+  "เวลารับ": "Pickup time",
+  "วันคืนรถ/สิ้นสุด": "Return / end date",
+  "เวลาคืน/สิ้นสุด": "Return / end time",
+  "วันคืนรถ": "Return date",
+  "เวลาคืน": "Return time",
+  "รถไฟ/รถบัส/เรือ": "Train / bus / ferry",
+  "ตั๋ว/ทัวร์/ร้านอาหาร": "Ticket / tour / restaurant",
+  "📅 อัปเดตลงแผนทุกวัน": "📅 Update the daily plan",
+  "อัปเดตแผนรายวันแล้ว": "Daily plan updated",
+  "อัปเดตแผนรายวันตามการจองแล้ว": "Daily plan updated from your bookings",
+  "แผนรายวันตรงกับการจองอยู่แล้ว": "The daily plan already matches your bookings",
+  "+ เพิ่มที่พักอีกแห่ง": "+ Add another hotel",
+  "ที่พัก {n}": "Hotel {1}",
+  "รหัสจอง (เก็บในเครื่องนี้)": "Booking code (kept on this device)",
+  "ใส่วันเช็กอินของที่พัก": "Add the check-in date",
+  "วันเช็กเอาต์ต้องหลังวันเช็กอิน": "Check-out must be after check-in",
+  "🔒 รหัสจอง เบอร์โทร ราคา และโน้ต เก็บในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ · ชื่อ วัน เวลา และที่อยู่ที่พัก จะลงแผนรายวันให้ (ซิงก์ตามบัญชีของคุณ)": "🔒 Booking codes, phone numbers, prices and notes stay on this device only · Names, dates, times and hotel addresses go into your daily plan (synced with your account)",
+  "⚠️ ช่วงต่อเครื่องยังขาด {*} กรอกเพิ่ม หรือส่งรูปหน้ารายละเอียดเที่ยวบินที่เห็นทุกขา": "⚠️ The connection is missing details. Fill them in, or send a photo of the flight details page that shows every leg",
+  "บริษัท/ผู้ให้บริการ": "Company / provider",
+  "เบอร์ฉุกเฉิน/ติดต่อ": "Emergency / contact number",
+  "เพิ่มในการจองแล้ว": "Added to bookings",
+  "ส่งรูปใบจองให้ Gemini กรอกให้ (หลายแห่งได้) แอปใส่ที่พักให้ตรงคืนที่เข้าพัก และเก็บในหน้าการจองด้วย ข้ามไปก่อนก็ได้": "Send booking photos and Gemini fills them in (several hotels are fine). Hotels go on the right nights and into your bookings. You can skip this"
+});

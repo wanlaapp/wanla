@@ -45,7 +45,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const TIKTOK_URL_RE = /https?:\/\/(?:www\.|vt\.|vm\.|m\.)?tiktok\.com\/[^\s<>"')]+/gi;
 const ALLOWED_TAGS = new Set(["see", "eat", "shop", "cafe"]);
 const ALLOWED_MEATS = new Set(["pork", "beef", "chicken", "lamb", "fish", "seafood", "offal", "none"]);
-const ALLOWED_TICKET_TYPES = new Set(["flight", "train", "hotel", "transfer", "attraction", "doc", "other"]);
+const ALLOWED_TICKET_TYPES = new Set(["flight", "train", "hotel", "transfer", "attraction", "doc", "other", "car", "bus", "ferry", "restaurant", "insurance", "visa", "esim"]);
 
 const EXACT_ORIGINS = new Set([
   "https://localhost",      // แอป Android (Capacitor)
@@ -477,7 +477,7 @@ const MENU_RESULT_SCHEMA = {
 const TICKET_LEG_SCHEMA = {
   type: "OBJECT",
   properties: {
-    number: { type: "STRING", description: "Flight number for this leg (e.g. CZ5096)" },
+    number: { type: "STRING", description: "Flight number for this leg (e.g. CZ9001)" },
     date: { type: "STRING", description: "Departure date YYYY-MM-DD or empty string" },
     time: { type: "STRING", description: "Departure time HH:MM (24h) or empty string" },
     end_date: { type: "STRING", description: "Arrival date YYYY-MM-DD or empty string" },
@@ -489,14 +489,15 @@ const TICKET_LEG_SCHEMA = {
     gate: { type: "STRING", description: "Boarding gate or empty string" },
     seat: { type: "STRING", description: "Seat number or empty string" },
   },
-  required: ["number", "from", "to"],
+  // ต้องบังคับเวลาทุกขา ไม่งั้นโมเดลข้ามเวลาถึง/ออกช่วงต่อเครื่อง (v143)
+  required: ["number", "date", "time", "end_date", "end_time", "from", "to"],
 };
 
 const TICKET_RESULT_SCHEMA = {
   type: "OBJECT",
   properties: {
     is_ticket: { type: "BOOLEAN", description: "true if image is a travel ticket, boarding pass, or booking confirmation" },
-    type: { type: "STRING", enum: ["flight", "train", "hotel", "transfer", "attraction", "doc", "other"] },
+    type: { type: "STRING", enum: ["flight", "train", "bus", "ferry", "hotel", "transfer", "car", "attraction", "restaurant", "insurance", "visa", "esim", "doc", "other"] },
     number: { type: "STRING", description: "Flight number (e.g. CA404), train number (e.g. G123), or booking title" },
     date: { type: "STRING", description: "Start date in YYYY-MM-DD or empty string" },
     time: { type: "STRING", description: "Start time in HH:MM (24h) or empty string" },
@@ -516,12 +517,17 @@ const TICKET_RESULT_SCHEMA = {
     term_a: { type: "STRING", description: "Arrival terminal or empty string" },
     gate: { type: "STRING", description: "Boarding gate or empty string" },
     legs: { type: "ARRAY", items: TICKET_LEG_SCHEMA, description: "All flight segments in chronological order (including connecting/transit legs, up to 6)" },
+    name_en: { type: "STRING", description: "Hotels only: official English hotel name (as printed, or the well-known official English name of this exact hotel/branch), else empty string" },
+    name_th: { type: "STRING", description: "Hotels only: Thai hotel name as printed, otherwise a natural Thai transliteration of the hotel name, else empty string" },
+    name_zh: { type: "STRING", description: "Hotels only: Chinese/Japanese hotel name as printed (or the well-known official one for this exact hotel/branch), else empty string" },
+    car: { type: "STRING", description: "Car/transfer bookings only: car model or class, seats, and plate number if printed, else empty string" },
+    hotline: { type: "STRING", description: "Insurance: insurer's 24h emergency hotline. Hotel: the hotel's own front-desk phone. Otherwise empty string. NEVER a passenger, guest, or driver phone number" },
     note_th: { type: "STRING", description: "Short helpful Thai note (gate, terminal, baggage, layover, check-in info). NO personal data." },
     note_en: { type: "STRING", description: "Short helpful English note (gate, terminal, baggage, layover, check-in info). NO personal data." },
   },
   required: [
     "is_ticket", "type", "number", "date", "time", "end_date", "end_time",
-    "from", "to", "place_zh", "address_zh", "seat", "ref", "note_th", "note_en",
+    "from", "to", "place_zh", "address_zh", "seat", "ref", "legs", "name_en", "name_th", "name_zh", "car", "hotline", "note_th", "note_en",
   ],
 };
 
@@ -558,12 +564,16 @@ const PROMPT_MENU =
   "For each item provide original name (`zh`), pinyin/romaji (`py`), Thai name (`th`), English name (`en`), numeric price (`price`), spiciness 0-3 (`spicy`), likely meats (`meat` array using only pork, beef, chicken, lamb, fish, seafood, offal, none), and short Thai (`desc`) and English (`desc_en`) descriptions.";
 
 const PROMPT_TICKET =
-  "You are a travel assistant for Thai travelers. Inspect this photo of a travel booking, flight/train ticket, hotel confirmation, transfer/car booking, attraction ticket, or travel document (eSIM/insurance/visa). " +
+  "You are a travel assistant for Thai travelers. Inspect this photo of a travel booking, flight/train ticket, hotel confirmation, transfer/car booking, attraction ticket, bus/ferry ticket, car rental or private charter, restaurant reservation, or travel document (eSIM/insurance/visa). " +
   "If it is NOT a ticket or booking confirmation, set `is_ticket` to false. " +
-  "Otherwise set `is_ticket` to true and extract only non-sensitive booking details: type (flight|train|hotel|transfer|attraction|doc|other), number, date (YYYY-MM-DD), time (HH:MM), end_date, end_time, from (3-letter IATA code for flights, or station/pickup), to (3-letter IATA code for flights, or station/dropoff), place_zh, address_zh, seat, ref, airline, bag, price, free_cancel (YYYY-MM-DD), term_d, term_a, gate, note_th, note_en. " +
+  "Otherwise set `is_ticket` to true and extract only non-sensitive booking details: type (flight|train|bus|ferry|hotel|transfer|car|attraction|restaurant|insurance|visa|esim|doc|other), number, date (YYYY-MM-DD), time (HH:MM), end_date, end_time, from (3-letter IATA code for flights, or station/pickup), to (3-letter IATA code for flights, or station/dropoff), place_zh, address_zh, seat, ref, airline, bag, price, free_cancel (YYYY-MM-DD), term_d, term_a, gate, note_th, note_en. " +
   "HOTEL RULE: Accommodation bookings (hotel, hostel, homestay, apartment; e.g. Agoda, Trip.com, Booking.com, Airbnb confirmations, in any language including Thai or English) are always type `hotel`, never `other`. Put the hotel name in `place_zh` exactly as shown in the image, in whatever language it appears (Chinese, English, or Thai); do NOT leave `place_zh` empty just because the name is not Chinese. `date` is check-in and `end_date` is check-out. " +
-  "CONNECTING FLIGHTS RULE: If the flight itinerary has multiple/connecting segments (ต่อเครื่อง / transit / layover), put EVERY segment in chronological order inside `legs` (up to 6 legs) AND copy the first leg into top-level fields (`number`, `date`, `time`, `end_date`, `end_time`, `from`, `to`, `term_d`, `term_a`, `gate`, `seat`) for backward compatibility. " +
-  "CRITICAL PRIVACY RULE: NEVER include passenger/guest/driver names, national ID numbers, passport numbers, phone numbers, email addresses, or credit card numbers anywhere in any field or leg. Leave unreadable fields as empty strings; do not guess.";
+  "CONNECTING FLIGHTS RULE: If the flight itinerary has multiple/connecting segments (ต่อเครื่อง / transit / layover), put EVERY segment in chronological order inside `legs` (up to 6 legs), each with ITS OWN flight number, origin, connection airport, departure time and arrival time. The arrival time of one leg and the departure time of the next leg at the connection airport are the most important values: look for them on every line, including small print, timelines, and layover rows (e.g. `转机`, `经停`, `Layover 2h 30m`). Never copy the overall journey times into a leg they do not belong to; if the connection airport or a time is truly not visible, use an empty string. For a round trip, list outbound legs first, then return legs. Use [] when it is not a flight. ALSO copy the first leg into top-level fields (`number`, `date`, `time`, `end_date`, `end_time`, `from`, `to`, `term_d`, `term_a`, `gate`, `seat`) for backward compatibility. " +
+  "HOTEL NAMES: also fill `name_en`, `name_th`, `name_zh`. Never invent a different hotel or branch; leave `name_en`/`name_zh` empty when unsure. `name_th` may be a transliteration. " +
+  "CAR RULE: rental cars and private charters are `car`; one-way airport/hotel pickups are `transfer`. `place_zh` = company, `from`/`to` = pickup/return place, `date`+`time` = pickup, `end_date`+`end_time` = return or end of charter, `car` = model/class/plate. " +
+  "INSURANCE RULE: travel insurance policies or certificates are `insurance`: `place_zh` = insurer, `number` = plan name, `ref` = policy/certificate number, `date`/`end_date` = coverage period, `hotline` = insurer's 24h emergency number, and `note_th`/`note_en` = main coverage limits (medical, trip delay, baggage). " +
+  "VISA/eSIM RULE: `visa` and `esim`: `place_zh` = country/provider, `number` = plan (e.g. 10GB 7 days), `date`/`end_date` = validity. Never output visa or passport numbers. " +
+  "CRITICAL PRIVACY RULE: NEVER include passenger/guest/driver names, national ID numbers, passport numbers, personal phone numbers, email addresses, or credit card numbers anywhere in any field or leg. Leave unreadable fields as empty strings; do not guess.";
 
 const PROMPT_SIGN =
   "You are a travel assistant for Thai travelers visiting abroad (China, Japan, etc.). " +
@@ -625,6 +635,24 @@ export function scrubPII(input: string): string {
   return s.replace(/(?:\s*·\s*){2,}/g, " · ").replace(/\s{2,}/g, " ").replace(/^[\s·,;/:-]+|[\s·,;/:-]+$/g, "").trim();
 }
 
+/** Thai national ID: exactly 13 digits (spaces/dashes allowed) with a valid check digit. */
+export function isThaiId(v: string): boolean {
+  if (!/^[\d\s-]+$/.test(v)) return false;
+  const d = v.replace(/\D/g, "");
+  if (d.length !== 13) return false;
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += Number(d[i]) * (13 - i);
+  return (11 - (sum % 11)) % 10 === Number(d[12]);
+}
+
+/** Business phone (insurer hotline / hotel front desk) only: digits, +, spaces, dashes, parentheses. */
+function businessPhone(type: string, v: unknown): string {
+  if (type !== "insurance" && type !== "hotel") return "";
+  const s = str(v, 30).replace(/[^\d+()\s-]/g, "").trim();
+  const n = s.replace(/\D/g, "").length;
+  return n >= 3 && n <= 15 && !isThaiId(s) ? s : "";
+}
+
 export function normalizeResult(
   kind: ClipJob["kind"],
   raw: Record<string, unknown>,
@@ -655,8 +683,10 @@ export function normalizeResult(
     if (raw.is_ticket === false) return { error: "not_a_ticket" };
     const type = ALLOWED_TICKET_TYPES.has(String(raw.type)) ? String(raw.type) : "other";
     const refRaw = str(raw.ref, 40);
-    const refClean = /@/.test(refRaw) || /^\d{13,}$/.test(refRaw.replace(/\D/g, "")) ? "" : refRaw;
-    const rawLegs = Array.isArray(raw.legs) ? raw.legs : [];
+    // เลขกรมธรรม์ยาวเกิน 13 หลักได้ (ตัดเฉพาะเลขบัตรประชาชนไทยที่ checksum ถูก) · วีซ่าไม่เก็บเลข
+    const refDigits = refRaw.replace(/\D/g, "");
+    const refClean = type === "visa" || /@/.test(refRaw) || (type === "insurance" ? isThaiId(refRaw) : /^\d{13,}$/.test(refDigits)) ? "" : refRaw;
+    const rawLegs = type === "flight" && Array.isArray(raw.legs) ? raw.legs : [];
     const legs = rawLegs
       .filter((l): l is Record<string, unknown> => !!l && typeof l === "object")
       .slice(0, 6)
@@ -695,6 +725,11 @@ export function normalizeResult(
       term_d: scrubPII(str(raw.term_d, 10)) || (l0 ? l0.term_d : ""),
       term_a: scrubPII(str(raw.term_a, 10)) || (l0 ? l0.term_a : ""),
       gate: scrubPII(str(raw.gate, 12)) || (l0 ? l0.gate : ""),
+      name_en: type === "hotel" ? scrubPII(str(raw.name_en, 120)) : "",
+      name_th: type === "hotel" ? scrubPII(str(raw.name_th, 120)) : "",
+      name_zh: type === "hotel" ? scrubPII(str(raw.name_zh, 120)) : "",
+      car: type === "car" || type === "transfer" ? scrubPII(str(raw.car, 80)) : "",
+      hotline: businessPhone(type, raw.hotline),
       note_th: scrubPII(str(raw.note_th, 300)),
       note_en: scrubPII(str(raw.note_en, 300)),
     };

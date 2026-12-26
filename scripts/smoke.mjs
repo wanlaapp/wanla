@@ -142,6 +142,50 @@ for (const scheme of ["light", "dark"]) {
   await page.screenshot({ path: path.join(outDir, `photos4-${scheme}.png`) });
   if (ph.err || ph.items !== 4 || ph.over || !/อ่านได้ 0\/2 รูป · ไม่สำเร็จ 2 รูป \(รูปที่ 1, 2: ไม่เห็นตั๋วหรือใบจองในรูปนี้\)/.test(ph.msg || "")) errors.push("ส่ง 4 รูปอ่านไม่ครบ/ไม่บอกสาเหตุ: " + JSON.stringify(ph));
   await page.evaluate(() => { const d = document.getElementById("dlg"); if (d.open) d.close(); show("days"); });
+  // v143: การจอง → แผนรายวัน (เพิ่ม/แก้/ลบ) + ขั้นที่พักใน wizard ใช้ข้อมูลเดียวกับหน้าการจอง
+  const pl = await page.evaluate(async () => {
+    const o = {}, keep = { trips: ALL.trips, active: ALL.active, read: aiqReadTicketPhotos };
+    try {
+      const d = blankData("2099-01-01", 5); d.days[1].points.push({ kind: "stop", tag: "see", name: "แพนด้า", zh: "测试熊猫基地", ll: [104.13, 30.74] });
+      ALL.trips = [{ id: "smoke-pl", name: "SMOKE-PLAN", start: "2099-01-01", city: "chengdu", data: d }]; ALL.active = "smoke-pl"; setActiveData(d); save();
+      const R = x => Object.assign({ status: "ok" }, x), end = () => S.days.map(x => (x.end || {}).name || "-").join("|"), st = () => S.days.map(x => (x.start || {}).name || "-").join("|"), pts = i => S.days[i].points.map(p => p.code || p.name);
+      rsvSave([R({ id: "h1", type: "hotel", title: "H-ONE", nameTh: "หนึ่ง", date: "2099-01-01", endDate: "2099-01-03", code: "SECCODE", phone: "0899999999", price: "9999 THB" }), R({ id: "h2", type: "hotel", title: "H-TWO", date: "2099-01-03", endDate: "2099-01-05" })]);
+      o.h1 = end() === "H-ONE · หนึ่ง|H-ONE · หนึ่ง|H-TWO|H-TWO|-" && st() === "-|H-ONE · หนึ่ง|H-ONE · หนึ่ง|H-TWO|H-TWO"; o.h1v = end() + " / " + st();
+      const upd = (id, x) => rsvSave(rsvLoad().map(r => r.id === id ? Object.assign(r, x) : r));
+      S.days[0].end.ll = [104.06, 30.66]; upd("h1", { endDate: "2099-01-02" }); o.h2 = end() === "H-ONE · หนึ่ง|-|H-TWO|H-TWO|-" && S.days[0].end.ll[0] === 104.06;
+      rsvSave(rsvLoad().concat([R({ id: "f1", type: "flight", no: "XX101", from: "BKK", to: "CAN", date: "2099-01-01", time: "08:00", endTime: "11:00", code: "SECPNR" }), R({ id: "f2", type: "flight", no: "XX102", from: "CAN", to: "CTU", date: "2099-01-01", time: "13:00", endTime: "15:00" })]));
+      o.f1 = pts(0).join() === "BKK,CAN,CTU" && S.flights.length === 2; o.f1v = pts(0).join();
+      upd("f2", { time: "14:10", endTime: "16:20" }); const can = S.days[0].points.find(p => p.code === "CAN"); o.f2 = S.flights.find(f => f.no === "XX102").dep === "14:10" && can.desc === "ถึง 11:00 · ต่อเครื่อง 14:10" && pts(0).join() === "BKK,CAN,CTU"; o.f2v = can.desc;
+      rsvSave(rsvLoad().concat([R({ id: "t1", type: "ticket", title: "测试熊猫基地 Panda", date: "2099-01-02", time: "08:30" }), R({ id: "c1", type: "transfer", title: "Rent Co", pickup: "Hotel", dropoff: "Airport", date: "2099-01-02", time: "13:00", endDate: "2099-01-04", endTime: "18:00", driver: "SECDRIVER", code: "SECCAR" })]));
+      o.t1 = S.days[1].points.length === 2 && S.days[1].points[0].at === "08:30" && S.days[1].points[1].at === "13:00" && S.days[3].points.length === 1 && S.days[3].points[0].at === "18:00"; o.t1v = JSON.stringify([S.days[1].points, S.days[3].points]);
+      upd("c1", { date: "2099-01-03", time: "07:00" }); o.c1 = S.days[1].points.length === 1 && S.days[2].points[0].at === "07:00";
+      rsvSave(rsvLoad().concat([R({ id: "i1", type: "doc", kind: "ประกันเดินทาง", title: "Test Ins", code: "SECPOL", phone: "+66 2 000 0000", date: "2099-01-01", endDate: "2099-01-05" })])); o.i1 = INSCORE.getRec("smoke-pl").policy === "SECPOL";
+      const j = JSON.stringify(ALL) + localStorage.getItem(acctKey("cd-trips-v1")); o.leak = /SECCODE|SECPNR|SECDRIVER|SECCAR|SECPOL|0899999999|9999 THB/.test(j);
+      upd("c1", { status: "cancel" }); rsvSave(rsvLoad().filter(r => !["t1", "f1", "f2", "h2"].includes(r.id)));
+      o.del = S.flights.length === 0 && !pts(0).length && pts(1).join() === "แพนด้า" && !S.days[1].points[0].at && !S.days[2].points.length && !S.days[3].points.length && end() === "H-ONE · หนึ่ง|-|-|-|-"; o.delv = JSON.stringify([S.flights, S.days.map(x => x.points.length), end()]);
+      const s0 = JSON.stringify(S.days); rsvPlanSync(rsvLoad(), rsvLoad(), true); rsvPlanSync(rsvLoad(), rsvLoad(), true); o.idem = JSON.stringify(S.days) === s0;
+      // wizard: AI อ่านได้ 3 แห่ง (เมืองเดียว) → 3 กล่อง วันถูก ลงแผนถูกคืน ตรงกับหน้าการจอง
+      rsvSave([]); const hz = [["A", "01", "03"], ["B", "03", "04"], ["C", "04", "05"]].map(([n, a, b]) => ({ jid: "", result: { type: "hotel", place_zh: "Wiz " + n, name_en: "Wiz " + n + " EN", ref: "SECW" + n, date: "2099-01-" + a, end_date: "2099-01-" + b } }));
+      aiqReadTicketPhotos = async () => ({ items: [], rawResults: hz, jids: [], errors: [], total: 3, skipped: 0 });
+      WIZ_HO = null; activeTrip().wiz = { step: "hotel", d: 0 }; wizOpen(); const inp = document.getElementById("wz-hoimg"), dt = new DataTransfer(); dt.items.add(new File(["x"], "a.png", { type: "image/png" })); inp.files = dt.files; await inp.onchange({ target: inp });
+      o.wz = document.querySelectorAll("#dlg [data-ho]").length === 3 && document.querySelector('#dlg [data-ho="1"] [data-h="date"]').value === "2099-01-03" && !JSON.stringify(ALL).includes("SECW");
+      const fs = document.querySelector("#dlg fieldset[data-ho]").getBoundingClientRect(); o.fit = [...document.querySelectorAll('#dlg [data-ho="0"] input')].every(x => { const r = x.getBoundingClientRect(); return r.right <= fs.right && r.height >= 44; });
+      window.__pl = { keep };
+    } catch (e) { o.err = String((e && e.stack) || e).slice(0, 500); } return o;
+  });
+  await page.screenshot({ path: path.join(outDir, `wizhotel-${scheme}.png`) });
+  const pl2 = await page.evaluate(() => { const o = {}, k = window.__pl && window.__pl.keep; try {
+    document.getElementById("wz-ok").click(); o.end = S.days.map(x => (x.end || {}).name || "-").join("|"); o.rsv = rsvLoad().map(r => r.title + ":" + r.date + ":" + r.endDate + ":" + r.code).join("|");
+    document.getElementById("dlg").close(); show("rsv"); o.card = document.querySelectorAll("#v-rsv .rv-card").length;
+  } catch (e) { o.err = String(e); } return o; });
+  await page.screenshot({ path: path.join(outDir, `rsv-${scheme}.png`) });
+  await page.evaluate(() => { WIZ_HO = null; const t = activeTrip(); t.wiz = { step: "flight", d: 0, legs: [{ no: "XX201", date: "2099-01-01", from: "BKK", to: "", dep: "15:05", arr: "", _mirror: 1 }, { no: "XX202", date: "2099-01-01", from: "", to: "CTU", dep: "", arr: "23:00" }] }; wizOpen(); });
+  await page.fill('#wz-f0 [data-k="to"]', "CAN"); const mir = await page.inputValue('#wz-f1 [data-k="from"]'), gapOk = await page.locator("#dlg .fl-trans.gap").count();
+  await page.locator("#dlg .fl-trans.gap").scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(outDir, `layover-${scheme}.png`) });
+  if (pl.err || !pl.h1 || !pl.h2 || !pl.f1 || !pl.f2 || !pl.t1 || !pl.c1 || !pl.i1 || pl.leak || !pl.del || !pl.idem || !pl.wz || !pl.fit) errors.push("การจอง→แผนรายวันผิด: " + JSON.stringify(pl));
+  if (pl2.err || pl2.end !== "Wiz A EN|Wiz A EN|Wiz B EN|Wiz C EN|-" || pl2.rsv !== "Wiz A:2099-01-01:2099-01-03:SECWA|Wiz B:2099-01-03:2099-01-04:SECWB|Wiz C:2099-01-04:2099-01-05:SECWC" || pl2.card !== 3) errors.push("wizard ที่พักไม่ตรงกับการจอง: " + JSON.stringify(pl2));
+  if (mir !== "CAN" || gapOk !== 1) errors.push("ช่วงต่อเครื่อง: ไม่เตือน/ไม่เติมสนามบินขาถัดไป: " + mir + " " + gapOk);
+  await page.evaluate(() => { const k = window.__pl.keep; document.getElementById("dlg").close(); rsvSave([], { noPlan: true }); INSCORE.setRec("smoke-pl", {}); aiqReadTicketPhotos = k.read; ALL.trips = k.trips; ALL.active = k.active; setActiveData(activeTrip().data); save(); renderAll(); show("days"); });
   // v142: แชร์ทริปครบวงจร (เซิร์ฟเวอร์จำลอง · 2 บัญชี): ชวน → ลิงก์ → เพื่อนเข้าร่วม → เพื่อนแก้ → เจ้าของเห็น · ใบจอง/เลขไฟลต์/โรงแรมไม่หลุด
   try {
     await page.evaluate(() => {

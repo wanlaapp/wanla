@@ -70,7 +70,7 @@ const brField = (k, label, v, ph) => `<div class="br-f${v ? "" : " br-miss"}"><l
 function brCardHTML(it, i) {
   let rows = "";
   if (it.type === "hotel") {
-    rows = brField("name", "ชื่อที่พัก", it.name) + `<div class="row2"><div class="br-f${it.cin ? "" : " br-miss"}"><label class="flab">เช็คอิน${it.cin ? "" : ` <span class="br-q">ไม่แน่ใจ</span>`}</label>${dateInputHTML("br-in" + i, it.cin, "เช็คอิน")}</div><div class="br-f${it.cout ? "" : " br-miss"}"><label class="flab">เช็คเอาท์${it.cout ? "" : ` <span class="br-q">ไม่แน่ใจ</span>`}</label>${dateInputHTML("br-out" + i, it.cout, "เช็คเอาท์")}</div></div>`
+    rows = brField("name", "ชื่อที่พัก", it.name) + `<div class="row2">${brField("nameEn", "ชื่ออังกฤษ", it.nameEn)}${brField("nameTh", "ชื่อไทย", it.nameTh)}</div>` + `<div class="row2"><div class="br-f${it.cin ? "" : " br-miss"}"><label class="flab">เช็คอิน${it.cin ? "" : ` <span class="br-q">ไม่แน่ใจ</span>`}</label>${dateInputHTML("br-in" + i, it.cin, "เช็คอิน")}</div><div class="br-f${it.cout ? "" : " br-miss"}"><label class="flab">เช็คเอาท์${it.cout ? "" : ` <span class="br-q">ไม่แน่ใจ</span>`}</label>${dateInputHTML("br-out" + i, it.cout, "เช็คเอาท์")}</div></div>`
       + brField("addr", "ที่อยู่", it.addr) + `<div class="row2">${brField("ref", "รหัสจอง", it.ref)}${brField("room", "ห้อง", it.room)}</div>`;
   } else if (it.type === "train") {
     rows = `<div class="row2">${brField("no", "เลขขบวน", it.no)}${brField("date", "วันที่ (ปปปป-ดด-วว)", it.date, "2026-01-03")}</div><div class="row2">${brField("from", "จาก", it.from)}${brField("to", "ถึง", it.to)}</div><div class="row2">${brField("dep", "ออก", it.dep)}${brField("arr", "ถึงเวลา", it.arr)}</div><div class="row2">${brField("seat", "ที่นั่ง", it.seat)}${brField("ref", "รหัสจอง", it.ref)}</div>`;
@@ -109,19 +109,17 @@ function brSaveHotel(h, setDays) {
   }
   return n;
 }
-function brSyncOtherToRsv(it) {
+function brSyncOtherToRsv(it, opt) {
   if (typeof rsvLoad !== "function" || typeof rsvClean !== "function" || typeof rsvSave !== "function") return 0;
   let obj = null;
-  if (it.type === "hotel") obj = { type: "hotel", title: it.name, address: it.addr, date: it.cin, time: it.tin, endDate: it.cout, endTime: it.tout, code: it.ref, phone: it.phone, price: it.price, freeCancel: it.freeCancel, note: it.note };
+  if (it.type === "hotel") obj = { type: "hotel", title: it.name, nameEn: it.nameEn, nameTh: it.nameTh, nameZh: it.zh, address: it.addr, date: it.cin, time: it.tin, endDate: it.cout, endTime: it.tout, code: it.ref, phone: it.phone, price: it.price, freeCancel: it.freeCancel, note: it.note };
   else if (it.type === "train") obj = { type: "rail", title: it.no, from: it.from, to: it.to, date: it.date, time: it.dep, endTime: it.arr, seat: it.seat, code: it.ref, note: it.note };
-  else if (it.type === "transfer") obj = { type: "transfer", title: it.title, pickup: it.pickup, dropoff: it.dropoff, date: it.date, time: it.time, code: it.code, phone: it.phone, price: it.price, note: it.note };
+  else if (it.type === "transfer") obj = { type: "transfer", title: it.title, car: it.car, endDate: it.endDate, endTime: it.endTime, pickup: it.pickup, dropoff: it.dropoff, date: it.date, time: it.time, code: it.code, phone: it.phone, price: it.price, note: it.note };
   else if (it.type === "ticket") obj = { type: "ticket", title: it.title, place: it.place, date: it.date, time: it.time, code: it.code, phone: it.phone, note: it.note };
-  else if (it.type === "doc") obj = { type: "doc", title: it.title, date: it.date, endDate: it.endDate, code: it.code, phone: it.phone, note: it.note };
+  else if (it.type === "doc") obj = { type: "doc", kind: it.kind, title: it.title, date: it.date, endDate: it.endDate, code: it.code, phone: it.phone, note: it.note };
   else obj = { type: "note", title: it.title || "การจอง", date: it.date, time: it.time, note: [it.addr, it.code ? "รหัส " + it.code : "", it.note].filter(Boolean).join(" · ") };
-  const list = rsvLoad();
-  obj.id = "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); obj.status = "ok";
-  if (list.some(r => r.type === obj.type && r.title === (obj.title || "") && r.date === (obj.date || "") && r.code === (obj.code || ""))) return 0;
-  rsvSave(list.concat(rsvClean([obj]))); return 1;
+  Object.keys(obj).forEach(k => { if (obj[k] === undefined) delete obj[k]; });
+  return rsvUpsert([obj], opt).length;
 }
 function bookReadDialog(preload) {
   let items = preload && Array.isArray(preload.items) ? preload.items.slice() : [];
@@ -151,7 +149,7 @@ function bookReadDialog(preload) {
         return lay + brCardHTML(it, i);
       }).join("")
       + `${hasFl ? `<div class="acts" style="margin-top:8px"><button type="button" class="btn sm" id="br-addtrans">🔄 + เพิ่มขาต่อเครื่อง</button></div>` : ""}`
-      + `<label class="chk" style="margin-top:8px"><input type="checkbox" id="br-days" checked><span>ใส่ลงแผนรายวัน (สนามบิน / ที่พักของคืนที่พัก)</span></label>
+      + `<label class="chk" style="margin-top:8px"><input type="checkbox" id="br-days" checked><span>ใส่ลงแผนรายวัน (สนามบิน / ที่พัก / รถ / ตั๋ว ตามวันเวลา)</span></label>
       <label class="chk" style="margin-top:4px"><input type="checkbox" id="br-rsv" checked><span>เก็บในแท็บ "การจอง" ด้วย (เก็บในเครื่องนี้เท่านั้น)</span></label>
       <div class="acts" style="margin-top:12px"><button class="btn primary" id="br-save" style="--c:var(--accent)">บันทึกที่เลือก</button></div>`;
     box.querySelectorAll("[data-brrm]").forEach(b => b.onclick = () => {
@@ -177,20 +175,20 @@ function bookReadDialog(preload) {
         } else if (r.type === "train") {
           if (!r.no && !r.from) return;
           S.bookings.push({ d: [r.date ? dmyOf(r.date) : "", r.dep].filter(Boolean).join(" "), t: ["🚄 " + r.no, r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "", r.arr ? "ถึง " + r.arr : "", r.seat ? "ที่นั่ง " + r.seat : "", r.ref ? "รหัส " + r.ref : ""].filter(Boolean).join(" · ") });
-          if (syncRsv) brSyncOtherToRsv(r); cnt++;
+          if (syncRsv) brSyncOtherToRsv(r, { noPlan: !setDays }); cnt++;
         } else if (r.type === "hotel") {
           if (!r.name && !r.ref) return;
-          plan += brSaveHotel(r, setDays); if (syncRsv) brSyncOtherToRsv(r); cnt++;
+          plan += brSaveHotel(r, setDays); if (syncRsv) brSyncOtherToRsv(r, { noPlan: !setDays }); cnt++;
         } else {
           if (!r.title && !r.code) return;
           const ic = { transfer: "🚕", ticket: "🎟️", doc: "📑", other: "🧾" }[r.type] || "🧾";
           S.bookings.push({ d: [r.date ? dmyOf(r.date) : "", r.time].filter(Boolean).join(" "), t: [ic + " " + (r.title || ""), r.pickup || r.dropoff ? (r.pickup || "?") + " → " + (r.dropoff || "?") : "", r.place, r.code ? "รหัส " + r.code : ""].filter(Boolean).join(" · ") });
-          if (syncRsv) brSyncOtherToRsv(r); cnt++;
+          if (syncRsv) brSyncOtherToRsv(r, { noPlan: !setDays }); cnt++;
         }
       });
       if (flPicked.length) {
         if (typeof flImportPicked === "function") plan += flImportPicked(flPicked, setDays);
-        if (syncRsv && typeof flSyncToRsv === "function") flSyncToRsv(flPicked);
+        if (syncRsv && typeof flSyncToRsv === "function") flSyncToRsv(flPicked, { noPlan: !setDays });
       }
       if (!cnt) return toast("ยังไม่ได้เลือกรายการ");
       if (usedJids.length && typeof rvaiCleanup === "function") usedJids.forEach(rvaiCleanup);

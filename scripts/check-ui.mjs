@@ -360,8 +360,8 @@ ok("timeline: แถวย่อที่ไม่มีพิกัดยัง
   if (a > 0 && b > a) {
     const g = {}; vm.createContext(g); vm.runInContext(AI_DEPS + ra.slice(a, b) + "; this.mapAll = rvaiMapAll;", g);
     const ml = g.mapAll({ type: "flight", ref: "PNR1", date: "2026-12-31", legs: [
-      { number: "CZ5096", date: "2026-12-31", from: "BKK", to: "CAN", time: "15:05", end_time: "19:00" },
-      { number: "CZ3403", date: "2026-12-31", from: "CAN", to: "CTU", time: "21:30", end_time: "23:55" }
+      { number: "CZ9001", date: "2026-12-31", from: "BKK", to: "CAN", time: "15:05", end_time: "19:00" },
+      { number: "CZ9002", date: "2026-12-31", from: "CAN", to: "CTU", time: "21:30", end_time: "23:55" }
     ] }, "th");
     ok("v141: rvaiMapAll แยก 2 ขาต่อเครื่องครบ", ml.length === 2 && ml[0].f.from === "BKK" && ml[1].f.to === "CTU" && ml[1].f.code === "PNR1");
     ok("v141: rvaiMapAll รองรับ transfer และ doc", g.mapAll({ type: "transfer", place_zh: "Airport Car", date: "2026-12-31" }, "th")[0].type === "transfer" &&

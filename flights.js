@@ -196,7 +196,29 @@ function flLayoverMinutes(a, b) {
   const diff = dayDiff * 1440 + t2 - t1;
   return diff >= 0 && diff <= 1440 ? diff : null;
 }
+/* v143: ขาที่ AI แยกได้แต่ในรูปไม่มีสนามบิน/เวลาช่วงต่อเครื่อง = บอกว่าขาดอะไร */
+function flGapHTML(a, b) {
+  if (!a || !b || (!a.no && !b.no) || !a.from || !b.to || (a.date && b.date && a.date !== b.date && b.date !== rpNext(a.date))) return "";
+  const via = a.to && b.from && a.to === b.from, open = !a.to && !b.from, half = !!a.to !== !!b.from;
+  if (!via && !open && !half) return "";
+  const miss = [via ? "" : "สนามบินต่อเครื่อง", a.arr ? "" : "เวลาถึง", b.dep ? "" : "เวลาออกต่อ"].filter(Boolean); if (!miss.length || a.from === b.to) return "";
+  return `<div class="fl-trans gap" role="note">⚠️ ช่วงต่อเครื่องยังขาด ${miss.join(" · ")} กรอกเพิ่ม หรือส่งรูปหน้ารายละเอียดเที่ยวบินที่เห็นทุกขา</div>`;
+}
+/* v143: รวมขาบินจากหลายรูป/หลายแหล่ง: เลขไฟลต์+วันเดียวกัน = ขาเดิม เติมช่องที่ว่าง แล้วเรียงตามวัน (ลำดับในวันเดียวกันคงตามตั๋ว) */
+function flMergeLegs(list) {
+  const out = [];
+  list.forEach(f => { const o = f.no && out.find(x => x.no === f.no && (!x.date || !f.date || x.date === f.date)); if (!o) return void out.push(Object.assign({}, f)); Object.keys(f).forEach(k => { if (!o[k] && f[k]) o[k] = f[k]; }); });
+  out.forEach((f, i) => { const n = out[i + 1]; if (!n || f.date !== n.date) return; if (f.to && !n.from && n.no) n.from = f.to; else if (!f.to && n.from && f.no) f.to = n.from; });
+  return out.map((f, i) => [f, i]).sort((a, b) => (a[0].date || "9").localeCompare(b[0].date || "9") || a[1] - b[1]).map(x => x[0]);
+}
+/* ช่องที่ว่างของขาบิน เติมจากรายการจองที่บันทึกไว้แล้ว (ไฟลต์+วันเดียวกัน) */
+function flFillFromRsv(list) {
+  const rs = typeof rsvLoad === "function" ? rsvLoad().filter(r => r.type === "flight") : [], up = s => String(s || "").toUpperCase().replace(/\s+/g, "");
+  return list.map(f => { const r = f.no && rs.find(x => up(x.no) === f.no && x.date === f.date); if (!r) return f; const o = Object.assign({}, f); [["from", up(r.from)], ["to", up(r.to)], ["dep", r.time], ["arr", r.endTime], ["pnr", r.code]].forEach(([k, v]) => { if (!o[k] && v) o[k] = v; }); return o; });
+}
 function flLayoverHTML(a, b) {
+  const gap = flGapHTML(a, b);
+  if (gap) return gap;
   if (!a || !b || !a.to || !b.from || a.to !== b.from) return "";
   const mins = flLayoverMinutes(a, b);
   if (a.date && b.date && a.date !== b.date && mins == null) return "";
@@ -207,18 +229,18 @@ function flLayoverHTML(a, b) {
 function flListWithLayoverHTML(list) {
   return list.map((x, i) => (i > 0 ? flLayoverHTML(list[i - 1].f, x.f) : "") + flightCardHTML(x.f, x.k)).join("");
 }
-function flSyncToRsv(flights) {
+function flSyncToRsv(flights, opt) {
   if (!Array.isArray(flights) || !flights.length || typeof rsvLoad !== "function" || typeof rsvClean !== "function" || typeof rsvSave !== "function") return 0;
   const curList = rsvLoad(), next = curList.slice(); let added = 0;
   flights.forEach(f => {
     if (!f || (!f.no && !f.from && !f.to)) return;
     const key = [f.no || "", f.date || "", f.from || "", f.to || ""].join("|").toUpperCase();
     const exists = next.some(r => r.type === "flight" && [r.no || "", r.date || "", r.from || "", r.to || ""].join("|").toUpperCase() === key);
-    if (exists) return;
+    if (exists) { const r = next.find(x => x.type === "flight" && [x.no || "", x.date || "", x.from || "", x.to || ""].join("|").toUpperCase() === key), t = JSON.stringify(r); if (f.dep) r.time = f.dep; if (f.arr) r.endTime = f.arr; if (JSON.stringify(r) !== t) added++; return; }
     const item = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: "flight", status: "ok", airline: f.airline || "", no: f.no || "", from: f.from || "", to: f.to || "", date: f.date || "", time: f.dep || "", endTime: f.arr || "", code: f.pnr || "", bag: f.bag || "", note: [f.termD ? "อาคารออก " + f.termD : "", f.termA ? "อาคารถึง " + f.termA : "", f.gate ? "เกต " + f.gate : "", f.seat ? "ที่นั่ง " + f.seat : ""].filter(Boolean).join(" · ") };
     next.push(...rsvClean([item])); added++;
   });
-  if (added) rsvSave(next);
+  if (added) rsvSave(next, opt);
   return added;
 }
 function dayFlightsHTML(i, withMap) {
@@ -262,7 +284,7 @@ async function flReadPhotosDialog(files, existingLegs, existingJids) {
     const res = await aiqReadTicketPhotos(files, { onStatus: t => { const el = document.getElementById("flp-sub"); if (el) el.textContent = t; }, shouldStop: () => stopped || !document.getElementById("flp-sub") });
     if (res.stopped) return;
     const newLegs = res.items.filter(x => x.type === "flight");
-    const merged = (existingLegs || []).concat(newLegs);
+    const merged = flFillFromRsv(flMergeLegs((existingLegs || []).concat(newLegs)));
     const jids = (existingJids || []).concat(res.jids || []);
     if (!newLegs.length) {
       const other = res.items.find(x => x.type !== "flight");
@@ -359,7 +381,7 @@ function flightImport(preloadedLegs, jids, notice) {
       const picked = readCurrent().filter(x => x.use).map(x => x.f).filter(f => f.no || f.from);
       if (!picked.length) return toast("ยังไม่ได้เลือกเที่ยวบิน");
       const added = flImportPicked(picked, $("#fl-day").checked);
-      if ($("#fl-rsv") && $("#fl-rsv").checked) flSyncToRsv(picked);
+      if ($("#fl-rsv") && $("#fl-rsv").checked) flSyncToRsv(picked, { noPlan: !$("#fl-day").checked });
       if (usedJids.length && typeof rvaiCleanup === "function") usedJids.forEach(rvaiCleanup);
       save(); $("#dlg").close(); renderAll(); toast("บันทึก " + picked.length + " เที่ยวบิน" + (added ? " และใส่สนามบินลงวันบินแล้ว" : ""));
     };

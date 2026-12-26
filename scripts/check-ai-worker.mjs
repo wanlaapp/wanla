@@ -36,13 +36,13 @@ owner = A; jobRow = job(`${A}/${J}.jpg`); ok("งานตัวเอง = 202"
 const ml = normalizeResult("ticket", {
   is_ticket: true, type: "flight", ref: "PNR999", airline: "CZ test@example.com",
   legs: [
-    { number: "cz 5096", date: "2026-12-31", time: "15:05", end_time: "19:00", from: "bkk", to: "can", term_d: "t1" },
-    { number: "cz 3403", date: "2026-12-31", time: "21:30", end_time: "00:10", from: "can", to: "ctu", seat: "12a" }
+    { number: "cz 9001", date: "2026-12-31", time: "15:05", end_time: "19:00", from: "bkk", to: "can", term_d: "t1" },
+    { number: "cz 9002", date: "2026-12-31", time: "21:30", end_time: "00:10", from: "can", to: "ctu", seat: "12a" }
   ],
   note_th: "ต่อเครื่อง 2.5 ชม. passport: AB1234567"
 });
 ok("multi-leg flights normalized + top-level fallback + PII scrubbed",
-  ml.result && ml.result.number === "CZ5096" && ml.result.from === "BKK" && ml.result.to === "CAN" &&
+  ml.result && ml.result.number === "CZ9001" && ml.result.from === "BKK" && ml.result.to === "CAN" &&
   Array.isArray(ml.result.legs) && ml.result.legs.length === 2 && ml.result.legs[1].to === "CTU" &&
   !String(ml.result.airline).includes("@") && !String(ml.result.note_th).includes("AB1234567"));
 ok("transfer และ doc type ผ่าน", normalizeResult("ticket", { is_ticket: true, type: "transfer", place_zh: "Airport Car", date: "2026-12-31" }).result.type === "transfer" &&
@@ -53,4 +53,13 @@ ok("v142: ชื่อสนามบินยาวยังมีรหัส 
 ok("v142: ชื่อที่พักอังกฤษ/ไทยผ่าน", ["Test Garden Hotel", "โรงแรมทดสอบ"].every(n => normalizeResult("ticket", { is_ticket: true, type: "hotel", place_zh: n, date: "2027-01-01" }).result.place_zh === n));
 const src = (await import("node:fs")).readFileSync(new URL("../supabase/functions/ai-worker/index.ts", import.meta.url), "utf8");
 ok("v142: PROMPT_TICKET ให้ใส่ชื่อโรงแรมได้ทุกภาษา", /HOTEL RULE:[^"]*always type `hotel`[^"]*Chinese, English, or Thai/.test(src));
+// v143: เวลาทุกขาถูกบังคับใน schema · ประกัน/รถ/วีซ่า/ชื่อโรงแรม 3 ภาษา · ข้อมูลส่วนตัวยังถูกตัด
+ok("v143: schema บังคับ date/time/end_time ของทุกขา และ legs", /required: \["number", "date", "time", "end_date", "end_time", "from", "to"\]/.test(src) && /"seat", "ref", "legs", "name_en"/.test(src) && /layover rows/.test(src));
+const T = o => normalizeResult("ticket", { is_ticket: true, ...o }).result;
+const ins = T({ type: "insurance", place_zh: "Test Insurance", number: "Gold", ref: "TA-12345678901234", date: "2027-01-01", end_date: "2027-01-05", hotline: "+66 2 000 0000" });
+ok("v143: ประกัน เลขกรมธรรม์ยาว + เบอร์ฉุกเฉินอยู่ครบ", ins.type === "insurance" && ins.ref === "TA-12345678901234" && ins.hotline === "+66 2 000 0000", ins);
+ok("v143: เลขบัตรประชาชนไทยไม่หลุดเป็นเลขกรมธรรม์/เบอร์", T({ type: "insurance", place_zh: "X", ref: "1-1017-00230-70-8", hotline: "1101700230708" }).ref === "" && T({ type: "insurance", place_zh: "X", hotline: "1101700230708" }).hotline === "");
+ok("v143: วีซ่าไม่เก็บเลข · รถรับส่งไม่เก็บเบอร์คนขับ", T({ type: "visa", place_zh: "China", ref: "V123456" }).ref === "" && T({ type: "car", place_zh: "Rent Co", hotline: "0812345678", car: "SUV 5 seats" }).hotline === "" && T({ type: "car", place_zh: "Rent Co", car: "SUV 5 seats" }).car === "SUV 5 seats");
+const h3 = T({ type: "hotel", place_zh: "测试酒店", name_en: "Test Hotel", name_th: "โรงแรมทดสอบ", name_zh: "测试酒店", date: "2027-01-01" }); ok("v143: ชื่อโรงแรม 3 ภาษา", h3.name_en === "Test Hotel" && h3.name_th === "โรงแรมทดสอบ" && h3.name_zh === "测试酒店");
+ok("v143: legs ของที่ไม่ใช่เที่ยวบินถูกทิ้ง", !T({ type: "train", number: "G1", legs: [{ number: "G1", from: "A", to: "B" }] }).legs);
 console.log(bad ? `${bad} ล้มเหลว` : "ai-worker ผ่านทุกข้อ"); process.exit(bad ? 1 : 0);

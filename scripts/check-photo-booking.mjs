@@ -30,7 +30,7 @@ ok("การ์ดทริปมีปุ่มลบ และใช้ทา
 
 /* ===== 2. ส่งหลายรูป: เซิร์ฟเวอร์จำลองรับงานค้างไม่เกิน 3 เหมือน supabase/clip-jobs.sql ===== */
 const AIQ = cut(mem, "/* ----- คิว AI อ่านรีวิว/คลิป", "async function aiqSubmitText") + cut(mem, "const aiqIsImageFile", "async function aiqSubmitPhoto") + cut(mem, "async function aiqList()", "/* หาสถานที่ที่แอปรู้จัก");
-const TIX = cut(fl, "/* ===== เที่ยวบิน", "/* ---------- การ์ดไฟลต์");
+const TIX = cut(fl, "/* ===== เที่ยวบิน", "/* ---------- การ์ดไฟลต์") + ["flMergeLegs", "flFillFromRsv"].map(x => fn(fl, x)).join("\n");
 function world(o) {
   o = Object.assign({ old: 0, secs: 6, kick: () => 202 }, o);
   let now = Date.parse("2027-01-01T00:00:00Z"), seq = 0; const jobs = [], st = { peak: 0, submits: 0, rejects: 0, kicks: 0 };
@@ -71,15 +71,15 @@ ok("หน้าการจองใช้คิวเดียวกัน แ
   const { c } = world(), I = v => vm.runInContext(`aiqIataList(${JSON.stringify(v)}).join("-")`, c), F = r => c.aiqExtractFlights(r), leg = x => x.map(f => `${f.no}:${f.from}>${f.to}`).join(" ");
   for (const [v, w] of [["bkk", "BKK"], ["Bangkok (BKK)", "BKK"], ["BANGKOK (BKK)", "BKK"], ["Suvarnabhumi BKK", "BKK"], ["SUVARNABHUMI AIRPORT", "BKK"], ["สุวรรณภูมิ", "BKK"], ["成都天府", "TFU"], ["成都双流国际机场 T2", "CTU"], ["哈尔滨太平", "HRB"], ["BKK-CAN-CTU", "BKK-CAN-CTU"], ["Nagoya (NGO)", "NGO"], ["成都", ""], ["Shanghai", ""], ["", ""], ["Bangkok", ""]]) ok(`สนามบิน "${v}" → "${w}" (กำกวม = เว้นว่าง ไม่เดา)`, I(v) === w, I(v));
   const base = { type: "flight", date: "2027-01-01", time: "15:05", end_time: "23:55", ref: "PNR001" };
-  const a = F({ ...base, number: "CZ3082 / CZ3403", from: "BKK-CAN-CTU", to: "CTU" }); ok("เลขไฟลต์ 2 ตัว + เส้นทาง 3 จุดในช่องเดียว = 2 ขา", leg(a) === "CZ3082:BKK>CAN CZ3403:CAN>CTU" && a[0].dep === "15:05" && a[0].arr === "" && a[1].dep === "" && a[1].arr === "23:55" && a[1].pnr === "PNR001", a);
-  ok("จุดต่อเครื่องจากหมายเหตุ", leg(F({ ...base, number: "CZ3082/CZ3403", from: "Bangkok (BKK)", to: "成都天府", note_th: "ต่อเครื่องที่ CAN 2 ชม." })) === "CZ3082:BKK>CAN CZ3403:CAN>TFU");
-  ok("ไม่รู้จุดต่อเครื่อง = เว้นว่าง ไม่เดา", leg(F({ ...base, number: "CZ3082/3403", from: "BKK", to: "CTU" })) === "CZ3082:BKK> CZ3403:>CTU", leg(F({ ...base, number: "CZ3082/3403", from: "BKK", to: "CTU" })));
-  ok("ขาที่ 2 อยู่ในหมายเหตุเท่านั้น", leg(F({ ...base, number: "CZ3082", from: "BKK", to: "CAN", note_th: "ขาต่อ CZ3403 CAN-CTU 21:30-23:55", note_en: "Then CZ3403 CAN-CTU 21:30-23:55" })) === "CZ3082:BKK>CAN CZ3403:CAN>CTU");
-  ok("legs[] ของ worker ใหม่ ชื่อสนามบินยาว", leg(F({ ...base, number: "CZ3082", from: "BKK", to: "CAN", legs: [{ number: "CZ3082", from: "BANGKOK (BKK)", to: "GUANGZHOU BAIYUN (CAN)" }, { number: "CZ3403", from: "CAN", to: "成都双流" }] })) === "CZ3082:BKK>CAN CZ3403:CAN>CTU");
+  const a = F({ ...base, number: "CZ9003 / CZ9002", from: "BKK-CAN-CTU", to: "CTU" }); ok("เลขไฟลต์ 2 ตัว + เส้นทาง 3 จุดในช่องเดียว = 2 ขา", leg(a) === "CZ9003:BKK>CAN CZ9002:CAN>CTU" && a[0].dep === "15:05" && a[0].arr === "" && a[1].dep === "" && a[1].arr === "23:55" && a[1].pnr === "PNR001", a);
+  ok("จุดต่อเครื่องจากหมายเหตุ", leg(F({ ...base, number: "CZ9003/CZ9002", from: "Bangkok (BKK)", to: "成都天府", note_th: "ต่อเครื่องที่ CAN 2 ชม." })) === "CZ9003:BKK>CAN CZ9002:CAN>TFU");
+  ok("ไม่รู้จุดต่อเครื่อง = เว้นว่าง ไม่เดา", leg(F({ ...base, number: "CZ9003/9002", from: "BKK", to: "CTU" })) === "CZ9003:BKK> CZ9002:>CTU", leg(F({ ...base, number: "CZ9003/9002", from: "BKK", to: "CTU" })));
+  ok("ขาที่ 2 อยู่ในหมายเหตุเท่านั้น", leg(F({ ...base, number: "CZ9003", from: "BKK", to: "CAN", note_th: "ขาต่อ CZ9002 CAN-CTU 21:30-23:55", note_en: "Then CZ9002 CAN-CTU 21:30-23:55" })) === "CZ9003:BKK>CAN CZ9002:CAN>CTU");
+  ok("legs[] ของ worker ใหม่ ชื่อสนามบินยาว", leg(F({ ...base, number: "CZ9003", from: "BKK", to: "CAN", legs: [{ number: "CZ9003", from: "BANGKOK (BKK)", to: "GUANGZHOU BAIYUN (CAN)" }, { number: "CZ9002", from: "CAN", to: "成都双流" }] })) === "CZ9003:BKK>CAN CZ9002:CAN>CTU");
   ok("บินตรงขาเดียวไม่ถูกแตก", leg(F({ ...base, number: "TG 614", from: "BKK", to: "PEK", note_th: "Gate D5 อาคาร 1" })) === "TG614:BKK>PEK");
   ok("ผลที่ไม่ใช่เที่ยวบิน = ไม่มีขาบิน", F({ type: "hotel", place_zh: "Test Hotel" }).length === 0 && F(null).length === 0);
   vm.runInContext(cut(ra, "/* ----- แปลงผล", "/* ----- หน้าต่างแจ้งสถานะ"), c);
-  const m = c.rvaiMapAll({ ...base, number: "CZ3082 / CZ3403", from: "BKK-CAN-CTU", to: "CTU" }, "th"); ok("หน้าการจองแยกขาเหมือนกัน", m.length === 2 && m[0].f.to === "CAN" && m[1].f.from === "CAN" && m[1].f.no === "CZ3403" && m[1].f.code === "PNR001", m);
+  const m = c.rvaiMapAll({ ...base, number: "CZ9003 / CZ9002", from: "BKK-CAN-CTU", to: "CTU" }, "th"); ok("หน้าการจองแยกขาเหมือนกัน", m.length === 2 && m[0].f.to === "CAN" && m[1].f.from === "CAN" && m[1].f.no === "CZ9002" && m[1].f.code === "PNR001", m);
   ok("หน้าการจอง: เมืองที่แปลงเป็นรหัสไม่ได้ ยังโชว์ชื่อเดิม", c.rvaiMapAll({ ...base, number: "XX1", from: "成都", to: "BKK" }, "th")[0].f.from === "成都");
   vm.runInContext(fn(mem, "aiqTicketFix"), c); const t = c.aiqTicketFix({ ...base, number: "XX1", from: "Bangkok (BKK)", to: "CAN" }); ok("ปุ่มเพิ่มเข้าทริปในหน้า AI ได้รหัส BKK (เดิมได้ BAN)", t.from === "BKK" && t.number === "XX1");
 }
@@ -100,6 +100,26 @@ ok("หน้าการจองใช้คิวเดียวกัน แ
   const slow = await run({ secs: 9999 }); ok("หมดเวลา: บอกว่ารอนานเกินไป ไม่ใช่ไม่พบที่พัก", /รอนานเกินไป/.test(slow.msg) && slow.s < 100, slow);
   const not = await run({ files: [pic(1, { fail: "not_a_ticket" })] }); ok("ไม่ใช่ใบจอง: บอกตรง", /ไม่เห็นตั๋วหรือใบจอง/.test(not.msg));
   const net = await run({ pollErr: true }); ok("เน็ตหลุดตอนรอผล: บอกเรื่องอินเทอร์เน็ต", /เชื่อมต่อไม่ได้/.test(net.msg), net);
-  ok("wizard ใช้สาเหตุจริงก่อนข้อความ 'ไม่พบ' ทั้งตั๋วและที่พัก", /aiqPhotoSummary\(res\) \|\| 'ไม่พบเที่ยวบินในรูป/.test(wz) && /aiqPhotoSummary\(res\) \|\| "ไม่พบข้อมูลที่พักในรูปนี้/.test(wz) && /expect: "hotel"/.test(wz) && (wz.match(/wizPhotoWarn\(res\)/g) || []).length === 2);
+  ok("wizard ใช้สาเหตุจริงก่อนข้อความ 'ไม่พบ' ทั้งตั๋วและที่พัก", /aiqPhotoSummary\(res\) \|\| 'ไม่พบเที่ยวบินในรูป/.test(wz) && /aiqPhotoSummary\(res\) \|\| "ไม่พบข้อมูลที่พักในรูปนี้/.test(wz) && /expect: "hotel"/.test(wz) && /wizPhotoWarn\(res\)/.test(wz) && /H\.warn = \[aiqPhotoSummary\(res\)/.test(wz));
+}
+/* ===== 5. v143: ช่วงต่อเครื่องที่ขาด · รวมหลายรูป · ประกัน/รถ · ชื่อโรงแรม 3 ภาษา · แผนไม่มีข้อมูลลับ ===== */
+{
+  const { c } = world(); vm.runInContext(["rpNext", "flGapHTML"].map(x => fn(x === "rpNext" ? read("rsv-plan.js") : fl, x)).join("\n").replace(/^function rpNext[^\n]*/, "function rpNext(iso) { const d = parseISO(iso); d.setDate(d.getDate() + 1); return isoOf(d); }") + "\n" + cut(ra, "/* ----- แปลงผล", "/* ----- หน้าต่างแจ้งสถานะ"), c);
+  const A = { no: "XX1", date: "2027-01-01", from: "BKK", to: "", dep: "15:05", arr: "" }, B = { no: "XX2", date: "2027-01-01", from: "", to: "CTU", dep: "", arr: "23:00" };
+  ok("ขาดสนามบิน+เวลาต่อเครื่อง: บอกครบว่าขาดอะไร", /สนามบินต่อเครื่อง · เวลาถึง · เวลาออกต่อ/.test(c.flGapHTML(A, B)));
+  ok("มีสนามบินแล้วแต่ขาดเวลา: เตือนเฉพาะเวลา", /ยังขาด เวลาถึง · เวลาออกต่อ/.test(c.flGapHTML({ ...A, to: "CAN" }, { ...B, from: "CAN" })));
+  ok("ครบแล้ว/ไป-กลับ/คนละวัน: ไม่เตือน", c.flGapHTML({ ...A, to: "CAN", arr: "19:00" }, { ...B, from: "CAN", dep: "21:00" }) === "" && c.flGapHTML({ ...A, to: "CTU" }, { ...B, from: "CTU", to: "BKK" }) === "" && c.flGapHTML(A, { ...B, date: "2027-01-05" }) === "");
+  const d2 = [{ ...B, from: "CAN", dep: "21:00" }, { no: "XX9", date: "2026-12-30", from: "A", to: "B" }], m = c.flMergeLegs([A, B, ...d2]);
+  ok("รวมรูปสรุป + รูปรายละเอียด: ไม่ซ้ำ เติมจุดต่อเครื่องให้ทั้งสองขา เรียงตามวัน", m.length === 3 && m[0].no === "XX9" && m[1].to === "CAN" && m[2].from === "CAN" && m[2].dep === "21:00", m);
+  c.rsvLoad = () => [{ type: "flight", no: "XX1", date: "2027-01-01", from: "BKK", to: "CAN", time: "15:05", endTime: "19:00" }]; ok("เติมช่องว่างจากการจองที่บันทึกไว้", c.flFillFromRsv([A])[0].arr === "19:00" && c.flFillFromRsv([A])[0].to === "CAN");
+  const M = r => c.rvaiMapAll(r, "th")[0], E = r => c.aiqExtractBookingItems(r)[0], dd = { date: "2027-01-01", end_date: "2027-01-05" };
+  const i1 = M({ type: "insurance", place_zh: "Test Ins", number: "Gold Plan", ref: "P-1", hotline: "+66 2 000", ...dd }), i2 = M({ type: "doc", place_zh: "Test Travel Insurance", ref: "P-1", ...dd });
+  ok("ประกัน → เอกสารประกันเดินทาง (worker ใหม่และเก่า)", i1.type === "doc" && i1.f.kind === "ประกันเดินทาง" && i1.f.code === "P-1" && i1.f.phone === "+66 2 000" && i1.f.endDate === dd.end_date && i2.f.kind === "ประกันเดินทาง" && E({ type: "insurance", place_zh: "Test Ins", ref: "P-1", ...dd }).kind === "ประกันเดินทาง", i1);
+  const k = M({ type: "car", place_zh: "Rent Co", car: "SUV", from: "TFU", to: "TFU", time: "10:00", end_time: "18:00", ...dd }); ok("รถเช่า: รับ-คืน วันเวลา รุ่นรถ", k.type === "transfer" && k.f.car === "SUV" && k.f.endDate === dd.end_date && k.f.endTime === "18:00", k);
+  ok("บัส/เรือ → รถไฟ-บัส-เรือ · ร้านอาหาร → ตั๋ว · eSIM/วีซ่า → เอกสาร", M({ type: "bus", number: "B1", ...dd }).type === "rail" && M({ type: "restaurant", place_zh: "R", ...dd }).type === "ticket" && M({ type: "esim", place_zh: "S", ...dd }).f.kind === "eSIM" && M({ type: "visa", place_zh: "V", ...dd }).f.kind === "วีซ่า");
+  const raw = { type: "hotel", place_zh: "测试酒店", name_en: "Test Hotel", name_th: "โรงแรมทดสอบ", ref: "R1", ...dd }, h1 = M(raw).f, h2 = E(raw); ok("ชื่อโรงแรมอังกฤษ/ไทย/จีน ครบทั้งสองทาง", h1.nameEn === "Test Hotel" && h1.nameTh === "โรงแรมทดสอบ" && h1.nameZh === "测试酒店" && h2.nameEn === h1.nameEn && h2.nameTh === h1.nameTh && h2.zh === h1.nameZh);
+  ok("หน้าสร้างทริปอ่านที่พักด้วยตัวแปลงเดียวกับหน้าการจอง และไม่เก็บรหัสจองลง t.wiz", /rvaiMapAll\(x\.result, LANG, "hotel"\)/.test(wz) && !/t\.wiz\.hotels\s*=/.test(wz));
+  const rp = read("rsv-plan.js").replace(/\/\*[\s\S]*?\*\//g, "").replace(/function rpInsurance[\s\S]*?\n\}/, "").replace(/function rsvUpsert[\s\S]*?\n\}/, ""); ok("แผนรายวันไม่ได้รับรหัสจอง/เบอร์/ราคา/คนขับ/โน้ต", !/\bit\.(code|phone|price|driver|note|freeCancel|bag|seat)\b/.test(rp) && !/\bfetch\(|\bsb\(/.test(rp));
+  const css = read("style.css"); ok("ช่องวันที่/เวลาบน iPhone ไม่ล้น", /input\[type=date\]\.fld,input\[type=time\]\.fld\{-webkit-appearance:none[^}]*width:100%;min-width:0;max-width:100%/.test(css));
 }
 console.log(bad ? `photo-booking: FAIL ${bad}/${n}` : `photo-booking: ผ่าน ${n} ข้อ`); process.exit(bad ? 1 : 0);

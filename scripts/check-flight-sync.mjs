@@ -214,8 +214,8 @@ ok("11 ซอร์ส: ฟอร์มแก้ไขเรียก flApply", 
 {
   const x = mkCtx();
   x.S.days[0].points.push({ kind: "stop", no: 1, name: "ที่เที่ยวสมมติ" });
-  const g1 = { no: "CZ5096", date: "2027-01-01", from: "BKK", to: "CAN", dep: "15:05", arr: "19:00" };
-  const g2 = { no: "CZ3403", date: "2027-01-01", from: "CAN", to: "CTU", dep: "21:30", arr: "23:55" };
+  const g1 = { no: "CZ9001", date: "2027-01-01", from: "BKK", to: "CAN", dep: "15:05", arr: "19:00" };
+  const g2 = { no: "CZ9002", date: "2027-01-01", from: "CAN", to: "CTU", dep: "21:30", arr: "23:55" };
   x.A.flImportPicked([Object.assign({}, g1), Object.assign({}, g2)], true);
   const p0 = x.S.days[0].points;
   const order = p0.map(p => p.code || "STOP").join(",");
@@ -229,8 +229,8 @@ ok("11 ซอร์ส: ฟอร์มแก้ไขเรียก flApply", 
   const x = mkCtx();
   vm.runInContext(grab(MEM, "aiqAddFlightLegs"), x.c);
   x.A.aiqAddTicket({ type: "flight", date: "2027-01-01", ref: "PNR1", legs: [
-    { number: "CZ5096", date: "2027-01-01", from: "BKK", to: "CAN", time: "15:05", end_time: "19:00" },
-    { number: "CZ3403", date: "2027-01-01", from: "CAN", to: "CTU", time: "21:30", end_time: "23:55" }
+    { number: "CZ9001", date: "2027-01-01", from: "BKK", to: "CAN", time: "15:05", end_time: "19:00" },
+    { number: "CZ9002", date: "2027-01-01", from: "CAN", to: "CTU", time: "21:30", end_time: "23:55" }
   ] });
   ok("25d aiqAddTicket multi-leg legs[]: เพิ่มครบ 2 ขา และต่อเครื่อง BKK,CAN,CTU", x.S.flights.length === 2 && codesOf(x.S, 0).join(",") === "BKK,CAN,CTU", codesOf(x.S, 0).join(","));
   x.A.flRemove(0); x.A.flRemove(0);
