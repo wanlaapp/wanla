@@ -66,6 +66,7 @@ function placeForm(idx, draft) {
   if (!editing && !draft) bindFindBox(
     x => {   // แตะผลค้นหา = เติมฟอร์มให้ตรวจก่อน
       $("#f-n").value = x.name; $("#f-z").value = x.zh; $("#f-e").value = x.en || ""; $("#f-t").value = x.tag || "see"; $("#f-d").value = x.sub || ""; $("#f-ll").value = fmtLL(x.ll);
+      const more = $("#dlg details.pf-more"); if (more) more.open = true;   // ฟอร์มอยู่ในส่วนที่พับไว้ ไม่กางก่อน = ผู้ใช้เห็นเหมือนไม่เกิดอะไร
       const ok = $("#f-ok"); ok.scrollIntoView({ behavior: "smooth", block: "center" }); ok.classList.add("pulse"); setTimeout(() => ok.classList.remove("pulse"), 1500);
       toast("เติมข้อมูลแล้ว ตรวจแล้วกด \"เพิ่มเข้าแผน\"");
     },

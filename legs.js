@@ -50,8 +50,11 @@ function legInfo(a, b, force) {
   };
   if (mode === "walk") return walkInfo();
   if (mode === "car") return carInfo(true);
+  /* ญี่ปุ่นในเมืองยังไม่มีข้อมูลสายรถไฟในแอป: บอกว่าไปรถไฟ ให้ดูสายใน Google Maps */
+  const transitInfo = () => { const road = d * 1.3, min = Math.round(road >= 30 ? road + 20 : road / 20 * 60 + 10); return { mode: "transit", km: road, min, icon: "🚇", text: `รถไฟ / เดินทาง ~${min} นาที · ${fmtM(road)} (ดูสายใน Google Maps)`, geo: [{ k: "car", coords: straight }] }; };
   if (mode === "metro") {
     const pl = metroPlan(a, b);
+    if (!pl && placeCountry(b) === "jp") return transitInfo();
     if (!pl) return Object.assign(carInfo(false), { note: "เมืองนี้/ช่วงนี้ไม่มีรถไฟฟ้าที่ใช้ได้ จึงแสดงแบบรถยนต์แทน" });
     if (!pl.legs) return Object.assign(walkInfo(), { mode: "metro", icon: "🚶", note: "ใกล้มาก เดินเร็วกว่ารถไฟฟ้า" });
     const first = pl.legs[0], last = pl.legs[pl.legs.length - 1], hops = pl.legs.reduce((s, g) => s + g.n, 0);
@@ -66,8 +69,7 @@ function legInfo(a, b, force) {
   const pl = metroPlan(a, b);
   if (pl && pl.legs) return Object.assign(legInfo(a, b, "metro"), { auto: true });
   if (placeCountry(b) === "jp") {   // v115: ญี่ปุ่นในเมืองยังไม่มีข้อมูลสายรถไฟในแอป → ไม่ขึ้นเป็นรถยนต์ บอกว่าไปรถไฟ/เดินทางสาธารณะ ให้ดูสายใน Google Maps (จีนไม่เปลี่ยน)
-    const road = d * 1.3, min = Math.round(road >= 30 ? road + 20 : road / 20 * 60 + 10);
-    return { mode: "transit", km: road, min, icon: "🚇", text: `รถไฟ / เดินทาง ~${min} นาที · ${fmtM(road)} (ดูสายใน Google Maps)`, geo: [{ k: "car", coords: straight }], auto: true };
+    return Object.assign(transitInfo(), { auto: true });
   }
   return Object.assign(carInfo(), { auto: true });
 }
@@ -94,7 +96,7 @@ function legDialog(k) {
     <div class="acts" style="margin-top:10px"><a class="btn" href="${esc(amap("walk"))}" target="_blank" rel="noopener">🚶 ${navName(placeCountry(p))}</a><a class="btn" href="${esc(amap("bus"))}" target="_blank" rel="noopener">🚇 ${navName(placeCountry(p))}</a><a class="btn" href="${esc(amap("car"))}" target="_blank" rel="noopener">🚗 ${navName(placeCountry(p))}</a></div>
     <p class="mut" style="font-size:15px;margin:8px 0 0">เวลาเป็นค่าประมาณ รถไฟฟ้าคิดจากจำนวนป้ายและการเปลี่ยนสาย (ไม่ใช่ตารางเดินรถจริง) เส้นทางรถยนต์ตามถนนต้องมีเน็ต · เส้นทาง © OpenStreetMap / OSRM</p>`);
   /* sequence() คืนสำเนา ต้องบันทึกลงข้อมูลจริงของวัน (จุดในแผน หรือที่พักท้ายวัน) */
-  const day = S.days[cur], src = p.kind === "stop" ? day.points[p.no - 1] : day.end && p.zh === day.end.zh ? day.end : null;
+  const day = S.days[cur], src = p._pi != null ? day.points[p._pi] : day.end && p.zh === day.end.zh ? day.end : null;
   document.querySelectorAll("[data-lm]").forEach(b => b.onclick = () => { const m = b.dataset.lm; if (!src) return toast("ช่วงนี้ตั้งวิธีเดินทางไม่ได้"); if (m === "auto") delete src.legMode; else src.legMode = m; save(); document.getElementById("dlg").close(); const y = scrollY; renderDays(); scrollTo(0, y); toast("ตั้งวิธีเดินทางแล้ว"); });
 }
 

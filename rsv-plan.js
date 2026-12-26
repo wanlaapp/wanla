@@ -109,6 +109,11 @@ function rpResort() {
     const l = d.points.filter(booked).sort((a, b) => toMin(a.at) - toMin(b.at)); d.points = d.points.filter(p => !booked(p)); join(); l.forEach(p => rpInsert(di, p));
   });
 }
+/* แยกจุดสนามบินที่ใช้ร่วมกัน (ลงแล้วออกต่อ) เป็น "ถึง" กับ "ออก" เพื่อแทรกของตรงกลาง */
+function rpSplit(day, i) {
+  const q = day.points[i], c = Object.assign({}, q, { syn: S.flights.filter(f => flMine(q, f) && f.from === q.code).map(f => f.id) }); if (!c.syn.length) return;
+  delete c.leg; delete c.legText; q.syn = q.syn.filter(x => !c.syn.includes(x)); day.points.splice(i + 1, 0, c); rpAirDesc();
+}
 function rpInsert(di, p) {   // แทรกตามเวลา: ก่อนจุดแรกที่ถึงช้ากว่าเวลานัด (ไม่คั่นกลางขาบิน) ไม่มีเวลา = ท้ายวันก่อนบินกลับ
   const day = S.days[di], t = toMin(p.at);
   const fEnd = q => { const w = rpAirWin(q); return w ? w.i ?? w.o : null; };
@@ -117,8 +122,7 @@ function rpInsert(di, p) {   // แทรกตามเวลา: ก่อน�
     /* ระหว่างเครื่องลงกับเครื่องออกถัดไปที่สนามบินเดียวกัน: แยกเป็น "ถึง" กับ "ออก" แล้วใส่ไว้ตรงกลาง (rpResort รวมกลับเมื่อไม่มีอะไรคั่น) */
     for (let i = 0; i < day.points.length; i++) {
       const q = day.points[i], w = rpAirWin(q); if (!w || w.i == null || w.o == null || w.i > t || t >= w.o) continue;
-      const c = Object.assign({}, q, { syn: S.flights.filter(f => flMine(q, f) && f.from === q.code).map(f => f.id) }); delete c.leg; delete c.legText; q.syn = q.syn.filter(x => !c.syn.includes(x));
-      day.points.splice(i + 1, 0, p, c); return void rpAirDesc();
+      rpSplit(day, i); day.points.splice(i + 1, 0, p); return;
     }
     if (le != null && le <= t) return void day.points.push(p);   // นัดหลังเครื่องลงแล้ว = ต่อท้าย
     const seq = sequence(day), tl = dayTimeline(day, di);
@@ -273,8 +277,9 @@ function rsvUpsert(items, opt) {
   const list = rsvLoad(), ids = [], low = s => String(s || "").toLowerCase().replace(/\s+/g, "").replace(/([\u4e00-\u9fa5])[站駅]$/, "$1");
   items.forEach(x => {
     /* ช่องสำคัญที่มีค่าทั้งคู่แต่ไม่ตรง = คนละการจอง (ไป-กลับบริษัทเดียวกัน, ตั๋วสองใบ, สองขบวนรหัสเดียวกัน) · เที่ยวบินเลื่อนเวลา/ที่พักเขียนชื่อต่างกัน ยังนับเป็นใบเดิม */
+    const seatKey = s => (String(s || "").toUpperCase().match(/\d+[A-Z]*|[A-Z]+\d*/g) || []).map(t => t.replace(/^0+(?=\d)/, "")).filter(t => !/^(?:COACH|CAR|SEAT|NO)$/.test(t)).join(" ");   // "05车01A号" = "5车 1A"
     const diff = (r, k) => low(r[k]) && low(x[k]) && low(r[k]) !== low(x[k]), T = x.type, d = x.date || "";
-    const clash = r => (T === "flight" || T === "hotel" ? ["code"] : ["code", "time", "from", "to", "pickup", "dropoff", "title", "seat"]).some(k => diff(r, k)) || (T === "doc" && !low(x.code) && !low(r.code) && diff(r, "note"));   // เอกสารไม่มีรหัสให้เทียบ โน้ตต่างกัน (ชื่อผู้ถือ) = คนละใบ · ประเภทอื่น AI เขียนโน้ตไม่เหมือนกันทุกครั้ง ใช้แยกใบไม่ได้
+    const clash = r => (T === "flight" || T === "hotel" ? ["code"] : ["code", "time", "from", "to", "pickup", "dropoff", "title"]).some(k => diff(r, k)) || (T !== "flight" && T !== "hotel" && seatKey(r.seat) && seatKey(x.seat) && seatKey(r.seat) !== seatKey(x.seat)) || (T === "doc" && (x.kind === "วีซ่า" || ids.includes(r.id)) && !low(x.code) && !low(r.code) && diff(r, "note"));   // เอกสารไม่มีรหัสให้เทียบ โน้ตต่างกัน (ชื่อผู้ถือ) = คนละใบ · ประเภทอื่น AI เขียนโน้ตไม่เหมือนกันทุกครั้ง ใช้แยกใบไม่ได้
     const same = r => r.type === T && (x.id ? r.id === x.id : clash(r) ? false
       : T === "flight" ? (r.date || "") === d && (low(x.no) ? low(r.no) === low(x.no) : !low(r.no) && !!low(x.from) && low(r.from) === low(x.from) && low(r.to) === low(x.to))
       : (low(x.code) && low(r.code) === low(x.code) && (r.date || "") === (x.date || r.date || "")) || (low(rsvTitle(r)) === low(rsvTitle(x)) && (r.date || "") === d));

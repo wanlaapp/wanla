@@ -58,6 +58,11 @@ function dayEnds(day) {
 /* จุดที่เพิ่มใหม่ในวันบินกลับต้องอยู่ก่อนไปสนามบิน ไม่ใช่ต่อท้ายหลังบินออกไปแล้ว */
 function dayAddPoint(day, item) {
   const p = day.points; let at = p.length;
+  /* วันบินหลายเที่ยว: ที่เที่ยวใกล้สนามบินที่เพิ่งลง (ไม่ใช่ปลายทางสุดท้าย) = อยู่ระหว่างสองเที่ยวบิน */
+  if (item.ll && p.length && p[at - 1].kind === "air" && p[at - 1].ll && km(p[at - 1].ll, item.ll) > 100) {
+    let k = -1; p.forEach((q, i) => { if (i < at - 1 && q.kind === "air" && q.leg === "flight" && q.ll && km(q.ll, item.ll) <= 100) k = i; });
+    if (k >= 0) { if (p[k + 1] && p[k + 1].leg === "flight" && typeof rpSplit === "function") rpSplit(day, k); do k++; while (k < p.length && p[k].kind !== "air"); p.splice(k, 0, item); return; }
+  }
   if (flewOut(day) && farAir(day, p[at - 1])) while (at > 0 && p[at - 1].kind === "air") at--;
   p.splice(at, 0, item);
 }
@@ -256,7 +261,7 @@ const airDesc = d => String(d || "").split(" · ").filter(x => x && !/^(?:ออ
 /* ===== แผ่นเมนู "⋯" ของการ์ดสถานที่ ===== */
 let SHEETS = [];
 /* วิธีเดินทางของช่วงที่จะไปถึงจุดนี้ (ที่ผู้ใช้เลือกหรืออัตโนมัติ) → โหมดของแอปนำทาง: ไกล/นอกเมือง = รถยนต์ ใกล้ = เดิน ที่เหลือ = ขนส่งสาธารณะ */
-const legNavMode = (prev, p) => { const e = prev && prev.kind !== "air" ? legEstimate(prev, p) : null; return e && (e.mode === "car" || e.mode === "walk") ? e.mode : "bus"; };
+const legNavMode = (prev, p) => { const from = prev && !prev.ll && p._pl ? p._pl : prev, e = from ? legEstimate(from, p) : null; return e && (e.mode === "car" || e.mode === "walk") ? e.mode : "bus"; };
 const goUrl = (p, prev) => p.ll ? NAV.route(null, p, legNavMode(prev, p), placeCountry(p)) : amapOpen(p);
 function openSheet(idx) {
   const s = SHEETS[idx]; if (!s) return; LAST_SHEET = idx;
@@ -407,7 +412,8 @@ function renderDays() {
   const withLl = seq.filter(p => p.ll);
   const dayCountry = tripCountry();
   const allLink = withLl.length ? NAV.all(withLl, dayCountry) : "";
-  let items = "";
+  let items = "", lastLl = null;
+  seq.forEach(p => { p._pl = lastLl; if (p.ll) lastLl = p; });   // จุดก่อนหน้าที่รู้พิกัด (จุดคั่นที่ไม่มีพิกัดใช้บอกระยะไม่ได้)
   seq.forEach((p, i) => {
     const prev = i > 0 ? seq[i - 1] : null;
     if (prev) items += legHTML(prev, p);
@@ -468,7 +474,7 @@ function renderDays() {
   const di = cur;
   loadWeather(() => { const b = document.getElementById("wx-box"); if (b && cur === di) b.innerHTML = wxPill(di); wxChipsSync(); }); wxChipsSync();   // แผนของวันเปลี่ยน (เช่น เพิ่มจุดบนเขา) อุณหภูมิบนปุ่มวันต้องตาม
 }
-function wxChipsSync() { const g = S.days.map((_, i) => wxIcon(i)).join("|"); if (g !== wxChipsSig) { wxChipsSig = g; renderChips(); } }
+function wxChipsSync() { const g = S.days.map((_, i) => wxIcon(i)).join("|"); if (g !== wxChipsSig) { wxChipsSig = g; const c = $("#chips"), x = c.scrollLeft, had = !!c.firstChild; renderChips(); if (had) c.scrollLeft = x; } }
 let WEBMAP_DEAD = false, wxChipsSig = "";   // แผนที่ออนไลน์โหลดไม่ได้ในรอบนี้ (ไม่มีเน็ต/ถูกบล็อก) ลองใหม่เมื่อกลับมาออนไลน์
 window.addEventListener("online", () => { if (WEBMAP_DEAD) { WEBMAP_DEAD = false; if (view === "days") renderDays(); } });
 

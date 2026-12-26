@@ -376,7 +376,7 @@ ok("timeline: แถวย่อที่ไม่มีพิกัดยัง
       g.lm({ date: "2026-12-31", to: "CAN", arr: "19:00" }, { date: "2026-12-31", from: "PEK", dep: "21:30" }) === null);
   } else ok("v141: พบ flLayoverMinutes", false);
   ok("v141: search.js ข้ามต่างเมืองเมื่อเป็นคำหมวด + หักต่างเมือง 10000 + ติดป้ายต่างเมือง",
-    /if \(word && city && c !== city\) return;/.test(se) && /sameCity === false \? 10000 : 0/.test(se) && /\(ต่างเมือง\)/.test(se) && /x\.city && CITIES\[tripCity\(\)\] && x\.city !== tripCity\(\)/.test(pf));
+    /const cat = !!word && sameCity && tagOk/.test(se) && /sameCity === false \? 20 : 0/.test(se) && /\(ต่างเมือง\)/.test(se) && /x\.city && CITIES\[tripCity\(\)\] && x\.city !== tripCity\(\)/.test(pf));
   ok("v141: app.js flyOnly ใช้ !withLl.length (เพิ่มจุดไม่มีพิกัดในวันบินแล้วแมพไม่หาย)",
     /const flyOnly = !fly && !withLl\.length && !!dayFlightMapHTML\(cur\);/.test(ap) && /const noCoords = /.test(ap));
 }

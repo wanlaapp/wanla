@@ -11,7 +11,7 @@ const WX_CODE = c => c == null ? ["🌡️", ""] : c === 0 ? ["☀️", "แจ�
 function wxPlaces(di) {
   const day = S.days[di]; if (!day) return [];
   const seq = sequence(day).filter(p => p.ll);
-  if (!seq.length) { const ci = CITIES[tripCity()]; return ci ? [{ ll: ci.center, name: ci.th }] : []; }
+  if (!seq.length) { const ci = CITIES[typeof dayCity === "function" ? dayCity(di) : tripCity()]; return ci ? [{ ll: ci.center, name: ci.th }] : []; }
   const name = p => String(p.name).split(" · ")[0];
   const W = p => GEO.gcj2wgs(p.ll);
   if (seq.some(p => p.leg === "flight")) { const last = seq[seq.length - 1]; return [{ ll: W(last), name: name(last) }]; }

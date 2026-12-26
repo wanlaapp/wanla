@@ -224,7 +224,7 @@ function aiApplyPlan(plan, ids) {
     if (typeof rpInsert === "function" && pts.some(p => p.kind === "air")) pts.filter(p => p.rsv && p.at).sort((a, b) => toMin(a.at) - toMin(b.at)).forEach(p => { d.points.splice(d.points.indexOf(p), 1); rpInsert(di, p); });
     if (plan.days[di].tips.length) d.aiTips = plan.days[di].tips; else delete d.aiTips;
   });
-  AI_UNDO = Object.assign(undo0, { after: S.days.flatMap(d => d.points.map(p => [aiPtKey(p), p.at, p.stay])) });
+  AI_UNDO = Object.assign(undo0, { after: S.days.flatMap(d => d.points.map(p => [aiPtKey(p), JSON.stringify(p), S.days.indexOf(d)])) });
   save(); renderAll(); if (view === "ai") renderAI();
   toast("ใช้แผนใหม่แล้ว · ย้อนกลับได้ในหน้า AI & สมาชิก");
 }
@@ -235,10 +235,13 @@ function aiUndo() {
   if (!aiUndoOn()) return;
   const old = JSON.parse(AI_UNDO.days), after = AI_UNDO.after || [], left = after.slice(), cur1 = [];
   /* สิ่งที่ผู้ใช้ทำหลังใช้แผน ไม่ถูกย้อนไปด้วย: ที่เพิ่มเอง = เก็บไว้วันเดิม · ที่ลบเอง = ไม่คืนกลับมา */
-  const mine = S.days.map(d => d.points.filter(p => { const k = aiPtKey(p), j = left.findIndex(x => x[0] === k); if (j < 0) return true; cur1.push([k, p, left.splice(j, 1)[0]]); return false; }));   // นับเป็นจำนวน: ที่เดิมที่เพิ่มอีกวัน = ของใหม่
+  const mine = S.days.map((d, di) => d.points.filter(p => {
+    const k = aiPtKey(p); let j = left.findIndex(x => x[0] === k && x[2] === di); if (j < 0) j = left.findIndex(x => x[0] === k); if (j < 0) return true;
+    const a = left.splice(j, 1)[0]; if (a[2] !== di) return true;   // ย้ายวันเองหลังใช้แผน = คงไว้วันที่ย้ายไป
+    cur1.push([k, p, a]); return false; }));   // นับเป็นจำนวน: ที่เดิมที่เพิ่มอีกวัน = ของใหม่
   old.forEach((o, i) => { o.points = o.points.filter(p => {
     const k = aiPtKey(p), j = cur1.findIndex(x => x[0] === k); if (j < 0) return !after.some(x => x[0] === k);
-    const [, c, a] = cur1.splice(j, 1)[0]; if (c.at !== a[1]) { if (c.at) p.at = c.at; else delete p.at; } if (c.stay !== a[2]) p.stay = c.stay; return true;   // เวลาที่แก้หลังใช้แผน คงไว้
+    const [, c, a] = cur1.splice(j, 1)[0], b = JSON.parse(a[1]); new Set([...Object.keys(c), ...Object.keys(b)]).forEach(f => { if (JSON.stringify(c[f]) !== JSON.stringify(b[f])) { if (c[f] === undefined) delete p[f]; else p[f] = c[f]; } }); return true;   // เวลา โน้ต หมุด วิธีเดินทางที่แก้หลังใช้แผน คงไว้
   }).concat(mine[i] || []); });
   S.days.forEach((d, i) => { if (!old[i]) return; d.points = old[i].points; if (old[i].aiTips) d.aiTips = old[i].aiTips; else delete d.aiTips; });
   if (typeof rpResort === "function") rpResort();

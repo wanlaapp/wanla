@@ -2030,5 +2030,16 @@ Object.assign(LANG_EN, {
   "ฟุกุโอกะ": "Fukuoka",
   "ค้นออนไลน์ไม่ได้ชั่วคราว แสดงเฉพาะที่มีในแอป กดปุ่มด้านล่างเพื่อค้นใน {*}": "Online search is unavailable right now. Showing places in the app only. Use the button below to search in {1}",
   "ไม่พบในแอป และค้นออนไลน์ไม่ได้ชั่วคราว กดปุ่มด้านล่างเพื่อค้นใน {*}": "Not found in the app, and online search is unavailable right now. Use the button below to search in {1}",
-  "ช้อป/ห้าง": "Shopping / malls"
+  "ช้อป/ห้าง": "Shopping / malls",
+  "🇨🇳 วันก่อน{*} คนเริ่มเดินทางกลับบ้าน สถานีรถไฟและสนามบินแน่น": "🇨🇳 Day before {1}: people start heading home, stations and airports are packed",
+  "🇨🇳 วันหลัง{*} คนเดินทางกลับ สถานีรถไฟและสนามบินแน่น": "🇨🇳 Day after {1}: people are travelling back, stations and airports are packed",
+  "{n} ม. จาก{*}": "{1} m from {2}",
+  "{n} กม. จาก{*}": "{1} km from {2}",
+  "ใจกลาง{*}": "central {1}",
+  "ใกล้ใจกลาง{*}": "near central {1}",
+  "!ใกล้{*}": "near {1}",
+  "📸 จุดถ่ายรูปฮิต": "📸 Popular photo spot",
+  "ข้อมูลร้าน/สถานที่จาก OpenStreetMap อาจไม่ครบหรือร้านปิดไปแล้ว แตะ \"ดูหมุด\" เพื่อตรวจตำแหน่งก่อน หรือก๊อปชื่อ/ลิงก์เต็มจาก {*} มาวาง · รูปที่เที่ยวจาก Wikimedia Commons ร้านอาหารยังไม่มีรูป": "Place data from OpenStreetMap may be incomplete or out of date. Tap \"View pin\" to check the location first, or paste the name/full link from {1} · Sight photos from Wikimedia Commons; restaurants have no photos yet",
+  "⏳ กำลังค้น…": "⏳ Searching…",
+  "ลบเที่ยวบิน {*}? การจอง {n} รายการของเที่ยวนี้จะถูกลบทั้งหมด (รวมรหัสจอง)": "Delete flight {1}? All {2} bookings for this flight (including booking codes) will be deleted"
 });
