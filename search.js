@@ -191,16 +191,19 @@ async function findPlaces(q, anchor) {
   if (typeof loadAllCn === "function") await loadAllCn();   // ชื่อจีน/อังกฤษของร้านและที่เที่ยวทั้ง 11 เมือง (โหลดครั้งแรกที่ค้น แล้วแคชไว้)
   Object.keys(SUGGEST).filter(cityShown).forEach(c => SUGGEST[c].forEach(s => {
     const nameHit = byName(s.name) || byName(s.zh) || byName(s.en) || kwHit(s) || nm(s.name, s.zh, s.en, s.kw);
-    if (word && city && c !== city && !nameHit) return;
-    if (nameHit || (word && (hitZh(s.zh) || (word.photo && s.photo) || (word.tag === s.tag && !word.zh.length && !word.kinds && !word.photo))))
-      add({ star: true, sameCity: !city || c === city, nameHit, name: s.name, disp: typeof spDisp === "function" ? spDisp(s) : s.name, zh: s.zh, en: s.en, sub: s.desc + (suggestLL(s) ? "" : " · พิกัด: " + navName(tripCountry()) + " จะหาให้ตอนกดนำทาง"), type: (s.photo ? "📸 จุดถ่ายรูปฮิต · " : "⭐ ที่เที่ยวแนะนำ · ") + (trHasBadge(s) ? trBadgeText(s) + " · " : "") + TAG[s.tag], tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
+    if (word && city && c !== city) return;
+    if (nameHit || (word && (hitZh(s.zh) || (word.photo && s.photo) || (word.tag === s.tag && !word.zh.length && !word.kinds && !word.photo)))) {
+      const sameCity = !city || c === city;
+      const cityTag = !sameCity ? `📍 ${(CITIES[c] && CITIES[c].th) || c} (ต่างเมือง) · ` : "";
+      add({ star: true, city: c, sameCity, nameHit, name: s.name, disp: typeof spDisp === "function" ? spDisp(s) : s.name, zh: s.zh, en: s.en, sub: s.desc + (suggestLL(s) ? "" : " · พิกัด: " + navName(tripCountry()) + " จะหาให้ตอนกดนำทาง"), type: cityTag + (s.photo ? "📸 จุดถ่ายรูปฮิต · " : "⭐ ที่เที่ยวแนะนำ · ") + (trHasBadge(s) ? trBadgeText(s) + " · " : "") + TAG[s.tag], tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
+    }
   }));
   if (city) {
     (POI[city] || []).forEach(r => {
       const kd = POI_KIND[r[5]] || POI_KIND.attraction;
       const nameHit = byName(r[2]) || byName(r[3]) || byName(r[4]) || byName(r[7]) || nm(r[2], r[3], r[4], r[7]);
       const hit = nameHit || (word && ((word.kinds && word.kinds.includes(r[5]) && !(word.not || []).some(k => r[2].includes(k))) || (hitZh(r[2]) && word.tag !== "eat" && word.tag !== "cafe")));
-      if (hit) add({ nameHit, name: r[4] || r[3] || r[7] || r[2], disp: LANG === "en" ? r[3] || r[7] || r[2] : "", zh: r[2], en: r[3] || r[7] || "", sub: kd[1], type: kd[0] + " " + kd[1], tag: kd[2], icon: kd[0], ll: GEO.fromWgs([r[0], r[1]], countryOfCity(city)) });
+      if (hit) add({ nameHit, city, sameCity: true, name: r[4] || r[3] || r[7] || r[2], disp: LANG === "en" ? r[3] || r[7] || r[2] : "", zh: r[2], en: r[3] || r[7] || "", sub: kd[1], type: kd[0] + " " + kd[1], tag: kd[2], icon: kd[0], ll: GEO.fromWgs([r[0], r[1]], countryOfCity(city)) });
     });
     const food = await loadFood(city);
     food.forEach(r => {
@@ -211,11 +214,11 @@ async function findPlaces(q, anchor) {
       if (!hit) return;
       const t = r[4] === "c" ? "cafe" : "eat", fic = foodIcon(zh, cu, r[4]);
       const ct = cuisineTh(cu), lab = FOOD_TYPE[r[4]] + (ct ? " · " + ct : isFoodWord && word.th !== "ร้านอาหาร" && !word.th.includes(FOOD_TYPE[r[4]]) ? " · " + word.th : "");
-      add({ nameHit, name: r[3] || r[6] || zh, zh, en: r[3] || r[6] || "", sub: lab, type: fic + " " + lab, tag: t, icon: fic, ll: GEO.fromWgs([r[0] / 1e5, r[1] / 1e5], countryOfCity(city)), food: true });
+      add({ nameHit, city, sameCity: true, name: r[3] || r[6] || zh, zh, en: r[3] || r[6] || "", sub: lab, type: fic + " " + lab, tag: t, icon: fic, ll: GEO.fromWgs([r[0] / 1e5, r[1] / 1e5], countryOfCity(city)), food: true });
     });
   }
   const rank = x => {
-    const d = x.d ?? 50, cb = x.sameCity === false ? 500 : 0;
+    const d = x.d ?? 50, cb = x.sameCity === false ? 10000 : 0;
     const ex = qn.length >= 2 && [x.name, x.zh, x.en].some(s => s && normName(s).includes(qn)) ? 2000 : 0;   // ชื่อมีคำค้นทั้งคำ มาก่อนที่ตรงแค่คำขยาย (สวน → park)
     return cb - ex + (x.star && x.nameHit ? d - 1000 : x.nameHit ? d - 100 : word ? d - (x.star ? .5 : 0) : d + (x.food ? 4 : 0) - (x.star ? 8 : 0));
   };

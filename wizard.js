@@ -42,19 +42,27 @@ function wizGo(t, step) { t.wiz.step = step; if (step === "days") { t.wiz.d = 0;
 $("#dlg").addEventListener("close", () => { if (wizTrip()) renderDays(); });
 document.addEventListener("DOMContentLoaded", () => { if (wizTrip()) renderDays(); });
 
-/* ---------- ขั้น 1: ตั๋วเครื่องบิน ---------- */
-function wizFlightBox(k, f, label) {
-  return `<fieldset class="wz-fl" id="wz-f${k}"><legend>${label}</legend><div class="wz-grid">${[["no", "เลขไฟลต์", "เช่น TG614", "text"], ["date", "วันที่", "", "date"], ["from", "ต้นทาง (รหัส 3 ตัว)", "BKK", "text"], ["to", "ปลายทาง", "CAN", "text"]].map(([key, l, ph, ty]) => `<label><span>${l}</span><input class="fld" data-k="${key}" type="${ty}" value="${esc(f[key] || "")}" placeholder="${esc(ph)}" ${ty === "text" ? 'autocapitalize="characters" autocomplete="off" spellcheck="false"' : ""}></label>`).join("")}</div></fieldset>`;
+/* ---------- ขั้น 1: ตั๋วเครื่องบิน (รองรับต่อเครื่อง + อ่านจากรูป) ---------- */
+const WIZ_FL_FIELDS = [["no", "เลขไฟลต์", "เช่น TG614", "text"], ["date", "วันที่", "", "date"], ["from", "ต้นทาง (รหัส 3 ตัว)", "BKK", "text"], ["to", "ปลายทาง", "CAN", "text"], ["dep", "เวลาออก", "", "time"], ["arr", "เวลาถึง", "", "time"]];
+function wizInitLegs(t) {
+  if (Array.isArray(t.wiz.legs) && t.wiz.legs.length) return t.wiz.legs;
+  const n = S.days.length, a = tripISO(0), b = tripISO(n - 1), o = typeof skyOrig === "function" ? skyOrig() : "BKK", dst = wizAirport(cityOf(t));
+  const have = S.flights || [];
+  t.wiz.legs = have.length ? have.map(f => Object.assign({}, f)) : [{ date: a, from: o, to: dst, _def: 1 }, { date: b, from: dst, to: o, _def: 1 }];
+  return t.wiz.legs;
+}
+function wizFlightBox(k, f, label, canDel) {
+  return `<fieldset class="wz-fl" id="wz-f${k}" data-wleg="${k}"><legend class="wz-fl-h"><span>${esc(label)}</span><span class="wz-fl-btns"><button type="button" class="btn sm" data-wz-trans="${k}">🔄 + ต่อเครื่อง</button>${canDel ? `<button type="button" class="btn sm ghost" data-wz-lrm="${k}" aria-label="ลบขานี้">✕</button>` : ""}</span></legend><div class="wz-grid">${WIZ_FL_FIELDS.map(([key, l, ph, ty]) => `<label><span>${l}</span><input class="fld" data-k="${key}" type="${ty}" value="${esc(f[key] || "")}" placeholder="${esc(ph)}" ${ty === "text" ? 'autocapitalize="characters" autocomplete="off" spellcheck="false"' : ""}></label>`).join("")}</div></fieldset>`;
 }
 function wizFlight(t) {
   const n = S.days.length, a = tripISO(0), b = tripISO(n - 1), o = typeof skyOrig === "function" ? skyOrig() : "BKK", dst = wizAirport(cityOf(t));
-  const have = S.flights || [];
-  const f0 = have[0] || { date: a, from: o, to: dst }, f1 = have[1] || { date: b, from: dst, to: o };
+  const legs = wizInitLegs(t);
   const sky = dst && typeof skyUrl === "function" ? skyUrl(o, dst, a, b, LANG) : "";
-  return `<h3 class="wz-h">✈️ <span>ตั๋วเครื่องบิน</span></h3><p class="wz-p">ใส่ตั๋วไป-กลับ หรือข้ามไปก่อนก็ได้ เพิ่มทีหลังได้ที่หน้ากระเป๋า</p>
-    ${sky ? `<a class="btn wz-sky" href="${esc(sky)}" target="_blank" rel="noopener"><span>🔎 ค้นตั๋วบน Skyscanner</span></a>` : ""}
-    ${wizFlightBox(0, f0, "ขาไป")}${wizFlightBox(1, f1, "ขากลับ")}
-    <button class="btn ghost wz-imp" type="button" id="wz-imp"><span>📄 อ่านจากตั๋ว</span></button>
+  return `<h3 class="wz-h">✈️ <span>ตั๋วเครื่องบิน</span></h3><p class="wz-p">ส่งรูปตั๋ว (เลือกหลายรูปได้) หรือกรอกเอง กด "🔄 + ต่อเครื่อง" ถ้ามีเปลี่ยนเครื่อง</p>
+    <div class="acts" style="margin:0 0 10px;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านจากรูปตั๋ว (เลือกได้หลายรูป)<input type="file" accept="image/*" multiple id="wz-flimg" hidden></label><button class="btn" type="button" id="wz-imp"><span>📋 วางข้อความตั๋ว</span></button>${sky ? `<a class="btn wz-sky" href="${esc(sky)}" target="_blank" rel="noopener"><span>🔎 ค้นตั๋ว</span></a>` : ""}</div>
+    <div id="wz-flmsg"></div>
+    ${legs.map((f, k) => `${k > 0 && typeof flLayoverHTML === "function" ? flLayoverHTML(legs[k - 1], f) : ""}${wizFlightBox(k, f, f._label || (legs.length === 2 && !legs.some(x => x._split) ? (k === 0 ? "ขาไป" : "ขากลับ") : "เที่ยวบิน " + (k + 1)), legs.length > 1)}`).join("")}
+    <div class="acts" style="margin-top:8px"><button class="btn sm" type="button" id="wz-addleg">+ เพิ่มเที่ยวบิน</button></div>
     <div class="wz-acts"><button class="btn primary" type="button" id="wz-ok"><span>บันทึกและไปต่อ</span></button><button class="btn" type="button" id="wz-skip"><span>ข้ามขั้นนี้</span></button>${wizLater(t)}</div>`;
 }
 /* จุดสนามบินของเที่ยวบิน: ข้อความ legText ตรงกับที่ addFlightsToDays สร้าง */
@@ -62,60 +70,152 @@ const wizLeg = f => (f.no ? f.no + " · " : "") + f.from + " → " + f.to;
 const wizDay = f => S.days.find((_, i) => tripISO(i) === f.date);
 function wizRelabel(old, ot, nt) { const d = wizDay(old); if (!d) return; const p = d.points.find(x => x.kind === "air" && x.leg === "flight" && x.legText === ot); if (p) p.legText = nt; }
 function wizUnplace(old, ot) { flUnplace(old, ot); }   // ใช้ตัวเดียวกับการลบเที่ยวบิน (flights.js)
+function wizReadLegsFromDom(t) {
+  const prev = t.wiz.legs || [];
+  return [...document.querySelectorAll("#dlg fieldset[data-wleg]")].map((el, i) => Object.assign({}, prev[i] && prev[i].id ? { id: prev[i].id } : {}, prev[i] && prev[i]._def ? { _def: 1 } : {}, prev[i] && prev[i]._mirror != null ? { _mirror: prev[i]._mirror } : {}, flRead(el)));
+}
 function wizBindFlight(t) {
   $("#wz-later").onclick = () => $("#dlg").close();
-  $("#wz-skip").onclick = () => wizGo(t, "hotel");
+  $("#wz-skip").onclick = () => { delete t.wiz.legs; wizGo(t, "hotel"); };
   $("#wz-imp").onclick = () => { DLG_NEXT = null; flightImport(); };
-  $("#wz-ok").onclick = () => {
-    // กลับมาบันทึกซ้ำ = อัปเดตเที่ยวบินเดิมช่องเดิม (ช่อง k = S.flights[k] ที่ฟอร์มเติมให้) ไม่ push ซ้ำ; ลงสนามบินในวันเฉพาะเที่ยวใหม่/ที่เปลี่ยน
-    const fk = f => [f.no, f.date, f.from, f.to].join("|"), fresh = [];
-    [0, 1].forEach(k => {
-      const f = flRead($("#wz-f" + k)); if (!(f.no || (f.from && f.to)) || !f.date) return;
-      const old = (S.flights || [])[k];
-      if (old) {
-        const same = fk(old) === fk(f), sameRoute = old.date === f.date && old.from === f.from && old.to === f.to, ot = wizLeg(old);
-        if (!same && sameRoute) wizRelabel(old, ot, wizLeg(f));   // เส้นทางเดิม: แค่เปลี่ยนเลขไฟลต์ในจุดเดิม ไม่เพิ่มสนามบินซ้ำ
-        else if (!same) wizUnplace(old, ot);                      // เปลี่ยนเส้นทาง/วัน: เอาสนามบินเก่าออกก่อนแล้วลงใหม่
-        Object.assign(old, f); if (!same && !sameRoute) fresh.push(old);
+  document.querySelectorAll("#dlg fieldset[data-wleg]").forEach((fs, k) => {
+    const toEl = fs.querySelector('[data-k="to"]');
+    if (toEl) toEl.oninput = () => {
+      const nextFs = document.querySelector(`#dlg fieldset[data-wleg="${k + 1}"]`);
+      const leg = t.wiz.legs && t.wiz.legs[k];
+      if (leg && leg._mirror && nextFs) { const nf = nextFs.querySelector('[data-k="from"]'); if (nf && (!nf.value.trim() || nf.dataset.auto === "1")) { nf.value = toEl.value.toUpperCase(); nf.dataset.auto = "1"; } }
+    };
+  });
+  document.querySelectorAll("[data-wz-trans]").forEach(b => b.onclick = () => {
+    const k = +b.dataset.wzTrans, legs = wizReadLegsFromDom(t), curL = legs[k] || {};
+    const splitDef = curL._def && !curL.no && curL.from && curL.to;
+    if (splitDef) {
+      const dst = curL.to;
+      legs[k] = { date: curL.date || "", from: curL.from, to: "", dep: curL.dep || "", arr: "", _mirror: 1, _split: 1 };
+      legs.splice(k + 1, 0, { date: curL.date || "", from: "", to: dst, dep: "", arr: curL.arr || "", _split: 1 });
+    } else {
+      legs.splice(k + 1, 0, { date: curL.date || "", from: curL.to || "", to: "", dep: "", arr: "", pnr: curL.pnr || "", _split: 1 });
+    }
+    t.wiz.legs = legs; wizKeep();
+  });
+  document.querySelectorAll("[data-wz-lrm]").forEach(b => b.onclick = () => {
+    const legs = wizReadLegsFromDom(t); legs.splice(+b.dataset.wzLrm, 1); t.wiz.legs = legs; wizKeep();
+  });
+  const addBtn = $("#wz-addleg");
+  if (addBtn) addBtn.onclick = () => {
+    const legs = wizReadLegsFromDom(t), last = legs[legs.length - 1] || {};
+    legs.push({ date: last.date || tripISO(S.days.length - 1), from: last.to || "", to: "", dep: "", arr: "" });
+    t.wiz.legs = legs; wizKeep();
+  };
+  const imgInp = $("#wz-flimg");
+  if (imgInp) imgInp.onchange = async e => {
+    const files = e.target.files ? Array.from(e.target.files) : []; e.target.value = ""; if (!files.length) return;
+    const msgBox = $("#wz-flmsg");
+    if (typeof aiqReadTicketPhotos !== "function") { toast("ระบบ AI ยังไม่พร้อม"); return; }
+    if (msgBox) msgBox.innerHTML = `<div class="br-wait" role="status"><span class="ai-spin" aria-hidden="true"></span><span id="wz-flsub">กำลังย่อรูปและส่งให้ Gemini…</span></div>`;
+    try {
+      const res = await aiqReadTicketPhotos(files, { onStatus: txt => { const s = document.getElementById("wz-flsub"); if (s) s.textContent = txt; }, shouldStop: () => !document.getElementById("wz-flsub") });
+      if (res.stopped) return;
+      const got = res.items.filter(x => x.type === "flight");
+      if (!got.length) {
+        if (msgBox) msgBox.innerHTML = `<div class="warn" role="alert">ไม่พบเที่ยวบินในรูป ลองถ่ายให้ชัดเห็นเลขไฟลต์ สนามบิน และเวลา หรือกด "📋 วางข้อความตั๋ว"</div>`;
+        return;
       }
-      else { S.flights.push(f); fresh.push(f); }
-    });
-    if (fresh.length) { addFlightsToDays(fresh); save(); renderAll(); }
+      t.wiz.legs = got; t.wiz.flJids = (t.wiz.flJids || []).concat(res.jids || []);
+      wizKeep();
+      const mb2 = $("#wz-flmsg"); if (mb2) mb2.innerHTML = `<div class="rv-ai-note" role="status">✨ Gemini อ่านได้ ${got.length} เที่ยวบิน (รวมต่อเครื่อง) ตรวจให้ถูกแล้วกด "บันทึกและไปต่อ"</div>`;
+    } catch (err) {
+      const code = (err && err.code) || "failed";
+      if (code === "gated") { toast("ฟีเจอร์อ่านรูปสำหรับสมาชิก"); $("#dlg").close(); show("ai"); return; }
+      const m = typeof flPhotoErrMsg === "function" ? flPhotoErrMsg(code) : "อ่านรูปตั๋วไม่สำเร็จ";
+      if (msgBox) msgBox.innerHTML = `<div class="warn" role="alert">${esc(m)}</div>`;
+    }
+  };
+  $("#wz-ok").onclick = () => {
+    const picked = wizReadLegsFromDom(t).filter(f => f.no || (f.from && f.to)).map(f => { delete f._def; delete f._mirror; delete f._split; delete f._label; return f; });
+    if (picked.length) {
+      flImportPicked(picked, true);
+      if (typeof flSyncToRsv === "function") flSyncToRsv(picked);
+      if (Array.isArray(t.wiz.flJids) && typeof rvaiCleanup === "function") t.wiz.flJids.forEach(rvaiCleanup);
+      save(); renderAll();
+    }
+    delete t.wiz.legs; delete t.wiz.flJids;
     wizGo(t, "hotel");
   };
 }
 
-/* ---------- ขั้น 2: ที่พัก ---------- */
+/* ---------- ขั้น 2: ที่พัก (รองรับอ่านใบจองจากรูป) ---------- */
 const wizCityList = t => { const seen = []; S.days.forEach((d, i) => { const c = dayCity(i); if (!seen.includes(c)) seen.push(c); }); return seen; };
 function wizHotelHas(city) { const i = S.days.findIndex((_, k) => dayCity(k) === city); const h = i >= 0 && S.days[i].start; return h && h.kind === "hotel" ? h : null; }
 function wizHotel(t) {
-  const cs = wizCityList(t);
-  return `<h3 class="wz-h">🏨 <span>ที่พัก</span></h3><p class="wz-p">ใช้เป็นจุดเริ่มต้นของทุกวัน ข้ามไปก่อนก็ได้</p>
-    ${cs.map((c, k) => { const h = wizHotelHas(c); return `<fieldset class="wz-fl" data-c="${c}"><legend>${cs.length > 1 ? esc(cityName(c)) : "<span>ชื่อที่พัก</span>"}</legend>
-      <label><span>ชื่อที่พัก</span><input class="fld" data-h="name" value="${esc(h ? h.name : "")}" placeholder="เช่น Holiday Inn Express Chunxi" autocomplete="off"></label>
-      <label><span>ชื่อภาษาจีน/ญี่ปุ่น ไว้โชว์คนขับ (ไม่ใส่ก็ได้)</span><input class="fld" data-h="zh" value="${esc(h && h.zh !== h.name ? h.zh : "")}" autocomplete="off"></label>
+  const cs = wizCityList(t), meta = t.wiz.hotels || {};
+  return `<h3 class="wz-h">🏨 <span>ที่พัก</span></h3><p class="wz-p">ใช้เป็นจุดเริ่มต้นของทุกวัน ส่งรูปใบจองให้ Gemini กรอกให้ หรือข้ามไปก่อนก็ได้</p>
+    <div class="acts" style="margin:0 0 10px;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านใบจองที่พักจากรูป<input type="file" accept="image/*" multiple id="wz-hoimg" hidden></label></div>
+    <div id="wz-homsg">${meta._note ? `<div class="rv-ai-note" role="status">${esc(meta._note)}</div>` : ""}</div>
+    ${cs.map((c, k) => { const h = wizHotelHas(c), pm = meta[c] || {}; return `<fieldset class="wz-fl" data-c="${c}"><legend>${cs.length > 1 ? esc(cityName(c)) : "<span>ชื่อที่พัก</span>"}</legend>
+      ${pm.cin || pm.ref ? `<p class="mut" style="font-size:13px;margin:0">${pm.cin ? "เช็กอิน " + esc(dmyOf(pm.cin)) : ""}${pm.cout ? " → " + esc(dmyOf(pm.cout)) : ""}${pm.ref ? " · รหัส " + esc(pm.ref) : ""}</p>` : ""}
+      <label><span>ชื่อที่พัก</span><input class="fld" data-h="name" value="${esc(pm.name || (h ? h.name : ""))}" placeholder="เช่น Holiday Inn Express Chunxi" autocomplete="off"></label>
+      <label><span>ชื่อภาษาจีน/ญี่ปุ่น ไว้โชว์คนขับ (ไม่ใส่ก็ได้)</span><input class="fld" data-h="zh" value="${esc(pm.zh || (h && h.zh !== h.name ? h.zh : ""))}" autocomplete="off"></label>
       <label><span>ตำแหน่ง (ลิงก์ Amap/Google หรือพิกัด)</span><input class="fld" data-h="pos" value="${h && h.ll ? esc(fmtLL(h.ll)) : ""}" placeholder="เช่น 30.657,104.066" inputmode="text" autocomplete="off"></label></fieldset>`; }).join("")}
     <p class="wz-err" id="wz-err" role="alert"></p>
     <div class="wz-acts"><button class="btn primary" type="button" id="wz-ok"><span>บันทึกและไปต่อ</span></button><button class="btn" type="button" id="wz-skip"><span>ข้ามขั้นนี้</span></button><button class="btn ghost" type="button" id="wz-back"><span>← ย้อนกลับ</span></button>${wizLater(t)}</div>`;
 }
 function wizBindHotel(t) {
   $("#wz-later").onclick = () => $("#dlg").close();
-  $("#wz-skip").onclick = () => wizGo(t, "days");
+  $("#wz-skip").onclick = () => { delete t.wiz.hotels; delete t.wiz.hoJids; wizGo(t, "days"); };
   $("#wz-back").onclick = () => wizGo(t, "flight");
+  const imgInp = $("#wz-hoimg");
+  if (imgInp) imgInp.onchange = async e => {
+    const files = e.target.files ? Array.from(e.target.files) : []; e.target.value = ""; if (!files.length) return;
+    const msgBox = $("#wz-homsg");
+    if (typeof aiqReadTicketPhotos !== "function") { toast("ระบบ AI ยังไม่พร้อม"); return; }
+    if (msgBox) msgBox.innerHTML = `<div class="br-wait" role="status"><span class="ai-spin" aria-hidden="true"></span><span id="wz-hosub">กำลังย่อรูปและส่งให้ Gemini…</span></div>`;
+    try {
+      const res = await aiqReadTicketPhotos(files, { onStatus: txt => { const s = document.getElementById("wz-hosub"); if (s) s.textContent = txt; }, shouldStop: () => !document.getElementById("wz-hosub") });
+      if (res.stopped) return;
+      const hos = res.items.filter(x => x.type === "hotel");
+      if (!hos.length) {
+        if (msgBox) msgBox.innerHTML = `<div class="warn" role="alert">ไม่พบข้อมูลที่พักในรูปนี้ ลองถ่ายหน้าใบยืนยันที่เห็นชื่อโรงแรมและวันเช็กอิน</div>`;
+        return;
+      }
+      const cs = wizCityList(t);
+      t.wiz.hotels = t.wiz.hotels || {};
+      hos.forEach((h, idx) => { const c = cs[idx] || cs[0]; t.wiz.hotels[c] = Object.assign({}, h); });
+      t.wiz.hotels._note = `✨ Gemini อ่านใบจองที่พักได้ ${hos.length} แห่ง ตรวจให้ถูกแล้วกด "บันทึกและไปต่อ"`;
+      t.wiz.hoJids = (t.wiz.hoJids || []).concat(res.jids || []);
+      wizKeep();
+    } catch (err) {
+      const code = (err && err.code) || "failed";
+      if (code === "gated") { toast("ฟีเจอร์อ่านรูปสำหรับสมาชิก"); $("#dlg").close(); show("ai"); return; }
+      const m = typeof flPhotoErrMsg === "function" ? flPhotoErrMsg(code) : "อ่านรูปใบจองไม่สำเร็จ";
+      if (msgBox) msgBox.innerHTML = `<div class="warn" role="alert">${esc(m)}</div>`;
+    }
+  };
   $("#wz-ok").onclick = () => {
-    const boxes = [...document.querySelectorAll("#dlg fieldset[data-c]")], todo = [];
+    const boxes = [...document.querySelectorAll("#dlg fieldset[data-c]")], todo = [], meta = t.wiz.hotels || {};
     for (const b of boxes) {
       const name = b.querySelector('[data-h="name"]').value.trim(), pos = b.querySelector('[data-h="pos"]').value.trim();
       if (!name && !pos) continue;
       if (!name) { $("#wz-err").textContent = tl("ใส่ชื่อที่พักด้วย"); return; }
       let ll = null; if (pos) { const p = parsePos(pos); if (!p) { $("#wz-err").textContent = tl("อ่านตำแหน่งไม่ได้ ลองวางลิงก์ Amap/Google หรือพิกัด เช่น 30.657,104.066"); return; } ll = p; }
-      todo.push({ city: b.dataset.c, name, ll, zh: b.querySelector('[data-h="zh"]').value.trim() });
+      todo.push({ city: b.dataset.c, name, ll, zh: b.querySelector('[data-h="zh"]').value.trim(), meta: meta[b.dataset.c] || null });
     }
-    todo.forEach(h => S.days.forEach((d, i) => {
-      if (dayCity(i) !== h.city) return;
-      const pt = () => { const o = { kind: "hotel", name: h.name, zh: h.zh || h.name, desc: "" }; if (h.ll) o.ll = h.ll.slice(); return o; };
-      d.start = pt(); d.end = pt();
-    }));
+    todo.forEach(h => {
+      S.days.forEach((d, i) => {
+        if (dayCity(i) !== h.city) return;
+        const pt = () => { const o = { kind: "hotel", name: h.name, zh: h.zh || h.name, desc: h.meta && h.meta.ref ? "รหัสจอง " + h.meta.ref : "" }; if (h.ll) o.ll = h.ll.slice(); return o; };
+        d.start = pt(); d.end = pt();
+      });
+      if (h.meta && (h.meta.ref || h.meta.cin || h.meta.addr)) {
+        if (typeof brSaveHotel === "function") brSaveHotel(Object.assign({}, h.meta, { name: h.name, zh: h.zh || h.name }), false);
+        if (typeof rsvLoad === "function" && typeof rsvClean === "function" && typeof rsvSave === "function") {
+          const curR = rsvLoad(), item = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: "hotel", status: "ok", title: h.name, address: h.meta.addr || "", date: h.meta.cin || "", time: h.meta.tin || "", endDate: h.meta.cout || "", endTime: h.meta.tout || "", code: h.meta.ref || "", phone: h.meta.phone || "", price: h.meta.price || "", freeCancel: h.meta.freeCancel || "", note: h.meta.note || "" };
+          if (!curR.some(r => r.type === "hotel" && r.title === item.title && r.date === item.date)) rsvSave(curR.concat(rsvClean([item])));
+        }
+      }
+    });
+    if (Array.isArray(t.wiz.hoJids) && typeof rvaiCleanup === "function") t.wiz.hoJids.forEach(rvaiCleanup);
+    delete t.wiz.hotels; delete t.wiz.hoJids;
     if (todo.length) { save(); renderAll(); }
     wizGo(t, "days");
   };

@@ -314,7 +314,7 @@ Object.assign(LANG_EN, {
   "อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้": "Upload only clips you filmed or have the right to use",
   "ไม่เกิน {n} นาที / {n} MB": "Max {n} min / {n} MB",
   "คลิปถูกลบทันทีหลังอ่าน เก็บแค่ชื่อสถานที่": "The clip is deleted right after reading; only place names are kept",
-  "AI ของ Wanla อ่านให้ตามคิว ปกติได้ผลในราว {n} นาที ถ้าระบบปิดพักอยู่จะได้ผลเมื่อเปิดอีกครั้ง (อาจหลายชั่วโมง) ผลจะขึ้นในรายการด้านล่าง": "Wanla's AI reads in a queue, usually within about {n} minute. If the system is paused, results arrive when it is back on (could be hours). Results appear in the list below.",
+  "ประมวลผลผ่าน Google Gemini AI ปกติได้ผลในราว 5–30 วินาที (คลิปวิดีโออาจนานกว่าเล็กน้อย) ผลจะขึ้นในรายการด้านล่าง": "Processed via Google Gemini AI, usually within about 5–30 seconds (video clips may take a bit longer). Results appear in the list below.",
   "📷 ถ่ายรูปให้ AI ช่วย": "📷 Photo help from AI",
   "แปลเมนูอาหาร": "Translate a menu",
   "อ่านตั๋ว / ใบจอง": "Read a ticket / booking",

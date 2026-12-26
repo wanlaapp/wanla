@@ -448,5 +448,22 @@ Object.assign(LANG_EN, {
   "ทริปจะสั้นลง {n} วัน จบ {*}": "The trip gets {1} day shorter and ends on {2}",
   "⚠ เที่ยวบิน {*} จะอยู่นอกแผน (วันบนตั๋วไม่ถูกแก้)": "⚠ Flight {1} will fall outside the plan (ticket dates are not changed)",
   "เช่น Holiday Inn Express Chunxi": "e.g. Holiday Inn Express Chunxi",
-  "เช่น {n}": "e.g. {n}"
+  "เช่น {n}": "e.g. {n}",
+  "📷 อ่านจากรูปตั๋ว": "📷 Read ticket photo",
+  "📷 อ่านจากรูปตั๋ว (เลือกได้หลายรูป)": "📷 Read ticket photos (multiple)",
+  "📷 อ่านจากรูป (เลือกได้หลายรูป)": "📷 Read photos (multiple)",
+  "📷 อ่านใบจองที่พักจากรูป": "📷 Read hotel booking photo",
+  "📷 เพิ่มรูปอีกขา": "📷 Add photo for another leg",
+  "📋 วางข้อความตั๋ว": "📋 Paste ticket text",
+  "🔄 + ต่อเครื่อง": "🔄 + Transit leg",
+  "🔄 + เพิ่มขาต่อเครื่อง": "🔄 + Add connecting leg",
+  "+ เพิ่มเที่ยวบิน": "+ Add flight",
+  "เก็บในแท็บ \"การจอง\" ด้วย (เก็บในเครื่องนี้เท่านั้น)": "Also save in Bookings tab (device only)",
+  "อ่านข้อความ (ในเครื่อง)": "Read text (on device)",
+  "จุดวันนี้ยังไม่มีพิกัด — แตะ \"พาไปเลย\" เพื่อให้ Amap หาตำแหน่งให้": "Today's stops have no coordinates yet — tap \"Go\" so Amap can find them",
+  "จุดวันนี้ยังไม่มีพิกัด — แตะ \"พาไปเลย\" เพื่อให้ Google Maps หาตำแหน่งให้": "Today's stops have no coordinates yet — tap \"Go\" so Google Maps can find them",
+  "เพิ่มต่อ": "Add anyway",
+  "ยกเลิก": "Cancel",
+  "เวลาออก": "Departure",
+  "เวลาถึง": "Arrival"
 });

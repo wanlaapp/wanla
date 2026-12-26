@@ -210,4 +210,30 @@ ok("19 ซอร์ส: ไม่อนุมานจากรูปแบบ�
 /* 11 ซอร์ส: ปุ่มลบเที่ยวบินเรียกตัวซิงก์ ไม่ splice ตรงๆ */
 ok("11 ซอร์ส: ปุ่มลบเรียก flRemove", /fl-del"\)\.onclick[^\n]*flRemove\(i\)/.test(FL) && !/fl-del"\)\.onclick[^\n]*S\.flights\.splice/.test(FL));
 ok("11 ซอร์ส: ฟอร์มแก้ไขเรียก flApply", /if \(editing\) flApply\(S\.flights\[i\], n\)/.test(FL));
+/* 25 v141: ต่อเครื่องขาเข้า (BKK→CAN แล้ว CAN→CTU) วันที่มีที่เที่ยวอยู่แล้ว ต้องวาง BKK,CAN,CTU ก่อนที่เที่ยว ไม่ซ้ำ "ต่อเครื่อง" + aiqAddTicket legs[] */
+{
+  const x = mkCtx();
+  x.S.days[0].points.push({ kind: "stop", no: 1, name: "ที่เที่ยวสมมติ" });
+  const g1 = { no: "CZ5096", date: "2027-01-01", from: "BKK", to: "CAN", dep: "15:05", arr: "19:00" };
+  const g2 = { no: "CZ3403", date: "2027-01-01", from: "CAN", to: "CTU", dep: "21:30", arr: "23:55" };
+  x.A.flImportPicked([Object.assign({}, g1), Object.assign({}, g2)], true);
+  const p0 = x.S.days[0].points;
+  const order = p0.map(p => p.code || "STOP").join(",");
+  const canDesc = (p0.find(p => p.code === "CAN") || {}).desc || "";
+  ok("25a ต่อเครื่องขาเข้ากับวันที่มีที่เที่ยว: ลำดับ BKK,CAN,CTU,STOP", order === "BKK,CAN,CTU,STOP", order);
+  ok("25b ต่อเครื่องขาเข้า: ไม่ใส่ข้อความ ต่อเครื่อง ซ้ำ", (canDesc.match(/ต่อเครื่อง/g) || []).length === 1, canDesc);
+  x.A.flRemove(0); x.A.flRemove(0);
+  ok("25c ลบทั้งสองขา: เหลือแต่ STOP", x.S.days[0].points.length === 1 && x.S.days[0].points[0].kind === "stop");
+}
+{
+  const x = mkCtx();
+  vm.runInContext(grab(MEM, "aiqAddFlightLegs"), x.c);
+  x.A.aiqAddTicket({ type: "flight", date: "2027-01-01", ref: "PNR1", legs: [
+    { number: "CZ5096", date: "2027-01-01", from: "BKK", to: "CAN", time: "15:05", end_time: "19:00" },
+    { number: "CZ3403", date: "2027-01-01", from: "CAN", to: "CTU", time: "21:30", end_time: "23:55" }
+  ] });
+  ok("25d aiqAddTicket multi-leg legs[]: เพิ่มครบ 2 ขา และต่อเครื่อง BKK,CAN,CTU", x.S.flights.length === 2 && codesOf(x.S, 0).join(",") === "BKK,CAN,CTU", codesOf(x.S, 0).join(","));
+  x.A.flRemove(0); x.A.flRemove(0);
+  ok("25e ลบ multi-leg ทั้งคู่: ไม่มีสนามบินค้าง", codesOf(x.S, 0).length === 0);
+}
 console.log(fail ? fail + " จาก " + total + " ข้อไม่ผ่าน" : "ซิงก์เที่ยวบิน/สนามบินผ่านทุกข้อ (" + total + " เกณฑ์)"); process.exit(fail ? 1 : 0);

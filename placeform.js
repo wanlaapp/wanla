@@ -69,7 +69,13 @@ function placeForm(idx, draft) {
       const ok = $("#f-ok"); ok.scrollIntoView({ behavior: "smooth", block: "center" }); ok.classList.add("pulse"); setTimeout(() => ok.classList.remove("pulse"), 1500);
       toast("เติมข้อมูลแล้ว ตรวจแล้วกด \"เพิ่มเข้าแผน\"");
     },
-    async x => { if (!(await askFarOk(day, x.ll))) return; dayAddPoint(day, { tag: x.tag || "see", name: x.name, zh: x.zh, en: x.en || "", desc: x.sub || "", ll: x.ll }); save(); renderDays(); renderHero(); toast("เพิ่ม " + x.name + " แล้ว"); },
+    async x => {
+      if (x.city && CITIES[tripCity()] && x.city !== tripCity()) {
+        const ok = await askYes("สถานที่นี้อยู่เมือง" + cityName(x.city) + " (คนละเมืองกับทริป" + cityName(tripCity()) + ") แน่ใจไหมว่าจะเพิ่มเข้าวันนี้?", "เพิ่มต่อ", "ยกเลิก");
+        if (!ok) return;
+      } else if (!(await askFarOk(day, x.ll))) return;
+      dayAddPoint(day, { tag: x.tag || "see", name: x.name, zh: x.zh, en: x.en || "", desc: x.sub || "", ll: x.ll }); save(); renderDays(); renderHero(); toast("เพิ่ม " + x.name + " แล้ว");
+    },
     on => { const d = $("#fd-def"); if (d) d.classList.toggle("hide", on); }
   );
   const nbBtn = $("#nb-open"); if (nbBtn) nbBtn.onclick = () => { const a = nearbyAnchor(); nearbyDialog(a.ll, a.label, day.points.length); };

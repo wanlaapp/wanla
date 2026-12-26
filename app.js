@@ -413,14 +413,15 @@ function renderDays() {
   const city = tripCity(), ci = CITIES[city];
   const mapSeq = daySeqMap(seq);
   const inCity = !!ci && mapReady(ci) && seq.length > 0 && mapSeq.every(p => !p.ll || inBBox(p.ll, ci.bbox));
-  const fly = hasFlight(mapSeq) && !mapSeq.local, canGL = BM.ok() && !day.flightMap && !fly;
+  const fly = hasFlight(mapSeq) && !mapSeq.local, canGL = BM.ok() && !fly && (!day.flightMap || (withLl.length > 0 && inCity));
   const cityDead = canGL && inCity && MAP_DEAD.has(city), cityMap = canGL && inCity && !cityDead;   // cityDead = แผนที่เมืองโหลดไม่ได้ ใช้ผังเส้นตรง + ปุ่มลองใหม่
   // นอกเขตแผนที่ออฟไลน์ (เช่น เที่ยวนอกเมือง หรือเมืองอื่น) ใช้แผนที่ออนไลน์ ถ้าไม่มีเน็ต/โหลดไม่ได้ ค่อยเป็นผังเส้นตรง
   const webMap = canGL && !inCity && mapSeq.some(p => p.ll) && navigator.onLine !== false && !WEBMAP_DEAD;
-  const flyOnly = !fly && !day.points.length && !!dayFlightMapHTML(cur);   // v129: วันที่มีแต่เที่ยวบิน ยังไม่มีสถานที่ = ใช้แผนที่เส้นบินในกล่องแผนที่ (ไม่ใช่กล่องแผนที่ถนนว่างที่มีแค่ที่พัก)
+  const flyOnly = !fly && !withLl.length && !!dayFlightMapHTML(cur);   // v129/v141: วันที่มีแต่เที่ยวบินหรือจุดยังไม่มีพิกัด = คงแผนที่เส้นบินไว้ (ไม่กลายเป็นกล่องว่าง)
   const useGL = (cityMap || webMap) && !flyOnly;
+  const noCoords = !useGL && !fly && !flyOnly && !withLl.length && seq.length > 0;
   if (!seq.length) items = `<li class="empty-li">ยังไม่มีสถานที่ในวันนี้<br><button class="btn primary" data-addplace="1" style="margin:12px auto 6px">⭐ เลือกจากที่เที่ยวฮิต</button><br>หรือเพิ่มเอง ${ci ? "แล้วปักหมุดบนแผนที่" : "ด้วยลิงก์ Amap/Google Maps หรือพิกัด"}</li>`;
-  const mapNote = cityMap || cityDead || !seq.length ? "" : webMap ? `แผนที่ออนไลน์ (${ci && !mapReady(ci) ? "แผนที่ออฟไลน์ของ" + ci.th + "ยังไม่เปิดให้ดาวน์โหลด" : "วันนี้มีจุดนอกเขตแผนที่ออฟไลน์" + (ci ? "ของ" + ci.th : "")}) ต้องใช้เน็ต ถ้าไม่มีเน็ตจะแสดงเป็นผังเส้นตรงแทน` : fly ? "แผนที่ภาพรวม เส้นโค้งไม่ใช่เส้นทางบินจริง" : !ci ? `ผังเส้นตรงแบบย่อ (แผนที่ถนนและรถไฟฟ้ามีเฉพาะ ${offlineCityNames()}) ไม่ใช่ถนนจริง` : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง";
+  const mapNote = cityMap || cityDead || !seq.length ? "" : noCoords ? "" : webMap ? `แผนที่ออนไลน์ (${ci && !mapReady(ci) ? "แผนที่ออฟไลน์ของ" + ci.th + "ยังไม่เปิดให้ดาวน์โหลด" : "วันนี้มีจุดนอกเขตแผนที่ออฟไลน์" + (ci ? "ของ" + ci.th : "")}) ต้องใช้เน็ต ถ้าไม่มีเน็ตจะแสดงเป็นผังเส้นตรงแทน` : fly ? "แผนที่ภาพรวม เส้นโค้งไม่ใช่เส้นทางบินจริง" : flyOnly ? "แผนที่ภาพรวม เส้นโค้งไม่ใช่เส้นทางบินจริง" : !ci ? `ผังเส้นตรงแบบย่อ (แผนที่ถนนและรถไฟฟ้ามีเฉพาะ ${offlineCityNames()}) ไม่ใช่ถนนจริง` : "ผังเส้นตรงแบบย่อ (วันนี้มีจุดนอกเขตแผนที่เมืองหรือเป็นวันบิน) ไม่ใช่ถนนจริง";
   const note = S.notes[day.id] || "", sumInfo = computeSummary(seq);
   // สรุปเวลาทั้งวัน: เริ่ม -> จบ + คำเตือน
   const tFirst = TL.find(r => r.dep != null || r.arr != null), tLast = [...TL].reverse().find(r => r.arr != null || r.dep != null);
@@ -434,7 +435,7 @@ function renderDays() {
   const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `${typeof wizBannerHTML === "function" ? wizBannerHTML() : ""}<div class="card" style="--c:${day.c}">
     <div class="day-head">${/^วันที่\s*\d+$/.test(day.title) ? "" : `<span class="no">DAY ${esc(day.no)}</span>`}<h2>${esc(day.title)} <span id="wx-box">${typeof wxPill === "function" ? wxPill(cur) : ""}</span></h2></div>${airportCardHTML(cur)}${nextStopHTML(seq, day)}
-    <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, mapSeq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>${cityDead ? offlineBarHTML() : ""}`}${sumInfo.est ? estNote() : ""}</div>
+    <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : noCoords ? `<div class="warn" style="margin:6px 0">จุดวันนี้ยังไม่มีพิกัด — แตะ "พาไปเลย" เพื่อให้ ${navName(dayCountry)} หาตำแหน่งให้</div>` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, mapSeq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>${cityDead ? offlineBarHTML() : ""}`}${sumInfo.est ? estNote() : ""}</div>
     ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:15px">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
       ${allLink ? `<a class="btn" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}${dayCountry === "cn" ? "เปิดทั้งวันใน Amap" : "เปิดเส้นทางทั้งวันใน " + navName(dayCountry)}</a>` : ""}
@@ -443,7 +444,7 @@ function renderDays() {
       ${seq.length ? `<button class="btn" data-share="1">📤 แชร์วันนี้</button>` : ""}
     </div></div>
     ${day.note ? `<div class="warn" style="margin-top:12px">${esc(day.note)}</div>` : ""}
-    ${(h => h ? h + `<div class="section-title">ลำดับวันนี้</div>` : "")(dayFlightsHTML(cur, !fly && !day.flightMap))}
+    ${(h => h ? h + `<div class="section-title">ลำดับวันนี้</div>` : "")(dayFlightsHTML(cur, !fly && !flyOnly))}
     <ul class="list">${items}</ul>${extras}
     <div class="section-title">โน้ตของวันนี้</div>
     <textarea class="note-box" id="daynote" placeholder="จดอะไรไว้ก็ได้ เช่น ร้านที่อยากแวะ เวลานัด">${esc(note)}</textarea>${pager}`;

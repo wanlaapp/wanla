@@ -347,4 +347,35 @@ ok("timeline: แถวย่อที่ไม่มีพิกัดยัง
   }).map(([c]) => c);
   ok("v138: SUGGEST ทุกเมืองไม่มี zh ซ้ำ", dupCities.length === 0);
 }
+// ===== 24. v141: Gemini trigger + ต่อเครื่อง + อ่านใบจองจากรูปทุกจุด + ค้นหาไม่ปนเมือง + วันบินแมพไม่หาย =====
+{
+  const ra = read("rsv-ai.js"), rs = read("rsv.js"), mem = read("members.js"), fl = read("flights.js"), wz = read("wizard.js"), br = read("bookread.js"), se = read("search.js"), pf = read("placeform.js"), ap = read("app.js");
+  ok("v141: members.js มี aiqKick และ aiqRecoverStuck และไม่มีข้อความเครื่องผู้พัฒนาปิดอยู่",
+    /function aiqKick\(/.test(mem) && /function aiqRecoverStuck\(/.test(mem) && /aiqKick\(jid, tok\)/.test(mem) && !/เครื่องผู้พัฒนาปิดอยู่/.test(mem) && !/เครื่องผู้พัฒนาปิดอยู่/.test(ra));
+  ok("v141: ปุ่มอ่านจากรูปอยู่ใน wizard (ตั๋ว+ที่พัก), flights, bookread, rsv",
+    /id="wz-flimg"/.test(wz) && /id="wz-hoimg"/.test(wz) && /data-flphoto="1"/.test(fl) && /id="fl-img"/.test(fl) && /multiple id="br-img"/.test(br) && /accept="image\/\*" multiple hidden data-rvai/.test(rs));
+  const a = ra.indexOf("/* ----- แปลงผล"), b = ra.indexOf("/* ----- หน้าต่างแจ้งสถานะ");
+  if (a > 0 && b > a) {
+    const g = {}; vm.createContext(g); vm.runInContext(ra.slice(a, b) + "; this.mapAll = rvaiMapAll;", g);
+    const ml = g.mapAll({ type: "flight", ref: "PNR1", date: "2026-12-31", legs: [
+      { number: "CZ5096", date: "2026-12-31", from: "BKK", to: "CAN", time: "15:05", end_time: "19:00" },
+      { number: "CZ3403", date: "2026-12-31", from: "CAN", to: "CTU", time: "21:30", end_time: "23:55" }
+    ] }, "th");
+    ok("v141: rvaiMapAll แยก 2 ขาต่อเครื่องครบ", ml.length === 2 && ml[0].f.from === "BKK" && ml[1].f.to === "CTU" && ml[1].f.code === "PNR1");
+    ok("v141: rvaiMapAll รองรับ transfer และ doc", g.mapAll({ type: "transfer", place_zh: "Airport Car", date: "2026-12-31" }, "th")[0].type === "transfer" &&
+      g.mapAll({ type: "doc", place_zh: "eSIM", ref: "ES1" }, "th")[0].type === "doc");
+  }
+  const lmMatch = /function flLayoverMinutes\(a, b\) \{[\s\S]*?\n\}/.exec(fl);
+  if (lmMatch) {
+    const g = {}; vm.createContext(g); vm.runInContext(lmMatch[0] + "; this.lm = flLayoverMinutes;", g);
+    ok("v141: flLayoverMinutes คำนวณวันเดียวกันและข้ามเที่ยงคืนได้",
+      g.lm({ date: "2026-12-31", to: "CAN", arr: "19:00" }, { date: "2026-12-31", from: "CAN", dep: "21:30" }) === 150 &&
+      g.lm({ date: "2026-12-31", to: "CAN", arr: "23:00" }, { date: "2027-01-01", from: "CAN", dep: "01:15" }) === 135 &&
+      g.lm({ date: "2026-12-31", to: "CAN", arr: "19:00" }, { date: "2026-12-31", from: "PEK", dep: "21:30" }) === null);
+  } else ok("v141: พบ flLayoverMinutes", false);
+  ok("v141: search.js ข้ามต่างเมืองเมื่อเป็นคำหมวด + หักต่างเมือง 10000 + ติดป้ายต่างเมือง",
+    /if \(word && city && c !== city\) return;/.test(se) && /sameCity === false \? 10000 : 0/.test(se) && /\(ต่างเมือง\)/.test(se) && /x\.city && CITIES\[tripCity\(\)\] && x\.city !== tripCity\(\)/.test(pf));
+  ok("v141: app.js flyOnly ใช้ !withLl.length (เพิ่มจุดไม่มีพิกัดในวันบินแล้วแมพไม่หาย)",
+    /const flyOnly = !fly && !withLl\.length && !!dayFlightMapHTML\(cur\);/.test(ap) && /const noCoords = /.test(ap));
+}
 console.log(fail ? `ui: FAIL ${fail}/${n}` : `ui: ผ่าน ${n} ข้อ`); process.exit(fail ? 1 : 0);

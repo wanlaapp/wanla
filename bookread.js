@@ -68,15 +68,26 @@ function parseTrainText(raw, startISO) {
 }
 const brField = (k, label, v, ph) => `<div class="br-f${v ? "" : " br-miss"}"><label class="flab">${label}${v ? "" : ` <span class="br-q">ไม่แน่ใจ · เติมเอง</span>`}</label><input class="fld" data-k="${k}" value="${esc(v || "")}" placeholder="${esc(ph || "")}"></div>`;
 function brCardHTML(it, i) {
-  const rows = it.type === "hotel"
-    ? brField("name", "ชื่อที่พัก", it.name) + `<div class="row2"><div class="br-f${it.cin ? "" : " br-miss"}"><label class="flab">เช็คอิน${it.cin ? "" : ` <span class="br-q">ไม่แน่ใจ</span>`}</label>${dateInputHTML("br-in" + i, it.cin, "เช็คอิน")}</div><div class="br-f${it.cout ? "" : " br-miss"}"><label class="flab">เช็คเอาท์${it.cout ? "" : ` <span class="br-q">ไม่แน่ใจ</span>`}</label>${dateInputHTML("br-out" + i, it.cout, "เช็คเอาท์")}</div></div>`
-      + brField("addr", "ที่อยู่", it.addr) + `<div class="row2">${brField("ref", "รหัสจอง", it.ref)}${brField("room", "ห้อง", it.room)}</div>`
-    : `<div class="row2">${brField("no", "เลขขบวน", it.no)}${brField("date", "วันที่ (ปปปป-ดด-วว)", it.date, "2026-01-03")}</div><div class="row2">${brField("from", "จาก", it.from)}${brField("to", "ถึง", it.to)}</div><div class="row2">${brField("dep", "ออก", it.dep)}${brField("arr", "ถึงเวลา", it.arr)}</div><div class="row2">${brField("seat", "ที่นั่ง", it.seat)}${brField("ref", "รหัสจอง", it.ref)}</div>`;
-  return `<div class="br-card" data-i="${i}"><label class="chk" style="margin:0 0 8px"><input type="checkbox" class="br-use" checked><span><b>${it.type === "hotel" ? "🏨 ที่พัก" : "🚄 รถไฟ"}</b></span></label>${rows}</div>`;
+  let rows = "";
+  if (it.type === "hotel") {
+    rows = brField("name", "ชื่อที่พัก", it.name) + `<div class="row2"><div class="br-f${it.cin ? "" : " br-miss"}"><label class="flab">เช็คอิน${it.cin ? "" : ` <span class="br-q">ไม่แน่ใจ</span>`}</label>${dateInputHTML("br-in" + i, it.cin, "เช็คอิน")}</div><div class="br-f${it.cout ? "" : " br-miss"}"><label class="flab">เช็คเอาท์${it.cout ? "" : ` <span class="br-q">ไม่แน่ใจ</span>`}</label>${dateInputHTML("br-out" + i, it.cout, "เช็คเอาท์")}</div></div>`
+      + brField("addr", "ที่อยู่", it.addr) + `<div class="row2">${brField("ref", "รหัสจอง", it.ref)}${brField("room", "ห้อง", it.room)}</div>`;
+  } else if (it.type === "train") {
+    rows = `<div class="row2">${brField("no", "เลขขบวน", it.no)}${brField("date", "วันที่ (ปปปป-ดด-วว)", it.date, "2026-01-03")}</div><div class="row2">${brField("from", "จาก", it.from)}${brField("to", "ถึง", it.to)}</div><div class="row2">${brField("dep", "ออก", it.dep)}${brField("arr", "ถึงเวลา", it.arr)}</div><div class="row2">${brField("seat", "ที่นั่ง", it.seat)}${brField("ref", "รหัสจอง", it.ref)}</div>`;
+  } else if (it.type === "flight") {
+    rows = flFieldsHTML(it, "brf" + i);
+  } else if (it.type === "transfer") {
+    rows = brField("title", "ผู้ให้บริการ", it.title) + `<div class="row2">${brField("pickup", "จุดรับ", it.pickup)}${brField("dropoff", "จุดส่ง", it.dropoff)}</div><div class="row2">${brField("date", "วันที่", it.date, "2026-01-03")}${brField("time", "เวลา", it.time)}</div><div class="row2">${brField("code", "รหัสจอง", it.code)}${brField("phone", "โทรศัพท์", it.phone)}</div>`;
+  } else {
+    rows = brField("title", "ชื่อ/หัวข้อ", it.title) + `<div class="row2">${brField("date", "วันที่", it.date, "2026-01-03")}${brField("time", "เวลา", it.time)}</div>` + (it.type === "ticket" ? brField("place", "สถานที่", it.place) : "") + brField("code", "รหัสจอง", it.code);
+  }
+  const ico = { flight: "✈️ เที่ยวบิน", hotel: "🏨 ที่พัก", train: "🚄 รถไฟ", transfer: "🚕 รถรับส่ง", ticket: "🎟️ ตั๋ว/กิจกรรม", doc: "📑 เอกสาร", other: "🧾 การจอง" }[it.type] || "🧾 การจอง";
+  return `<div class="br-card" data-i="${i}" data-ty="${esc(it.type)}"><div class="wz-fl-h"><label class="chk" style="margin:0"><input type="checkbox" class="br-use" checked><span><b>${ico}</b>${it.type === "flight" ? " " + esc((it.from || "?") + " → " + (it.to || "?")) : ""}</span></label><button type="button" class="btn sm ghost" data-brrm="${i}" aria-label="ลบรายการนี้">✕</button></div>${rows}</div>`;
 }
 function brRead(card, it) {
   const o = Object.assign({}, it); card.querySelectorAll("[data-k]").forEach(e => o[e.dataset.k] = e.value.trim());
   if (it.type === "hotel") { const i = card.dataset.i; o.cin = isoFromDmy(document.getElementById("br-in" + i).value); o.cout = isoFromDmy(document.getElementById("br-out" + i).value); }
+  if (it.type === "flight") ["no", "from", "to", "termD", "gate", "seat", "pnr"].forEach(k => { o[k] = (o[k] || "").toUpperCase().replace(/\s+/g, ""); });
   return o;
 }
 const isoFromDmy = s => { const m = String(s || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0") : ""; };
@@ -88,7 +99,7 @@ function brSaveHotel(h, setDays) {
   if (old) { old.d = d; old.t = t; } else S.bookings.push({ d, t, hk: (h.ref || h.name) + "|" + h.cin });
   let n = 0;
   if (setDays && h.cin && h.name) {
-    const pt = { kind: "hotel", name: h.name, zh: h.name, desc: [h.tin ? "เช็คอิน " + h.tin : "", h.ref ? "รหัสจอง " + h.ref : "", h.addr].filter(Boolean).join(" · ") };
+    const pt = { kind: "hotel", name: h.name, zh: h.zh || h.name, desc: [h.tin ? "เช็คอิน " + h.tin : "", h.ref ? "รหัสจอง " + h.ref : "", h.addr].filter(Boolean).join(" · ") };
     S.days.forEach((day, i) => {
       const iso = tripISO(i); if (!iso || iso < h.cin || (h.cout && iso > h.cout)) return;
       const real = p => p && p.kind === "hotel" && !/ตัวอย่าง/.test(p.name || "");
@@ -98,55 +109,132 @@ function brSaveHotel(h, setDays) {
   }
   return n;
 }
-function bookReadDialog() {
+function brSyncOtherToRsv(it) {
+  if (typeof rsvLoad !== "function" || typeof rsvClean !== "function" || typeof rsvSave !== "function") return 0;
+  let obj = null;
+  if (it.type === "hotel") obj = { type: "hotel", title: it.name, address: it.addr, date: it.cin, time: it.tin, endDate: it.cout, endTime: it.tout, code: it.ref, phone: it.phone, price: it.price, freeCancel: it.freeCancel, note: it.note };
+  else if (it.type === "train") obj = { type: "rail", title: it.no, from: it.from, to: it.to, date: it.date, time: it.dep, endTime: it.arr, seat: it.seat, code: it.ref, note: it.note };
+  else if (it.type === "transfer") obj = { type: "transfer", title: it.title, pickup: it.pickup, dropoff: it.dropoff, date: it.date, time: it.time, code: it.code, phone: it.phone, price: it.price, note: it.note };
+  else if (it.type === "ticket") obj = { type: "ticket", title: it.title, place: it.place, date: it.date, time: it.time, code: it.code, phone: it.phone, note: it.note };
+  else if (it.type === "doc") obj = { type: "doc", title: it.title, date: it.date, endDate: it.endDate, code: it.code, phone: it.phone, note: it.note };
+  else obj = { type: "note", title: it.title || "การจอง", date: it.date, time: it.time, note: [it.addr, it.code ? "รหัส " + it.code : "", it.note].filter(Boolean).join(" · ") };
+  const list = rsvLoad();
+  obj.id = "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); obj.status = "ok";
+  if (list.some(r => r.type === obj.type && r.title === (obj.title || "") && r.date === (obj.date || "") && r.code === (obj.code || ""))) return 0;
+  rsvSave(list.concat(rsvClean([obj]))); return 1;
+}
+function bookReadDialog(preload) {
+  let items = preload && Array.isArray(preload.items) ? preload.items.slice() : [];
+  let usedJids = preload && Array.isArray(preload.jids) ? preload.jids.slice() : [];
+  let stopped = false;
   dlg(`<h3 style="margin-top:0">📥 อ่านใบจอง</h3>
-    <p class="mut" style="margin:0 0 10px;font-size:15px;line-height:1.55">ตั๋วเครื่องบิน รถไฟ โรงแรม: วางข้อความจากอีเมลยืนยัน หรือเลือกรูป/แคปหน้าจอ แอปจะอ่านให้ แล้วให้ตรวจก่อนบันทึก ช่องไหนอ่านไม่ได้จะขึ้น "ไม่แน่ใจ" ให้เติมเอง</p>
+    <p class="mut" style="margin:0 0 10px;font-size:15px;line-height:1.55">ตั๋วเครื่องบิน (รวมต่อเครื่อง) รถไฟ โรงแรม รถรับส่ง หรือตั๋วอื่น: เลือกรูป/แคปหน้าจอได้หลายใบ หรือวางข้อความอีเมล ให้ตรวจแก้ก่อนบันทึก</p>
+    <div class="acts" style="margin:0 0 10px;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านจากรูป (เลือกได้หลายรูป)<input type="file" accept="image/*" multiple id="br-img" hidden></label><button class="btn" id="br-x">ปิด</button></div>
     <textarea class="note-box" id="br-txt" placeholder="วางข้อความจากอีเมลจอง เช่น Booking.com, Agoda, Trip.com, 12306, ตั๋วสายการบิน"></textarea>
-    <div class="acts" style="margin-top:10px"><button class="btn primary" id="br-go" style="--c:var(--accent)">อ่านข้อความ (ในเครื่อง)</button>
-    <label class="btn">📷 อ่านจากรูป<input type="file" accept="image/*" id="br-img" hidden></label><button class="btn" id="br-x">ปิด</button></div>
-    <p class="mut" style="margin:8px 0 0;font-size:15px;line-height:1.5">รูปจะส่งให้ AI อ่าน (ต้องมีเน็ตและล็อกอิน) ผลขึ้นในหน้า AI แล้วกด "เพิ่มเข้าทริป" ส่วนข้อความอ่านในเครื่อง ไม่ส่งออกไปไหน</p>
+    <div class="acts" style="margin-top:10px"><button class="btn" id="br-go">อ่านข้อความ (ในเครื่อง)</button></div>
+    <p class="mut" style="margin:8px 0 0;font-size:15px;line-height:1.5">รูปส่งให้ Google Gemini AI อ่าน (สมาชิก ต้องมีเน็ต · ราว 5–30 วินาที · ลบรูปหลังอ่าน) ส่วนข้อความอ่านในเครื่อง ไม่ส่งออกไปไหน</p>
     <div id="br-res"></div>`);
   const $$ = id => document.getElementById(id);
-  $$("br-x").onclick = () => $$("dlg").close();
+  const readCurrentItems = () => {
+    const box = $$("br-res"); if (!box) return items;
+    return [...box.querySelectorAll(".br-card")].map(card => brRead(card, items[+card.dataset.i] || { type: card.dataset.ty }));
+  };
+  const renderItems = (note) => {
+    const box = $$("br-res"); if (!box) return;
+    if (!items.length) { box.innerHTML = note ? `<div class="warn" style="margin-top:12px">${esc(note)}</div>` : ""; return; }
+    const hasFl = items.some(x => x.type === "flight");
+    let prevFl = null;
+    box.innerHTML = `${note ? `<div class="rv-ai-note" style="margin-top:10px" role="status">${esc(note)}</div>` : ""}<p style="margin:14px 0 6px;font-weight:500">พบ ${items.length} รายการ ตรวจและแก้ให้ถูกก่อนบันทึก</p>`
+      + items.map((it, i) => {
+        const lay = it.type === "flight" && prevFl && typeof flLayoverHTML === "function" ? flLayoverHTML(prevFl, it) : "";
+        if (it.type === "flight") prevFl = it;
+        return lay + brCardHTML(it, i);
+      }).join("")
+      + `${hasFl ? `<div class="acts" style="margin-top:8px"><button type="button" class="btn sm" id="br-addtrans">🔄 + เพิ่มขาต่อเครื่อง</button></div>` : ""}`
+      + `<label class="chk" style="margin-top:8px"><input type="checkbox" id="br-days" checked><span>ใส่ลงแผนรายวัน (สนามบิน / ที่พักของคืนที่พัก)</span></label>
+      <label class="chk" style="margin-top:4px"><input type="checkbox" id="br-rsv" checked><span>เก็บในแท็บ "การจอง" ด้วย (เก็บในเครื่องนี้เท่านั้น)</span></label>
+      <div class="acts" style="margin-top:12px"><button class="btn primary" id="br-save" style="--c:var(--accent)">บันทึกที่เลือก</button></div>`;
+    box.querySelectorAll("[data-brrm]").forEach(b => b.onclick = () => {
+      const cur = readCurrentItems(); cur.splice(+b.dataset.brrm, 1); items = cur; renderItems();
+    });
+    const addT = $$("br-addtrans");
+    if (addT) addT.onclick = () => {
+      const cur = readCurrentItems(), lastFl = [...cur].reverse().find(x => x.type === "flight") || {};
+      const at = cur.lastIndexOf(lastFl);
+      const nextLeg = { type: "flight", no: "", date: lastFl.date || "", from: lastFl.to || "", to: "", dep: "", arr: "", termD: "", gate: "", seat: "", pnr: lastFl.pnr || "" };
+      if (at >= 0) cur.splice(at + 1, 0, nextLeg); else cur.push(nextLeg);
+      items = cur; renderItems();
+    };
+    $$("br-save").onclick = () => {
+      const setDays = $$("br-days").checked, syncRsv = $$("br-rsv") && $$("br-rsv").checked;
+      let cnt = 0, plan = 0; const flPicked = [];
+      box.querySelectorAll(".br-card").forEach(card => {
+        if (!card.querySelector(".br-use").checked) return;
+        const r = brRead(card, items[+card.dataset.i] || { type: card.dataset.ty });
+        if (r.type === "flight") {
+          if (!r.no && !r.from) return;
+          flPicked.push(r); cnt++;
+        } else if (r.type === "train") {
+          if (!r.no && !r.from) return;
+          S.bookings.push({ d: [r.date ? dmyOf(r.date) : "", r.dep].filter(Boolean).join(" "), t: ["🚄 " + r.no, r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "", r.arr ? "ถึง " + r.arr : "", r.seat ? "ที่นั่ง " + r.seat : "", r.ref ? "รหัส " + r.ref : ""].filter(Boolean).join(" · ") });
+          if (syncRsv) brSyncOtherToRsv(r); cnt++;
+        } else if (r.type === "hotel") {
+          if (!r.name && !r.ref) return;
+          plan += brSaveHotel(r, setDays); if (syncRsv) brSyncOtherToRsv(r); cnt++;
+        } else {
+          if (!r.title && !r.code) return;
+          const ic = { transfer: "🚕", ticket: "🎟️", doc: "📑", other: "🧾" }[r.type] || "🧾";
+          S.bookings.push({ d: [r.date ? dmyOf(r.date) : "", r.time].filter(Boolean).join(" "), t: [ic + " " + (r.title || ""), r.pickup || r.dropoff ? (r.pickup || "?") + " → " + (r.dropoff || "?") : "", r.place, r.code ? "รหัส " + r.code : ""].filter(Boolean).join(" · ") });
+          if (syncRsv) brSyncOtherToRsv(r); cnt++;
+        }
+      });
+      if (flPicked.length) {
+        if (typeof flImportPicked === "function") plan += flImportPicked(flPicked, setDays);
+        if (syncRsv && typeof flSyncToRsv === "function") flSyncToRsv(flPicked);
+      }
+      if (!cnt) return toast("ยังไม่ได้เลือกรายการ");
+      if (usedJids.length && typeof rvaiCleanup === "function") usedJids.forEach(rvaiCleanup);
+      save(); $$("dlg").close(); renderAll(); toast("บันทึก " + cnt + " รายการ" + (plan ? " และใส่ลงแผน " + plan + " จุด" : ""));
+    };
+  };
+  $$("br-x").onclick = () => { stopped = true; $$("dlg").close(); };
   $$("br-img").onclick = e => {   // ยังไม่เป็นสมาชิก: ปิดหน้าต่างนี้ก่อน ไม่งั้นหน้าสมัครสมาชิกถูกบังอยู่ข้างหลังเหมือนกดแล้วไม่เกิดอะไร
     if (typeof gated !== "function" || !gated("ai")) return;
     e.preventDefault(); $$("dlg").close(); show("ai"); toast("อ่านจากรูปเป็นฟีเจอร์สำหรับสมาชิก");
   };
-  $$("br-img").onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) aiqSend("ticket", f); };
+  $$("br-img").onchange = async e => {
+    const files = e.target.files ? Array.from(e.target.files) : []; e.target.value = ""; if (!files.length) return;
+    const box = $$("br-res");
+    if (typeof aiqReadTicketPhotos !== "function") { toast("ระบบ AI ยังไม่พร้อม"); return; }
+    stopped = false;
+    box.innerHTML = `<div class="br-wait" style="margin-top:12px" role="status"><span class="ai-spin" aria-hidden="true"></span><span id="br-sub">กำลังย่อรูปและส่งให้ Gemini…</span></div>`;
+    try {
+      const res = await aiqReadTicketPhotos(files, { onStatus: t => { const s = $$("br-sub"); if (s) s.textContent = t; }, shouldStop: () => stopped || !$$("br-sub") });
+      if (res.stopped) return;
+      usedJids = usedJids.concat(res.jids || []);
+      if (!res.items.length) {
+        box.innerHTML = `<div class="warn" style="margin-top:12px">${esc(res.errors && res.errors.length && typeof flPhotoErrMsg === "function" ? flPhotoErrMsg(res.errors[0].code) : "ไม่พบรายละเอียดใบจองในรูป ลองถ่ายให้ชัดเต็มหน้า หรือวางข้อความแทน")}</div>`;
+        return;
+      }
+      items = items.concat(res.items);
+      renderItems(`✨ Gemini อ่านได้ ${res.items.length} รายการ${res.errors && res.errors.length ? ` (อ่านไม่ได้ ${res.errors.length} รูป)` : ""} ตรวจแก้ก่อนกดบันทึก`);
+    } catch (err) {
+      if (stopped) return;
+      const code = (err && err.code) || "failed";
+      if (code === "gated") { $$("dlg").close(); show("ai"); toast("อ่านจากรูปเป็นฟีเจอร์สำหรับสมาชิก"); return; }
+      box.innerHTML = `<div class="warn" style="margin-top:12px">${esc(typeof flPhotoErrMsg === "function" ? flPhotoErrMsg(code) : "อ่านรูปไม่สำเร็จ ลองวางข้อความแทน")}</div>`;
+    }
+  };
   $$("br-go").onclick = () => {
     const raw = $$("br-txt").value, box = $$("br-res"), start = activeTrip().start;
     if (raw.trim().length < 8) return toast("วางข้อความก่อน");
-    const items = [];
+    const next = [];
     const fl = parseTicket(raw, start).map(f => Object.assign({ type: "flight" }, f));
     const tr = parseTrainText(raw, start), h = parseHotelText(raw, start);
     if (h && (tr.some(x => x.ref && x.ref === h.ref) || fl.some(x => x.pnr && x.pnr === h.ref))) h.ref = "";   // เลขเดียวกับตั๋วเครื่องบิน/รถไฟ = ไม่ใช่รหัสโรงแรม ให้เติมเอง
-    if (h && !fl.length && !tr.length) items.push(h); else { items.push(...fl, ...tr); if (h && (h.name || h.cin)) items.push(h); }
-    if (!items.length) { box.innerHTML = `<div class="warn" style="margin-top:12px">อ่านไม่เจอเที่ยวบิน รถไฟ หรือที่พักในข้อความนี้ ลองคัดลอกให้ครบทั้งอีเมล หรือใช้ปุ่ม "อ่านจากรูป"</div>`; return; }
-    box.innerHTML = `<p style="margin:14px 0 6px;font-weight:500">พบ ${items.length} รายการ ตรวจและแก้ให้ถูกก่อนบันทึก</p>`
-      + items.map((it, i) => it.type === "flight"
-        ? `<div class="br-card" data-i="${i}"><label class="chk" style="margin:0 0 8px"><input type="checkbox" class="br-use" checked><span><b>✈️ ${esc(it.no || "เที่ยวบิน")}</b> ${esc(it.from)} → ${esc(it.to)}${it.date ? " · " + dmyOf(it.date) : ` <span class="br-q">ไม่แน่ใจวันที่</span>`}${it.dep ? " · " + esc(it.dep) : ""}</span></label><div class="mut" style="font-size:15px">รายละเอียดอื่น (เกต ที่นั่ง รหัสจอง) แก้ได้ที่แท็บกระเป๋าหลังบันทึก</div></div>`
-        : brCardHTML(it, i)).join("")
-      + `<label class="chk" style="margin-top:8px"><input type="checkbox" id="br-days" checked><span>ใส่ลงแผนรายวัน (สนามบิน / ที่พักของคืนที่พัก)</span></label>
-      <div class="acts" style="margin-top:12px"><button class="btn primary" id="br-save" style="--c:var(--accent)">บันทึกที่เลือก</button></div>`;
-    $$("br-save").onclick = () => {
-      const setDays = $$("br-days").checked; let cnt = 0, plan = 0;
-      box.querySelectorAll(".br-card").forEach(card => {
-        if (!card.querySelector(".br-use").checked) return;
-        const it = items[+card.dataset.i];
-        if (it.type === "flight") {
-          const old = it.no && S.flights.find(f => f.no === it.no && f.date === it.date), n = Object.assign({}, it); delete n.type;
-          if (old) { const m = Object.assign({}, old); Object.keys(n).forEach(k => { if (n[k]) m[k] = n[k]; }); flApply(old, m); } else S.flights.push(n);
-          if (setDays) plan += addFlightsToDays([old || n]); cnt++;
-        } else if (it.type === "train") {
-          const r = brRead(card, it); if (!r.no && !r.from) return;
-          S.bookings.push({ d: [r.date ? dmyOf(r.date) : "", r.dep].filter(Boolean).join(" "), t: ["🚄 " + r.no, r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "", r.arr ? "ถึง " + r.arr : "", r.seat ? "ที่นั่ง " + r.seat : "", r.ref ? "รหัส " + r.ref : ""].filter(Boolean).join(" · ") }); cnt++;
-        } else {
-          const r = brRead(card, it); if (!r.name && !r.ref) return;
-          plan += brSaveHotel(r, setDays); cnt++;
-        }
-      });
-      if (!cnt) return toast("ยังไม่ได้เลือกรายการ");
-      save(); $$("dlg").close(); renderAll(); toast("บันทึก " + cnt + " รายการ" + (plan ? " และใส่ลงแผน " + plan + " จุด" : ""));
-    };
+    if (h && !fl.length && !tr.length) next.push(h); else { next.push(...fl, ...tr); if (h && (h.name || h.cin)) next.push(h); }
+    if (!next.length) { box.innerHTML = `<div class="warn" style="margin-top:12px">อ่านไม่เจอเที่ยวบิน รถไฟ หรือที่พักในข้อความนี้ ลองคัดลอกให้ครบทั้งอีเมล หรือใช้ปุ่ม "อ่านจากรูป"</div>`; return; }
+    items = next; renderItems("");
   };
+  if (items.length) renderItems("✨ Gemini อ่านข้อมูลจากรูปให้แล้ว ตรวจแก้ก่อนกดบันทึก");
 }

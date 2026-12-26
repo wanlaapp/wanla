@@ -63,13 +63,13 @@ function renderRsv() {
     <div class="rv-priv">🔒 เก็บในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ไม่ซิงก์ข้ามเครื่อง ไม่แชร์ในทริปร่วมหรือคอมมูนิตี้</div>
     ${soonHTML}
     <div class="acts rv-top"><button class="btn primary" id="rv-add" style="--c:var(--accent)">➕ เพิ่มการจอง</button>${typeof rvaiStart === "function" ? rsvAiBtn("ส่งรูปให้ AI กรอก") : ""}${all.length ? `<button class="btn" id="rv-copyall">📋 คัดลอกทั้งหมดเป็นข้อความ</button>` : ""}</div>
-    ${typeof rvaiStart === "function" ? `<p class="mut rv-ainote">📷 ส่งรูปใบจองหรือแคปหน้าจอยืนยันให้ AI อ่านแล้วกรอกให้ (สมาชิก ต้องมีเน็ต) รูปถูกย่อและตัดตำแหน่ง GPS ในเครื่องก่อนส่ง และลบหลังอ่านเสร็จ ส่วนรายการที่บันทึกยังเก็บในเครื่องนี้เท่านั้น</p>` : ""}
+    ${typeof rvaiStart === "function" ? `<p class="mut rv-ainote">📷 ส่งรูปใบจองหรือแคปหน้าจอยืนยัน (เลือกหลายรูปได้) ให้ Google Gemini AI อ่านแล้วกรอกให้ (สมาชิก ต้องมีเน็ต · ราว 5–30 วินาที) รูปถูกย่อและตัดตำแหน่ง GPS ในเครื่องก่อนส่ง และลบหลังอ่านเสร็จ ส่วนรายการที่บันทึกยังเก็บในเครื่องนี้เท่านั้น</p>` : ""}
     ${all.length ? `<div class="rv-chips" role="group" aria-label="กรองตามประเภท">${chips}</div>${body || `<p class="mut" style="margin:14px">ไม่มีรายการในประเภทนี้</p>`}`
       : `<div class="card"><div class="panel rv-empty"><b>ยังไม่มีการจอง</b><p class="mut">จดไว้ที่นี่ เช่น ที่พัก ไฟลต์ รถรับส่ง ตั๋ว ประกัน eSIM จะได้เปิดเช็กรหัสจองและเบอร์โทรได้ในที่เดียว แม้ไม่มีเน็ต</p></div></div>`}`;
 }
 
 /* ---------- ฟอร์ม ---------- */
-const rsvAiBtn = label => `<label class="btn rv-aibtn">📷 ${label}<input type="file" accept="image/*" hidden data-rvai></label>`;
+const rsvAiBtn = label => `<label class="btn rv-aibtn">📷 ${label}<input type="file" accept="image/*" multiple hidden data-rvai></label>`;
 function rsvFieldHTML([k, l, ty, ph], v, miss) {
   if (ty === "kind") return `<label><span>${l}</span><select class="fld" data-k="${k}">${RSV_DOC_KINDS.map(x => `<option${x === v ? " selected" : ""}>${x}</option>`).join("")}</select></label>`;
   return `<label${miss ? ` class="rv-miss"` : ""}><span>${l}${miss ? ` <b class="rv-q">ไม่แน่ใจ</b>` : ""}</span><input class="fld" data-k="${k}" type="${ty === "num" ? "text" : ty}" value="${esc(v || "")}" ${ph ? `placeholder="${esc(ph)}"` : ""} autocomplete="off"${ty === "tel" ? ' inputmode="tel"' : ""}></label>`;

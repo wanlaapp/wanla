@@ -182,15 +182,54 @@ function dayFlightMapHTML(i) {
   });
   return `<div class="mapwrap flat fl-map">${flightMapSVG(S.days[i], seq, false)}</div>`;
 }
+function flLayoverMinutes(a, b) {
+  if (!a || !b || !a.to || !b.from || a.to !== b.from || !a.arr || !b.dep) return null;
+  const parseM = s => { const m = String(s || "").match(/^(\d{1,2}):(\d{2})$/); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+  const t1 = parseM(a.arr), t2 = parseM(b.dep); if (t1 == null || t2 == null) return null;
+  let dayDiff = 0;
+  if (a.date && b.date && /^\d{4}-\d{2}-\d{2}$/.test(a.date) && /^\d{4}-\d{2}-\d{2}$/.test(b.date)) {
+    const d1 = Date.UTC(+a.date.slice(0, 4), +a.date.slice(5, 7) - 1, +a.date.slice(8));
+    const d2 = Date.UTC(+b.date.slice(0, 4), +b.date.slice(5, 7) - 1, +b.date.slice(8));
+    dayDiff = Math.round((d2 - d1) / 864e5);
+  }
+  if (dayDiff < 0 || dayDiff > 1) return null;
+  const diff = dayDiff * 1440 + t2 - t1;
+  return diff >= 0 && diff <= 1440 ? diff : null;
+}
+function flLayoverHTML(a, b) {
+  if (!a || !b || !a.to || !b.from || a.to !== b.from) return "";
+  const mins = flLayoverMinutes(a, b);
+  if (a.date && b.date && a.date !== b.date && mins == null) return "";
+  const dur = mins != null ? (mins >= 60 ? Math.floor(mins / 60) + " ชม." + (mins % 60 ? " " + (mins % 60) + " นาที" : "") : mins + " นาที") : "";
+  const short = mins != null && mins < 90;
+  return `<div class="fl-trans${short ? " warn" : ""}">🔄 ต่อเครื่องที่ ${esc(apName(a.to))} (${esc(a.to)})${dur ? " · รอ " + dur : ""}${short ? " · ⚠️ เวลาต่อเครื่องสั้น" : ""}</div>`;
+}
+function flListWithLayoverHTML(list) {
+  return list.map((x, i) => (i > 0 ? flLayoverHTML(list[i - 1].f, x.f) : "") + flightCardHTML(x.f, x.k)).join("");
+}
+function flSyncToRsv(flights) {
+  if (!Array.isArray(flights) || !flights.length || typeof rsvLoad !== "function" || typeof rsvClean !== "function" || typeof rsvSave !== "function") return 0;
+  const curList = rsvLoad(), next = curList.slice(); let added = 0;
+  flights.forEach(f => {
+    if (!f || (!f.no && !f.from && !f.to)) return;
+    const key = [f.no || "", f.date || "", f.from || "", f.to || ""].join("|").toUpperCase();
+    const exists = next.some(r => r.type === "flight" && [r.no || "", r.date || "", r.from || "", r.to || ""].join("|").toUpperCase() === key);
+    if (exists) return;
+    const item = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: "flight", status: "ok", airline: f.airline || "", no: f.no || "", from: f.from || "", to: f.to || "", date: f.date || "", time: f.dep || "", endTime: f.arr || "", code: f.pnr || "", bag: f.bag || "", note: [f.termD ? "อาคารออก " + f.termD : "", f.termA ? "อาคารถึง " + f.termA : "", f.gate ? "เกต " + f.gate : "", f.seat ? "ที่นั่ง " + f.seat : ""].filter(Boolean).join(" · ") };
+    next.push(...rsvClean([item])); added++;
+  });
+  if (added) rsvSave(next);
+  return added;
+}
 function dayFlightsHTML(i, withMap) {
   const list = flightsForDay(i); if (!list.length) return "";
-  return `<div class="section-title">เที่ยวบินวันนี้</div>${withMap ? dayFlightMapHTML(i) : ""}${list.map(x => flightCardHTML(x.f, x.k)).join("")}${FL_NOTE}`;
+  return `<div class="section-title">เที่ยวบินวันนี้</div>${withMap ? dayFlightMapHTML(i) : ""}${flListWithLayoverHTML(list)}${FL_NOTE}`;
 }
 function flightsSectionHTML() {
   const list = S.flights.map((f, k) => ({ f, k })).sort((a, b) => flSort(a.f, b.f));
   return `<div class="section-title">เที่ยวบิน</div>
-    ${list.length ? list.map(x => flightCardHTML(x.f, x.k)).join("") + FL_NOTE : `<div class="card"><div class="panel"><p class="mut" style="margin:0">ยังไม่มีเที่ยวบิน วางข้อความจากตั๋วหรือเพิ่มเองได้เลย</p></div></div>`}
-    <div class="acts" style="margin:10px 2px 0"><button class="btn primary" style="--c:var(--accent)" data-flimp="1">📋 อ่านจากตั๋ว</button><button class="btn" data-fladd="1">+ เพิ่มเที่ยวบินเอง</button></div>`;
+    ${list.length ? flListWithLayoverHTML(list) + FL_NOTE : `<div class="card"><div class="panel"><p class="mut" style="margin:0">ยังไม่มีเที่ยวบิน ส่งรูปตั๋ว (เลือกหลายขาต่อเครื่องได้) วางข้อความ หรือเพิ่มเองได้เลย</p></div></div>`}
+    <div class="acts" style="margin:10px 2px 0;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านจากรูปตั๋ว<input type="file" accept="image/*" multiple hidden data-flphoto="1"></label><button class="btn" data-flimp="1">📋 วางข้อความตั๋ว</button><button class="btn" data-fladd="1">+ เพิ่มเที่ยวบินเอง</button></div>`;
 }
 
 /* ---------- ฟอร์ม ---------- */
@@ -205,41 +244,136 @@ function flRead(box) {
   return f;
 }
 const ADDDAY_HTML = `<label class="chk" style="margin-top:10px"><input type="checkbox" id="fl-day" checked><span>ใส่สนามบินลงแผนของวันบินด้วย (ขึ้นแผนที่วันบิน)</span></label>`;
+function flPhotoErrMsg(code) {
+  if (code === "gated") return "การให้ AI อ่านรูปตั๋วเป็นฟีเจอร์สมาชิก ดูสิทธิ์ได้ที่หน้า AI หรือกรอกเองได้";
+  if (code === "offline") return "ตอนนี้ไม่มีเน็ต AI อ่านรูปไม่ได้ ลองวางข้อความตั๋วหรือเพิ่มเอง";
+  if (code === "sign_in") return "ต้องเข้าสู่ระบบบัญชีก่อนส่งรูปให้ AI อ่าน";
+  if (typeof AIQ_ERR !== "undefined" && AIQ_ERR[code]) return AIQ_ERR[code];
+  if (typeof JOB_ERR === "function" && code === "not_a_ticket") return JOB_ERR(code);
+  return "AI อ่านรูปตั๋วไม่สำเร็จ ลองรูปที่ชัดขึ้นหรือวางข้อความตั๋วแทน";
+}
+async function flReadPhotosDialog(files, existingLegs, existingJids) {
+  if (typeof aiqReadTicketPhotos !== "function") return toast("ระบบ AI ยังไม่พร้อม");
+  if (typeof gated === "function" && gated("ai")) { dlg(`<h3 style="margin-top:0">🔒 ฟีเจอร์สำหรับสมาชิก</h3><div class="warn" role="alert">${esc(flPhotoErrMsg("gated"))}</div><div class="acts" style="margin-top:12px"><button class="btn primary" id="flp-ai" style="--c:var(--accent)">ดูสิทธิ์สมาชิก</button><button class="btn" id="flp-man">วางข้อความ / กรอกเอง</button></div>`); $("#flp-ai").onclick = () => { $("#dlg").close(); show("ai"); }; $("#flp-man").onclick = () => flightImport(existingLegs, existingJids); return; }
+  let stopped = false;
+  dlg(`<h3 style="margin-top:0">📷 Gemini กำลังอ่านรูปตั๋ว</h3><div class="ai-wait" role="status"><span class="ai-spin" aria-hidden="true"></span><span id="flp-sub">กำลังย่อรูปและส่ง…</span></div><p class="mut" style="font-size:15px;margin:10px 0 0;line-height:1.55">ปกติราว 5–30 วินาที (ผ่าน Google Gemini AI) · ส่งพร้อมกันหลายรูปได้ถ้ามีต่อเครื่อง · รูปถูกลบหลังอ่านเสร็จ</p><div class="acts" style="margin-top:12px"><button class="btn" id="flp-x">ยกเลิก</button></div>`);
+  $("#flp-x").onclick = () => { stopped = true; $("#dlg").close(); };
+  try {
+    const res = await aiqReadTicketPhotos(files, { onStatus: t => { const el = document.getElementById("flp-sub"); if (el) el.textContent = t; }, shouldStop: () => stopped || !document.getElementById("flp-sub") });
+    if (res.stopped) return;
+    const newLegs = res.items.filter(x => x.type === "flight");
+    const merged = (existingLegs || []).concat(newLegs);
+    const jids = (existingJids || []).concat(res.jids || []);
+    if (!newLegs.length) {
+      const other = res.items.find(x => x.type !== "flight");
+      if (other && typeof bookReadDialog === "function") {
+        toast("รูปนี้ไม่ใช่ตั๋วเครื่องบิน เปิดในหน้าอ่านใบจองให้แล้ว");
+        return bookReadDialog({ items: res.items, jids });
+      }
+      dlg(`<h3 style="margin-top:0">ไม่พบข้อมูลเที่ยวบินในรูป</h3><div class="warn" role="alert">${esc(res.errors && res.errors.length ? flPhotoErrMsg(res.errors[0].code) : "ลองถ่ายให้ชัดเห็นเลขไฟลต์ สนามบิน และเวลา หรือเพิ่มเอง")}</div><div class="acts" style="margin-top:12px"><button class="btn primary" id="flp-man" style="--c:var(--accent)">วางข้อความ / กรอกเอง</button><button class="btn" id="flp-x">ปิด</button></div>`);
+      $("#flp-man").onclick = () => flightImport(existingLegs, jids);
+      $("#flp-x").onclick = () => $("#dlg").close();
+      return;
+    }
+    flightImport(merged, jids, res.errors && res.errors.length ? `อ่านได้ ${newLegs.length} ขา (มี ${res.errors.length} รูปที่อ่านไม่ได้)` : "");
+  } catch (e) {
+    if (stopped) return;
+    const code = (e && e.code) || "failed";
+    dlg(`<h3 style="margin-top:0">อ่านรูปตั๋วไม่ได้</h3><div class="warn" role="alert">${esc(flPhotoErrMsg(code))}</div><div class="acts" style="margin-top:12px">${code === "sign_in" ? `<button class="btn primary" id="flp-acct" style="--c:var(--accent)">ไปหน้าบัญชี</button>` : ""}<button class="btn" id="flp-man">วางข้อความ / กรอกเอง</button><button class="btn" id="flp-x">ปิด</button></div>`);
+    const ga = $("#flp-acct"); if (ga) ga.onclick = () => { $("#dlg").close(); show("acct"); };
+    $("#flp-man").onclick = () => flightImport(existingLegs, existingJids);
+    $("#flp-x").onclick = () => $("#dlg").close();
+  }
+}
+document.addEventListener("change", e => {
+  const inp = e.target; if (!inp || !inp.matches || !inp.matches("input[data-flphoto]")) return;
+  const files = inp.files ? Array.from(inp.files) : []; inp.value = "";
+  if (files.length) flReadPhotosDialog(files);
+});
 function flightForm(i) {
   const editing = i != null, f = editing ? S.flights[i] : {};
-  dlg(`<h3 style="margin-top:0">${editing ? "แก้ไขเที่ยวบิน" : "เพิ่มเที่ยวบิน"}</h3><div id="fl-one">${flFieldsHTML(f, "fo")}</div>${editing ? "" : ADDDAY_HTML}
-    <div class="acts" style="margin-top:12px"><button class="btn primary" id="fl-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="fl-x">ยกเลิก</button>${editing ? `<button class="btn ghost" id="fl-del" style="color:var(--danger)">ลบ</button>` : ""}</div>`);
-  $("#fl-x").onclick = () => $("#dlg").close();
-  if (editing) $("#fl-del").onclick = () => confirmDlg("ลบเที่ยวบิน " + (f.no || "") + "?", () => { flRemove(i); save(); renderAll(); });
-  $("#fl-ok").onclick = () => {
-    const n = flRead($("#fl-one")); if (!n.no && !n.from) return toast("ใส่เลขไฟลต์หรือต้นทาง");
-    if (editing) flApply(S.flights[i], n); else S.flights.push(n);
-    const added = !editing && $("#fl-day").checked ? addFlightsToDays([n]) : 0;
-    save(); $("#dlg").close(); renderAll(); toast(added ? "บันทึกแล้ว และใส่สนามบินลงวันบิน" : "บันทึกแล้ว");
+  let extra = editing ? [] : [];
+  const draw = () => {
+    dlg(`<h3 style="margin-top:0">${editing ? "แก้ไขเที่ยวบิน" : "เพิ่มเที่ยวบิน"}</h3><div id="fl-one">${flFieldsHTML(f, "fo")}</div><div id="fl-extra">${extra.map((x, k) => `<div class="fl-pick" data-ex="${k}" style="margin-top:10px"><div class="wz-fl-h"><b>🔄 ขาต่อเครื่อง ${k + 2}</b><button type="button" class="btn sm ghost" data-exrm="${k}" aria-label="ลบขาต่อเครื่อง">✕</button></div>${flFieldsHTML(x, "fx" + k)}</div>`).join("")}</div>${editing ? "" : `<div class="acts" style="margin-top:8px"><button type="button" class="btn sm" id="fl-addleg">🔄 + เพิ่มขาต่อเครื่อง</button></div>${ADDDAY_HTML}`}
+      <div class="acts" style="margin-top:12px"><button class="btn primary" id="fl-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="fl-x">ยกเลิก</button>${editing ? `<button class="btn ghost" id="fl-del" style="color:var(--danger)">ลบ</button>` : ""}</div>`);
+    $("#fl-x").onclick = () => $("#dlg").close();
+    if (editing) $("#fl-del").onclick = () => confirmDlg("ลบเที่ยวบิน " + (f.no || "") + "?", () => { flRemove(i); save(); renderAll(); });
+    const addL = $("#fl-addleg");
+    if (addL) addL.onclick = () => {
+      Object.assign(f, flRead($("#fl-one")));
+      extra = [...document.querySelectorAll("#fl-extra [data-ex]")].map(flRead);
+      const last = extra.length ? extra[extra.length - 1] : f;
+      extra.push({ no: "", date: last.date || "", from: last.to || "", to: "", dep: "", arr: "", termD: "", gate: "", seat: "", pnr: last.pnr || "" });
+      draw();
+    };
+    document.querySelectorAll("#fl-extra [data-exrm]").forEach(b => b.onclick = () => {
+      Object.assign(f, flRead($("#fl-one")));
+      extra = [...document.querySelectorAll("#fl-extra [data-ex]")].map(flRead);
+      extra.splice(+b.dataset.exrm, 1); draw();
+    });
+    $("#fl-ok").onclick = () => {
+      const n = flRead($("#fl-one")); if (!n.no && !n.from) return toast("ใส่เลขไฟลต์หรือต้นทาง");
+      if (editing) flApply(S.flights[i], n);
+      const allLegs = editing ? [n] : [n].concat([...document.querySelectorAll("#fl-extra [data-ex]")].map(flRead).filter(x => x.no || x.from));
+      const added = editing ? 0 : flImportPicked(allLegs, $("#fl-day").checked);
+      if (!editing) flSyncToRsv(allLegs);
+      save(); $("#dlg").close(); renderAll(); toast(allLegs.length > 1 ? `บันทึก ${allLegs.length} ขา` + (added ? " และใส่ลงวันบินแล้ว" : "") : added ? "บันทึกแล้ว และใส่สนามบินลงวันบิน" : "บันทึกแล้ว");
+    };
   };
+  draw();
 }
-function flightImport() {
+function flightImport(preloadedLegs, jids, notice) {
+  let legs = Array.isArray(preloadedLegs) ? preloadedLegs.slice() : [], usedJids = Array.isArray(jids) ? jids.slice() : [];
   dlg(`<h3 style="margin-top:0">อ่านจากตั๋ว</h3>
-    <ol class="fl-how">${TICKET_HOW}</ol>
-    <p class="mut" style="margin:0 0 8px;font-size:15px">วางข้อความจากอีเมลยืนยันหรือแอปจองได้เหมือนกัน แอปอ่านในเครื่องนี้เท่านั้น ไม่ส่งข้อมูลออกไปไหน</p>
+    <div class="acts" style="margin:0 0 10px;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านจากรูปตั๋ว (เลือกได้หลายรูป)<input type="file" accept="image/*" multiple id="fl-img" hidden></label><button class="btn" id="fl-x">ปิด</button></div>
+    <p class="mut" style="margin:0 0 8px;font-size:15px">รองรับตั๋วที่มีต่อเครื่อง: ส่งรูปตั๋วได้เลย (Gemini อ่านให้ราว 5–30 วินาที) หรือวางข้อความตั๋วด้านล่าง (อ่านในเครื่อง ไม่ส่งออก)</p>
+    <details${legs.length ? "" : ""} style="margin-bottom:8px"><summary class="mut" style="cursor:pointer;font-size:15px;min-height:44px;display:flex;align-items:center">วิธีคัดลอกข้อความจากรูปตั๋ว (ถ้าไม่ใช้รูป)</summary><ol class="fl-how" style="margin-top:6px">${TICKET_HOW}</ol></details>
     <textarea class="note-box" id="fl-txt" placeholder="วางข้อความจากตั๋วที่นี่"></textarea>
-    <div class="acts" style="margin-top:10px"><button class="btn primary" id="fl-go" style="--c:var(--accent)">อ่านข้อมูล</button><button class="btn" id="fl-x">ปิด</button></div>
+    <div class="acts" style="margin-top:10px"><button class="btn" id="fl-go">อ่านข้อความ (ในเครื่อง)</button></div>
     <div id="fl-res"></div>`);
   $("#fl-x").onclick = () => $("#dlg").close();
-  $("#fl-go").onclick = () => {
-    const res = parseTicket($("#fl-txt").value, activeTrip().start), box = $("#fl-res");
-    if (!res.length) { box.innerHTML = `<div class="warn" style="margin-top:12px">ไม่พบเลขไฟลต์หรือรหัสสนามบินในข้อความ ลองคัดลอกให้ครบทั้งหน้า หรือกด "+ เพิ่มเที่ยวบินเอง"</div>`; return; }
-    box.innerHTML = `<p style="margin:14px 0 6px;font-weight:500">พบ ${res.length} เที่ยวบิน ตรวจและแก้ให้ถูกก่อนบันทึก</p>
-      ${res.map((f, k) => `<div class="fl-pick" data-r="${k}"><label class="chk" style="margin:0 0 6px"><input type="checkbox" class="fl-use" checked><span><b>${esc(f.no || "เที่ยวบิน " + (k + 1))}</b> ${esc(f.from)} → ${esc(f.to)}</span></label>${flFieldsHTML(f, "fr" + k)}</div>`).join("")}
+  const readCurrent = () => [...document.querySelectorAll("#fl-res .fl-pick")].map(el => ({ f: flRead(el), use: el.querySelector(".fl-use").checked }));
+  const drawLegs = (msg) => {
+    const box = $("#fl-res"); if (!box) return;
+    if (!legs.length) { box.innerHTML = msg ? `<div class="warn" style="margin-top:12px">${esc(msg)}</div>` : ""; return; }
+    box.innerHTML = `${msg ? `<div class="warn" style="margin-top:10px">${esc(msg)}</div>` : ""}<p style="margin:14px 0 6px;font-weight:500">พบ ${legs.length} เที่ยวบิน ตรวจและแก้ให้ถูกก่อนบันทึก</p>
+      ${legs.map((f, k) => `${k > 0 ? flLayoverHTML(legs[k - 1], f) : ""}<div class="fl-pick" data-r="${k}"><div class="wz-fl-h"><label class="chk" style="margin:0"><input type="checkbox" class="fl-use" checked><span><b>${esc(f.no || "เที่ยวบิน " + (k + 1))}</b> ${esc(f.from || "?")} → ${esc(f.to || "?")}</span></label>${legs.length > 1 ? `<button type="button" class="btn sm ghost" data-flx="${k}" aria-label="ลบขานี้">✕</button>` : ""}</div>${flFieldsHTML(f, "fr" + k)}</div>`).join("")}
+      <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="fl-addtrans">🔄 + เพิ่มขาต่อเครื่อง</button><label class="btn sm" style="cursor:pointer">📷 เพิ่มรูปอีกขา<input type="file" accept="image/*" multiple id="fl-img-more" hidden></label></div>
       ${ADDDAY_HTML}
-      <div class="acts" style="margin-top:12px"><button class="btn primary" id="fl-save" style="--c:var(--accent)">บันทึกที่เลือก</button></div>`;
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="fl-rsv" checked><span>เก็บในแท็บ "การจอง" ด้วย (เก็บในเครื่องนี้เท่านั้น)</span></label>
+      <div class="acts" style="margin-top:12px"><button class="btn primary" id="fl-save" style="--c:var(--accent)">บันทึกทั้งหมด (${legs.length} ขา)</button></div>`;
+    box.querySelectorAll("[data-flx]").forEach(b => b.onclick = () => {
+      const curL = readCurrent().map(x => x.f); curL.splice(+b.dataset.flx, 1); legs = curL; drawLegs();
+    });
+    $("#fl-addtrans").onclick = () => {
+      const curL = readCurrent().map(x => x.f), last = curL[curL.length - 1] || {};
+      curL.push({ no: "", date: last.date || "", from: last.to || "", to: "", dep: "", arr: "", termD: "", gate: "", seat: "", pnr: last.pnr || "" });
+      legs = curL; drawLegs();
+    };
+    const moreImg = $("#fl-img-more");
+    if (moreImg) moreImg.onchange = e => {
+      const fs = e.target.files ? Array.from(e.target.files) : []; e.target.value = "";
+      if (fs.length) flReadPhotosDialog(fs, readCurrent().map(x => x.f), usedJids);
+    };
     $("#fl-save").onclick = () => {
-      const picked = [...box.querySelectorAll(".fl-pick")].filter(x => x.querySelector(".fl-use").checked).map(flRead).filter(f => f.no || f.from);
+      const picked = readCurrent().filter(x => x.use).map(x => x.f).filter(f => f.no || f.from);
       if (!picked.length) return toast("ยังไม่ได้เลือกเที่ยวบิน");
       const added = flImportPicked(picked, $("#fl-day").checked);
+      if ($("#fl-rsv") && $("#fl-rsv").checked) flSyncToRsv(picked);
+      if (usedJids.length && typeof rvaiCleanup === "function") usedJids.forEach(rvaiCleanup);
       save(); $("#dlg").close(); renderAll(); toast("บันทึก " + picked.length + " เที่ยวบิน" + (added ? " และใส่สนามบินลงวันบินแล้ว" : ""));
     };
   };
+  $("#fl-img").onchange = e => {
+    const fs = e.target.files ? Array.from(e.target.files) : []; e.target.value = "";
+    if (fs.length) flReadPhotosDialog(fs, legs, usedJids);
+  };
+  $("#fl-go").onclick = () => {
+    const res = parseTicket($("#fl-txt").value, activeTrip().start);
+    if (!res.length) { $("#fl-res").innerHTML = `<div class="warn" style="margin-top:12px">ไม่พบเลขไฟลต์หรือรหัสสนามบินในข้อความ ลองคัดลอกให้ครบทั้งหน้า หรือใช้ปุ่ม "อ่านจากรูปตั๋ว"</div>`; return; }
+    legs = res; drawLegs();
+  };
+  if (legs.length) drawLegs(notice || "");
 }
 
 /* จุดสนามบินในวันบินเป็น "สำเนา" ของ S.flights (แผนที่/ป้ายนับ/เส้นบิน/การ์ดล่างแผนที่อ่านจากจุดในวัน) ดังนั้นทุกครั้งที่ลบ/แก้เที่ยวบินต้องซิงก์จุดพวกนี้ตามด้วยทางนี้ทางเดียว */
@@ -315,11 +449,13 @@ function addFlightsToDays(list) {
     pts.push(mk(f.to, { desc: f.arr ? "ถึง " + f.arr : "", leg: "flight", legText, syn: [f.id] }));
     const tc = tripCountry(), inbound = apCountry(f.from) !== tc && apCountry(f.to) === tc, outbound = apCountry(f.from) === tc && apCountry(f.to) !== tc;
     let lead = 0; while (lead < day.points.length && day.points[lead].kind === "air") lead++;
-    if (inbound) {   // v115: ขาเข้าจากนอกประเทศของทริป = ต้นวันเสมอ (ไม่ต่อท้ายที่เที่ยว ไม่งั้นระบบคิดว่าต้องขับกลับต้นทาง)
+    if (chain) {
+      day.points.splice(day.points.indexOf(org) + 1, 0, ...pts);
+    } else if (inbound) {   // v115: ขาเข้าจากนอกประเทศของทริป = ต้นวันเสมอ (ไม่ต่อท้ายที่เที่ยว ไม่งั้นระบบคิดว่าต้องขับกลับต้นทาง)
       if (lead && day.points[lead - 1].code === f.from) { if (Array.isArray(day.points[lead - 1].syn)) flMark(day.points[lead - 1], f); if (f.dep) day.points[lead - 1].desc = (day.points[lead - 1].desc ? day.points[lead - 1].desc + " · " : "") + "ต่อเครื่อง " + f.dep; day.points.splice(lead, 0, pts[pts.length - 1]); }
       else day.points.unshift(...pts);
     }
-    else if (outbound || chain || !(f.dep && f.dep < "12:00") || !day.points.length) day.points.push(...pts); else day.points.unshift(...pts);   // ขาออกนอกประเทศ = ท้ายวัน · อื่นๆ บินเช้า = ต้นวัน บินบ่าย/เย็น = ท้ายวัน
+    else if (outbound || !(f.dep && f.dep < "12:00") || !day.points.length) day.points.push(...pts); else day.points.unshift(...pts);   // ขาออกนอกประเทศ = ท้ายวัน · อื่นๆ บินเช้า = ต้นวัน บินบ่าย/เย็น = ท้ายวัน
     if (/^วันที่ \d+$/.test(day.title || "")) day.title = "✈ " + apName(f.from).split(" ")[0] + " → " + apName(f.to).split(" ")[0];
     changed++;
   });
