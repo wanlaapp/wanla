@@ -51,7 +51,7 @@ Object.assign(LANG_EN, {
   "ส่งภาพแคป": "Send screenshot",
   "กำลังส่งภาพแคป…": "Sending screenshot…",
   "กำลังเปิดคลิป… (รอ AI ของ Wanla หาลิงก์เต็ม)": "Opening the clip… (waiting for Wanla's AI to find the full link)",
-  "AI กำลังอ่านภาพแคป… (ราว 1 นาที)": "AI is reading the screenshot… (about 1 minute)",
+  "AI กำลังอ่านภาพแคป… (ราว 5–30 วินาที)": "AI is reading the screenshot… (about 5–30 seconds)",
   "กำลังเตรียมคลิป…": "Preparing the clip…",
   "วันนี้คือ DAY {n}": "Today is DAY {n}",
   "ทริปจบแล้ว ขอบคุณที่ใช้ด้วยกัน": "Trip finished. Thanks for using Wanla!",

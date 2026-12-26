@@ -104,7 +104,8 @@ create or replace function public.clip_submit(p_path text, p_day_limit int defau
 returns uuid language plpgsql security definer set search_path = public as $$
 declare uid uuid; jid uuid;
 begin
-  if auth.uid() is null or split_part(p_path, '/', 1) <> auth.uid()::text then raise exception 'bad path'; end if;
+  -- ต้องเป็น <uid>/<ไฟล์> เท่านั้น (กัน '../' ที่พา worker ซึ่งถือ service_role ไปไฟล์คนอื่น)
+  if auth.uid() is null or p_path is null or p_path !~ ('^' || auth.uid()::text || '/[A-Za-z0-9_-]{1,80}\.(mp4|mov|webm)$') then raise exception 'bad path'; end if;
   uid := _ai_job_take('clip', p_day_limit, p_month_limit);
   insert into clip_jobs (user_id, kind, path) values (uid, 'clip', p_path) returning id into jid;
   return jid;
@@ -131,7 +132,8 @@ returns uuid language plpgsql security definer set search_path = public as $$
 declare uid uuid; jid uuid;
 begin
   if p_kind not in ('menu','ticket','sign') then raise exception 'bad kind'; end if;
-  if auth.uid() is null or split_part(p_path, '/', 1) <> auth.uid()::text then raise exception 'bad path'; end if;
+  -- ต้องเป็น <uid>/<ไฟล์> เท่านั้น (กัน '../' ที่พา worker ซึ่งถือ service_role ไปไฟล์คนอื่น)
+  if auth.uid() is null or p_path is null or p_path !~ ('^' || auth.uid()::text || '/[A-Za-z0-9_-]{1,80}\.(jpg|jpeg)$') then raise exception 'bad path'; end if;
   uid := _ai_job_take(p_kind);
   insert into clip_jobs (user_id, kind, path) values (uid, p_kind, p_path) returning id into jid;
   return jid;

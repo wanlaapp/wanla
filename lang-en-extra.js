@@ -1862,7 +1862,7 @@ Object.assign(LANG_EN, {
   "✨ AI กรอกให้จากรูป ตรวจให้ถูกก่อนกดบันทึก ช่องที่ AI อ่านไม่ได้เว้นว่างไว้ให้เติมเอง": "✨ Filled in by AI from the photo. Check everything before you save. Fields AI could not read are left empty for you to fill in.",
   "🔁 เปลี่ยนประเภท": "🔁 Change type",
   "📷 AI กำลังอ่านใบจอง": "📷 AI is reading your booking",
-  "ปกติราว 1 นาที ถ้าเครื่องผู้พัฒนาปิดอยู่จะนานกว่านั้น · รูปถูกย่อและตัดตำแหน่ง GPS ในเครื่องก่อนส่ง และถูกลบหลังอ่านเสร็จ": "Usually about 1 minute, longer if the developer's computer is off · The photo is shrunk and stripped of GPS location on this device before sending, and deleted after reading",
+  "ปกติราว 5–30 วินาที (ประมวลผลผ่าน Google Gemini AI) · รูปถูกย่อและตัดตำแหน่ง GPS ในเครื่องก่อนส่ง และถูกลบหลังอ่านเสร็จ": "Usually about 5–30 seconds (processed via Google Gemini AI) · The photo is shrunk and stripped of GPS location on this device before sending, and deleted after reading",
   "กำลังย่อรูปและส่ง…": "Shrinking and sending the photo…",
   "AI กำลังอ่านรูป…": "AI is reading the photo…",
   "รอคิว AI…": "Waiting in the AI queue…",
@@ -1888,7 +1888,7 @@ Object.assign(LANG_EN, {
   "AI อ่านไม่ชัด": "AI could not read it clearly",
   "ไม่เห็นรายละเอียดการจองในรูปนี้ ลองถ่ายให้ชัดและเต็มหน้า หรือแคปหน้าจอยืนยันการจอง แล้วเลือกรูปใหม่": "No booking details visible in this photo. Try a clear, full-page photo or a screenshot of the confirmation, then choose it again.",
   "AI ยังไม่ตอบ": "AI has not replied yet",
-  "รอนานกว่าปกติ (ถ้าเครื่องผู้พัฒนาปิดอยู่ จะได้ผลเมื่อเปิด) ผลจะขึ้นในหน้า AI เมื่ออ่านเสร็จ ระหว่างนี้กรอกเองได้": "Taking longer than usual (if the developer's computer is off, the result comes when it is back on). The result will appear on the AI page when ready. You can fill in the form yourself meanwhile.",
+  "รอนานกว่าปกติ ระบบยังประมวลผลต่อให้ ผลจะขึ้นในหน้า AI เมื่ออ่านเสร็จ ระหว่างนี้กรอกเองได้": "Taking longer than usual. The system is still processing it, and the result will appear on the AI page when ready. You can fill in the form yourself meanwhile.",
   "⭐ รีวิว": "⭐ Reviews",
   "小红书 ต้องมีแอป/ล็อกอิน": "小红书 needs the app / a login",
   "เปิดแอป 小红书 ไม่ได้ · คัดลอกคำค้นหาแล้ว วางค้นหาในแอปได้": "Couldn't open the 小红书 app · search term copied, paste it in the app",
@@ -1898,4 +1898,5 @@ Object.assign(LANG_EN, {
   "ลิงก์เปิด 大众点评 / 美团 / 小红书 ค้นร้านนี้ + ดูโปรและรีวิว": "Links to open 大众点评 / 美团 / 小红书 to search this restaurant + see deals and reviews",
   "คัดลอกชื่อ {*} แล้ว · วางค้นหาใน WeChat ได้เลย": "Copied {1} · paste it in the WeChat search",
   "💬 ใน WeChat ค้นหา 毕棚沟景区 (บัญชีทางการของสถานที่) หรือมินิโปรแกรม 阿坝旅游": "💬 In WeChat search 毕棚沟景区 (the scenic area's official account) or the mini program 阿坝旅游",
+  "🤖 เปิดคลิป TikTok และให้ AI อ่านเพิ่ม": "🤖 Open TikTok clip & let AI read more",
 });

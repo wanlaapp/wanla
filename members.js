@@ -57,7 +57,7 @@ function renderAI() {
     <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button class="btn" id="tk-find" style="--c:var(--accent)">✅ หาชื่อทันที (ในเครื่อง)</button><button class="btn" id="tk-ai">🤖 ให้ AI อ่านละเอียด</button></div>
     <div id="tk-out"></div>
     <div class="aiq-up"><label class="btn" for="aiq-file">🎬 อัปโหลดคลิปให้ AI ดู</label><input type="file" id="aiq-file" accept="video/mp4,video/quicktime,video/webm" hidden></div>
-    <p class="mut" style="font-size:15px;margin:6px 0 0;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน เก็บแค่ชื่อสถานที่<br>AI ของ Wanla อ่านให้ตามคิว ปกติได้ผลในราว 1 นาที ถ้าระบบปิดพักอยู่จะได้ผลเมื่อเปิดอีกครั้ง (อาจหลายชั่วโมง) ผลจะขึ้นในรายการด้านล่าง</p>
+    <p class="mut" style="font-size:15px;margin:6px 0 0;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน เก็บแค่ชื่อสถานที่<br>ประมวลผลผ่าน Google Gemini AI ปกติได้ผลในราว 5–30 วินาที (คลิปวิดีโออาจนานกว่าเล็กน้อย) ผลจะขึ้นในรายการด้านล่าง</p>
     <div class="flab" style="margin-top:12px">📷 ถ่ายรูปให้ AI ช่วย</div>
     <div class="aiq-photo">
       <label><i>🍜</i>แปลเมนูอาหาร<input type="file" accept="image/*" data-aiqphoto="menu" hidden></label>
@@ -128,8 +128,10 @@ function bindAI() {
   g("am-local").onclick = () => { show("days"); placeForm(null); };
   g("tk-find").onclick = () => {
     const txt = g("tk-t").value.trim(); if (!txt) return toast("วางข้อความรีวิวก่อน");
-    const list = findPlacesInText(txt), links = (txt.match(/https?:\/\/\S+/g) || []).length;
-    g("tk-out").innerHTML = `${links ? `<p class="mut" style="font-size:15px;margin:8px 0 4px">พบลิงก์ ${links} ลิงก์ (แอปไม่ได้เปิดอ่านลิงก์)</p>` : ""}${list.length ? list.map((x, i) => `<div class="nv-row"><b>${esc(String(x.name).split(" (")[0])}</b><span class="mut">${esc(x.zh)} · ${esc((CITIES[x.city] || {}).th || "")}${x.ll ? "" : " · ไม่มีพิกัด (Amap หาให้ตอนนำทาง)"}</span>${addDayHTML(x, "tk|" + i)}</div>`).join("") : `<p class="mut" style="margin:8px 0 0">ไม่พบชื่อสถานที่ที่แอปรู้จัก ลองวางชื่อภาษาจีนของสถานที่ (เช่น 宽窄巷子)</p>`}`;
+    const list = findPlacesInText(txt), hasTk = TIKTOK_RE.test(txt), links = (txt.match(/https?:\/\/\S+/g) || []).length;
+    if (!list.length && hasTk) { aiqSend("text", txt.slice(0, 6000)); return; }
+    g("tk-out").innerHTML = `${links && !hasTk ? `<p class="mut" style="font-size:15px;margin:8px 0 4px">พบลิงก์ ${links} ลิงก์ (แอปไม่ได้เปิดอ่านลิงก์)</p>` : ""}${list.length ? list.map((x, i) => `<div class="nv-row"><b>${esc(String(x.name).split(" (")[0])}</b><span class="mut">${esc(x.zh)} · ${esc((CITIES[x.city] || {}).th || "")}${x.ll ? "" : " · ไม่มีพิกัด (Amap หาให้ตอนนำทาง)"}</span>${addDayHTML(x, "tk|" + i)}</div>`).join("") : `<p class="mut" style="margin:8px 0 0">ไม่พบชื่อสถานที่ที่แอปรู้จัก ลองวางชื่อภาษาจีนของสถานที่ (เช่น 宽窄巷子)</p>`}${list.length && hasTk ? `<div class="acts" style="margin-top:8px"><button class="btn sm" id="tk-ai-link">🤖 เปิดคลิป TikTok และให้ AI อ่านเพิ่ม</button></div>` : ""}`;
+    const ail = g("tk-ai-link"); if (ail) ail.onclick = () => aiqSend("text", txt.slice(0, 6000));
     g("tk-out").querySelectorAll("[data-tkadd]").forEach(b => b.onclick = () => { const x = list[+b.dataset.tkadd]; S.days[cur].points.push({ tag: x.tag, name: x.name, zh: x.zh, en: x.en, desc: x.desc, ll: x.ll || undefined }); save(); renderDays(); renderHero(); b.disabled = true; b.textContent = "✓ เพิ่มแล้ว"; toast("เพิ่ม " + String(x.name).split(" (")[0] + " แล้ว"); });
   };
 }
@@ -142,10 +144,10 @@ document.addEventListener("click", e => {
   soonDialog("🧭 นำทางในแอป", `จาก <b>${esc(String(s.prev.name).split(" · ")[0])}</b> ไป <b>${esc(String(s.p.name).split(" · ")[0])}</b><br>ระยะเส้นตรง ${d.toFixed(1)} กม. · เดินราว ${walk} นาที · รถยนต์ราว ${car} นาที (ประมาณ)<br><br>นำทางตามถนนจริงในแอปสำหรับสมาชิกจะเปิดใช้หลังเชื่อมต่อ ${navName(tripCountry())} ระหว่างนี้กด "พาไปเลย" เพื่อเปิดแอป ${navName(tripCountry())}`);
 });
 
-/* ===== AI ของ Wanla (ไม่เสียค่า API) =====
+/* ===== AI ของ Wanla =====
    1) จัดแผนอัตโนมัติ: คำนวณในเครื่องทันที (ลดเวลาเดินทาง วางมื้ออาหารให้ตรงเวลา เคารพเวลานัด) ไม่ส่งข้อมูลออก
-   2) อ่านรีวิว/คลิป: ส่งเข้าคิวบน Supabase ให้ AI บนคอมของผู้ดูแล (tools/clip-reader/worker.py) อ่าน แล้วส่งชื่อสถานที่กลับ
-      คลิปถูกลบทันทีหลังอ่าน ได้ผลเมื่อคอมเปิดอยู่ (ราว 1 นาที) ถ้าปิดอยู่จะได้ผลเมื่อเปิดครั้งถัดไป */
+   2) อ่านรีวิว/คลิป/รูป: ส่งเข้าคิวบน Supabase แล้วเรียก Edge Function (ai-worker) ประมวลผลผ่าน Google Gemini API
+      คลิป/รูปถูกลบทันทีหลังอ่าน (ทั้งบน Supabase Storage และ Gemini Files API) ปกติได้ผลในราว 5–30 วินาที */
 const aiLL = ll => Array.isArray(ll) ? [+(+ll[0]).toFixed(5), +(+ll[1]).toFixed(5)] : null;
 const aiName = p => String(p.name || p.zh || "").split(" · ")[0].split(" (")[0];
 function aiWait(title, sub) {
@@ -357,9 +359,40 @@ function aiqCode(e) {
   if (e && (e.status === 404 || /PGRST202|42883|42P01|does not exist|Could not find/i.test(m))) return "not_ready";
   return e && AIQ_ERR[e.code] ? e.code : "failed";
 }
+/* สะกิด Edge Function (ai-worker) แบบ non-blocking หลังส่งงานเข้าคิว (ถ้าพลาดไม่ให้หน้าจอพัง เพราะงานอยู่ในคิวแล้ว) */
+const AIQ_RETRIES = new Map();
+function aiqKick(jid, tok, extra) {
+  if (typeof jid !== "string" || !/^[0-9a-f-]{36}$/i.test(jid) || !tok || !CFG || !CFG.supabaseUrl) return;
+  const base = CFG.supabaseUrl.replace(/\/$/, "");
+  fetch(base + "/functions/v1/ai-worker", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + tok, apikey: CFG.supabaseAnonKey, "Content-Type": "application/json" },
+    body: JSON.stringify(Object.assign({ job_id: jid }, extra || {}))
+  }).catch(() => { });
+}
+/* กู้งานค้าง: ถ้า aiqKick รอบแรกพลาด (เน็ตหลุด) ให้สะกิดซ้ำงาน queued (>20 วิ) หรือ processing เก่าเกิน 7 นาที (จำกัด ≤3 ครั้งต่องาน) */
+async function aiqRecoverStuck(jobs) {
+  if (!Array.isArray(jobs) || !jobs.length) return;
+  const now = Date.now(), due = [];
+  for (const j of jobs) {
+    if (!j || (j.status !== "queued" && j.status !== "processing")) continue;
+    const rec = AIQ_RETRIES.get(j.id) || { n: 0, at: 0 };
+    if (rec.n >= 3) continue;
+    if (j.status === "queued") {
+      const age = now - Date.parse(j.created_at || "");
+      if (age >= 20000 && now - rec.at >= 20000) due.push({ id: j.id, extra: null, rec });
+    } else {
+      const age = now - Date.parse(j.started_at || j.created_at || "");
+      if (age >= 420000 && now - rec.at >= 60000) due.push({ id: j.id, extra: { retry_stale: true }, rec });
+    }
+  }
+  if (!due.length) return;
+  let tok; try { tok = await aiqToken(); } catch (e) { return; }
+  due.forEach(x => { AIQ_RETRIES.set(x.id, { n: x.rec.n + 1, at: now }); aiqKick(x.id, tok, x.extra); });
+}
 async function aiqSubmitText(text) {
   const tok = await aiqToken();
-  try { return await sb("/rest/v1/rpc/text_submit", { method: "POST", token: tok, body: { p_text: text } }); } catch (e) { throw { code: aiqCode(e) }; }
+  try { const jid = await sb("/rest/v1/rpc/text_submit", { method: "POST", token: tok, body: { p_text: text } }); aiqKick(jid, tok); return jid; } catch (e) { throw { code: aiqCode(e) }; }
 }
 /* อัปไฟล์ขึ้น bucket แล้วเรียก RPC ส่งงาน ถ้าส่งงานไม่ผ่านจะลบไฟล์ทิ้ง */
 async function aiqUpload(bucket, blob, type, ext, rpc, args) {
@@ -367,7 +400,7 @@ async function aiqUpload(bucket, blob, type, ext, rpc, args) {
   const path = ACCT.id + "/" + crypto.randomUUID() + "." + ext, hdr = { Authorization: "Bearer " + tok, apikey: CFG.supabaseAnonKey };
   let r; try { r = await fetch(base + "/storage/v1/object/" + bucket + "/" + path, { method: "POST", headers: Object.assign({ "Content-Type": type, "x-upsert": "false" }, hdr), body: blob }); } catch (e) { throw { code: "net" }; }
   if (!r.ok) { const t = await r.text().catch(() => ""); throw { code: r.status === 413 || /too large|exceeded/i.test(t) ? "too_big" : /bucket not found|not found/i.test(t) ? "not_ready" : /mime|type/i.test(t) ? "bad_type" : "upload_failed" }; }
-  try { return await sb("/rest/v1/rpc/" + rpc, { method: "POST", token: tok, body: Object.assign({ p_path: path }, args || {}) }); }
+  try { const jid = await sb("/rest/v1/rpc/" + rpc, { method: "POST", token: tok, body: Object.assign({ p_path: path }, args || {}) }); aiqKick(jid, tok); return jid; }
   catch (e) { fetch(base + "/storage/v1/object/" + bucket + "/" + path, { method: "DELETE", headers: hdr }).catch(() => { }); throw { code: aiqCode(e) }; }
 }
 async function aiqSubmitClip(file) {
@@ -395,7 +428,7 @@ async function aiqSubmitPhoto(kind, file) {
 }
 async function aiqList() {
   const tok = await aiqToken(), q = "&order=created_at.desc&limit=10";
-  try { return await sb("/rest/v1/clip_jobs?select=id," + (AIQ_HAS_KIND ? "kind," : "") + "status,result,error,created_at" + q, { token: tok }); }
+  try { return await sb("/rest/v1/clip_jobs?select=id," + (AIQ_HAS_KIND ? "kind," : "") + "status,result,error,started_at,created_at" + q, { token: tok }); }
   catch (e) { if (AIQ_HAS_KIND && /42703|kind/.test(String(e.message) + e.code)) { AIQ_HAS_KIND = false; return aiqList(); } throw { code: aiqCode(e) }; }
 }
 async function aiqDelete(id) { const tok = await aiqToken(); await sb("/rest/v1/clip_jobs?id=eq." + encodeURIComponent(id), { method: "DELETE", token: tok }); }
@@ -423,11 +456,12 @@ async function aiqRefresh() {
   const box = document.getElementById("aiq-jobs"); if (!box) return;
   if (!cloudOn() || !ACCT || ACCT.demo) { box.innerHTML = `<p class="mut" style="font-size:15px;margin:6px 0 0">เข้าสู่ระบบบัญชีออนไลน์เพื่อส่งงานให้ AI</p>`; return; }
   try { AIQ_JOBS = await aiqList(); } catch (e) { box.innerHTML = `<p class="mut" style="font-size:15px;margin:6px 0 0">${esc(AIQ_ERR[e.code] || AIQ_ERR.failed)}</p>`; return; }
+  aiqRecoverStuck(AIQ_JOBS);
   if (TKV) tkvRender();
   if (!document.getElementById("aiq-jobs")) return;
   document.getElementById("aiq-jobs").innerHTML = aiqJobsHTML(AIQ_JOBS);
   clearTimeout(AIQ_TIMER);
-  if (AIQ_JOBS.some(j => j.status === "queued" || j.status === "processing")) AIQ_TIMER = setTimeout(() => { if (view === "ai" && !document.hidden) aiqRefresh(); }, 10000);
+  if (AIQ_JOBS.some(j => j.status === "queued" || j.status === "processing")) AIQ_TIMER = setTimeout(() => { if (view === "ai" && !document.hidden) aiqRefresh(); }, 3000);
 }
 async function aiqSend(kind, val) {
   if (gated("ai")) { show("ai"); return; }
@@ -601,7 +635,7 @@ function tkvRender() {
   const parts = [];
   TKV.shots.slice().reverse().forEach((sid, n) => {
     const s = find(sid), lab = `<div class="tkv-lab">📸 ภาพแคป ${TKV.shots.length - n}</div>`;
-    if (!s || s.status === "queued" || s.status === "processing") parts.push(lab + tkvWait("AI กำลังอ่านภาพแคป… (ราว 1 นาที)"));
+    if (!s || s.status === "queued" || s.status === "processing") parts.push(lab + tkvWait("AI กำลังอ่านภาพแคป… (ราว 5–30 วินาที)"));
     else if (s.status === "error") parts.push(lab + `<p class="mut" style="margin:2px 0 0;font-size:15px">${esc(JOB_ERR(s.error))}</p>`);
     else { const rows = aiqPlaceRows(s); parts.push(lab + aiqSignHTML(s) + (rows || `<p class="mut" style="margin:2px 0 0;font-size:15px">ไม่พบชื่อสถานที่ในภาพนี้</p>`)); }
   });
