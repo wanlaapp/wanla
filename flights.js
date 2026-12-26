@@ -72,6 +72,9 @@ const flSort = (a, b) => ((a.date || "9") + (a.dep || "")).localeCompare((b.date
 
 /* ---------- อ่านข้อความตั๋ว ---------- */
 const MON_EN = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+/* "10:45 PM" "10h45" "10.45 น." → เวลา 24 ชม. "HH:MM" ก่อนอ่าน */
+const clock24 = s => String(s || "").replace(/[：]/g, ":").replace(/\b([01]?\d|2[0-3])h([0-5]\d)\b/g, "$1:$2").replace(/\b([01]?\d|2[0-3])\.([0-5]\d)(?=\s*น\.)/g, "$1:$2")
+  .replace(/\b(0?\d|1[0-2]):([0-5]\d)(?::[0-5]\d)?[^\S\n]*([ap])\.?m\b\.?/gi, (_, h, m, p) => String(+h % 12 + (/p/i.test(p) ? 12 : 0)).padStart(2, "0") + ":" + m);
 const MON_TH = [["ม\\.?ค\\.?|มกราคม", 1], ["ก\\.?พ\\.?|กุมภาพันธ์", 2], ["มี\\.?ค\\.?|มีนาคม", 3], ["เม\\.?ย\\.?|เมษายน", 4], ["พ\\.?ค\\.?|พฤษภาคม", 5], ["มิ\\.?ย\\.?|มิถุนายน", 6],
   ["ก\\.?ค\\.?|กรกฎาคม", 7], ["ส\\.?ค\\.?|สิงหาคม", 8], ["ก\\.?ย\\.?|กันยายน", 9], ["ต\\.?ค\\.?|ตุลาคม", 10], ["พ\\.?ย\\.?|พฤศจิกายน", 11], ["ธ\\.?ค\\.?|ธันวาคม", 12]];
 function fixYear(y) { if (!y) return 0; y = +y; if (y > 2400) return y - 543; if (y < 100) return y >= 50 ? 2500 + y - 543 : 2000 + y; return y; }
@@ -103,7 +106,7 @@ function findDates(t, startISO) {
   return out.sort((a, b) => a.pos - b.pos);
 }
 function parseTicket(raw, startISO) {
-  const t = String(raw || "").replace(/[：]/g, ":").replace(/[ 　]/g, " ").replace(/[－—–]/g, "-");
+  const t = clock24(raw).replace(/[：]/g, ":").replace(/[ 　]/g, " ").replace(/[－—–]/g, "-");
   const all = (re, fn) => { const r = []; let m; re.lastIndex = 0; while ((m = re.exec(t))) { const v = fn(m); if (v) r.push(v); } return r; };
   // เลขเที่ยวบิน (ตัวพิมพ์ใหญ่เท่านั้น กันคำอังกฤษทั่วไป)
   const seenNo = new Set();
@@ -261,7 +264,7 @@ function flSyncToRsv(flights, opt) {
     const own = f.id && (S.flights.find(x => x.id === f.id) || {}).rsv, o = own && next.find(r => r.id === own) || next.find(r => r.type === "flight" && r.date === (f.date || "") && (f.no ? up(r.no) === up(f.no) : !r.no && up(r.from) === up(f.from) && up(r.to) === up(f.to)) && !clash(r, f));
     if (o) {   // เที่ยวเดิม: แก้ตามที่กรอก · ช่องว่างไม่ทับ เว้นแต่แก้จากเที่ยวเดิมโดยตรง
       const was = JSON.stringify(o); [["no", f.no], ["date", f.date], ["from", f.from], ["to", f.to], ["time", f.dep], ["endTime", f.arr]].forEach(([k, v]) => { if (v || own) o[k] = v || ""; }); if (f.pnr) o.code = f.pnr;
-      if (f.seat && !own) { const has = String(o.note || ""), add = f.seat.split(",").filter(x => !has.includes(x)); if (add.length) o.note = rsvNoteJoin(has, "ที่นั่ง " + add.join(",")); }   // คนที่สองในรหัสเดียวกัน
+      if (f.seat && !own) { const has = String(o.note || ""), tok = has.toUpperCase().split(/[^A-Z0-9]+/), add = f.seat.split(",").filter(x => !tok.includes(x)); if (add.length) o.note = rsvNoteJoin(has, "ที่นั่ง " + add.join(",")); }   // คนที่สองในรหัสเดียวกัน
       if (o.status === "cancel") o.status = "ok";   // เอาตั๋วใบนี้กลับมาใส่ใหม่ = ไม่ยกเลิกแล้ว
       if (JSON.stringify(o) !== was) added++; return;
     }
@@ -365,13 +368,13 @@ function flightForm(i) {
     $("#fl-ok").onclick = () => {
       const n = flRead($("#fl-one")); if (!n.no && !n.from) return toast("ใส่เลขไฟลต์หรือต้นทาง");
       const rid = editing && typeof rpRsvOf === "function" ? rpRsvOf(S.flights[i]) : "", editF = editing ? S.flights[i] : null;
-      const ae = apErr(n.from, n.to); if (ae) return toast(ae);
+      const keep = k => editing && n[k] === String(editF[k] || "").toUpperCase().replace(/\s+/g, ""), ae = apErr(keep("from") ? "" : n.from, keep("to") ? "" : n.to); if (ae) return toast(ae);
       const k0 = editing ? { no: editF.no, date: editF.date } : null;
       if (editing) flApply(S.flights[i], n);
       if (rid) { rpFlightBack([[rid, editF]], true); rpTwinKeep(k0, rid); }
       if (editing && typeof rpResort === "function") rpResort();   // แก้ที่นี่ = รายการจองของเที่ยวนี้แก้ตาม
       const allLegs = editing ? [n] : [n].concat([...document.querySelectorAll("#fl-extra [data-ex]")].map(flRead).filter(x => x.no || x.from));
-      const ax = allLegs.map(x => apErr(x.from, x.to)).find(Boolean); if (ax) return toast(ax);
+      const ax = editing ? "" : allLegs.map(x => apErr(x.from, x.to)).find(Boolean); if (ax) return toast(ax);
       const added = editing ? 0 : flSaveBoth(allLegs, $("#fl-day").checked, true); if (added < 0) return;
       save(); $("#dlg").close(); renderAll(); toast(allLegs.length > 1 ? `บันทึก ${allLegs.length} ขา` + (added ? " และใส่ลงวันบินแล้ว" : "") : added ? "บันทึกแล้ว และใส่สนามบินลงวันบิน" : "บันทึกแล้ว");
     };
@@ -454,7 +457,12 @@ function flUnplace(f, ot) {   // เอาเครื่องหมายข�
     if (p.syn.length) { if (p === leg) { const g = S.flights.find(g => g.to === p.code && p.syn.includes(g.id)); if (g) p.legText = flLegText(g); else { delete p.leg; delete p.legText; } } }   // ยังเป็นต้นทางต่อเครื่องของอีกเที่ยว: เหลือเป็นสนามบินเฉยๆ
     else d.points.splice(d.points.indexOf(p), 1);
   }));
-  if (hit && typeof apName === "function") { (S.days || []).forEach(d => { if (/^✈ .+ → .+$/.test(d.title || "") && !d.points.some(p => p.kind === "air")) d.title = "วันที่ " + d.no; }); }   // ชื่อวันที่แอปตั้งจากเที่ยวนี้
+  if (hit && typeof apName === "function") { (S.days || []).forEach(d => {
+    const w = c => apName(c).split(" ")[0], m = /^✈ (.+) → (.+)$/.exec(d.title || ""); if (!m) return;
+    const nm = new Set(Object.keys(AIRPORTS).map(w)); if (!nm.has(m[1]) || !nm.has(m[2])) return;   // ผู้ใช้ตั้งชื่อเอง
+    const g = d.points.filter(p => p.kind === "air" && p.leg === "flight").map(p => (S.flights || []).find(x => x !== f && x.to === p.code && flMine(p, x))).find(Boolean);
+    if (g) { if (m[1] === w(f.from) && m[2] === w(f.to)) d.title = "✈ " + w(g.from) + " → " + w(g.to); } else if (!d.points.some(p => p.kind === "air")) d.title = "วันที่ " + d.no;
+  }); }   // ชื่อวันที่แอปตั้งจากเที่ยวนี้
   return hit;
 }
 function flApply(f, n) {   // แก้เที่ยวบิน f ให้เป็นค่า n แล้วซิงก์จุดในวัน: เส้นทางเดิม = เปลี่ยนป้ายเลขไฟลต์ · เส้นทาง/วันเปลี่ยน = เอาจุดเก่าออกแล้วลงใหม่ (เฉพาะถ้าเดิมเคยลงในวัน)

@@ -50,11 +50,11 @@ function wizInitLegs(t) {
   if (Array.isArray(t.wiz.legs) && t.wiz.legs.length) {
     if (t.wiz.snap === snap) return t.wiz.legs;
     const add = t.wiz.legs.filter(x => !x.id && (x.no || (x.from && x.to && !x._def)) && !S.flights.some(f => (x.no ? f.no === x.no : f.from === x.from && f.to === x.to) && f.date === x.date));
-    if (S.flights.length || t.wiz.legs.some(x => x.id)) t.wiz.legs = flMergeLegs(S.flights.map(f => Object.assign({}, f)).concat(add));
+    if (S.flights.length || t.wiz.legs.some(x => x.id)) t.wiz.legs = flMergeLegs(S.flights.filter(f => !(t.wiz.gone || []).includes(f.id)).map(f => Object.assign({}, f)).concat(add));
   }
   t.wiz.snap = snap; if (Array.isArray(t.wiz.legs) && t.wiz.legs.length) return t.wiz.legs;
   const n = S.days.length, a = tripISO(0), b = tripISO(n - 1), o = typeof skyOrig === "function" ? skyOrig() : "BKK", dst = wizAirport(cityOf(t));
-  const have = S.flights || []; have.forEach(flId);   // มี id = แก้เที่ยวเดิม ไม่ใช่เพิ่มใหม่
+  const have = (S.flights || []).filter(f => !(t.wiz.gone || []).includes(f.id)); have.forEach(flId);   // มี id = แก้เที่ยวเดิม ไม่ใช่เพิ่มใหม่
   t.wiz.legs = have.length ? have.map(f => Object.assign({}, f)) : [{ date: a, from: o, to: dst, _def: 1 }, { date: b, from: dst, to: o, _def: 1 }];
   return t.wiz.legs;
 }
@@ -85,7 +85,7 @@ function wizReadLegsFromDom(t) {
   return [...document.querySelectorAll("#dlg fieldset[data-wleg]")].map((el, i) => Object.assign({}, prev[i] && prev[i].id ? { id: prev[i].id } : {}, prev[i] && prev[i]._def ? { _def: 1 } : {}, prev[i] && prev[i]._mirror != null ? { _mirror: prev[i]._mirror } : {}, flRead(el)));
 }
 function wizBindFlight(t) {
-  $("#wz-later").onclick = () => $("#dlg").close();
+  $("#wz-later").onclick = () => { t.wiz.legs = wizPnrOff(t, wizReadLegsFromDom(t)); save(); $("#dlg").close(); };
   $("#wz-skip").onclick = () => { delete t.wiz.legs; delete t.wiz.gone; wizGo(t, "hotel"); };
   $("#wz-imp").onclick = () => { DLG_NEXT = null; flightImport(); };
   document.querySelectorAll("#dlg fieldset[data-wleg]").forEach((fs, k) => {

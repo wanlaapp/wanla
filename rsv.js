@@ -94,7 +94,7 @@ function rsvForm(id, type, draft) {
     const o = { id: cur ? cur.id : "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: ty };
     document.querySelectorAll("#rv-form [data-k]").forEach(x => { o[x.dataset.k] = x.value.trim(); });
     if (!rsvValid(o)) return toast(ty === "flight" ? "ใส่เลขไฟลต์หรือต้นทาง/ปลายทาง" : "ใส่ชื่อหรือหัวข้อก่อนบันทึก");
-    const de = rsvDateErr(o) || (ty === "flight" ? apFix(o) : ""); if (de) return toast(de);
+    const de = rsvDateErr(o) || (ty === "flight" && !(cur && o.from === cur.from && o.to === cur.to) ? apFix(o) : ""); if (de) return toast(de);
     const c = rsvClean([o])[0], next = cur ? all.map(x => x.id === cur.id ? c : x) : all.concat(c);
     if (!rsvSave(next)) return;
     if (draft && draft.jid && typeof rvaiCleanup === "function") rvaiCleanup(draft.jid);

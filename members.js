@@ -224,7 +224,7 @@ function aiApplyPlan(plan, ids) {
     if (typeof rpInsert === "function" && pts.some(p => p.kind === "air")) pts.filter(p => p.rsv && p.at).sort((a, b) => toMin(a.at) - toMin(b.at)).forEach(p => { d.points.splice(d.points.indexOf(p), 1); rpInsert(di, p); });
     if (plan.days[di].tips.length) d.aiTips = plan.days[di].tips; else delete d.aiTips;
   });
-  AI_UNDO = Object.assign(undo0, { after: S.days.flatMap(d => d.points.map(aiPtKey)) });
+  AI_UNDO = Object.assign(undo0, { after: S.days.flatMap(d => d.points.map(p => [aiPtKey(p), p.at, p.stay])) });
   save(); renderAll(); if (view === "ai") renderAI();
   toast("ใช้แผนใหม่แล้ว · ย้อนกลับได้ในหน้า AI & สมาชิก");
 }
@@ -233,11 +233,15 @@ const aiPtKey = p => [p.kind || "stop", p.code || "", p.zh || "", p.name || "", 
 const aiUndoOn = () => !!AI_UNDO && AI_UNDO.trip === ALL.active && JSON.parse(AI_UNDO.days).length === S.days.length;
 function aiUndo() {
   if (!aiUndoOn()) return;
-  const old = JSON.parse(AI_UNDO.days), after = AI_UNDO.after || [], now = S.days.map(d => d.points.map(aiPtKey)), all = now.flat();
+  const old = JSON.parse(AI_UNDO.days), after = AI_UNDO.after || [], left = after.slice(), cur1 = [];
   /* สิ่งที่ผู้ใช้ทำหลังใช้แผน ไม่ถูกย้อนไปด้วย: ที่เพิ่มเอง = เก็บไว้วันเดิม · ที่ลบเอง = ไม่คืนกลับมา */
-  const mine = S.days.map((d, i) => d.points.filter((p, k) => !after.includes(now[i][k])));
-  old.forEach((o, i) => { o.points = o.points.filter(p => { const k = aiPtKey(p); return !after.includes(k) || all.includes(k); }).concat(mine[i] || []); });
+  const mine = S.days.map(d => d.points.filter(p => { const k = aiPtKey(p), j = left.findIndex(x => x[0] === k); if (j < 0) return true; cur1.push([k, p, left.splice(j, 1)[0]]); return false; }));   // นับเป็นจำนวน: ที่เดิมที่เพิ่มอีกวัน = ของใหม่
+  old.forEach((o, i) => { o.points = o.points.filter(p => {
+    const k = aiPtKey(p), j = cur1.findIndex(x => x[0] === k); if (j < 0) return !after.some(x => x[0] === k);
+    const [, c, a] = cur1.splice(j, 1)[0]; if (c.at !== a[1]) { if (c.at) p.at = c.at; else delete p.at; } if (c.stay !== a[2]) p.stay = c.stay; return true;   // เวลาที่แก้หลังใช้แผน คงไว้
+  }).concat(mine[i] || []); });
   S.days.forEach((d, i) => { if (!old[i]) return; d.points = old[i].points; if (old[i].aiTips) d.aiTips = old[i].aiTips; else delete d.aiTips; });
+  if (typeof rpResort === "function") rpResort();
   AI_UNDO = null; save(); renderAll(); renderAI(); toast("ย้อนเป็นแผนเดิมแล้ว");
 }
 /* ----- เติมทริปให้เอง: เลือกที่เที่ยว/ร้านจากข้อมูลในแอป (มีพิกัดจริงเท่านั้น) ลงวันที่เลือก แล้วให้ AI จัดเวลา/เส้นทางต่อ ผ่านหน้าพรีวิว "ใช้แผนนี้" และย้อนกลับได้ ----- */
@@ -496,7 +500,7 @@ const AIQ_HOTEL_RE = /hotel|hostel|resort|\binn\b|homestay|guest\s?house|apartme
 const aiqIsName = v => { const s = _aiqCleanStr(v, 120); return /[A-Za-z]{3}|[ก-๙]{3}|[一-龥぀-ヿ]{2}/.test(s) && !/^[A-Z0-9-]*\d[A-Z0-9-]*$/i.test(s); };
 /* ช่องชื่อสถานที่ที่จริงเป็นเลขจอง ("HB2099887", "订单号 998877") = ไม่ใช้เป็นชื่อ เก็บเป็นรหัสแทน */
 function aiqPlace(v) {
-  const s = _aiqCleanStr(v, 120), m = /^(?:(?:订单|預訂|预订|确认|確認|取票|booking|confirmation|reservation|order|ref(?:erence)?|pnr|voucher|รหัส|เลขที่|เลข|หมายเลข)[^\d]{0,24})?([A-Z]{0,4}-?\d{4,}[A-Z0-9-]*)$/i.exec(s);
+  const s = _aiqCleanStr(v, 120), m = /^(?:(?:订单|預訂|预订|确认|確認|取票|agoda|booking(?:\.com)?|trip\.com|klook|kkday|no\.?|confirmation|reservation|order|ref(?:erence)?|pnr|voucher|รหัส|เลขที่|เลข|หมายเลข)[^\d]{0,24})?([A-Z]{0,4}-?\d{4,}[A-Z0-9-]*)$/i.exec(s);
   return m ? { name: "", code: m[1] } : { name: s, code: "" };
 }
 function aiqHotelName(r) {

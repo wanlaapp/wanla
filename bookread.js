@@ -3,7 +3,7 @@
    ช่องที่อ่านไม่ได้จะเว้นว่างและติดป้าย "ไม่แน่ใจ" ให้เติมเอง ไม่เดา */
 const BR_HOTEL_RE = /check[\s-]?in|check[\s-]?out|hotel|resort|hostel|guest\s?house|apartment|accommodation|\bstay\b|酒店|宾馆|旅馆|民宿|入住|退房|离店|โรงแรม|ที่พัก|เช็คอิน|เช็คเอาท์|รีสอร์ท/i;
 const BR_TRAIN_RE = /\b[GDCZTKYS]\d{1,4}\b[\s\S]{0,80}(?:车|站|train)|(?:12306|高铁|动车|火车|铁路|รถไฟ|train\b|railway)/i;
-const brClean = s => String(s || "").replace(/[：]/g, ":").replace(/[ 　]/g, " ").replace(/[－—–]/g, "-");
+const brClean = s => clock24(s).replace(/[：]/g, ":").replace(/[ 　]/g, " ").replace(/[－—–]/g, "-");
 const brLabel = (t, labels, len) => {   // ค่าหลังป้าย เช่น "Hotel: XXX" (จบที่ท้ายบรรทัด)
   const m = t.match(new RegExp("(?:" + labels + ")\\s*[:\\-]?\\s*([^\\n]{2," + (len || 80) + "})", "i")); return m ? m[1].trim() : "";
 };

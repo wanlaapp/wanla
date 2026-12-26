@@ -69,6 +69,8 @@ function stReinjectHotels(localDay, d) {
 function stRestorePub(localDays, days) {
   const m = new Map(), each = (l, f) => (l || []).forEach(d => stPointLists(d).forEach(x => x.forEach(p => { if (p && p.pub && p.pk) f(p); })));
   each(localDays, p => { if (p.name !== p.pub) m.set(p.pk, p); });
+  /* ข้อมูลเก่าบนเซิร์ฟเวอร์ไม่มี pk: จับคู่จากป้าย+เวลา เฉพาะเมื่อมีตัวเดียว */
+  (days || []).forEach(d => stPointLists(d).forEach(l => l.forEach(p => { if (!p || !p.pub || p.pk) return; const c = [...m.values()].filter(o => o.pub === p.pub && (o.at || "") === (p.at || "")); if (c.length === 1) p.pk = c[0].pk; })));
   each(days, p => { const o = p.name === p.pub && m.get(p.pk); if (o) ["name", "zh", "desc", "ll"].forEach(k => { if (o[k] !== undefined) p[k] = stClone(o[k]); }); });
   return days;
 }
