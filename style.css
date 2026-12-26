@@ -1706,3 +1706,6 @@ input[type=date].fld::-webkit-date-and-time-value,input[type=time].fld::-webkit-
 .fl .acts{flex-wrap:wrap}
 .who-l{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .who{padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--fg);font-size:13px;overflow-wrap:anywhere}
+/* v152: ช่องเลือกและปุ่มเลื่อนลำดับแตะได้อย่างน้อย 44px */
+.sg-city,.fd-near select{min-height:44px}
+.edit-row [data-mv],.edit-row [data-del]{min-width:44px;min-height:44px}

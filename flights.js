@@ -73,7 +73,8 @@ const flSort = (a, b) => ((a.date || "9") + (a.dep || "")).localeCompare((b.date
 /* ---------- อ่านข้อความตั๋ว ---------- */
 const MON_EN = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 /* "10:45 PM" "10h45" "10.45 น." → เวลา 24 ชม. "HH:MM" ก่อนอ่าน */
-const clock24 = s => String(s || "").replace(/[：]/g, ":").replace(/\b([01]?\d|2[0-3])h([0-5]\d)\b/g, "$1:$2").replace(/\b([01]?\d|2[0-3])\.([0-5]\d)(?=\s*(?:น\.|[ap]\.?m\b))/gi, "$1:$2").replace(/(^|[^\d:.])(0?[1-9]|1[0-2])[^\S\n]*([ap])\.?m\b\.?/gi, "$1$2:00 $3m")
+const CJK_T = "上午|早上|凌晨|中午|下午|晚上|午前|午後|午后", cjkH = (w, h) => /下午|午後|午后/.test(w) ? +h % 12 + 12 : w === "晚上" ? (+h % 12 ? +h % 12 + 12 : 0) : w === "中午" ? (+h < 11 ? +h + 12 : +h) : +h % 12;
+const clock24 = s => String(s || "").replace(/[：]/g, ":").replace(new RegExp("(" + CJK_T + ")[^\\S\\n]*(\\d{1,2})[^\\S\\n]*[点點時时](?:[^\\S\\n]*(\\d{1,2})[^\\S\\n]*分?|(半))?", "g"), (_, w, h, m, x) => w + h + ":" + (x ? "30" : (m || "00").padStart(2, "0"))).replace(new RegExp("(" + CJK_T + ")[^\\S\\n]*(0?\\d|1[0-2]):([0-5]\\d)", "g"), (_, w, h, m) => String(cjkH(w, h)).padStart(2, "0") + ":" + m).replace(/\b([01]?\d|2[0-3])h([0-5]\d)\b/g, "$1:$2").replace(/\b([01]?\d|2[0-3])\.([0-5]\d)(?=\s*(?:น\.|[ap]\.?m\b))/gi, "$1:$2").replace(/(^|[^\d:.])(0?[1-9]|1[0-2])[^\S\n]*([ap])\.?m\b\.?/gi, "$1$2:00 $3m")
   .replace(/\b(0?\d|1[0-2]):([0-5]\d)(?::[0-5]\d)?[^\S\n]*([ap])\.?m\b\.?/gi, (_, h, m, p) => String(+h % 12 + (/p/i.test(p) ? 12 : 0)).padStart(2, "0") + ":" + m).replace(/(上午|早上|凌晨|下午|晚上|\b[ap]\.?m\.?)[^\S\n]*(0?\d|1[0-2]):([0-5]\d)(?![^\S\n]*[ap]\.?m\b)/gi, (_, w, h, m) => String(+h % 12 + (/下午|晚上|^p/i.test(w) ? 12 : 0)).padStart(2, "0") + ":" + m)
   .replace(/(\d{2}:\d{2})\s*[(（]\s*\1\s*[)）]/g, "$1");
 const MON_TH = [["ม\\.?ค\\.?|มกราคม", 1], ["ก\\.?พ\\.?|กุมภาพันธ์", 2], ["มี\\.?ค\\.?|มีนาคม", 3], ["เม\\.?ย\\.?|เมษายน", 4], ["พ\\.?ค\\.?|พฤษภาคม", 5], ["มิ\\.?ย\\.?|มิถุนายน", 6],
@@ -350,7 +351,7 @@ function flightForm(i) {
   const editing = i != null, f = editing ? Object.assign({}, S.flights[i], { pnr: flPnr(S.flights[i]) }) : {};
   let extra = editing ? [] : [];
   const draw = () => {
-    dlg(`<h3 style="margin-top:0">${editing ? "แก้ไขเที่ยวบิน" : "เพิ่มเที่ยวบิน"}</h3><div id="fl-one">${flFieldsHTML(f, "fo")}</div><div id="fl-extra">${extra.map((x, k) => `<div class="fl-pick" data-ex="${k}" style="margin-top:10px"><div class="wz-fl-h"><b>🔄 ขาต่อเครื่อง ${k + 2}</b><button type="button" class="btn sm ghost" data-exrm="${k}" aria-label="ลบขาต่อเครื่อง">✕</button></div>${flFieldsHTML(x, "fx" + k)}</div>`).join("")}</div>${editing ? "" : `<div class="acts" style="margin-top:8px"><button type="button" class="btn sm" id="fl-addleg">🔄 + เพิ่มขาต่อเครื่อง</button></div>${ADDDAY_HTML}`}
+    dlg(`<h3 style="margin-top:0">${editing ? "แก้ไขเที่ยวบิน" : "เพิ่มเที่ยวบิน"}</h3>${editing && flRsvIds(S.flights[i]).length > 1 ? `<p class="mut" style="margin:0 0 10px;font-size:15px">วัน เวลา และเลขไฟลต์ที่แก้ตรงนี้ ใช้กับทุกคนในเที่ยวนี้ ถ้าเปลี่ยนแค่คนเดียว ให้แตะชื่อคนนั้นในการ์ดเที่ยวบิน</p>` : ""}<div id="fl-one">${flFieldsHTML(f, "fo")}</div><div id="fl-extra">${extra.map((x, k) => `<div class="fl-pick" data-ex="${k}" style="margin-top:10px"><div class="wz-fl-h"><b>🔄 ขาต่อเครื่อง ${k + 2}</b><button type="button" class="btn sm ghost" data-exrm="${k}" aria-label="ลบขาต่อเครื่อง">✕</button></div>${flFieldsHTML(x, "fx" + k)}</div>`).join("")}</div>${editing ? "" : `<div class="acts" style="margin-top:8px"><button type="button" class="btn sm" id="fl-addleg">🔄 + เพิ่มขาต่อเครื่อง</button></div>${ADDDAY_HTML}`}
       <div class="acts" style="margin-top:12px"><button class="btn primary" id="fl-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="fl-x">ยกเลิก</button>${editing ? `<button class="btn ghost" id="fl-del" style="color:var(--danger)">ลบ</button>` : ""}</div>`);
     $("#fl-x").onclick = () => $("#dlg").close();
     if (editing) $("#fl-del").onclick = () => flightRemoveAsk(i);
@@ -373,7 +374,8 @@ function flightForm(i) {
       const keep = k => editing && n[k] === String(editF[k] || "").toUpperCase().replace(/\s+/g, ""), ae = apErr(keep("from") ? "" : n.from, keep("to") ? "" : n.to); if (ae) return toast(ae);
       const k0 = editing ? { no: editF.no, date: editF.date } : null;
       if (editing) flApply(S.flights[i], n);
-      if (rid) { rpFlightBack([[rid, editF]], true); rpTwinKeep(k0, rid); }
+      if (rid) rpFlightBack([[rid, editF, k0]], true);
+      if (editing && typeof rpMergeSame === "function") rpMergeSame();
       if (editing && typeof rpResort === "function") rpResort();   // แก้ที่นี่ = รายการจองของเที่ยวนี้แก้ตาม
       const allLegs = editing ? [n] : [n].concat([...document.querySelectorAll("#fl-extra [data-ex]")].map(flRead).filter(x => x.no || x.from));
       const ax = editing ? "" : allLegs.map(x => apErr(x.from, x.to)).find(Boolean); if (ax) return toast(ax);
@@ -488,8 +490,8 @@ function flImportPicked(picked, withDay) {
       const k0 = { no: old.no, date: old.date }; flApply(old, m); placed.push(old); if (rid) back.push([rid, old, k0]);
     } else { S.flights.push(n); placed.push(n); }
   });
-  if (back.length) { rpFlightBack(back); back.forEach(([rid, , k0]) => rpTwinKeep(k0, rid)); }
-  const n = withDay ? addFlightsToDays(placed) : 0; if (typeof rpResort === "function") rpResort(); return n;
+  if (back.length) { rpFlightBack(back); }
+  const n = withDay ? addFlightsToDays(placed) : 0; if (typeof rpMergeSame === "function") rpMergeSame(); if (typeof rpResort === "function") rpResort(); return n;
 }
 /* บันทึกตั๋วที่ตรวจแล้ว: ลงการจองก่อน (เขียนไม่ได้ = หยุด คืน -1) แล้วค่อยลงทริป · ไม่เก็บในการจอง = ไม่เก็บรหัสจองที่ไหนเลย */
 function flSaveBoth(picked, withDay, toRsv) {

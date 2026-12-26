@@ -63,6 +63,7 @@ function dayAddPoint(day, item) {
     let k = -1; p.forEach((q, i) => { if (i < at - 1 && q.kind === "air" && q.leg === "flight" && q.ll && km(q.ll, item.ll) <= 100) k = i; });
     if (k >= 0) { if (p[k + 1] && p[k + 1].leg === "flight" && typeof rpSplit === "function") rpSplit(day, k); do k++; while (k < p.length && p[k].kind !== "air"); p.splice(k, 0, item); return; }
   }
+  if (item.ll && p.length && p[at - 1].kind === "air" && p[at - 1].leg === "flight" && p[at - 1].ll && km(p[at - 1].ll, item.ll) <= 100) return void p.push(item);   // ที่เที่ยวในเมืองที่เพิ่งลง = หลังเครื่องลง
   if (flewOut(day) && farAir(day, p[at - 1])) while (at > 0 && p[at - 1].kind === "air") at--;
   p.splice(at, 0, item);
 }
