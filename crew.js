@@ -1,16 +1,16 @@
 /* ===== v151: คนในเที่ยวบินเดียวกัน + เที่ยวบินของเพื่อนในทริปร่วม =====
    การ์ดเที่ยวบินใบเดียวต่อหนึ่งเที่ยว ใต้การ์ดมีรายคน (ชื่อเล่น · ที่นั่ง) · รหัสจองขึ้นเฉพาะใบที่อยู่ในเครื่องนี้
    ของเพื่อนมาจาก t.shared.crew (shared-core.js) ซึ่งไม่มีรหัสจองตั้งแต่ต้นทาง */
-const crewKey = f => (rpNo(f.no) || rpNo(f.from) + ">" + rpNo(f.to)) + "|" + (f.date || "");
-const crewSame = (a, b) => { const n = s => String(s || "").trim().toLowerCase(), sa = rsvSeats(a.s), sb = rsvSeats(b.s); return sa.length && sb.length && /\d/.test(sa.join("") + sb.join("")) ? sa.some(x => sb.includes(x)) : !!n(a.n) && n(a.n) === n(b.n); };   // ที่นั่งเดียวกัน = คนเดียวกัน (คู่ที่ใส่ตั๋วไว้ทั้งสองเครื่อง) · ไม่มีที่นั่งให้เทียบ = เทียบชื่อ
+const crewKey = f => stCrewKey({ no: rpNo(f.no), from: rpNo(f.from), to: rpNo(f.to), date: f.date || "", dep: f.dep || "" });
+const crewSame = rsvSamePerson;
 function crewFriends() {   // เที่ยวบินของคนอื่นในทริปที่เปิดอยู่
   const sh = (activeTrip() || {}).shared, me = typeof ACCT !== "undefined" && ACCT ? ACCT.id : ""; if (!sh || !sh.crew || typeof stFlag !== "function" || !stFlag()) return [];
-  const c = stCrewClean(sh.crew); return Object.keys(c).filter(k => k !== me && k !== sh.uid).flatMap(k => c[k].f);
+  const c = stCrewClean(sh.crew), o = sh.oldCrew && Date.now() - sh.oldCrew.at < 864e5 ? stCrewClean(sh.oldCrew.c) : {}; Object.keys(o).forEach(k => { if (!c[k]) c[k] = o[k]; });   // แอปรุ่นเก่าในทริปตัดช่องเที่ยวบินทิ้ง: แสดงที่เคยได้รับไปก่อน ไม่เกิน 1 วัน
+  return Object.keys(c).filter(k => k !== me && k !== sh.uid).flatMap(k => c[k].f);
 }
 const crewUniq = rows => rows.reduce((o, r) => { if (!o.some(x => crewSame(x, r))) o.push(r); return o; }, []);
 function crewMine(f) {   // คนที่ใส่ไว้ในเครื่องนี้ ไม่มีการจองในเครื่อง (บัญชีเดียวกันอีกเครื่อง) = ใช้ที่ซิงก์มา ไม่มีรหัส
-  const m = rpFlightRsvs(f, rsvLoad()); if (m.length) return rsvPeople(m);
-  return Array.isArray(f.pax) && f.pax.length ? f.pax.map(p => ({ id: "", n: p.n || "", s: p.s || "", code: "" })) : [{ id: "", n: "", s: f.seat || "", code: "" }];
+  const l = rpPeople(f, rsvLoad()); return l.length ? l : [{ id: "", n: "", s: f.seat || "", code: "" }];
 }
 const crewRowHTML = (r, name, tag, id) => {
   const body = `<span class="fl-pn"><b>${esc(name)}</b>${tag ? `<span class="tag">${tag}</span>` : ""}</span><span class="fl-ps"><i>ที่นั่ง</i> ${r.s ? esc(r.s.replace(/,/g, ", ")) : "–"}</span>${r.code ? `<span class="fl-pc"><i>รหัสจอง</i> ${esc(r.code)}</span>` : ""}`;

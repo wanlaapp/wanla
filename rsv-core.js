@@ -29,12 +29,20 @@ const rsvValid = it => !!it && !!RSV_TYPES[it.type] && (it.type === "flight" ? !
 const rsvDateErr = it => !it.date || !it.endDate ? "" : it.type === "hotel" && it.endDate <= it.date ? "วันเช็กเอาต์ต้องหลังวันเช็กอิน" : it.endDate < it.date ? "วันสิ้นสุดต้องไม่ก่อนวันเริ่ม" : "";
 /* รวมโน้ตสองชุดโดยไม่ซ้ำท่อนเดิม (ตั๋วครอบครัว: ที่นั่ง 11A · ที่นั่ง 12A) */
 const rsvNoteJoin = (a, b) => { const l = s => rsvStr(s).split(" · ").map(x => x.trim()).filter(Boolean), x = l(a); l(b).forEach(p => { if (!x.includes(p)) x.push(p); }); return x.join(" · "); };
-/* v151: ตั๋วของใคร · ที่นั่งของเที่ยวบินอยู่ในโน้ตเป็นท่อน "ที่นั่ง 11A" (รูปแบบเดิม) อ่าน/เขียนผ่านสองตัวนี้ */
-const RSV_SEAT_RE = /^ที่นั่ง\s+(.{1,60})$/;
-const rsvSeats = s => { const p = rsvStr(s).split(/[\s,/]+/).filter(Boolean); return p.every(x => /^(?:\d{1,3}[A-Z]?|[A-Z]\d{1,3}|\d{1,3}[A-Z]-\d{1,3}[A-Z])$/i.test(x)) ? p.map(x => x.toUpperCase()) : rsvStr(s).split(/\s*[,/]\s*/).filter(Boolean).map(x => x.slice(0, 24)); };   // "11A 11B" = สองที่ · "ริมหน้าต่าง" เก็บตามที่พิมพ์
-const rsvSeatOf = it => it.type === "flight" ? [...new Set(rsvStr(it.note).split(" · ").flatMap(p => { const m = RSV_SEAT_RE.exec(p.trim()); return m ? rsvSeats(m[1]) : []; }))].join(",") : rsvStr(it.seat);
+/* v151: ตั๋วของใคร · ที่นั่งของเที่ยวบินอยู่ในโน้ตเป็นท่อน "ที่นั่ง 11A" (รูปแบบเดิม) เฉพาะท่อนที่เป็นเลขที่นั่งล้วนๆ
+   v154: ที่นั่งแบบข้อความ ("ริมหน้าต่าง") อยู่ในช่อง seat ของการจอง · โน้ตที่ผู้ใช้เขียนเองขึ้นต้นด้วย "ที่นั่ง ..." เป็นโน้ตเสมอ ห้ามเดาเป็นที่นั่ง (ที่นั่งถูกส่งให้เพื่อนในทริปร่วม) */
+const RSV_SEAT_TK = "(?:\\d{1,3}[A-Z]?|[A-Z]\\d{1,3}|\\d{1,3}[A-Z]-\\d{1,3}[A-Z])", RSV_SEAT_ONE = new RegExp("^" + RSV_SEAT_TK + "$", "i"), RSV_SEAT_RE = new RegExp("^ที่นั่ง\\s+(" + RSV_SEAT_TK + "(?:[\\s,/]+" + RSV_SEAT_TK + ")*)$", "i");
+const rsvSeatStd = s => { const p = rsvStr(s).split(/[\s,/]+/).filter(Boolean); return p.length > 0 && p.every(x => RSV_SEAT_ONE.test(x)); };
+const rsvSeats = s => rsvSeatStd(s) ? rsvStr(s).split(/[\s,/]+/).filter(Boolean).map(x => x.toUpperCase()) : rsvStr(s).split(/\s*[,/]\s*/).filter(Boolean).map(x => RSV_SEAT_ONE.test(x) ? x.toUpperCase() : x.slice(0, 24));   // "11A 11B" = สองที่
+const rsvNoteSeats = note => [...new Set(rsvStr(note).split(" · ").flatMap(p => { const m = RSV_SEAT_RE.exec(p.trim()); return m ? rsvSeats(m[1]) : []; }))];
+const rsvSeatOf = it => it.type === "flight" ? [...rsvNoteSeats(it.note), ...rsvSeats(it.seat)].filter((x, i, a) => a.indexOf(x) === i).join(",") : rsvStr(it.seat);
 const rsvNoteNoSeat = note => rsvStr(note).split(" · ").filter(p => !RSV_SEAT_RE.test(p.trim())).join(" · ");
-const rsvNoteSeat = (note, seat) => { const l = rsvSeats(seat), n = rsvNoteNoSeat(note); return l.length ? (n ? n + " · " : "") + "ที่นั่ง " + l.join(",") : n; };
+function rsvSetSeat(it, seat) {   // เลขที่นั่ง = ท่อนในโน้ต · ข้อความ = ช่อง seat · โน้ตอื่นไม่แตะ
+  const n = rsvNoteNoSeat(it.note), l = rsvSeats(seat), std = l.filter(x => RSV_SEAT_ONE.test(x)); it.seat = l.filter(x => !RSV_SEAT_ONE.test(x)).join(", ");
+  it.note = std.length ? (n ? n + " · " : "") + "ที่นั่ง " + std.join(",") : n; return it;
+}
+/* คนเดียวกันไหม: ที่นั่งเดียวกัน (คู่ที่ใส่ตั๋วไว้ทั้งสองเครื่อง) · ไม่มีเลขที่นั่งให้เทียบ = เทียบชื่อ */
+const rsvSamePerson = (a, b) => { const n = s => rsvStr(s).toLowerCase(), sa = rsvSeats(a.s).filter(x => RSV_SEAT_ONE.test(x)), sb = rsvSeats(b.s).filter(x => RSV_SEAT_ONE.test(x)); return sa.length && sb.length ? sa.some(x => sb.includes(x)) : !!n(a.n) && n(a.n) === n(b.n); };
 const rsvNames = s => rsvStr(s).split(/\s*[,，、/&+]\s*|\s+และ\s+/).map(x => x.trim().slice(0, 40)).filter(Boolean);
 /* รายการจองของเที่ยวเดียวกัน → รายคน · ใบเดียวหลายคน: จำนวนชื่อเท่าที่นั่ง = จับคู่ตามลำดับ ไม่เท่า = รวมเป็นแถวเดียว ไม่เดา */
 function rsvPeople(list) {
@@ -62,6 +70,7 @@ function rsvText(it) {
   const T = RSV_TYPES[it.type]; if (!T) return "";
   const w = s => typeof tl === "function" ? tl(s) : s, lines = [T.ico + " " + w(rsvTitle(it)) + " [" + w((RSV_STATUS[it.status] || RSV_STATUS.ok)[1]) + "]"];
   T.f.forEach(([k, l]) => { const v = rsvStr(it[k]); if (v && k !== "title" && !(it.type === "flight" && (k === "no" || k === "from" || k === "to"))) lines.push(w(l) + ": " + (k === "kind" ? w(v) : v)); });
+  if (it.type === "flight" && rsvStr(it.seat)) lines.push(w("ที่นั่ง") + ": " + rsvStr(it.seat));
   if (rsvStr(it.note)) lines.push(w("โน้ต") + ": " + rsvStr(it.note));
   return lines.join("\n");
 }
@@ -72,6 +81,7 @@ function rsvClean(arr) {
   return arr.filter(x => x && typeof x === "object" && RSV_TYPES[x.type]).map(x => {
     const o = { id: rsvStr(x.id) || "r" + Math.random().toString(36).slice(2, 9), type: x.type, status: RSV_STATUS[x.status] ? x.status : "ok", note: rsvStr(x.note).slice(0, 2000) };
     RSV_TYPES[x.type].f.forEach(([k]) => { o[k] = rsvStr(x[k]).slice(0, 500); });
+    if (x.type === "flight" && rsvStr(x.seat)) o.seat = rsvStr(x.seat).slice(0, 60);
     return o;
   });
 }

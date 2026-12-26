@@ -98,7 +98,7 @@ function rsvForm(id, type, draft) {
   $("#rv-ok").onclick = () => {
     const o = { id: cur ? cur.id : "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: ty };
     document.querySelectorAll("#rv-form [data-k]").forEach(x => { o[x.dataset.k] = x.value.trim(); });
-    if (ty === "flight") { o.note = rsvNoteSeat(o.note, o.seat); delete o.seat; }
+    if (ty === "flight") rsvSetSeat(o, o.seat || rsvNoteSeats(o.note).join(","));   // พิมพ์ "ที่นั่ง 11A" ไว้ในโน้ต = ใช้เป็นที่นั่ง ไม่ทิ้ง
     if (!rsvValid(o)) return toast(ty === "flight" ? "ใส่เลขไฟลต์หรือต้นทาง/ปลายทาง" : "ใส่ชื่อหรือหัวข้อก่อนบันทึก");
     const de = rsvDateErr(o) || (ty === "flight" && !(cur && o.from === cur.from && o.to === cur.to) ? apFix(o) : ""); if (de) return toast(de);
     const c = rsvClean([o])[0], next = cur ? all.map(x => x.id === cur.id ? c : x) : all.concat(c);

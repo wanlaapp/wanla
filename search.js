@@ -277,7 +277,7 @@ async function findPlaces(q, anchor) {
   const tier = x => (isBrand(x) ? -5 : 0) + (x.sameCity === false ? 20 : 0) + (word && !x.cat ? 5 : 0) - (word && word.re.test(x.name) ? 3 : 0) + (x.fz === 1 ? 2 : 0) + (names.some(n => [x.name, x.zh, x.en].some(s => s && normName(s).startsWith(n.n))) ? 0 : 1) + (x.food ? 3 : x.star ? 0 : 1);
   hits.sort((a, b) => tier(a) - tier(b) || dist(a) - dist(b));
   const fr = x => { const n = [x.name, x.zh, x.en].filter(Boolean).map(z => normName(String(z).split(" · ")[0].replace(/[(（].*$/, ""))); return n.includes(bq) ? 0 : n.some(z => z.startsWith(bq)) ? 1 : 2; };
-  const eatQ = !!word && foodTag(word.tag); full.sort((a, b) => (eatQ ? 0 : foodTag(a.tag) - foodTag(b.tag)) || fr(a) - fr(b) || (a.food ? 1 : 0) - (b.food ? 1 : 0) || dist(a) - dist(b));
+  const eatQ = !!word && foodTag(word.tag); full.sort((a, b) => (eatQ ? 0 : foodTag(a.tag) - foodTag(b.tag)) || (a.ll ? 0 : 1) - (b.ll ? 0 : 1) || fr(a) - fr(b) || (a.food ? 1 : 0) - (b.food ? 1 : 0) || dist(a) - dist(b));
   const back = (w, list, at) => ({ word: w, city, list: (at ? list : [...new Set([...full, ...list])]).slice(0, 30), near: at || null, pend: CN_ALL_OK ? null : pend });
   if (!word) return back(null, hits);
   /* ชื่อเต็มที่พิมพ์ตรงกับสถานที่ ("พิพิธภัณฑ์ซูโจว") หรือแบรนด์ที่พิมพ์ มาก่อนของในหมวดเดียวกันที่ใกล้กว่า */

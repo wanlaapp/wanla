@@ -19,11 +19,12 @@ const stMe = sh => { if (ACCT && !ACCT.demo) { sh.uid = ACCT.id; sh.me = String(
 
 /* ---------- ซิงก์ ---------- */
 function stApply(t, merged) {
-  const sh = t.shared, lm = new Map((t.data.days || []).map(d => [d.id, d]));
+  const sh = t.shared, days0 = t.data.days, lm = new Map((t.data.days || []).map(d => [d.id, d]));
   t.data.days = stRestorePub(t.data.days, merged.days.map(md => { const x = stClone(md); stReinjectHotels(lm.get(md.id), x); return x; }));
-  if (merged.crew) sh.crew = stClone(merged.crew); else if (!(sh.hold > Date.now())) delete sh.crew;
   ST_META.forEach(k => { if (merged.meta && merged.meta[k] !== undefined) t[k] = stClone(merged.meta[k]); });
   Object.values(ST_CAT_FIELD).forEach(f => { if (merged[f] !== undefined) t.data[f] = stClone(merged[f]); });
+  const crew0 = sh.crew; if (merged.crew) sh.crew = stClone(merged.crew); else delete sh.crew;
+  if (sh.role !== "viewer" && typeof rpKeepMine === "function") { try { rpKeepMine(t, days0, crew0); } catch (e) { console.warn("st keep", e && e.name); } }
   if (t.id === ALL.active) {
     S = normalize(t.data); if (cur >= S.days.length) cur = Math.max(0, S.days.length - 1);
     try { if (view === "trips") renderTrips(); else renderAll(); } catch (e) { console.warn("st render", e); }
@@ -59,23 +60,26 @@ async function stSyncTrip(t, round) {
       const row = rows[0], remRaw = row.data || { days: [], meta: {} }, rem = stCleanRemote(remRaw); sh.owner = row.owner_name || sh.owner || "";
       if (sh.role !== "owner") sh.share = stShareFromRemote(rem);
       /* v153: แอปรุ่นก่อน v151 ในทริปเดียวกันตัดช่องเที่ยวบินทิ้งทุกครั้งที่ส่ง = พักการส่งช่องนี้ 10 นาที ไม่ส่งแข่งกันไม่จบ (ที่เคยได้รับยังแสดงอยู่) */
-      if (sh.role !== "viewer" && !rem.crew && sh.base && sh.base.crew && row.version !== sh.version && !sh.noFl && (Object.keys(sh.base.crew).length > 1 || sh.base.crew[sh.uid])) { sh.hold = Date.now() + 600000; delete sh.base.crew; delete sh.mineLast; }
+      if (sh.role !== "viewer" && !rem.crew && sh.base && sh.base.crew && row.version !== sh.version && !sh.noFl && (Object.keys(sh.base.crew).length > 1 || sh.base.crew[sh.uid])) {
+        const o = stCrewClean(sh.crew); delete o[sh.uid]; sh.oldCrew = { at: Date.now(), c: o }; sh.hold = Date.now() + 600000; delete sh.crew; delete sh.base.crew; delete sh.mineLast;
+      }
+      if (rem.crew) { delete sh.hold; if (sh.oldCrew) { Object.keys(rem.crew).forEach(k => { delete sh.oldCrew.c[k]; }); if (!Object.keys(sh.oldCrew.c).length) delete sh.oldCrew; } }   // มีคนส่งช่องเที่ยวบินขึ้นมาใหม่แล้ว = เลิกพัก (v154: เดิมพักต่อแล้วส่งทับจนข้อมูลหาย)
       if (sh.role !== "viewer" && sh.uid && rem.crew) { sh.crew = sh.crew || {}; if (rem.crew[sh.uid]) sh.crew[sh.uid] = stClone(rem.crew[sh.uid]); else delete sh.crew[sh.uid]; }
-      const loc = stPayload(t, sh.share), mine = stCrewMine(t), sent = () => { if (sh.hold > Date.now()) return; if (mine) sh.mineLast = stClone(mine); else delete sh.mineLast; }, remoteAt = Date.parse(row.updated_at) || 0;
+      const loc = stPayload(t, sh.share), mine = stCrewMine(t), sent = p => { if (sh.hold > Date.now()) return; if (p.crew) sh.crew = stClone(p.crew); else delete sh.crew; if (mine) sh.mineLast = stClone(mine); else delete sh.mineLast; }, remoteAt = Date.parse(row.updated_at) || 0;
       if (sh.role === "viewer") {   // ดูอย่างเดียว: เอาของเซิร์ฟเวอร์เสมอ
         if (!stSame(loc, rem)) { stApply(t, rem); note = "มีคนแก้ทริปนี้ อัปเดตให้แล้ว"; }
         sh.version = row.version; sh.base = stClone(rem); sh.localAt = 0; break;
       }
       if (row.version === sh.version) {
-        if (stSame(loc, sh.base) && stSame(loc, remRaw)) { sent(); break; }   // ตรงกันอยู่แล้ว (v127: ต้องตรงกับของจริงบนเซิร์ฟเวอร์ด้วย ไม่งั้นส่งทับล้างข้อมูลเก่า)
-        if (await stPush(t, loc, row.version)) { if (loc.crew) sh.crew = stClone(loc.crew); sent(); break; } continue;   // ส่งขึ้น (ถ้าถูกแซงไปก่อน → วนใหม่)
+        if (stSame(loc, sh.base) && stSame(loc, remRaw)) { sent(loc); break; }   // ตรงกันอยู่แล้ว (v127: ต้องตรงกับของจริงบนเซิร์ฟเวอร์ด้วย ไม่งั้นส่งทับล้างข้อมูลเก่า)
+        if (await stPush(t, loc, row.version)) { sent(loc); break; } continue;   // ส่งขึ้น (ถ้าถูกแซงไปก่อน → วนใหม่)
       }
       const res = stMerge(sh.base, loc, rem, { role: sh.role, localAt: sh.localAt, remoteAt, uid: sh.uid });
       if (res.conflicts.length && !stLose(t, res.conflicts)) { note = ""; break; }   // v123: เก็บสำรองไม่ได้ = ไม่รวม ไม่ส่งขึ้น ไม่ทับ (ลองใหม่รอบซิงก์หน้า)
       if (res.changedLocal) { stApply(t, res.merged); note = res.conflicts.length ? "มีคนแก้ทริปนี้พร้อมกับคุณ รวมให้แล้ว " + res.conflicts.length + " วัน" : "มีคนแก้ทริปนี้ อัปเดตให้แล้ว"; }
       if (sh.role !== "viewer" && !stSame(res.merged, remRaw)) res.needPush = true;   // v127: บนเซิร์ฟเวอร์ยังมีใบจอง/เที่ยวบิน/โรงแรมค้างจากรุ่นเก่า ส่งทับให้สะอาด
-      if (res.needPush) { if (await stPush(t, res.merged, row.version)) { sent(); break; } continue; }
-      sh.version = row.version; sh.base = stClone(res.merged); sh.localAt = 0; sent(); break;
+      if (res.needPush) { if (await stPush(t, res.merged, row.version)) { sent(res.merged); break; } continue; }
+      sh.version = row.version; sh.base = stClone(res.merged); sh.localAt = 0; sent(res.merged); break;
     }
     sh.err = ""; sh.checkedAt = Date.now();
   } catch (e) { sh.err = e.net ? "offline" : stErr(e); }
@@ -281,7 +285,7 @@ async function stMembersDialog(id) {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.rm) {
       if (!(await askYes("ลบสมาชิกคนนี้ออกจากทริป? เขายังมีสำเนาในเครื่องของเขา", "ลบสมาชิก", "ยกเลิก", true))) return stMembersDialog(id);
-      try { await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&user_id=eq." + b.dataset.rm, { method: "DELETE" }); if (sh.crew && sh.crew[b.dataset.rm]) { delete sh.crew[b.dataset.rm]; sh.localAt = Date.now(); save(); stSyncTrip(t); } toast("ลบสมาชิกแล้ว"); } catch (er) { toast(stErr(er)); }
+      try { await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&user_id=eq." + b.dataset.rm, { method: "DELETE" }); if (sh.oldCrew) delete sh.oldCrew.c[b.dataset.rm]; if (sh.crew && sh.crew[b.dataset.rm]) { delete sh.crew[b.dataset.rm]; sh.localAt = Date.now(); save(); stSyncTrip(t); } toast("ลบสมาชิกแล้ว"); } catch (er) { toast(stErr(er)); }
       return stMembersDialog(id);
     }
     if (b.dataset.lr !== undefined) {

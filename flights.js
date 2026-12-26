@@ -264,14 +264,14 @@ function flSyncToRsv(flights, opt) {
   const up = s => String(s || "").toUpperCase().replace(/\s+/g, ""), clash = (r, f) => f.pnr && r.code && up(r.code) !== up(f.pnr);
   flights.forEach(f => {
     if (!f || (!f.no && !f.from && !f.to)) return;
-    const own = f.id && (S.flights.find(x => x.id === f.id) || {}).rsv, o = own && next.find(r => r.id === own) || next.find(r => r.type === "flight" && r.date === (f.date || "") && (f.no ? up(r.no) === up(f.no) : !r.no && up(r.from) === up(f.from) && up(r.to) === up(f.to)) && !clash(r, f));
+    const own = f.id && (S.flights.find(x => x.id === f.id) || {}).rsv, o = own && next.find(r => r.id === own) || next.find(r => r.type === "flight" && r.date === (f.date || "") && (f.no ? up(r.no) === up(f.no) : !r.no && up(r.from) === up(f.from) && up(r.to) === up(f.to) && !(r.time && f.dep && r.time !== f.dep)) && !clash(r, f));
     if (o) {   // เที่ยวเดิม: แก้ตามที่กรอก · ช่องว่างไม่ทับ เว้นแต่แก้จากเที่ยวเดิมโดยตรง
       const was = JSON.stringify(o); [["no", f.no], ["date", f.date], ["from", f.from], ["to", f.to], ["time", f.dep], ["endTime", f.arr]].forEach(([k, v]) => { if (v || own) o[k] = v || ""; }); if (f.pnr) o.code = f.pnr;
-      if (f.seat && !own) { const has = String(o.note || ""), tok = has.toUpperCase().split(/[^A-Z0-9]+/), add = f.seat.split(",").filter(x => !tok.includes(x)); if (add.length) o.note = rsvNoteJoin(has, "ที่นั่ง " + add.join(",")); }   // คนที่สองในรหัสเดียวกัน
+      if (f.seat && !own) { const has = String(o.note || ""), tok = has.toUpperCase().split(/[^A-Z0-9]+/), add = f.seat.split(",").filter(x => !tok.includes(x)); if (add.length) rsvSetSeat(o, [rsvSeatOf(o), ...add].filter(Boolean).join(",")); }   // คนที่สองในรหัสเดียวกัน
       if (o.status === "cancel") o.status = "ok";   // เอาตั๋วใบนี้กลับมาใส่ใหม่ = ไม่ยกเลิกแล้ว
       if (JSON.stringify(o) !== was) added++; return;
     }
-    const item = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: "flight", status: "ok", airline: f.airline || "", no: f.no || "", from: f.from || "", to: f.to || "", date: f.date || "", time: f.dep || "", endTime: f.arr || "", code: f.pnr || "", bag: f.bag || "", note: [f.termD ? "อาคารออก " + f.termD : "", f.termA ? "อาคารถึง " + f.termA : "", f.gate ? "เกต " + f.gate : "", f.seat ? "ที่นั่ง " + f.seat : ""].filter(Boolean).join(" · ") };
+    const item = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: "flight", status: "ok", airline: f.airline || "", no: f.no || "", from: f.from || "", to: f.to || "", date: f.date || "", time: f.dep || "", endTime: f.arr || "", code: f.pnr || "", bag: f.bag || "", note: [f.termD ? "อาคารออก " + f.termD : "", f.termA ? "อาคารถึง " + f.termA : "", f.gate ? "เกต " + f.gate : ""].filter(Boolean).join(" · ") }; rsvSetSeat(item, f.seat);
     next.push(...rsvClean([item])); added++;
   });
   if (added && !rsvSave(next, opt)) return -1;
@@ -484,7 +484,7 @@ function flImportPicked(picked, withDay) {
   const placed = [], back = [];
   picked.forEach(n => {
     const mine = n.id && S.flights.find(f => f.id === n.id);   // แก้จากของเดิม (ตัวช่วยสร้างทริป): เลข/วันเปลี่ยนได้ ไม่สร้างใหม่
-    const old = mine || S.flights.find(f => (n.no ? f.no === n.no : !f.no && n.from && f.from === n.from && f.to === n.to) && f.date === n.date);
+    const old = mine || S.flights.find(f => (n.no ? f.no === n.no : !f.no && n.from && f.from === n.from && f.to === n.to && !(f.dep && n.dep && f.dep !== n.dep)) && f.date === n.date);
     if (old) {
       const rid = typeof rpRsvOf === "function" ? rpRsvOf(old) : "", m = Object.assign({}, old); Object.keys(n).forEach(k => { if (n[k] || (mine && ["no", "date", "from", "to", "dep", "arr"].includes(k))) m[k] = n[k]; });
       if (!mine && placed.includes(old) && old.seat && n.seat) m.seat = old.seat.split(",").includes(n.seat) ? old.seat : old.seat + "," + n.seat;

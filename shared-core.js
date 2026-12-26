@@ -66,12 +66,16 @@ function stCrewAll(t) {
   const sh = t.shared, o = stCrewClean(sh && sh.crew); if (!sh || !sh.uid || sh.role === "viewer") return o;
   const m = stCrewSlot(stCrewClean({ x: sh.mineLast }).x, stCrewMine(t), o[sh.uid], !!sh.noFl); if (m) o[sh.uid] = m; else delete o[sh.uid]; return o;
 }
-/* v153: บัญชีเดียวเปิดหลายเครื่อง ช่องของตัวเองเป็นของทุกเครื่อง: เครื่องนี้ส่งเฉพาะเที่ยวที่ตัวเองเพิ่งเปลี่ยนตั้งแต่ส่งครั้งก่อน (last → mine) ที่เหลือใช้ตามเซิร์ฟเวอร์ ไม่งั้นสองเครื่องเขียนทับกันไม่จบ */
+/* v153–v154: บัญชีเดียวเปิดหลายเครื่อง ช่องของตัวเองเป็นของทุกเครื่อง: เครื่องนี้ส่งเฉพาะ "คนในเที่ยว" ที่ตัวเองเพิ่ม/ลบ/แก้ตั้งแต่ส่งครั้งก่อน (last → mine) ที่เหลือใช้ตามเซิร์ฟเวอร์ */
+const stCrewKey = f => (f.no || f.from + ">" + f.to + "@" + f.dep) + "|" + f.date;
 function stCrewSlot(last, mine, srv, off) {
   if (off) return null;
-  const key = f => (f.no || f.from + ">" + f.to) + "|" + f.date, idx = c => new Map(((c && c.f) || []).map(f => [key(f), f])), L = idx(last), M = idx(mine), R = idx(srv), out = [];
-  new Set([...M.keys(), ...R.keys()]).forEach(k => { const v = stSame(M.get(k), L.get(k)) ? R.get(k) : M.get(k); if (v) out.push(v); });
-  return out.length ? { f: out.sort((a, b) => (a.date + a.dep + key(a)).localeCompare(b.date + b.dep + key(b))) } : null;
+  const ent = c => new Map(((c && c.f) || []).flatMap(f => f.p.map(p => [stCrewKey(f) + "\n" + p.n + "\n" + p.s, { k: stCrewKey(f), p }]))), fl = c => new Map(((c && c.f) || []).map(f => [stCrewKey(f), f]));
+  const info = f => { const o = Object.assign({}, f); delete o.p; return o; }, L = ent(last), M = ent(mine), R = ent(srv), LF = fl(last), MF = fl(mine), RF = fl(srv), out = new Map();
+  const put = (k, p) => { if (!out.has(k)) { const m = MF.get(k), l = LF.get(k), own = m && (!l || !stSame(info(m), info(l))); out.set(k, Object.assign(info(own ? m : RF.get(k) || m), { p: [] })); } out.get(k).p.push(p); };
+  R.forEach((v, e) => { if (!(L.has(e) && !M.has(e))) put(v.k, v.p); });
+  M.forEach((v, e) => { if (!L.has(e) && !R.has(e)) put(v.k, v.p); });
+  return out.size ? { f: [...out.values()].sort((a, b) => (a.date + a.dep + stCrewKey(a)).localeCompare(b.date + b.dep + stCrewKey(b))) } : null;
 }
 /* ข้อมูลจากเซิร์ฟเวอร์: เก็บเฉพาะเมตา วัน (ปลอดภัย) และหมวดที่อนุญาต ทิ้งใบจอง/เที่ยวบิน/โรงแรมที่ค้างจากรุ่นเก่า */
 function stCleanRemote(rem) {
