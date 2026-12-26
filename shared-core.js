@@ -36,8 +36,10 @@ const ST_CAR_RE = /^🚕 (?:รถรับส่ง|รับรถ|คืน�
 /* จุดรถ: ช่องที่เพื่อนเห็นได้ นอกนั้น (ชื่อจุดรับ ชื่ออังกฤษ ที่อยู่ โน้ต หมุด ฯลฯ) อยู่ในเครื่องเท่านั้น · ช่องที่ขึ้นต้น bk และช่องเจ้าของใบ เป็นรหัสกับวันเวลา */
 const ST_PUB_KEYS = ["kind", "tag", "pub", "pk", "at", "stay", "bkOn", "bkAt", "rsv", "rsvCo", "rsvPart"];
 const stPubBack = (p, o) => Object.keys(o).forEach(k => { if (["name", "zh"].includes(k) || (!ST_PUB_KEYS.includes(k) && p[k] === undefined)) p[k] = stClone(o[k]); });
+/* v162: ช่องของวันที่ส่งได้ · นอกนั้นอยู่ในเครื่องเท่านั้น (เช่น aiTips คำแนะนำจากตัวจัดแผน มีชื่อโรงแรมอยู่ในข้อความ) */
+const ST_DAY_KEYS = ["id", "no", "date", "short", "label", "c", "title", "sum", "city", "startTime", "flightMap", "start", "end", "points", "extra", "after"];
 function stSafeDay(day) {
-  const d = stStripHotels(day);
+  const d = stStripHotels(day); Object.keys(d).forEach(k => { if (!ST_DAY_KEYS.includes(k)) delete d[k]; });
   stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") { if (Array.isArray(p.syn) && p.syn.length) p.sy = 1; delete p.syn; if (p.legText) p.legText = stRouteOnly(p.legText); } }));   // syn = รหัสเที่ยวบินในเครื่อง ไม่ส่งออก ส่งแค่ธง sy:1 บอกว่าจุดนี้ซิงก์จากเที่ยวบิน (ตอนรับคืน syn ให้เฉพาะจุดที่มีธงนี้ จุดผู้ใช้ไม่มีธงจึงไม่มีวันรับ syn)
   /* v145: จุดที่มีป้ายกลาง pub (รถรับส่ง/เช่ารถ: ที่อยู่บ้าน โรงแรม ทะเบียนรถ) คนอื่นเห็นแค่ป้ายกลาง */
   stPointLists(d).forEach(l => l.forEach(p => { if (p && !p.pub && ST_CAR_RE.test(p.name || "")) p.pub = ST_CAR_RE.exec(p.name)[0];   // จุดจากรุ่นก่อน v145 ที่ยังไม่มีป้าย
@@ -97,6 +99,7 @@ function stReinjectHotels(localDay, d) {
   /* v153: ธง sy ค้างไว้ในเครื่องเพื่อน (จุดนี้ซิงก์จากเที่ยวบินของคนอื่น) ส่งกลับไปพร้อมวัน ไม่งั้นเครื่องเจ้าของคืน syn ไม่ได้ แล้วแผนไม่ตามเที่ยวบิน · จุดที่ได้ syn คืนแล้วไม่ต้องมีธง */
   const dropSy = () => stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air" && Array.isArray(p.syn) && p.syn.length) delete p.sy; }));
   if (!localDay) return d;
+  Object.keys(localDay).forEach(k => { if (!ST_DAY_KEYS.includes(k) && d[k] === undefined) d[k] = stClone(localDay[k]); });
   if (stIsHotel(localDay.start) && !d.start) d.start = stClone(localDay.start);
   if (stIsHotel(localDay.end) && !d.end) d.end = stClone(localDay.end);
   const hs = (localDay.after || []).filter(stIsHotel);

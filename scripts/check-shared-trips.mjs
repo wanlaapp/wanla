@@ -113,6 +113,12 @@ ok(X.stReinjectHotels(loc2, d2).after.length === 1, "ใส่โรงแรม
   const out = X.stSafeDay(day), txt = JSON.stringify(out); ok(!/LEAK|104\.1234/.test(txt) && out.points[0].name === "🚕 รถรับส่ง" && out.points[0].at === "09:00", "จุดรถ: ชื่อจุดรับ ชื่ออังกฤษ โน้ต หมุด และช่องที่ไม่รู้จัก ไม่ถูกส่งให้เพื่อน");
   const back = X.stReinjectHotels(day, JSON.parse(txt)).points[0]; ok(Object.keys(priv).every(k => JSON.stringify(back[k]) === JSON.stringify(priv[k])), "จุดรถ: รายละเอียดของเครื่องนี้คืนครบหลังรับของเพื่อน");
 }
+/* 2g v162: วันส่งเฉพาะช่องที่อนุญาต · คำแนะนำจากตัวจัดแผน (มีชื่อโรงแรม) ไม่ออกจากเครื่อง และไม่หายจากเครื่องตัวเอง */
+{
+  const d = { id: "a", no: "1", title: "T", sum: "s", city: "chengdu", startTime: "08:00", points: [], extra: [], aiTips: ["ย้ายที่พักไป LEAKHOTEL"], unknown: "LEAKX" }, out = X.stSafeDay(d);
+  ok(!/LEAK/.test(JSON.stringify(out)) && out.city === "chengdu" && out.startTime === "08:00" && out.sum === "s", "วัน: คำแนะนำจากตัวจัดแผนและช่องที่ไม่รู้จัก ไม่ถูกส่งให้เพื่อน");
+  ok(X.stReinjectHotels(d, JSON.parse(JSON.stringify(out))).aiTips[0] === d.aiTips[0], "วัน: คำแนะนำยังอยู่ในเครื่องเจ้าของหลังรับของเพื่อน");
+}
 /* 3 รหัสเชิญ */
 const code = X.stNewCode(new Uint8Array(20).map((_, i) => i * 7));
 ok(X.stCodeOK(code) && code.length === 20, "รหัสเชิญ 20 ตัว ไม่มีตัวอักษรสับสน");

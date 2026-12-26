@@ -136,7 +136,15 @@ function rpLoose(p) {
   rpFree(p); return q;
 }
 function rpFree(p) { if (typeof p.rsvOwn === "string") p.at = p.rsvOwn; else delete p.at; RP_BK.forEach(k => { delete p[k]; }); }
-const RP_KEEP = new Map();   // การ์ดที่เพิ่งเอาออก (ใบยกเลิก/วันอยู่นอกทริป) · กลับมาเมื่อไรได้โน้ตเดิมคืน (เฉพาะรอบที่เปิดแอปอยู่)
+/* การ์ดที่เพิ่งเอาออก (ใบยกเลิก/วันอยู่นอกทริป): กลับมาเมื่อไรได้ชื่อ โน้ต หมุดเดิมคืน · v162: เก็บในเครื่องข้างๆ ใบจอง (ไม่ซิงก์ ไม่ส่งให้ใคร) ปิดแอปแล้วไม่หาย · ใบถูกลบ = ลบตาม */
+const RP_KEEP = {
+  key: () => acctKey("cd-rsv-keep-v1"),
+  all() { try { const o = JSON.parse(localStorage.getItem(this.key())); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } },
+  put(o) { try { const live = new Set(Object.values(rsvAll()).flat().map(r => r && r.id)), k = Object.keys(o).filter(x => live.has(x.slice(0, -1))).slice(-80); if (k.length) localStorage.setItem(this.key(), JSON.stringify(Object.fromEntries(k.map(x => [x, o[x]])))); else localStorage.removeItem(this.key()); } catch (e) { } },
+  get(k) { return this.all()[k]; },
+  set(k, v) { const o = this.all(); delete o[k]; o[k] = v; this.put(o); },
+  delete(k) { const o = this.all(); if (k in o) { delete o[k]; this.put(o); } }
+};
 /* ถอนใบหนึ่งออกจากจุด: ยังมีเจ้าของคนอื่น = จุดอยู่ · เป็นสถานที่ที่ผู้ใช้ใส่ไว้ก่อน = คืนสภาพเดิม · นอกนั้นเอาออก */
 function rpDrop(day, p, id) {
   if (p.ll) RP_HO_LL.set(id + p.rsvPart, { zh: p.zh, ll: p.ll });   // จำหมุดไว้ เผื่อเปลี่ยนใจหลังยกเลิก
@@ -443,7 +451,7 @@ function rsvPlanSync(before, after, force) {
   return n || 1;
 }
 let RP_LAST = 0;   // จำนวนรายการที่ลงแผนในการบันทึกครั้งล่าสุด (ใช้ต่อท้าย toast)
-{ const _save0 = rsvSave; rsvSave = function (list, opt) { const b = rsvLoad(), ok = _save0(list); RP_LAST = 0; if (ok) {
+{ const _save0 = rsvSave; rsvSave = function (list, opt) { const b = rsvLoad(), ok = _save0(list); RP_LAST = 0; if (ok) { { const o = RP_KEEP.all(); if (Object.keys(o).length) RP_KEEP.put(o); }   // ใบที่ลบแล้ว ไม่เก็บการ์ดไว้
     const sh = activeTrip().shared, on = new Set(rsvLoad().filter(rpOn).map(r => r.id)); if (sh) { const x = b.filter(r => RP_STOP_T.includes(r.type) && !on.has(r.id)).map(r => r.id), k = (sh.gone || []).filter(id => !on.has(id) && !x.includes(id)).concat(x).slice(-80); if (k.length) sh.gone = k; else delete sh.gone; }   // v159: ใบที่เพิ่งลบ/ยกเลิก (รหัสสุ่มในเครื่อง ไม่ส่งออก)
     const l = rsvLoad(), gone = b.filter(x => x.type === "flight" && !l.some(r => r.id === x.id)).map(x => x.id); if (gone.length) S.flights.forEach(f => { if (Array.isArray(f.pax)) f.pax = f.pax.filter(p => !gone.includes(p.id)); }); }
   if (ok && !(opt && opt.noPlan)) RP_LAST = rsvPlanSync(b, rsvLoad()); return ok; }; }
