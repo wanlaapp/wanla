@@ -135,6 +135,15 @@ function parseTicket(raw, startISO) {
     });
     return x ? x.v : "";
   };
+  /* วันที่ของแต่ละเที่ยว: ตั๋วเขียนวันไว้ก่อนหรือหลังเลขไฟลต์แบบเดียวกันทั้งใบ ดูทั้งใบก่อนแล้วค่อยจับคู่ (ไม่งั้นขากลับได้วันของขาไป) */
+  const legDates = (() => {
+    if (fls.length < 2 || !dates.length) return null;
+    const ds = dates.slice().sort((a, b) => a.pos - b.pos), line = (a, b) => !t.slice(Math.min(a, b), Math.max(a, b)).includes("\n");
+    const aft = fls.map((f, i) => ds.find(d => d.pos > f.pos && (!fls[i + 1] || d.pos < fls[i + 1].pos))), bef = fls.map((f, i) => ds.filter(d => d.pos < f.pos && (!i || d.pos > fls[i - 1].pos)).pop());
+    const full = l => l.every(Boolean), same = l => l.filter((d, i) => line(d.pos, fls[i].pos)).length, dist = l => l.reduce((s, d, i) => s + Math.abs(d.pos - fls[i].pos), 0);
+    if (full(aft) && full(bef)) return same(aft) !== same(bef) ? (same(aft) > same(bef) ? aft : bef) : dist(aft) <= dist(bef) ? aft : bef;
+    return full(aft) ? aft : full(bef) ? bef : null;
+  })();
   const near = (list, pos, max, used) => { let best = null, bd = max; list.forEach(x => { const d = Math.abs(x.pos - pos); if (d < bd && !(used && used.has(x))) { bd = d; best = x; } }); return best; };
   const usedT = new Set();
   return legs.map(({ f, a, b, ia }, i) => {
@@ -147,7 +156,7 @@ function parseTicket(raw, startISO) {
     }
     const anchor = Math.min(...[f && f.pos, a && a.pos].filter(x => x != null));
     const before = dates.filter(d => d.pos <= anchor + 20);
-    r.date = (before.length ? before[before.length - 1] : dates[0] || {}).iso || "";
+    r.date = (legDates ? legDates[i] : before.length ? before[before.length - 1] : dates[0] || {}).iso || "";
     r.termD = termOf(ia); r.termA = termOf(ia + 1);
     const g = gates.length === 1 ? gates[0] : near(gates, f ? f.pos : anchor, 200); if (g) r.gate = g.v;
     const s = seats.length === n ? seats[i] : n === 1 ? seats[0] : null; if (s) r.seat = s.v;   // ที่นั่งไม่ครบทุกเที่ยว = ไม่เดา
@@ -156,13 +165,16 @@ function parseTicket(raw, startISO) {
 }
 
 /* ---------- การ์ดไฟลต์ ---------- */
+/* v145: รหัสจองอยู่ในหน้า "การจอง" (เครื่องนี้เท่านั้น) ไม่เก็บใน S.flights ซึ่งซิงก์กับบัญชี · f.pnr มีได้แค่ชั่วคราวก่อนบันทึก (rpScrub ใน rsv-plan.js ย้ายให้) */
+const flPnr = f => { if (!f || f.pnr) return (f && f.pnr) || ""; const id = typeof rpRsvOf === "function" ? rpRsvOf(f) : ""; return id ? (rsvLoad().find(r => r.id === id) || {}).code || "" : ""; };
+const flNextDay = f => /^\d{1,2}:\d{2}$/.test(f.dep || "") && /^\d{1,2}:\d{2}$/.test(f.arr || "") && f.arr.padStart(5, "0") < f.dep.padStart(5, "0");   // ถึงก่อนเวลาออก = ถึงวันถัดไป
 function flightCardHTML(f, i) {
-  const meta = [["อาคาร", f.termD], ["เกต", f.gate], ["ที่นั่ง", f.seat], ["รหัสจอง", f.pnr]].map(([k, v]) => `<span><i>${k}</i>${v ? esc(v) : "–"}</span>`).join("");
+  const meta = [["อาคาร", f.termD], ["เกต", f.gate], ["ที่นั่ง", f.seat], ["รหัสจอง", flPnr(f)]].map(([k, v]) => `<span><i>${k}</i>${v ? esc(v) : "–"}</span>`).join("");
   return `<div class="fl">
     <div class="fl-h"><span class="fl-no">✈ ${esc(f.no || "ไม่มีเลขไฟลต์")}</span><span class="fl-d">${esc(flDateLabel(f.date))}</span></div>
     <div class="fl-r"><div class="fl-ap"><b>${esc(f.from || "?")}</b><span class="fl-t">${esc(f.dep || "--:--")}</span><span class="fl-n">${esc(apName(f.from))}</span></div>
       <div class="fl-ar" aria-hidden="true"><span>✈</span></div>
-      <div class="fl-ap r"><b>${esc(f.to || "?")}</b><span class="fl-t">${esc(f.arr || "--:--")}</span><span class="fl-n">${esc(apName(f.to))}${f.termA ? " · " + esc(f.termA) : ""}</span></div></div>
+      <div class="fl-ap r"><b>${esc(f.to || "?")}</b><span class="fl-t">${esc(f.arr || "--:--")}${flNextDay(f) ? " +1" : ""}</span><span class="fl-n">${esc(apName(f.to))}${f.termA ? " · " + esc(f.termA) : ""}</span></div></div>
     <div class="fl-m">${meta}</div>
     <div class="acts">${f.no ? (flDaysTo(f.date) > 1
       ? `<button class="btn sm primary" style="--c:var(--sky)" data-flst="${i}">📡 สถานะไฟลต์ ${esc(flDateLabel(f.date))}</button>`
@@ -192,8 +204,8 @@ function flLayoverMinutes(a, b) {
     const d2 = Date.UTC(+b.date.slice(0, 4), +b.date.slice(5, 7) - 1, +b.date.slice(8));
     dayDiff = Math.round((d2 - d1) / 864e5);
   }
-  if (dayDiff < 0 || dayDiff > 1) return null;
-  const diff = dayDiff * 1440 + t2 - t1;
+  if (dayDiff < 0 || dayDiff > 2) return null;
+  let diff = dayDiff * 1440 + t2 - t1; if (dayDiff && flNextDay(a)) diff -= 1440;   // ขาแรกถึงวันถัดไป
   return diff >= 0 && diff <= 1440 ? diff : null;
 }
 /* v143: ขาที่ AI แยกได้แต่ในรูปไม่มีสนามบิน/เวลาช่วงต่อเครื่อง = บอกว่าขาดอะไร */
@@ -232,15 +244,18 @@ function flListWithLayoverHTML(list) {
 function flSyncToRsv(flights, opt) {
   if (!Array.isArray(flights) || !flights.length || typeof rsvLoad !== "function" || typeof rsvClean !== "function" || typeof rsvSave !== "function") return 0;
   const curList = rsvLoad(), next = curList.slice(); let added = 0;
+  const up = s => String(s || "").toUpperCase().replace(/\s+/g, ""), clash = (r, f) => f.pnr && r.code && up(r.code) !== up(f.pnr);
   flights.forEach(f => {
     if (!f || (!f.no && !f.from && !f.to)) return;
-    const key = [f.no || "", f.date || "", f.from || "", f.to || ""].join("|").toUpperCase();
-    const exists = next.some(r => r.type === "flight" && [r.no || "", r.date || "", r.from || "", r.to || ""].join("|").toUpperCase() === key);
-    if (exists) { const r = next.find(x => x.type === "flight" && [x.no || "", x.date || "", x.from || "", x.to || ""].join("|").toUpperCase() === key), t = JSON.stringify(r); if (f.dep) r.time = f.dep; if (f.arr) r.endTime = f.arr; if (JSON.stringify(r) !== t) added++; return; }
+    const own = f.id && (S.flights.find(x => x.id === f.id) || {}).rsv, o = own && next.find(r => r.id === own) || next.find(r => r.type === "flight" && r.date === (f.date || "") && (f.no ? up(r.no) === up(f.no) : !r.no && up(r.from) === up(f.from) && up(r.to) === up(f.to)) && !clash(r, f));
+    if (o) {   // เที่ยวเดิม: แก้ตามที่กรอก · ช่องว่างไม่ทับ เว้นแต่แก้จากเที่ยวเดิมโดยตรง
+      const was = JSON.stringify(o); [["no", f.no], ["date", f.date], ["from", f.from], ["to", f.to], ["time", f.dep], ["endTime", f.arr]].forEach(([k, v]) => { if (v || own) o[k] = v || ""; }); if (f.pnr) o.code = f.pnr;
+      if (JSON.stringify(o) !== was) added++; return;
+    }
     const item = { id: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: "flight", status: "ok", airline: f.airline || "", no: f.no || "", from: f.from || "", to: f.to || "", date: f.date || "", time: f.dep || "", endTime: f.arr || "", code: f.pnr || "", bag: f.bag || "", note: [f.termD ? "อาคารออก " + f.termD : "", f.termA ? "อาคารถึง " + f.termA : "", f.gate ? "เกต " + f.gate : "", f.seat ? "ที่นั่ง " + f.seat : ""].filter(Boolean).join(" · ") };
     next.push(...rsvClean([item])); added++;
   });
-  if (added) rsvSave(next, opt);
+  if (added && !rsvSave(next, opt)) return -1;
   return added;
 }
 function dayFlightsHTML(i, withMap) {
@@ -262,6 +277,7 @@ function flFieldsHTML(f, p) {
 }
 function flRead(box) {
   const f = {}; box.querySelectorAll("input[data-k]").forEach(x => { f[x.dataset.k] = x.value.trim(); });
+  ["from", "to"].forEach(k => { if (f[k] && !/^[A-Za-z]{3}$/.test(f[k]) && typeof aiqIataList === "function") f[k] = aiqIataList(f[k])[0] || f[k]; });   // พิมพ์ชื่อเมือง/สนามบิน = แปลงเป็นรหัส
   ["no", "from", "to", "termD", "gate", "seat", "pnr"].forEach(k => { f[k] = (f[k] || "").toUpperCase().replace(/\s+/g, ""); });
   return f;
 }
@@ -313,13 +329,13 @@ document.addEventListener("change", e => {
   if (files.length) flReadPhotosDialog(files);
 });
 function flightForm(i) {
-  const editing = i != null, f = editing ? S.flights[i] : {};
+  const editing = i != null, f = editing ? Object.assign({}, S.flights[i], { pnr: flPnr(S.flights[i]) }) : {};
   let extra = editing ? [] : [];
   const draw = () => {
     dlg(`<h3 style="margin-top:0">${editing ? "แก้ไขเที่ยวบิน" : "เพิ่มเที่ยวบิน"}</h3><div id="fl-one">${flFieldsHTML(f, "fo")}</div><div id="fl-extra">${extra.map((x, k) => `<div class="fl-pick" data-ex="${k}" style="margin-top:10px"><div class="wz-fl-h"><b>🔄 ขาต่อเครื่อง ${k + 2}</b><button type="button" class="btn sm ghost" data-exrm="${k}" aria-label="ลบขาต่อเครื่อง">✕</button></div>${flFieldsHTML(x, "fx" + k)}</div>`).join("")}</div>${editing ? "" : `<div class="acts" style="margin-top:8px"><button type="button" class="btn sm" id="fl-addleg">🔄 + เพิ่มขาต่อเครื่อง</button></div>${ADDDAY_HTML}`}
       <div class="acts" style="margin-top:12px"><button class="btn primary" id="fl-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="fl-x">ยกเลิก</button>${editing ? `<button class="btn ghost" id="fl-del" style="color:var(--danger)">ลบ</button>` : ""}</div>`);
     $("#fl-x").onclick = () => $("#dlg").close();
-    if (editing) $("#fl-del").onclick = () => confirmDlg("ลบเที่ยวบิน " + (f.no || "") + "?", () => { flRemove(i); save(); renderAll(); });
+    if (editing) $("#fl-del").onclick = () => flightRemoveAsk(i);
     const addL = $("#fl-addleg");
     if (addL) addL.onclick = () => {
       Object.assign(f, flRead($("#fl-one")));
@@ -337,10 +353,9 @@ function flightForm(i) {
       const n = flRead($("#fl-one")); if (!n.no && !n.from) return toast("ใส่เลขไฟลต์หรือต้นทาง");
       const rid = editing && typeof rpRsvOf === "function" ? rpRsvOf(S.flights[i]) : "", editF = editing ? S.flights[i] : null;
       if (editing) flApply(S.flights[i], n);
-      if (rid) rpFlightBack([[rid, editF]]);   // แก้ที่นี่ = รายการจองของเที่ยวนี้แก้ตาม
+      if (rid) rpFlightBack([[rid, editF]], true);   // แก้ที่นี่ = รายการจองของเที่ยวนี้แก้ตาม
       const allLegs = editing ? [n] : [n].concat([...document.querySelectorAll("#fl-extra [data-ex]")].map(flRead).filter(x => x.no || x.from));
-      const added = editing ? 0 : flImportPicked(allLegs, $("#fl-day").checked);
-      if (!editing) flSyncToRsv(allLegs, { noPlan: !$("#fl-day").checked });
+      const added = editing ? 0 : flSaveBoth(allLegs, $("#fl-day").checked, true); if (added < 0) return;
       save(); $("#dlg").close(); renderAll(); toast(allLegs.length > 1 ? `บันทึก ${allLegs.length} ขา` + (added ? " และใส่ลงวันบินแล้ว" : "") : added ? "บันทึกแล้ว และใส่สนามบินลงวันบิน" : "บันทึกแล้ว");
     };
   };
@@ -364,7 +379,7 @@ function flightImport(preloadedLegs, jids, notice) {
       ${legs.map((f, k) => `${k > 0 ? flLayoverHTML(legs[k - 1], f) : ""}<div class="fl-pick" data-r="${k}"><div class="wz-fl-h"><label class="chk" style="margin:0"><input type="checkbox" class="fl-use" checked><span><b>${esc(f.no || "เที่ยวบิน " + (k + 1))}</b> ${esc(f.from || "?")} → ${esc(f.to || "?")}</span></label>${legs.length > 1 ? `<button type="button" class="btn sm ghost" data-flx="${k}" aria-label="ลบขานี้">✕</button>` : ""}</div>${flFieldsHTML(f, "fr" + k)}</div>`).join("")}
       <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="fl-addtrans">🔄 + เพิ่มขาต่อเครื่อง</button><label class="btn sm" style="cursor:pointer">📷 เพิ่มรูปอีกขา<input type="file" accept="image/*" multiple id="fl-img-more" hidden></label></div>
       ${ADDDAY_HTML}
-      <label class="chk" style="margin-top:6px"><input type="checkbox" id="fl-rsv" checked><span>เก็บในแท็บ "การจอง" ด้วย (เก็บในเครื่องนี้เท่านั้น)</span></label>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="fl-rsv" checked><span>เก็บในแท็บ "การจอง" ด้วย (เก็บในเครื่องนี้เท่านั้น · ไม่ติ๊ก = ไม่เก็บรหัสจอง)</span></label>
       <div class="acts" style="margin-top:12px"><button class="btn primary" id="fl-save" style="--c:var(--accent)">บันทึกทั้งหมด (${legs.length} ขา)</button></div>`;
     box.querySelectorAll("[data-flx]").forEach(b => b.onclick = () => {
       const curL = readCurrent().map(x => x.f); curL.splice(+b.dataset.flx, 1); legs = curL; drawLegs();
@@ -382,8 +397,7 @@ function flightImport(preloadedLegs, jids, notice) {
     $("#fl-save").onclick = () => {
       const picked = readCurrent().filter(x => x.use).map(x => x.f).filter(f => f.no || f.from);
       if (!picked.length) return toast("ยังไม่ได้เลือกเที่ยวบิน");
-      const added = flImportPicked(picked, $("#fl-day").checked);
-      if ($("#fl-rsv") && $("#fl-rsv").checked) flSyncToRsv(picked, { noPlan: !$("#fl-day").checked });
+      const added = flSaveBoth(picked, $("#fl-day").checked, !!($("#fl-rsv") && $("#fl-rsv").checked)); if (added < 0) return;
       if (usedJids.length && typeof rvaiCleanup === "function") usedJids.forEach(rvaiCleanup);
       save(); $("#dlg").close(); renderAll(); toast("บันทึก " + picked.length + " เที่ยวบิน" + (added ? " และใส่สนามบินลงวันบินแล้ว" : ""));
     };
@@ -421,6 +435,7 @@ function flUnplace(f, ot) {   // เอาเครื่องหมายข�
     if (p.syn.length) { if (p === leg) { delete p.leg; delete p.legText; } }   // ยังเป็นต้นทางต่อเครื่องของอีกเที่ยว: เหลือเป็นสนามบินเฉยๆ
     else d.points.splice(d.points.indexOf(p), 1);
   }));
+  if (hit && typeof apName === "function") { const w = c => apName(c).split(" ")[0], auto = "✈ " + w(f.from) + " → " + w(f.to); (S.days || []).forEach(d => { if (d.title === auto && !d.points.some(p => p.kind === "air")) d.title = "วันที่ " + d.no; }); }   // ชื่อวันที่แอปตั้งจากเที่ยวนี้
   return hit;
 }
 function flApply(f, n) {   // แก้เที่ยวบิน f ให้เป็นค่า n แล้วซิงก์จุดในวัน: เส้นทางเดิม = เปลี่ยนป้ายเลขไฟลต์ · เส้นทาง/วันเปลี่ยน = เอาจุดเก่าออกแล้วลงใหม่ (เฉพาะถ้าเดิมเคยลงในวัน)
@@ -434,12 +449,24 @@ function flApply(f, n) {   // แก้เที่ยวบิน f ให้�
 function flRemove(i) { const f = S.flights[i]; if (!f) return; flUnplace(f, flLegText(f)); S.flights.splice(i, 1); }
 /* นำเข้าเที่ยวบินจากตั๋ว: ไฟลต์+วันเดียวกันที่มีอยู่แล้ว = อัปเดตเฉพาะช่องที่มีค่า (ผ่าน flApply) · ลงวันด้วย "เที่ยวบินตัวจริงใน S.flights" (old หรือ n ที่ push แล้ว) ไม่ใช่สำเนา ไม่งั้น syn ผูกกับ id ที่ไม่มีใน S.flights แล้วลบเที่ยวบินไม่ออก */
 function flImportPicked(picked, withDay) {
-  const placed = [];
+  const placed = [], back = [];
   picked.forEach(n => {
-    const old = n.no && S.flights.find(f => f.no === n.no && f.date === n.date);
-    if (old) { const m = Object.assign({}, old); Object.keys(n).forEach(k => { if (n[k]) m[k] = n[k]; }); flApply(old, m); placed.push(old); } else { S.flights.push(n); placed.push(n); }
+    const mine = n.id && S.flights.find(f => f.id === n.id);   // แก้จากของเดิม (ตัวช่วยสร้างทริป): เลข/วันเปลี่ยนได้ ไม่สร้างใหม่
+    const old = mine || S.flights.find(f => (n.no ? f.no === n.no : !f.no && n.from && f.from === n.from && f.to === n.to) && f.date === n.date);
+    if (old) {
+      const rid = typeof rpRsvOf === "function" ? rpRsvOf(old) : "", m = Object.assign({}, old); Object.keys(n).forEach(k => { if (n[k] || (mine && ["no", "date", "from", "to", "dep", "arr"].includes(k))) m[k] = n[k]; });
+      flApply(old, m); placed.push(old); if (rid) back.push([rid, old]);
+    } else { S.flights.push(n); placed.push(n); }
   });
+  if (back.length) rpFlightBack(back);
   return withDay ? addFlightsToDays(placed) : 0;
+}
+/* บันทึกตั๋วที่ตรวจแล้ว: ลงการจองก่อน (เขียนไม่ได้ = หยุด คืน -1) แล้วค่อยลงทริป · ไม่เก็บในการจอง = ไม่เก็บรหัสจองที่ไหนเลย */
+function flSaveBoth(picked, withDay, toRsv) {
+  if (!toRsv) picked.forEach(f => { delete f.pnr; });
+  const a = toRsv ? flSyncToRsv(picked, { noPlan: !withDay }) : 0; if (a < 0) return -1;
+  const p = a && withDay && typeof RP_LAST !== "undefined" ? RP_LAST : 0;
+  return Math.max(p, flImportPicked(picked, withDay));
 }
 /* ใส่สนามบินลงวันที่ตรงกับวันบิน (ข้ามถ้าวันนั้นมีสนามบินนี้อยู่แล้ว) คืนจำนวนวันที่เปลี่ยน */
 function addFlightsToDays(list) {
@@ -448,7 +475,8 @@ function addFlightsToDays(list) {
     const di = S.days.findIndex((_, i) => tripISO(i) === f.date); if (di < 0) return;
     const day = S.days[di], air = day.points.filter(p => p.kind === "air");
     const legText = (f.no ? f.no + " · " : "") + f.from + " → " + f.to;
-    if (air.some(p => p.leg === "flight" && p.legText && f.no && p.legText.startsWith(f.no))) return;   // เพิ่มไปแล้ว
+    const bare = f.from + " → " + f.to;   // จุดที่ได้จากทริปร่วมมีแต่เส้นทาง ไม่มีเลขไฟลต์/เครื่องหมาย
+    if (air.some(p => p.leg === "flight" && (flMine(p, f) || (p.legText === bare && !(Array.isArray(p.syn) && p.syn.length)) || (p.legText && f.no && p.legText.startsWith(f.no))))) return;   // เพิ่มไปแล้ว
     const mk = (c, extra) => { const a = apInfo(c), ll = apLL(c); const p = Object.assign({ kind: "air", code: c, name: a ? a[2] : c, zh: a ? a[3] : c }, extra); if (ll) p.ll = ll; return p; };
     /* ต่อเครื่อง: ต้นทาง = จุดสุดท้ายของวันที่รหัสตรง (เดิม) หรือจุดที่ซิงก์ไว้แล้ว (มี syn) รหัสตรงที่ไหนก็ได้ในวัน (เพิ่มไม่เรียงลำดับ/มีจุดคั่น) · ปลายทาง = จุดที่ซิงก์ไว้แล้วรหัสตรงที่ยังไม่มีขาบิน (เป็นต้นทางของอีกเที่ยว)
        ใช้จุดเดิมซ้ำ ไม่สร้างซ้ำ · จุดที่ไม่มี syn (ผู้ใช้ปักเอง/ทริปเก่า) ไม่ถูกแตะและไม่รับ syn เด็ดขาด ยกเว้นเป็นจุดสุดท้ายที่ต่อเครื่อง (พฤติกรรมเดิม ไม่ติดเครื่องหมาย) */
@@ -533,7 +561,11 @@ function airMenuHTML(p) {
 }
 function flightRemoveAsk(k) {
   const f = S.flights[k]; if (!f) return;
-  confirmDlg("ลบเที่ยวบิน " + (f.no || "") + "?", () => { flRemove(k); save(); renderAll(); toast("ลบเที่ยวบินแล้ว"); });
+  const up = s => String(s || "").toUpperCase().replace(/\s+/g, ""), hit = typeof rsvLoad === "function" ? rsvLoad().filter(r => r.type === "flight" && (r.id === f.rsv || (f.no && up(r.no) === f.no && r.date === (f.date || "")))).map(r => r.id) : [];
+  confirmDlg("ลบเที่ยวบิน " + (f.no || "") + "?" + (hit.length ? " รายการของเที่ยวนี้ในหน้าการจองจะถูกลบด้วย (รวมรหัสจอง)" : ""), () => {
+    if (hit.length && !rsvSave(rsvLoad().filter(r => !hit.includes(r.id)), { noPlan: true })) return;
+    const i = S.flights.indexOf(f); if (i >= 0) flRemove(i); save(); renderAll(); toast("ลบเที่ยวบินแล้ว");
+  });
 }
 function airRemove(pi) {
   const day = S.days[cur], p = day && day.points[pi]; if (!p || p.kind !== "air") return;

@@ -208,7 +208,7 @@ for (const [label, run] of [["24f ตั๋วข้อความ", x => x.A.f
 ok("24e ซอร์ส: ตัวอ่านตั๋ว (ข้อความ/AI) ไม่เขียนทับเที่ยวเดิมตรงๆ และส่งเที่ยวตัวจริงเข้า addFlightsToDays", /flImportPicked\(picked,/.test(FL) && !/addFlightsToDays\(picked\)/.test(FL) && /flApply\(old, m\)/.test(MEM.slice(MEM.indexOf("function aiqAddTicket"), MEM.indexOf("function aiqAddTicket") + 1500)) && /addFlightsToDays\(\[old \|\| n\]\)/.test(MEM));
 ok("19 ซอร์ส: ไม่อนุมานจากรูปแบบจุด (ต้องผ่าน flMine/syn เท่านั้น)", !/pre\.code === f\.from|!pre\.leg/.test(FL) && /flMine\(p, f\)/.test(FL.slice(FL.indexOf("function flUnplace"), FL.indexOf("function flApply"))));
 /* 11 ซอร์ส: ปุ่มลบเที่ยวบินเรียกตัวซิงก์ ไม่ splice ตรงๆ */
-ok("11 ซอร์ส: ปุ่มลบเรียก flRemove", /fl-del"\)\.onclick[^\n]*flRemove\(i\)/.test(FL) && !/fl-del"\)\.onclick[^\n]*S\.flights\.splice/.test(FL));
+ok("11 ซอร์ส: ปุ่มลบเรียก flRemove", /fl-del"\)\.onclick[^\n]*flightRemoveAsk\(i\)/.test(FL) && /function flightRemoveAsk[\s\S]*?flRemove\(i\)/.test(FL) && !/fl-del"\)\.onclick[^\n]*S\.flights\.splice/.test(FL));
 ok("11 ซอร์ส: ฟอร์มแก้ไขเรียก flApply", /if \(editing\) flApply\(S\.flights\[i\], n\)/.test(FL));
 /* 25 v141: ต่อเครื่องขาเข้า (BKK→CAN แล้ว CAN→CTU) วันที่มีที่เที่ยวอยู่แล้ว ต้องวาง BKK,CAN,CTU ก่อนที่เที่ยว ไม่ซ้ำ "ต่อเครื่อง" + aiqAddTicket legs[] */
 {

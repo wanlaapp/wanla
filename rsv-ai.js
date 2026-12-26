@@ -35,8 +35,8 @@ function rvaiMap(r, lang, expect) {
   if (ty === "flight") f = { airline, no: num.replace(/\s+/g, "").toUpperCase().slice(0, 10), from, to, date, time, endTime, code: ref, bag };
   else if (ty === "rail") f = { title: num, from, to, date, time, endTime, seat, code: ref };
   else if (ty === "hotel") f = { title: aiqHotelName(r), nameEn: rvaiTxt(r.name_en, 120), nameTh: rvaiTxt(r.name_th, 120), nameZh: rvaiTxt(r.name_zh, 120) || (/[一-龥぀-ヿ]/.test(place) ? place : ""), address: addr, date, time, endDate, endTime, code: ref || (aiqIsName(num) ? "" : num), phone, price, freeCancel };
-  else if (ty === "transfer") f = { title: place || num, car: rvaiTxt(r.car, 80), pickup: from || addr, dropoff: to, date, time, endDate, endTime, code: ref, phone, price };
-  else if (ty === "ticket") f = { title: place || num, place: addr, date, time, code: ref || num, phone };
+  else if (ty === "transfer") f = { title: place || (aiqIsName(num) ? num : ""), car: rvaiTxt(r.car, 80), pickup: from || addr, dropoff: to, date, time, endDate, endTime, code: ref || (aiqIsName(num) ? "" : num), phone, price };
+  else if (ty === "ticket") f = { title: place || (aiqIsName(num) ? num : ""), place: addr, date, time, code: ref || (aiqIsName(num) ? "" : num), phone };
   else if (ty === "doc") f = { kind, title: place || (aiqIsName(num) ? num : ""), date, endDate, code: ref || (aiqIsName(num) ? "" : num), phone };
   else f = { title: place || num, date, time };
   const extra = [ty === "flight" && termD ? "อาคารออก " + termD : "", ty === "flight" && termA ? "อาคารถึง " + termA : "", ty === "flight" && gate ? "เกต " + gate : "", ty === "flight" && seat ? "ที่นั่ง " + seat : "", ty === "note" && ref ? "รหัส " + ref : "", ty === "note" && addr ? addr : "", rvaiTxt(note0, 300)].filter(Boolean).join(" · ");
@@ -126,12 +126,14 @@ function rvaiBatchForm(drafts, jids, warn) {
     };
     document.getElementById("rv-bsave").onclick = () => {
       sync();
-      const keep = [];
+      const keep = []; let bad = "";
       document.querySelectorAll("#dlg .rv-bitem").forEach((el, idx) => {
         const cb = el.querySelector(".rv-buse"); if (!cb || !cb.checked || !list[idx]) return;
         const o = Object.assign({ type: list[idx].type }, list[idx].f);
-        if (rsvValid(o)) keep.push(o);
+        const w = !rsvValid(o) ? "ใส่ชื่อหรือหัวข้อก่อนบันทึก" : rsvDateErr(o); if (!w) return void keep.push(o);
+        if (!bad) { bad = w; el.scrollIntoView({ block: "center" }); }   // ติ๊กไว้แต่ข้อมูลไม่พอ = บอก ไม่ทิ้งเงียบ
       });
+      if (bad) return toast(bad);
       if (!keep.length) return toast("ยังไม่ได้เลือกรายการ");
       if (!rsvUpsert(keep).length) return;
       (jids || []).forEach(rvaiCleanup);

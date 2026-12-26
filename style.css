@@ -1677,7 +1677,7 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
 .fl-trans.warn{background:var(--warn-bg);border-color:var(--danger);color:var(--danger)}
 .wz-fl-h{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;flex-wrap:wrap;margin-bottom:6px}
 .wz-fl-btns{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
-.wz-fl-btns .btn,.fl-pick .wz-fl-h .btn,.br-card .wz-fl-h .btn{min-height:44px;min-width:44px;justify-content:center}
+.wz-fl-btns .btn,.wz-fl .wz-fl-h .btn,.fl-pick .wz-fl-h .btn,.br-card .wz-fl-h .btn{min-height:44px;min-width:44px;justify-content:center}
 .br-wait{display:flex;align-items:center;gap:10px;padding:12px;border-radius:var(--rb);background:var(--surface-2);font-size:15px;color:var(--fg)}
 .rv-batch{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 /* ===== v143: iPhone/Safari วาดช่องวันที่-เวลากว้างตามเนื้อหา ล้นกรอบและทับช่องข้างๆ · ใช้หน้าตาเดียวกับช่องข้อความ ===== */

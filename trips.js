@@ -127,7 +127,7 @@ function tripForm(id) {
       const oldStart = t.start;
       t.name = name; t.start = start; t.city = city; if (!(t.cities && t.cities.length > 1)) { t.cities = [{ city, days: t.data.days.length }]; t.data.days.forEach(d => { delete d.city; }); }
       t.data.days.forEach((d, i) => Object.assign(d, dayLabels(start, i)));
-      save(); renderAll(); renderTrips(); shiftFlights(t, oldStart).then(() => { if (t.start !== oldStart && typeof rsvPlanDates === "function") { rsvPlanDates(t); if (view === "trips") renderTrips(); } }); return;
+      save(); renderAll(); renderTrips(); shiftFlights(t, oldStart).then(() => { if (t.start !== oldStart && typeof rsvPlanDates === "function") { rsvPlanDates(t, true, oldStart); if (view === "trips") renderTrips(); } }); return;
     }
     const n = Math.max(1, Math.min(30, parseInt($("#t-d").value, 10) || 1));
     const nt = { id: uid("t"), name, start, city, data: blankData(start, n) };

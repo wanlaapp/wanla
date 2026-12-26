@@ -19,11 +19,14 @@ const rsvStr = v => (v == null ? "" : String(v)).trim();
 function rsvTitle(it) {
   if (it.type === "flight") { const r = [rsvStr(it.from), rsvStr(it.to)].filter(Boolean).join(" → "); return [rsvStr(it.no), r].filter(Boolean).join(" · ") || rsvStr(it.airline) || "เที่ยวบิน"; }
   if (it.type === "rail" && !rsvStr(it.title)) return [rsvStr(it.from), rsvStr(it.to)].filter(Boolean).join(" → ") || "รถไฟ/รถบัส";
+  if (it.type === "transfer" && !rsvStr(it.title)) return [rsvStr(it.pickup), rsvStr(it.dropoff)].filter(Boolean).join(" → ") || RSV_TYPES.transfer.th;
   if (it.type === "doc") return [rsvStr(it.kind), rsvStr(it.title)].filter(Boolean).join(" · ") || "เอกสาร";
   return rsvStr(it.title) || (RSV_TYPES[it.type] ? RSV_TYPES[it.type].th : "การจอง");
 }
 /* ใส่ครบพอจะบันทึกไหม */
-const rsvValid = it => !!it && !!RSV_TYPES[it.type] && (it.type === "flight" ? !!(rsvStr(it.no) || rsvStr(it.from) || rsvStr(it.to)) : !!(rsvStr(it.title) || (it.type === "rail" && (rsvStr(it.from) || rsvStr(it.to))) || (it.type === "doc" && rsvStr(it.kind))));
+const rsvValid = it => !!it && !!RSV_TYPES[it.type] && (it.type === "flight" ? !!(rsvStr(it.no) || rsvStr(it.from) || rsvStr(it.to)) : !!(rsvStr(it.title) || (it.type === "rail" && (rsvStr(it.from) || rsvStr(it.to))) || (it.type === "transfer" && (rsvStr(it.pickup) || rsvStr(it.dropoff))) || (it.type === "doc" && rsvStr(it.kind))));
+/* วันสิ้นสุดก่อนวันเริ่ม = กรอกสลับ · คืนข้อความเตือน หรือ "" */
+const rsvDateErr = it => !it.date || !it.endDate ? "" : it.type === "hotel" && it.endDate <= it.date ? "วันเช็กเอาต์ต้องหลังวันเช็กอิน" : it.endDate < it.date ? "วันสิ้นสุดต้องไม่ก่อนวันเริ่ม" : "";
 const rsvKey = it => (it.date || "9999-99-99") + " " + (it.time || "99:99");
 const rsvSort = list => list.slice().sort((a, b) => rsvKey(a).localeCompare(rsvKey(b)) || rsvTitle(a).localeCompare(rsvTitle(b)));
 const rsvISO = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");

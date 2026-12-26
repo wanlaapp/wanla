@@ -216,7 +216,8 @@ for (const scheme of ["light", "dark"]) {
       const t = await stJoin(stCodeFromHash(lk.slice(lk.indexOf("#")))); o.name = t.name; o.role = t.shared.role; o.stop = JSON.stringify(t.data).includes("SMOKE-STOP");
       t.data.days[1].points.push({ kind: "stop", name: "FRIEND-ADDED", zh: "朋友", ll: [104.07, 30.65] }); t.shared.localAt = Date.now(); await stSyncTrip(t); o.ferr = t.shared.err || "";
       ACCT = { id: "owner", name: "เจ้าของทดสอบ" }; ALL.trips = own; ALL.active = "smoke-sh"; await stSyncTrip(own[0]); o.oerr = own[0].shared.err || "";
-      const s = JSON.stringify(own[0].data); o.seen = s.includes("FRIEND-ADDED"); o.kept = s.includes("SECRET-HOTEL") && s.includes("SECPNR"); o.leak = /SECRET-HOTEL|SECPNR|XX999/.test(window.__db.sent); return o;
+      const s = JSON.stringify(own[0].data); o.seen = s.includes("FRIEND-ADDED"); o.kept = s.includes("SECRET-HOTEL") && !s.includes("SECPNR") && (localStorage.getItem(acctKey("cd-rsv-v1")) || "").includes("SECPNR");   // v145: รหัสจองย้ายไปหน้าการจองของเครื่องเจ้าของ
+      o.leak = /SECRET-HOTEL|SECPNR|XX999/.test(window.__db.sent); return o;
     }, link);
     if (join.name !== "SMOKE-SHARE" || join.role !== "editor" || !join.stop || !join.seen || !join.kept || join.leak || join.ferr || join.oerr) errors.push("แชร์ทริปไม่ครบวงจร: " + JSON.stringify(join));
     await page.evaluate(() => { const k = window.__keep; ACCT = k.ACCT; sb = k.sb; acctToken = k.acctToken; ALL.trips = k.trips; ALL.active = k.active; });

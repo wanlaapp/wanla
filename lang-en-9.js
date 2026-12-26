@@ -458,7 +458,7 @@ Object.assign(LANG_EN, {
   "🔄 + ต่อเครื่อง": "🔄 + Transit leg",
   "🔄 + เพิ่มขาต่อเครื่อง": "🔄 + Add connecting leg",
   "+ เพิ่มเที่ยวบิน": "+ Add flight",
-  "เก็บในแท็บ \"การจอง\" ด้วย (เก็บในเครื่องนี้เท่านั้น)": "Also save in Bookings tab (device only)",
+  "เก็บในแท็บ \"การจอง\" ด้วย (เก็บในเครื่องนี้เท่านั้น · ไม่ติ๊ก = ไม่เก็บรหัสจอง)": "Also save in Bookings tab (device only · unticked = booking code is not kept)",
   "อ่านข้อความ (ในเครื่อง)": "Read text (on device)",
   "จุดวันนี้ยังไม่มีพิกัด — แตะ \"พาไปเลย\" เพื่อให้ Amap หาตำแหน่งให้": "Today's stops have no coordinates yet — tap \"Go\" so Amap can find them",
   "จุดวันนี้ยังไม่มีพิกัด — แตะ \"พาไปเลย\" เพื่อให้ Google Maps หาตำแหน่งให้": "Today's stops have no coordinates yet — tap \"Go\" so Google Maps can find them",

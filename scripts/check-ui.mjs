@@ -57,7 +57,7 @@ const AI_DEPS = (() => { const f = read("flights.js"), m = read("members.js"); r
   ok("airmenu: เมนูรอแผ่นปิดก่อนเปิดกล่องยืนยัน (setTimeout) กันเหตุการณ์ close ปิดกล่องยืนยันเอง", /dataset\.aprm[^\n]*setTimeout/.test(app) && /dataset\.flrm[^\n]*setTimeout/.test(app));
   ok("airmenu: มีฟังก์ชัน airMenuHTML/airRemove/airChange/flightRemoveAsk ใน flights.js", ["airMenuHTML", "airRemove", "airChange", "flightRemoveAsk", "airFlights"].every(n => new RegExp("function " + n + "\\(").test(fl)));
   ok("airmenu: เอาสนามบินออกแล้วลบขาบินที่ต้นทางหาย + บันทึก + วาดใหม่ (แผนที่/ไทม์ไลน์อัปเดต)", /function airRemove[\s\S]*?delete nx\.leg; delete nx\.legText[\s\S]*?save\(\); renderAll\(\)/.test(fl));
-  ok("airmenu: ลบเที่ยวบินใช้ flRemove (สนามบินที่ซิงก์หายตาม) แล้ว save + renderAll", /function flightRemoveAsk[\s\S]*?flRemove\(k\); save\(\); renderAll\(\)/.test(fl));
+  ok("airmenu: ลบเที่ยวบินใช้ flRemove (สนามบินที่ซิงก์หายตาม) แล้ว save + renderAll", /function flightRemoveAsk[\s\S]*?flRemove\(i\); save\(\); renderAll\(\)/.test(fl));
   ok("airmenu: เปลี่ยนสนามบินเฉพาะจุดที่ผู้ใช้ปักเอง (ไม่มี syn)", /!\(Array\.isArray\(p\.syn\) && p\.syn\.length\)\) r\.push\(row\("🔁"/.test(fl));
   ok("airmenu: แถวเมนูสูง ≥ 44px (.sh-rows .sh-item) และไม่ใช้สีฮาร์ดโค้ด", /\.sh-rows \.sh-item\{width:100%;min-height:48px\}/.test(css) && !/\.sh-rows[^}]*#[0-9a-fA-F]{3,8}\b/.test(css));
   ok("airmenu: คีย์ EN ใหม่ครบ", ["ตัวเลือกสนามบิน", "✈️ สนามบิน & เที่ยวบิน", "แก้ไขเที่ยวบิน {*}", "ลบเที่ยวบิน {*}", "เปลี่ยนสนามบิน", "เอาสนามบิน {*} ออกจากวันนี้", "เอาสนามบิน {*} ออกจากแผนวันนี้?", "เอาออก", "เอาสนามบินออกแล้ว", "เปลี่ยนสนามบินแล้ว", "ลบเที่ยวบินแล้ว"].every(k => en.includes(JSON.stringify(k) + ":")));
@@ -369,7 +369,7 @@ ok("timeline: แถวย่อที่ไม่มีพิกัดยัง
   }
   const lmMatch = /function flLayoverMinutes\(a, b\) \{[\s\S]*?\n\}/.exec(fl);
   if (lmMatch) {
-    const g = {}; vm.createContext(g); vm.runInContext(lmMatch[0] + "; this.lm = flLayoverMinutes;", g);
+    const g = {}; vm.createContext(g); vm.runInContext((/const flNextDay = [^\n]*/.exec(fl) || [""])[0] + "\n" + lmMatch[0] + "; this.lm = flLayoverMinutes;", g);
     ok("v141: flLayoverMinutes คำนวณวันเดียวกันและข้ามเที่ยงคืนได้",
       g.lm({ date: "2026-12-31", to: "CAN", arr: "19:00" }, { date: "2026-12-31", from: "CAN", dep: "21:30" }) === 150 &&
       g.lm({ date: "2026-12-31", to: "CAN", arr: "23:00" }, { date: "2027-01-01", from: "CAN", dep: "01:15" }) === 135 &&

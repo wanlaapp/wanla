@@ -44,7 +44,7 @@ function renderAI() {
     <label class="flab">สไตล์ทริปของคุณ</label>
     <div class="ai-tags">${AI_PREFS.map(([k, l]) => `<button class="${p.tags.includes(k) ? "on" : ""}" data-aitag="${k}">${l}</button>`).join("")}</div>
     <label class="flab">จังหวะ</label><div class="ai-tags">${[["slow", "สบายๆ"], ["normal", "ปกติ"], ["fast", "แน่นๆ"]].map(([k, l]) => `<button class="${p.pace === k ? "on" : ""}" data-aipace="${k}">${l}</button>`).join("")}</div>
-    <div class="acts" style="margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="ai-plan" style="--c:var(--accent)">🤖 จัดแผนทริปนี้อัตโนมัติ</button>${AI_UNDO ? `<button class="btn" id="ai-undo">↩ ย้อนเป็นแผนเดิม</button>` : ""}</div>
+    <div class="acts" style="margin-top:10px;flex-wrap:wrap"><button class="btn primary" id="ai-plan" style="--c:var(--accent)">🤖 จัดแผนทริปนี้อัตโนมัติ</button>${aiUndoOn() ? `<button class="btn" id="ai-undo">↩ ย้อนเป็นแผนเดิม</button>` : ""}</div>
     <h3>✅ ข้อมูลที่ AI จะใช้ (ดูได้แล้วตอนนี้)</h3>
     <p class="mut" style="font-size:15px;margin:0 0 6px">เวลาพระอาทิตย์คำนวณจากใจกลางเมือง เป็นค่าประมาณ ใช้วางแผนถ่ายรูปช่วงแสงเช้า-เย็นได้</p>
     ${days}</div></div>
@@ -211,7 +211,7 @@ function aiPlanPreview(plan, ids) {
   document.getElementById("ai-ok").onclick = () => { aiApplyPlan(plan, ids); d.close(); };
 }
 function aiApplyPlan(plan, ids) {
-  AI_UNDO = JSON.stringify(S.days.map(d => ({ points: d.points, aiTips: d.aiTips })));
+  AI_UNDO = { trip: ALL.active, days: JSON.stringify(S.days.map(d => ({ points: d.points, aiTips: d.aiTips }))) };
   const fixed = S.days.map(d => d.points.map((p, pi) => ({ p, pi })).filter(x => x.p.kind && x.p.kind !== "stop"));
   S.days.forEach((d, di) => {
     const pts = plan.days[di].items.map(it => { const p = Object.assign({}, ids[it.id].p); if (it.stay) p.stay = it.stay; return p; });
@@ -220,14 +220,18 @@ function aiApplyPlan(plan, ids) {
     fixed[di].filter(x => !late.includes(x)).forEach(x => pts.splice(Math.min(x.pi, pts.length), 0, x.p));   // สนามบิน/จุดพิเศษ คงตำแหน่งเดิม
     late.forEach(x => pts.push(x.p));
     d.points = pts;
+    /* ของที่จองไว้และมีเวลา ต้องอยู่ถูกฝั่งของเที่ยวบิน (ก่อน/หลังบิน) */
+    if (typeof rpInsert === "function" && pts.some(p => p.kind === "air")) pts.filter(p => p.rsv && p.at).sort((a, b) => toMin(a.at) - toMin(b.at)).forEach(p => { d.points.splice(d.points.indexOf(p), 1); rpInsert(di, p); });
     if (plan.days[di].tips.length) d.aiTips = plan.days[di].tips; else delete d.aiTips;
   });
   save(); renderAll(); if (view === "ai") renderAI();
   toast("ใช้แผนใหม่แล้ว · ย้อนกลับได้ในหน้า AI & สมาชิก");
 }
+/* ย้อนได้เฉพาะทริปที่เพิ่งจัด · การจองเปลี่ยนแผนหลังจากนั้น (rsv-plan.js) = ล้าง ไม่งั้นย้อนแล้วของที่ยกเลิกไปโผล่กลับมา */
+const aiUndoOn = () => !!AI_UNDO && AI_UNDO.trip === ALL.active && JSON.parse(AI_UNDO.days).length === S.days.length;
 function aiUndo() {
-  if (!AI_UNDO) return;
-  const old = JSON.parse(AI_UNDO);
+  if (!aiUndoOn()) return;
+  const old = JSON.parse(AI_UNDO.days);
   S.days.forEach((d, i) => { if (!old[i]) return; d.points = old[i].points; if (old[i].aiTips) d.aiTips = old[i].aiTips; else delete d.aiTips; });
   AI_UNDO = null; save(); renderAll(); renderAI(); toast("ย้อนเป็นแผนเดิมแล้ว");
 }
@@ -548,8 +552,8 @@ function aiqExtractBookingItems(r, expect) {
   if (aiqIsHotel(r, expect)) return [{ type: "hotel", name: aiqHotelName(r), nameEn: _aiqCleanStr(r.name_en, 120), nameTh: _aiqCleanStr(r.name_th, 120), zh: _aiqCleanStr(r.name_zh, 120) || (/[一-龥぀-ヿ]/.test(place) ? place : ""), cin: date, cout: endDate, tin: time, tout: endTime, addr, ref: ref || (aiqIsName(num) ? "" : num), room: seat, phone, price, freeCancel, note }];
   if (kind) return [{ type: "doc", kind, title: place || (aiqIsName(num) ? num : "") || kind, date, endDate, code: ref || (aiqIsName(num) ? "" : num), phone, note }];
   if (ty === "train" || ty === "bus" || ty === "ferry") return [{ type: "train", no: num, from, to, date, dep: time, arr: endTime, seat, ref, price, note }];
-  if (ty === "transfer" || ty === "car") return [{ type: "transfer", title: place || num || (ty === "car" ? "รถเช่า" : "รถรับส่ง"), car: _aiqCleanStr(r.car, 80), pickup: from || addr, dropoff: to, date, time, endDate, endTime, code: ref, phone, price, note }];
-  if (ty === "attraction" || ty === "restaurant") return [{ type: "ticket", title: place || num || "ตั๋ว/กิจกรรม", place: addr, date, time, code: ref || num, phone, price, note }];
+  if (ty === "transfer" || ty === "car") return [{ type: "transfer", title: place || (aiqIsName(num) ? num : "") || (ty === "car" ? "รถเช่า" : "รถรับส่ง"), car: _aiqCleanStr(r.car, 80), pickup: from || addr, dropoff: to, date, time, endDate, endTime, code: ref || (aiqIsName(num) ? "" : num), phone, price, note }];
+  if (ty === "attraction" || ty === "restaurant") return [{ type: "ticket", title: place || (aiqIsName(num) ? num : "") || "ตั๋ว/กิจกรรม", place: addr, date, time, code: ref || (aiqIsName(num) ? "" : num), phone, price, note }];
   if (ty === "doc") return [{ type: "doc", title: place || num || "เอกสาร", date, endDate, code: ref, phone, note }];
   return [{ type: "other", title: place || num || "การจอง", date, time, endDate, endTime, addr, code: ref, price, note }];
 }
@@ -761,10 +765,10 @@ function aiqAddTicket(r) {
     return "เพิ่มเที่ยวบิน " + (n.no || "") + " แล้ว" + (added ? " และใส่สนามบินลงวันบิน" : "");
   }
   if (r.type === "hotel" && typeof brSaveHotel === "function" && (r.place_zh || r.number)) {
-    const n = brSaveHotel({ name: r.place_zh || "", cin: r.date || "", cout: r.end_date || "", tin: r.time || "", addr: r.address_zh || "", ref: r.ref || r.number || "", room: "" }, true);
+    const n = brSaveHotel({ name: r.place_zh || "", cin: r.date || "", cout: r.end_date || "", tin: r.time || "", addr: r.address_zh || "", ref: "", room: "" }, true);
     return "เพิ่มที่พักแล้ว" + (n ? " และใส่เป็นที่พักของ " + n + " วัน" : " (แท็บกระเป๋า)");
   }
-  const t = [TK_TYPE[r.type] || TK_TYPE.other, r.number, r.place_zh, r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "", r.seat ? "ที่นั่ง " + r.seat : "", r.ref ? "รหัส " + r.ref : "", r.end_date ? "ถึง " + dmyOf(r.end_date) : ""].filter(Boolean).join(" · ");
+  const t = [TK_TYPE[r.type] || TK_TYPE.other, r.type === "train" || aiqIsName(r.number) ? r.number : "", r.place_zh, r.from || r.to ? (r.from || "?") + " → " + (r.to || "?") : "", r.seat ? "ที่นั่ง " + r.seat : "", r.end_date ? "ถึง " + dmyOf(r.end_date) : ""].filter(Boolean).join(" · ");
   S.bookings.push({ d: when, t });
   return "เพิ่มในรายการจองแล้ว (แท็บกระเป๋า)";
 }

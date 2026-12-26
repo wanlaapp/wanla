@@ -54,6 +54,7 @@ function rsvCardHTML(it, k) {
 function renderRsv() {
   const el = document.getElementById("v-rsv"); if (!el) return;
   const all = rsvLoad(), today = rsvISO(new Date()), soon = rsvSoon(all, today, 3);
+  if (RSV_FILTER !== "all" && !all.some(x => x.type === RSV_FILTER)) RSV_FILTER = "all";   // ประเภทที่กรองไว้ไม่เหลือแล้ว = กลับไปดูทั้งหมด
   const list = rsvSort(all).filter(x => RSV_FILTER === "all" || x.type === RSV_FILTER);
   const chips = [["all", "ทั้งหมด"]].concat(RSV_TYPE_ORDER.filter(t => all.some(x => x.type === t)).map(t => [t, RSV_TYPES[t].ico + " " + RSV_TYPES[t].th])).map(([k, l]) => `<button class="rv-chip${RSV_FILTER === k ? " on" : ""}" data-rv-f="${k}">${l}</button>`).join("");
   let body = "", lastDate = null;
@@ -93,6 +94,7 @@ function rsvForm(id, type, draft) {
     const o = { id: cur ? cur.id : "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: ty };
     document.querySelectorAll("#rv-form [data-k]").forEach(x => { o[x.dataset.k] = x.value.trim(); });
     if (!rsvValid(o)) return toast(ty === "flight" ? "ใส่เลขไฟลต์หรือต้นทาง/ปลายทาง" : "ใส่ชื่อหรือหัวข้อก่อนบันทึก");
+    const de = rsvDateErr(o); if (de) return toast(de);
     const c = rsvClean([o])[0], next = cur ? all.map(x => x.id === cur.id ? c : x) : all.concat(c);
     if (!rsvSave(next)) return;
     if (draft && draft.jid && typeof rvaiCleanup === "function") rvaiCleanup(draft.jid);

@@ -107,7 +107,9 @@ const AIPLAN = (function () {
       if (x.ll && !near(locs[d].c, x.ll)) return "ที่นี่ไม่ใช่เมืองที่พักคืนวันนั้น";
       return "วันนั้นเวลาไม่พอ";
     };
+    all.filter(x => x.pin).forEach(x => put(x, x.di, false));   // จองไว้แล้ว: วันนี้เท่านั้น แม้เวลาไม่พอ (ผู้ใช้จ่ายเงินไปแล้ว)
     all.forEach(x => {
+      if (x.pin) return;
       const far = x.ll && !anyNear(x);
       if (eligible(x, x.di, far) && fits(x, x.di, far)) return put(x, x.di, far);
       const order = days.map((_, d) => d).filter(d => d !== x.di && eligible(x, d, far)).sort((a, b) => Math.abs(a - x.di) - Math.abs(b - x.di) || load[a] - load[b]);
@@ -153,9 +155,9 @@ const AIPLAN = (function () {
     /* ถ้าเรียงแล้วจบเลยช่วงเวลา: ย้ายจุดท้ายไปวันอื่นที่ยังมีที่ (ครั้งเดียวต่อจุด) */
     const shed = new Set(); let res = days.map((_, d) => orderDay(d));
     for (let g = 0; g < 200; g++) {
-      const d = res.findIndex((r, i) => cap[i] > 0 && r.best.end > r.endLim + 1 && r.ord.length);
+      const d = res.findIndex((r, i) => cap[i] > 0 && r.best.end > r.endLim + 1 && r.ord.some(y => !y.pin));
       if (d < 0) break;
-      const cand = res[d].ord.slice().reverse(), x = cand.find(y => !shed.has(y.id)) || cand[0], first = !shed.has(x.id); shed.add(x.id);
+      const cand = res[d].ord.filter(y => !y.pin).reverse(), x = cand.find(y => !shed.has(y.id)) || cand[0], first = !shed.has(x.id); shed.add(x.id);
       const far = x.ll && !anyNear(x), alt = !first ? null : days.map((_, k) => k).filter(k => k !== d && eligible(x, k, far) && fits(x, k, far)).sort((a, b) => Math.abs(a - d) - Math.abs(b - d) || load[a] - load[b])[0];
       load[d] -= costOf(x, d, far); cnt[d]--;
       if (alt == null) { unplace(x, `วัน ${d + 1} เรียงแล้วจบเกิน ${hhmm(res[d].endLim)} และไม่มีวันอื่นรับได้`); res[d] = orderDay(d); continue; }
@@ -167,7 +169,13 @@ const AIPLAN = (function () {
     const out = days.map((d, di) => {
       const r = res[di], tips = [], items = [];
       let t = r.t0, p0 = r.st, first = true;
-      const fin = r.ord.slice(); r.loose.sort((a, b) => a.pi - b.pi).forEach(x => fin.splice(Math.min(x.pi, fin.length), 0, x));
+      const fin = r.ord.slice(); r.loose.filter(x => x.at == null).sort((a, b) => a.pi - b.pi).forEach(x => fin.splice(Math.min(x.pi, fin.length), 0, x));
+      /* มีเวลานัดแต่ไม่มีพิกัด: แทรกตามเวลา ไม่ใช่ตามลำดับเดิม */
+      r.loose.filter(x => x.at != null).sort((a, b) => a.at - b.at || a.pi - b.pi).forEach(x => {
+        let u = r.t0, q = r.st, k = fin.length;
+        for (let i = 0; i < fin.length; i++) { const y = fin[i]; if (y.ll && q) u += tMove(q, y.ll, walk); if (y.at != null) u = y.at; if (u > x.at) { k = i; break; } u += stayOf(y); if (y.ll) q = y.ll; }
+        fin.splice(k, 0, x);
+      });
       fin.forEach(x => {
         const mv = moves.find(m => m.id === x.id); const why = [];
         if (x.ll) {
@@ -175,7 +183,7 @@ const AIPLAN = (function () {
           if (x.at != null) { if (t < x.at) t = x.at; why.push("นัด " + hhmm(x.at)); }
           if (x.tag === "eat") { if (Math.abs(t - 750) <= 75) why.push("ช่วงมื้อกลางวัน"); else if (Math.abs(t - 1110) <= 75) why.push("ช่วงมื้อเย็น"); }
           t += stayOf(x); p0 = x.ll; first = false;
-        } else why.push("ไม่มีพิกัด (" + NA + ")");
+        } else { why.push("ไม่มีพิกัด (" + NA + ")"); if (x.at != null) { why.push("นัด " + hhmm(x.at)); t = Math.max(t, x.at + stayOf(x)); } }
         if (mv && mv.to === di) why.unshift(`ย้ายจาก DAY ${mv.from + 1}: ${mv.why}`);
         items.push({ id: x.id, stay: null, why: why.join(" · "), moved: mv && mv.to === di ? mv.from : null, end: x.ll ? Math.round(t) : null });
       });
@@ -322,6 +330,6 @@ function aiBuildInput(ids) {
     flights.push({ iso: f.date, dep, arr, arrIso, from: f.from, to: f.to, fromIn: apCountry(f.from) === tripCountry(), toIn: apCountry(f.to) === tripCountry(), intl: apCountry(f.from) !== apCountry(f.to) });
   });
   const days = S.days.map((d, di) => ({ iso: tripISO(di), start: toMin(d.startTime), sights: [] }));
-  Object.keys(ids).forEach(id => { const x = ids[id]; days[x.di].sights.push({ id, pi: x.pi, ll: Array.isArray(x.p.ll) ? x.p.ll : null, tag: x.p.tag, stay: x.p.stay, at: toMin(x.p.at) }); });
+  Object.keys(ids).forEach(id => { const x = ids[id]; days[x.di].sights.push({ id, pi: x.pi, ll: Array.isArray(x.p.ll) ? x.p.ll : null, tag: x.p.tag, stay: x.p.stay, at: toMin(x.p.at), pin: x.p.rsv ? 1 : 0 }); });
   return { days, stays: aiStaysOf(), flights, skippedFlights, pace: pf.pace, walkKm: TM_WALK, hint: aiMoveHint };
 }
