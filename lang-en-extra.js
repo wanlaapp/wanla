@@ -2084,5 +2084,5 @@ Object.assign(LANG_EN, {
   "แพนด้า": "Pandas",
   "(คุณ)": "(you)",
   "คุณกับเพื่อนแก้จุดเดียวกัน ใช้อันที่แก้ทีหลัง อีกแบบเก็บไว้ที่ 👥 สมาชิก": "You and a friend edited the same thing. The later edit was used; the other version is kept under 👥 Members",
-  "เพื่อนเปลี่ยนวันทริป เที่ยวบิน {*} อยู่นอกวันทริปแล้ว (ตั๋วยังอยู่ในหน้าเที่ยวบิน)": "A friend changed the trip dates. Flight {1} is now outside the trip (your ticket is still on the flights page)"
+  "เพื่อนเปลี่ยนวันทริป ทำให้ {*} อยู่นอกวันทริป (ตั๋วยังอยู่ครบ แค่ไม่อยู่ในแผน)": "A friend changed the trip dates. {1} now falls outside the trip (your ticket is safe, just not in the plan)"
 });

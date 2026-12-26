@@ -5,7 +5,26 @@
 const rpOn = it => !!it && it.status !== "cancel";
 const rpZh = s => /[一-龥぀-ヿ]/.test(s || "") ? s : "";
 /* จุดที่ผูกกับการจองซึ่งไม่มีในเครื่องนี้ (แผนซิงก์มาจากอีกเครื่อง / ทริปสำเนา) = ไม่มีเจ้าของในเครื่องนี้ การจองที่ใส่ใหม่รับช่วงต่อได้ */
-const rpOrphan = p => !!(p && p.rsv) && !rsvLoad().some(r => r.id === p.rsv);
+/* v159: จุดเดียวมีเจ้าของได้หลายใบ (ทั้งคู่จองขบวน/ตั๋วเดียวกัน) · rsv = ใบแรก rsvCo = ใบอื่น · คนหนึ่งลบหรือย้ายใบของตัวเอง จุดยังอยู่ให้อีกคน */
+const rpIds = p => p && p.rsv ? [p.rsv].concat(Array.isArray(p.rsvCo) ? p.rsvCo.filter(x => typeof x === "string" && x !== p.rsv) : []) : [];
+function rpSetIds(p, ids) { ids = [...new Set(ids)].slice(0, 12); if (ids.length) p.rsv = ids[0]; else delete p.rsv; if (ids.length > 1) p.rsvCo = ids.slice(1); else delete p.rsvCo; }
+/* ใช้ตอนรวมทริป (shared-core.js เรียกผ่าน point/apart): เจ้าของของจุดเดียวกันรวมกัน ใครถอนตัวเองออกก็ถอนตาม */
+function rpMergeIds(m, l, r, b) {
+  const L = rpIds(l), R = rpIds(r), B = rpIds(b); if (L.length + R.length < 2) return true;
+  const all = [...new Set([...B, ...L, ...R])].filter(x => !(B.includes(x) && (!L.includes(x) || !R.includes(x)))); if (all.length) { rpSetIds(m, all); return true; }
+  if (!m.rsvOwn) return false;   // ต่างคนต่างลบใบของตัวเองพร้อมกัน = ไม่เหลือใครจอง เอาจุดออก
+  if (typeof m.rsvOwn === "string") m.at = m.rsvOwn; else delete m.at; ["rsv", "rsvCo", "rsvPart", "rsvOwn", "bkOn", "bkAt"].forEach(k => { delete m[k]; }); return true;
+}
+/* อีกฝั่งเอาจุดออก (ลบใบของเขา) แต่ฝั่งนี้เพิ่งผูกใบเพิ่ม: เหลือเฉพาะเจ้าของที่ยังอยู่ */
+function rpLeft(p, b) { const k = rpIds(p).filter(x => !rpIds(b).includes(x)); if (!k.length || k.length === rpIds(p).length) return p; const m = JSON.parse(JSON.stringify(p)); rpSetIds(m, k); return m; }
+/* คนละจุดหรือไม่ (คืนสองจุด): ต่างคนเพิ่งใส่ที่เดียวกันคนละเวลา · คนหนึ่งย้ายเวลาใบของตัวเอง ขณะที่อีกคนเพิ่งผูกใบเข้ามาที่เวลาเดิม */
+function rpApart(l, r, b) {
+  if (!l.rsvPart || !r.rsvPart || !l.at || !r.at || l.at === r.at) return null; const L = rpIds(l), R = rpIds(r), B = rpIds(b);
+  if (!b) return L.some(x => R.includes(x)) ? null : [l, r];
+  const cut = (stay, go) => { const k = rpIds(stay).filter(x => !B.includes(x) && !rpIds(go).includes(x)); if (stay.at !== b.at || !k.length) return null; const m = JSON.parse(JSON.stringify(stay)); rpSetIds(m, k); return m; };
+  const x = cut(r, l); if (x) return [l, x]; const y = cut(l, r); return y ? [y, r] : null;
+}
+const rpOrphan = p => { const l = rpIds(p); return !!l.length && !rsvLoad().some(r => l.includes(r.id)); };
 const rpDayAt = iso => iso ? S.days.findIndex((_, i) => tripISO(i) === iso) : -1;
 
 /* ---------- ที่พัก: คืนวันเช็กอิน ถึงก่อนเช็กเอาต์ = จุดจบวัน · เช้าวันถัดไปจนถึงวันเช็กเอาต์ = จุดเริ่มวัน ---------- */
@@ -48,22 +67,42 @@ function rpNext(iso) { const d = parseISO(iso); d.setDate(d.getDate() + 1); retu
 /* v152: ตั๋วใบเดียวกันแยกรายคน (รถไฟ/ตั๋ว/รถ ชื่อ วัน เวลา เส้นทางเดียวกัน) = จุดเดียวในแผน ไม่ใช่สองจุดหน้าตาเหมือนกัน */
 const RP_STOP_T = ["rail", "ticket", "transfer"];
 const rpStopKey = r => [r.type, r.title, r.from, r.to, r.pickup, r.dropoff, r.place, r.session, r.date, r.time, r.endDate].map(x => String(x || "").toLowerCase().replace(/\s+/g, "").replace(/([\u4e00-\u9fa5])[站駅]$/, "$1")).join("|");
-const rpHasStop = id => S.days.some(d => (d.points || []).some(p => p.rsv === id && p.rsvPart));
+const rpHasStop = id => S.days.some(d => (d.points || []).some(p => p.rsvPart && rpIds(p).includes(id)));
 function rpStopTwin(it) { const l = rsvLoad(), k = rpStopKey(it); return l.find(r => r.id !== it.id && rpOn(r) && RP_STOP_T.includes(r.type) && rpStopKey(r) === k && rpHasStop(r.id) && !rpHasStop(it.id)); }
 /* สองใบที่ย้ายมาเจอกันทีละใบ = เหลือจุดเดียว เก็บจุดที่ผู้ใช้ปักหมุด/จัดไว้ และเติมสิ่งที่อีกจุดมี */
 function rpStopMerge() {
   const l = rsvLoad().filter(r => rpOn(r) && RP_STOP_T.includes(r.type)), g = new Map(); let n = 0; l.forEach(r => { const k = rpStopKey(r); if (!g.has(k)) g.set(k, []); g.get(k).push(r.id); });
   g.forEach(ids => { if (ids.length < 2) return; ["a", "b"].forEach(part => {
-    const ps = ids.flatMap(id => { const h = rpDetach(id, part, true); return h ? [h.p] : []; }); if (ps.length < 2) return;
+    const ps = [...new Set(ids.flatMap(id => { const h = rpDetach(id, part, true); return h ? [h.p] : []; }))]; if (ps.length < 2) return;
     const keep = ps.find(p => p.rsvOwn) || ps.find(p => p.ll) || ps[0];
-    ps.forEach(p => { if (p === keep) return; Object.keys(p).forEach(k => { if (keep[k] === undefined && !["rsv", "rsvPart", "rsvOwn", "pk", "pub"].includes(k)) keep[k] = p[k]; }); rpDetach(p.rsv, part); n++; });
+    ps.forEach(p => { if (p === keep) return; Object.keys(p).forEach(k => { if (keep[k] === undefined && !["rsv", "rsvCo", "rsvPart", "rsvOwn", "pk", "pub"].includes(k)) keep[k] = p[k]; }); rpAbsorb(keep, p); n++; });
   }); });
   return n;
 }
+/* จุดซ้ำของสิ่งเดียวกัน: เหลือจุดเดียว รวมเจ้าของ */
+function rpAbsorb(keep, p) { rpSetIds(keep, rpIds(keep).concat(rpIds(p))); S.days.forEach(d => { const i = (d.points || []).indexOf(p); if (i >= 0) d.points.splice(i, 1); }); }
+/* v159: จุดที่จองไว้จำวันบนใบจอง (bkOn) · bkAt = เวลาบนใบ (ผู้ใช้แก้เวลาในแผนเองไม่นับว่าผิด) · วันทริปเปลี่ยนโดยใครก็ตาม = ทุกจุดที่จองไว้ (รวมของเพื่อน) กลับไปวันของมัน · จุดเดียวกันที่ซ้ำเพราะสองเครื่องย้ายพร้อมกัน = เหลือจุดเดียว */
+function rpPlaceStops(move) {
+  const all = () => S.days.flatMap((d, i) => (d.points || []).filter(p => p.rsvPart && p.bkOn).map(p => ({ p, d, i }))), g = new Map(); let n = 0;
+  /* เพื่อนย้ายจุดของเราไปวันอื่น ขณะที่เราลบหรือเปลี่ยนวันใบนั้นไปแล้ว = ถอนใบของเราออกจากสำเนาเก่า */
+  const sh = activeTrip().shared, gone = (sh && sh.gone) || [], bk = new Map(rsvLoad().map(r => [r.id, r])), redo = [];
+  all().forEach(({ p, d }) => {
+    const ids = rpIds(p), left = ids.filter(id => { const r = bk.get(id); return !gone.includes(id) && (!r || (rpOn(r) && [r.date, r.endDate].includes(p.bkOn))); }); if (left.length === ids.length || p.rsvOwn) return;
+    n++; ids.forEach(id => { if (!left.includes(id) && bk.has(id) && rpOn(bk.get(id))) redo.push(bk.get(id)); }); if (left.length) rpSetIds(p, left); else d.points.splice(d.points.indexOf(p), 1);
+  });
+  redo.forEach(r => { if (!rpHasStop(r.id)) rpStopSync(r); });
+  const seen = new Map(); all().forEach(({ p }) => rpIds(p).forEach(id => { const r = bk.get(id); if (!r) return; const k = id + p.rsvPart, late = p.bkAt !== undefined && p.bkAt !== ((p.rsvPart === "b" ? r.endTime : r.time) || ""); seen.set(k, (seen.get(k) || 0) + 1); if (seen.get(k) === 2 || late) { n++; rpStopSync(r); } }));   // ใบเดียวสองจุด หรือจุดยังเป็นเวลาเก่าก่อนแก้ใบ
+  all().forEach(x => { const k = [x.p.rsvPart, x.p.bkOn, x.p.at || "", stTrain(x.p), x.p.pk || x.p.zh || x.p.name].join("|"); if (!g.has(k)) g.set(k, []); g.get(k).push(x); });
+  g.forEach(l => { if (l.length < 2) return; const keep = l.find(x => tripISO(x.i) === x.p.bkOn) || l[0]; l.forEach(x => { if (x !== keep) { rpAbsorb(keep.p, x.p); n++; } }); });
+  all().forEach(({ p, d, i }) => { const di = rpDayAt(p.bkOn); if (p.rsvOwn || di === i || (!move && di >= 0)) return; d.points.splice(d.points.indexOf(p), 1); n++; if (di >= 0) rpInsert(di, p); });
+  return n;
+}
+/* ลบวัน: ตั๋ว/รถของทุกคนในวันนั้น ถ้าวันที่บนตั๋วยังอยู่ในทริป = ไปอยู่วันที่ถูก (เดิมของเพื่อนหายไปกับวัน จนกว่าแอปของเขาจะซิงก์) */
+function rpDayGone(day) { (day.points || []).filter(p => p.rsvPart && p.bkOn && !p.rsvOwn).forEach(p => { const di = rpDayAt(p.bkOn); if (di >= 0) rpInsert(di, p); }); }
 function rpStopHand(b, a, after) {   // ใบที่ถือจุดไว้ถูกลบ/ยกเลิก/ย้าย: ส่งจุดเดิมให้ใบของอีกคน (ลำดับและหมุดที่ผู้ใช้จัดไว้อยู่ครบ)
   if (!RP_STOP_T.includes(b.type) || !rpHasStop(b.id) || (a && rpOn(a) && rpStopKey(a) === rpStopKey(b))) return;
   const t = after.find(r => r.id !== b.id && rpOn(r) && rpStopKey(r) === rpStopKey(b) && !rpHasStop(r.id)); if (!t) return;
-  S.days.forEach(d => (d.points || []).forEach(p => { if (p.rsv === b.id && p.rsvPart) { if (p.ll) RP_HO_LL.set(b.id + p.rsvPart, { zh: p.zh, ll: p.ll }); p.rsv = t.id; if (p.pk) p.pk = t.id + p.rsvPart; } }));
+  S.days.forEach(d => (d.points || []).forEach(p => { if (p.rsvPart && rpIds(p).includes(b.id)) { if (p.ll) RP_HO_LL.set(b.id + p.rsvPart, { zh: p.zh, ll: p.ll }); rpSetIds(p, rpIds(p).map(x => x === b.id ? t.id : x)); if (p.pk) p.pk = t.id + p.rsvPart; } }));
 }
 
 /* ---------- เที่ยวบิน ---------- */
@@ -154,7 +193,7 @@ function rpFlight(it, old) {
   g.rsv = it.id; flId(g);
   if (old && rsvSeatOf(old) && !rsvSeatOf(it) && g.seat === rsvSeatOf(old)) g.seat = "";   // ลบที่นั่งออกในหน้าการจอง
   const placed = () => S.days.some(d => (d.points || []).some(p => flMine(p, g)));
-  let add = 0; if (!old || leg0 !== [g.no, g.date, g.from, g.to].join("|")) delete g.noAir; if (!placed() && !g.noAir) add = addFlightsToDays([g]);
+  let add = 0; if (old ? leg0 !== [g.no, g.date, g.from, g.to].join("|") : !RP_RE || !f) delete g.noAir; if (!placed() && !g.noAir) add = addFlightsToDays([g]);
   rpAirDesc(); return add || before !== JSON.stringify([g.no, g.date, g.from, g.to, g.dep, g.arr]) ? 1 : 0;
 }
 
@@ -217,10 +256,11 @@ function rpInsert(di, p) {   // แทรกตามเวลา: ก่อน�
 function rpDetach(id, part, keep) {   // เอาจุดที่ผูกไว้ออก · จุดที่ผู้ใช้วางไว้ก่อนแล้วเราไปผูกเวลาให้ (rsvOwn) = คืนสภาพ ไม่ลบ
   let hit = null;
   S.days.forEach((d, i) => { d.points = (d.points || []).filter(p => {
-    if (p.rsv !== id || (part && p.rsvPart !== part)) return true;
+    if (!rpIds(p).includes(id) || (part && p.rsvPart !== part)) return true;
     hit = { p, di: i }; if (keep) return true;
-    if (p.ll) RP_HO_LL.set(p.rsv + p.rsvPart, { zh: p.zh, ll: p.ll });   // จำหมุดไว้ เผื่อเปลี่ยนใจหลังยกเลิก
-    if (p.rsvOwn) { if (typeof p.rsvOwn === "string") p.at = p.rsvOwn; else delete p.at; delete p.rsv; delete p.rsvPart; delete p.rsvOwn; return true; }
+    if (p.ll) RP_HO_LL.set(id + p.rsvPart, { zh: p.zh, ll: p.ll });   // จำหมุดไว้ เผื่อเปลี่ยนใจหลังยกเลิก
+    if (rpIds(p).length > 1) { rpSetIds(p, rpIds(p).filter(x => x !== id)); return true; }   // ยังเป็นตั๋วของอีกคนอยู่
+    if (p.rsvOwn) { if (typeof p.rsvOwn === "string") p.at = p.rsvOwn; else delete p.at; delete p.rsv; delete p.rsvPart; delete p.rsvOwn; delete p.bkOn; delete p.bkAt; return true; }
     return false;
   }); });
   return hit;
@@ -228,22 +268,33 @@ function rpDetach(id, part, keep) {   // เอาจุดที่ผูกไ
 function rpStopSync(it) {
   const want = rpOn(it) && !rpStopTwin(it) ? rpStops(it).filter(x => rpDayAt(x.date) >= 0 && x.name) : []; let n = 0;
   ["a", "b"].forEach(part => {
-    const w = want.find(x => x.part === part), cur0 = rpDetach(it.id, part, true);
+    const w = want.find(x => x.part === part);
+    /* v159: ใบเดียวกันมีสองจุด (สองเครื่องเลื่อนวันคนละแบบก่อนซิงก์) = เหลือจุดที่ตรงวัน */
+    const mine = S.days.flatMap((d, i) => (d.points || []).filter(p => p.rsvPart === part && rpIds(p).includes(it.id)).map(p => ({ p, di: i }))), good = w && mine.find(x => x.di === rpDayAt(w.date) && (x.p.at || "") === (w.at || "")) || mine[0];
+    mine.forEach(x => { if (x === good) return; n++; const k = rpIds(x.p).filter(id => id !== it.id); if (k.length) rpSetIds(x.p, k); else S.days[x.di].points.splice(S.days[x.di].points.indexOf(x.p), 1); });
+    const cur0 = rpDetach(it.id, part, true);
     if (!w) { if (cur0) { rpDetach(it.id, part); n++; } return; }
     const di = rpDayAt(w.date), k = w.adopt && typeof knownSpot === "function" ? knownSpot(rpZh(it.title)) || knownSpot(rpZh(it.place)) : null, pub = w.pub ? { pub: w.pub, pk: it.id + part } : {};
-    if (cur0 && cur0.di === di && (cur0.p.at || "") === (w.at || "")) {   // วันเวลาเดิม: แก้ข้อความในที่ ไม่ย้ายลำดับที่ผู้ใช้จัดไว้
-      const b = JSON.stringify(cur0.p); if (!cur0.p.rsvOwn) Object.assign(cur0.p, { name: k ? k.name : w.name, zh: k ? k.zh : w.zh || w.name, desc: w.desc }, pub); if (b !== JSON.stringify(cur0.p)) n++; return;
+    const nm = k ? k.name : w.name, zh = k ? k.zh : w.zh || w.name, like = p => (p.name === w.name || p.name === nm || p.zh === zh) && stTrain(p) === stTrain(w) && (!p.bkOn || p.bkOn === w.date), co = cur0 && rpIds(cur0.p).length > 1;
+    if (cur0 && co && like(cur0.p) && RP_WAS && RP_WAS.get(S.days[cur0.di].id) === w.date && cur0.di !== di) {   // เลื่อนวันทริป: จุดของหลายคนย้ายไปทั้งจุด ไม่ทิ้งสำเนาไว้วันเดิม
+      const d0 = S.days[cur0.di]; d0.points.splice(d0.points.indexOf(cur0.p), 1); const o = S.days[di].points.find(p => p.rsvPart === part && like(p) && (p.at || "") === (cur0.p.at || "")); if (o) rpAbsorb(o, cur0.p); else rpInsert(di, cur0.p); n++; return;
+    }
+    if (cur0 && cur0.di === di && (cur0.p.at || "") === (w.at || "") && (!co || like(cur0.p))) {   // วันเวลาเดิม: แก้ข้อความในที่ ไม่ย้ายลำดับที่ผู้ใช้จัดไว้
+      const b = JSON.stringify(cur0.p); if (!cur0.p.rsvOwn && !(co && cur0.p.rsv !== it.id)) Object.assign(cur0.p, { name: nm, zh, desc: w.desc }, pub); cur0.p.bkOn = w.date; cur0.p.bkAt = w.at || ""; if (b !== JSON.stringify(cur0.p)) n++; return;
     }
     if (cur0) rpDetach(it.id, part);
-    else { const tw = p => p.rsvPart === part && rpOrphan(p) && (p.name === w.name || p.zh === (w.zh || w.name)) && stTrain(p) === stTrain(w), d0 = RP_WAS && S.days.find(d => RP_WAS.get(d.id) === w.date);
-      const o = (d0 && d0.points.find(p => tw(p) && p.name === w.name && (p.at || "") === (w.at || ""))) || S.days[di].points.find(tw); if (o) rpDetach(o.rsv, part); }   // v158: จุดเดียวกันจากใบของเพื่อน ที่ยังค้างอยู่วันเดิมก่อนเลื่อน = ย้ายมา ไม่เพิ่มซ้ำ
+    /* จุดของเพื่อน (หรืออีกเครื่อง) ที่เป็นสิ่งเดียวกันและเวลาเดียวกัน = ใช้จุดนั้นร่วมกัน · คนละเวลา = คนละจุด */
+    const tw0 = p => p.rsvPart === part && rpOrphan(p) && like(p), tw = p => tw0(p) && (!p.at || !w.at || p.at === w.at), d0 = RP_WAS && S.days.find(d => RP_WAS.get(d.id) === w.date);
+    const o0 = d0 && d0 !== S.days[di] && d0.points.find(p => tw(p) && (p.at || "") === (w.at || "")), o = o0 || S.days[di].points.find(tw);
+    if (o) { if (o0) { d0.points.splice(d0.points.indexOf(o), 1); rpInsert(di, o); } rpSetIds(o, rpIds(o).concat(it.id)); o.bkOn = w.date; o.bkAt = w.at || ""; if (w.at && !o.at) o.at = w.at; n++; return; }
+    if (!cur0 && !activeTrip().shared) { const o2 = S.days[di].points.find(tw0); if (o2) S.days[di].points.splice(S.days[di].points.indexOf(o2), 1); }   // ทริปส่วนตัว: จุดจากอีกเครื่องของเราเอง ใส่ซ้ำพร้อมแก้เวลา = แทนที่
     n++;
     if (w.adopt) {   // มีสถานที่นี้ในวันนั้นอยู่แล้ว = ใส่เวลานัดให้จุดเดิม ไม่เพิ่มซ้ำ
       const has = S.days[di].points.find(p => (p.kind || "stop") === "stop" && !p.rsv && (p.zh && p.zh.length > 1 && (w.name + " " + w.desc).includes(p.zh) || p.name === w.name || (rpZh(w.zh) && p.zh && w.zh.length > 1 && p.zh.includes(w.zh))));
-      if (has) { const at0 = has.at; if (w.at) has.at = w.at; Object.assign(has, { rsv: it.id, rsvPart: part, rsvOwn: at0 || 1 }); return; }   // เวลาเดิมของผู้ใช้ เก็บไว้คืนตอนลบการจอง
+      if (has) { const at0 = has.at; if (w.at) has.at = w.at; Object.assign(has, { rsv: it.id, rsvPart: part, rsvOwn: at0 || 1, bkOn: w.date, bkAt: w.at || "" }); return; }   // เวลาเดิมของผู้ใช้ เก็บไว้คืนตอนลบการจอง
     }
     const old = cur0 && !cur0.p.rsvOwn ? cur0.p : {};
-    const p = { tag: k ? k.tag : "see", name: k ? k.name : w.name, zh: k ? k.zh : w.zh || w.name, desc: w.desc || "", rsv: it.id, rsvPart: part, ...pub }; if (k && k.ll) p.ll = k.ll; else { const m = RP_HO_LL.get(it.id + part); if (m && m.zh === p.zh) p.ll = m.ll.slice(); }
+    const p = { tag: k ? k.tag : "see", name: k ? k.name : w.name, zh: k ? k.zh : w.zh || w.name, desc: w.desc || "", rsv: it.id, rsvPart: part, bkOn: w.date, bkAt: w.at || "", ...pub }; if (k && k.ll) p.ll = k.ll; else { const m = RP_HO_LL.get(it.id + part); if (m && m.zh === p.zh) p.ll = m.ll.slice(); }
     if (old.note) p.note = old.note; if (w.at) p.at = w.at; if (old.stay != null) p.stay = old.stay; else if (w.stay != null) p.stay = w.stay;
     rpInsert(di, p);
   });
@@ -283,6 +334,7 @@ function rpFlightBack(pairs, code) {   // [[id รายการจอง, เ�
   rpAirDesc(); if (ch) rsvSave(l, { noPlan: true });
 }
 /* วันของทริปเปลี่ยน (เลื่อนวันเริ่ม / เพิ่ม / ลบวัน): ที่พัก รถ ตั๋ว อยู่ตามวันจองจริง ไม่ติดไปกับ DAY เดิม · ทริปที่ไม่ได้เปิดอยู่ก็ทำให้ */
+let RP_RE = false;   // v159: กำลังจัดใหม่เพราะวันทริปเปลี่ยน (สนามบินที่ผู้ใช้เอาออกเองไม่กลับมา)
 let RP_WAS = null;   // v158: วันที่เดิมของแต่ละวัน (id → วันที่) ระหว่างจัดใหม่หลังเลื่อน/เพิ่ม/ลบวัน
 const rpWas = (days, start) => new Map((days || []).map((d, i) => { const x = parseISO(start); x.setDate(x.getDate() + i); return [d.id, isoOf(x)]; }));
 /* v158: เพื่อนเลื่อนวันเริ่มหรือลบวัน = เที่ยวบินของเครื่องนี้ที่เคยอยู่ในแผน กลับไปวันตามตั๋ว · วันตั๋วอยู่นอกทริปแล้ว = เอาออกจากแผนและบอก */
@@ -290,22 +342,23 @@ let RP_OUT = "";   // ข้อความให้ stSyncTrip แจ้งห�
 function rpFlightDates(days0) {
   const inDays = (l, f) => (l || []).some(d => (d.points || []).some(p => flMine(p, f))), off = S.flights.filter(f => { if (!f.date || !inDays(days0, f)) return false; const i = rpDayAt(f.date); return i < 0 ? inDays(S.days, f) || !f.noAir : !inDays([S.days[i]], f) || S.days.some((d, k) => k !== i && inDays([d], f)); });
   const old = new Set(RP_WAS ? RP_WAS.values() : []), back = S.flights.filter(f => f.date && !f.noAir && !off.includes(f) && RP_WAS && !old.has(f.date) && rpDayAt(f.date) >= 0 && !inDays(S.days, f));   // เพื่อนเพิ่มวัน = เที่ยวที่เคยอยู่นอกทริปกลับเข้าแผน
+  const out = off.filter(f => rpDayAt(f.date) < 0).map(f => f.no || f.from + "→" + f.to).concat(rsvLoad().filter(r => rpOn(r) && RP_STOP_T.includes(r.type) && r.date && old.has(r.date) && rpDayAt(r.date) < 0).map(r => String(r.title || "").slice(0, 40)));
+  if (out.length) RP_OUT = "เพื่อนเปลี่ยนวันทริป ทำให้ " + out.join(", ") + " อยู่นอกวันทริป (ตั๋วยังอยู่ครบ แค่ไม่อยู่ในแผน)";
   if (!off.length && !back.length) return 0;
   off.forEach(f => flUnplace(f, flLegText(f))); addFlightsToDays(off.concat(back));
   S.days.forEach(d => { if (/^✈ /.test(d.title || "") && !(d.points || []).some(p => p.kind === "air")) d.title = "วันที่ " + d.no; });
   rpAirDesc(); save();
-  const out = off.filter(f => rpDayAt(f.date) < 0); if (out.length) RP_OUT = "เพื่อนเปลี่ยนวันทริป เที่ยวบิน " + out.map(f => f.no || f.from + "→" + f.to).join(", ") + " อยู่นอกวันทริปแล้ว (ตั๋วยังอยู่ในหน้าเที่ยวบิน)";
   return off.length + back.length;
 }
 function rsvPlanDates(t, withFlights, oldStart, wasDays, days0) {
   const was = ALL.active, other = t && t.id !== was; if (other) { ALL.active = t.id; setActiveData(t.data); }
-  RP_WAS = wasDays || (oldStart ? rpWas(S.days, oldStart) : null);
-  try { const l = rsvLoad().filter(r => withFlights || r.type !== "flight"); if (l.length) rsvPlanSync(l, l, true); if (days0) rpFlightDates(days0);
+  RP_WAS = wasDays || (oldStart ? rpWas(S.days, oldStart) : null); RP_RE = true;
+  try { if (rpPlaceStops(true)) save(); const l = rsvLoad().filter(r => withFlights || r.type !== "flight"); if (l.length) rsvPlanSync(l, l, true); if (days0) rpFlightDates(days0);
     if (oldStart) {   // เที่ยวบินที่เคยอยู่นอกช่วงทริปแล้วกลับเข้ามา = ใส่สนามบินให้อีกครั้ง
       const n = Math.round((parseISO(t.start) - parseISO(oldStart)) / 864e5), was0 = iso => { const i = rpDayAt(iso); return i >= 0 && i + n >= 0 && i + n < S.days.length; };
       if (addFlightsToDays(S.flights.filter(f => rpDayAt(f.date) >= 0 && !was0(f.date)))) { rpAirDesc(); save(); }
     } }
-  finally { RP_WAS = null; if (other) { ALL.active = was; setActiveData(activeTrip().data); save(); renderAll(); } }
+  finally { RP_WAS = null; RP_RE = false; if (other) { ALL.active = was; setActiveData(activeTrip().data); save(); renderAll(); } }
 }
 /* เทียบก่อน/หลังบันทึก ทำเฉพาะรายการที่เปลี่ยน · force = ทำทุกรายการ (ปุ่ม "อัปเดตลงแผนทุกวัน") */
 function rsvPlanSync(before, after, force) {
@@ -328,7 +381,9 @@ function rsvPlanSync(before, after, force) {
   return n || 1;
 }
 let RP_LAST = 0;   // จำนวนรายการที่ลงแผนในการบันทึกครั้งล่าสุด (ใช้ต่อท้าย toast)
-{ const _save0 = rsvSave; rsvSave = function (list, opt) { const b = rsvLoad(), ok = _save0(list); RP_LAST = 0; if (ok) { const l = rsvLoad(), gone = b.filter(x => x.type === "flight" && !l.some(r => r.id === x.id)).map(x => x.id); if (gone.length) S.flights.forEach(f => { if (Array.isArray(f.pax)) f.pax = f.pax.filter(p => !gone.includes(p.id)); }); }
+{ const _save0 = rsvSave; rsvSave = function (list, opt) { const b = rsvLoad(), ok = _save0(list); RP_LAST = 0; if (ok) {
+    const sh = activeTrip().shared, on = new Set(rsvLoad().filter(rpOn).map(r => r.id)); if (sh) { const x = b.filter(r => RP_STOP_T.includes(r.type) && !on.has(r.id)).map(r => r.id), k = (sh.gone || []).filter(id => !on.has(id) && !x.includes(id)).concat(x).slice(-80); if (k.length) sh.gone = k; else delete sh.gone; }   // v159: ใบที่เพิ่งลบ/ยกเลิก (รหัสสุ่มในเครื่อง ไม่ส่งออก)
+    const l = rsvLoad(), gone = b.filter(x => x.type === "flight" && !l.some(r => r.id === x.id)).map(x => x.id); if (gone.length) S.flights.forEach(f => { if (Array.isArray(f.pax)) f.pax = f.pax.filter(p => !gone.includes(p.id)); }); }
   if (ok && !(opt && opt.noPlan)) RP_LAST = rsvPlanSync(b, rsvLoad()); return ok; }; }
 const rsvPlanMsg = () => RP_LAST ? " · อัปเดตแผนรายวันแล้ว" : "";
 

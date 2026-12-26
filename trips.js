@@ -192,8 +192,8 @@ function dupTrip(id) {
 
 /* ===== เพิ่ม/แก้ไข/ลบวัน ===== */
 function addDay() {
-  const t = activeTrip(); { const nd = newDay(t.start, S.days.length), lastD = S.days[S.days.length - 1]; if (lastD && lastD.city) nd.city = lastD.city; S.days.push(nd); } save();
-  if (typeof rsvPlanDates === "function") rsvPlanDates(t, true);   // การจองของวันที่เพิ่งเพิ่ม ลงแผนให้
+  const t = activeTrip(), was = typeof rpWas === "function" ? rpWas(S.days, t.start) : null; { const nd = newDay(t.start, S.days.length), lastD = S.days[S.days.length - 1]; if (lastD && lastD.city) nd.city = lastD.city; S.days.push(nd); } save();
+  if (typeof rsvPlanDates === "function") rsvPlanDates(t, true, null, was, JSON.parse(JSON.stringify(S.days)));   // การจองและเที่ยวบินของวันที่เพิ่งเพิ่ม ลงแผนให้
   cur = S.days.length - 1; editing = false; renderChips(); renderDays(); renderHero(); window.scrollTo(0, 0);
 }
 function dayForm() {
@@ -213,8 +213,9 @@ function dayForm() {
     if (out.length) msg += " · ⚠ เที่ยวบิน " + out.map(f => (f.no ? f.no + " " : "") + f.from + "→" + f.to).join(", ") + " จะอยู่นอกแผน (วันบนตั๋วไม่ถูกแก้)";
     if (!(await askYes(msg, "ลบวันนี้", "ยกเลิก", true))) return;
     const placed = (S.flights || []).filter(f => f.date && S.days.some(x => x.points.some(p => flMine(p, f))));
-    const wasDays = typeof rpWas === "function" ? rpWas(S.days, activeTrip().start) : null; S.days.splice(cur, 1);
+    const wasDays = typeof rpWas === "function" ? rpWas(S.days, activeTrip().start) : null, goneDay = S.days.splice(cur, 1)[0];
     S.days.forEach((x, i) => { x.no = String(i + 1); Object.assign(x, dayLabels(activeTrip().start, i)); if (/^วันที่ \d+$/.test(x.title || "")) x.title = "วันที่ " + x.no; });
+    if (typeof rpDayGone === "function") rpDayGone(goneDay);
     if (placed.length) {   // วางจุดสนามบินใหม่ให้ตรงวันบนตั๋ว (ไม่เลื่อนตามวันที่ลบ)
       placed.forEach(f => flUnplace(f, flLegText(f))); addFlightsToDays(placed);
       S.days.forEach(x => { if (/^✈ /.test(x.title || "") && !x.points.some(p => p.kind === "air")) x.title = "วันที่ " + x.no; });

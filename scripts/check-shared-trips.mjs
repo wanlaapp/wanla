@@ -101,6 +101,12 @@ ok(X.stReinjectHotels(loc2, d2).after.length === 1, "ใส่โรงแรม
   r = X.stMerge(d1([]), d1([tr("G1", "16:00", { rsv: "1" })]), d1([tr("G1", "16:00", { rsv: "2" })]), { role: "editor", localAt: 1, remoteAt: 2, label: lab, quiet: ["rsv", "rsvOwn"] }); ok(r.merged.days[0].points.length === 1 && !r.conflicts.length, "ขบวนเดียวกันจองคนละใบ: จุดเดียว ไม่แจ้งว่าแก้ชนกัน");
   r = X.stMerge(d1([]), d1([tr("รถไฟ", "09:00")]), d1([tr("รถไฟ", "11:00")]), { role: "editor", localAt: 1, remoteAt: 2, label: lab }); ok(r.merged.days[0].points.length === 2, "รถไฟไม่มีเลขขบวน คนละเวลา: คนละจุด");
 }
+/* 2e v159: เพื่อนเลื่อนวันเริ่มอย่างเดียว ไม่นับว่าแก้วันนั้น วันที่เราลบไม่กลับมา */
+{
+  const lab = (st, i) => ({ date: st + "+" + i, short: st + "." + i }), dy = (id, i, st, x) => Object.assign({ id, no: String(i + 1), title: "วันที่ " + (i + 1), points: [] }, lab(st, i), x), T = (st, days) => ({ meta: { start: st }, days }), b = T("2099-01-01", ["a", "b", "c"].map((d, i) => dy(d, i, "2099-01-01")));
+  const go = r => X.stMerge(b, T("2099-01-01", [dy("a", 0, "2099-01-01"), dy("c", 1, "2099-01-01")]), r, { role: "editor", localAt: 1, remoteAt: 2, label: lab }).merged.days.map(d => d.id + d.no).join();
+  ok(go(T("2099-01-02", ["a", "b", "c"].map((d, i) => dy(d, i, "2099-01-02")))) === "a1,c2" && go(T("2099-01-02", ["a", "b", "c"].map((d, i) => dy(d, i, "2099-01-02", d === "b" ? { points: [{ zh: "甲" }] } : {})))) === "a1,b2,c3", "ลบวัน + เพื่อนเลื่อนวันเริ่ม: วันที่ลบไม่กลับมา เว้นแต่เพื่อนใส่ของในวันนั้น");
+}
 /* 3 รหัสเชิญ */
 const code = X.stNewCode(new Uint8Array(20).map((_, i) => i * 7));
 ok(X.stCodeOK(code) && code.length === 20, "รหัสเชิญ 20 ตัว ไม่มีตัวอักษรสับสน");
@@ -136,7 +142,7 @@ ok(!/sh\.lost\s*=\s*sh\.lost\.slice/.test(sjs) && sjs.includes("data-lx") && sjs
   ok(toasts.length === 1 && /เต็ม/.test(toasts[0]), "ที่เก็บเต็ม: แจ้งผู้ใช้ชัดเจนครั้งเดียว");
   full = false; const r2 = vm.runInContext("stLose(t, cf)", c2);
   ok(r2 === true && t.shared.lost.length === 2 && written === 1 && t.shared.lostBlocked === false, "บันทึกได้แล้ว: เก็บวันที่แพ้ลงเครื่องก่อน แล้วรวมต่อได้");
-  ok(sjs.includes("res.conflicts.length && !stLose(t, res.conflicts)") && sjs.indexOf("!stLose(t, res.conflicts)") < sjs.indexOf("stApply(t, res.merged, crew0)"), "stSyncTrip: เก็บสำรองไม่ได้ = หยุดก่อน stApply/stPush");
+  ok(sjs.includes("res.conflicts.length && !stLose(t, res.conflicts)") && sjs.indexOf("!stLose(t, res.conflicts)") < sjs.indexOf("stApply(t, res.merged, crew0"), "stSyncTrip: เก็บสำรองไม่ได้ = หยุดก่อน stApply/stPush");
 }
 
 /* 6 (v124) รายการจอง: ข้อมูลส่วนตัว ต้องไม่ออกจากเครื่อง — ไม่เข้าทริปร่วม ไม่เข้าซิงก์บัญชี ไม่เข้าคอมมูนิตี้ */

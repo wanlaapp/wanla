@@ -418,7 +418,7 @@ function renderDays() {
   seq.forEach((p, i) => {
     const prev = i > 0 ? seq[i - 1] : null;
     if (prev) items += legHTML(prev, p);
-    const stopIdx = p.kind === "stop" ? p.no - 1 : -1;
+    const stopIdx = p.kind === "stop" ? p._pi : -1;   // v159: ลำดับจริงใน day.points (เดิมนับเฉพาะสถานที่ วันที่มีสนามบินนำหน้า แก้/ลบ/ตั้งเวลา/ลาก ไปโดนรายการอื่น)
     items += stopHTML(p, prev, stopIdx, day.points.length, false);
   });
   let extras = "";
@@ -755,7 +755,7 @@ document.addEventListener("pointerdown", e => {
   if (!li || stops.length < 2) return;
   e.preventDefault();
   try { h.setPointerCapture(e.pointerId); } catch (err) { }
-  DRAG = { li, from: +li.dataset.pi, to: +li.dataset.pi, stops, y0: e.clientY, sy0: scrollY, lastY: e.clientY };
+  DRAG = { li, from: stops.indexOf(li), to: stops.indexOf(li), stops, y0: e.clientY, sy0: scrollY, lastY: e.clientY };
   li.classList.add("dragging"); document.body.classList.add("is-dragging");
   const loop = () => {
     if (!DRAG) return;
@@ -767,8 +767,10 @@ document.addEventListener("pointerdown", e => {
 document.addEventListener("pointermove", e => { if (DRAG) { DRAG.lastY = e.clientY; dragMove(); } });
 function endDrag() {
   if (!DRAG) return;
-  const { from, to } = DRAG; DRAG = null; document.body.classList.remove("is-dragging");
-  if (to !== from) { const pts = S.days[cur].points, [p] = pts.splice(from, 1); pts.splice(to, 0, p); save(); haptic(); toast("สลับลำดับแล้ว"); }
+  const { from, to, stops } = DRAG; DRAG = null; document.body.classList.remove("is-dragging");
+  if (to !== from) {   // from/to = ลำดับในการ์ดสถานที่ · สนามบินที่คั่นอยู่ไม่ขยับ
+    const pts = S.days[cur].points, all = stops.map(s => pts[+s.dataset.pi]), p = all[from], rest = all.filter(x => x !== p), ref = rest[to];
+    pts.splice(pts.indexOf(p), 1); pts.splice(ref ? pts.indexOf(ref) : pts.indexOf(rest[rest.length - 1]) + 1, 0, p); save(); haptic(); toast("สลับลำดับแล้ว"); }
   const y = scrollY; renderDays(); scrollTo(0, y);
 }
 document.addEventListener("pointerup", endDrag);
@@ -822,7 +824,8 @@ document.addEventListener("click", e => {
   if (t.dataset.ask) return showPhrase(fillPhrase(phrasesNow()[0].items[0], t.dataset.ask));
   if (t.dataset.pg) return showPhrase(fillPhrase(phrasesNow()[+t.dataset.pg].items[+t.dataset.pi], langPlace));
   if (t.dataset.go) { cur = +t.dataset.go; renderChips(); renderDays(); show("days"); return; }
-  if (t.dataset.mv) { const i = +t.dataset.i, j = i + +t.dataset.mv, a = S.days[cur].points; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; save(); renderDays(); return; }
+  if (t.dataset.mv) { const i = +t.dataset.i, by = +t.dataset.mv, a = S.days[cur].points; let j = i + by; if (j < 0 || j >= a.length) return; if (a[j].kind === "air") while (a[j + by] && a[j + by].kind === "air") j += by;   // ข้ามสนามบินทั้งชุด ไม่แทรกกลางเที่ยวบิน
+    const [p] = a.splice(i, 1); a.splice(j, 0, p); save(); renderDays(); return; }
   if (t.dataset.del) { const a = S.days[cur].points, i = +t.dataset.del; confirmDlg("ลบ \"" + a[i].name + "\" ออกจากแผนวันนี้?", () => { if (typeof flAirOff === "function") flAirOff(a[i]); a.splice(i, 1); save(); renderDays(); }); return; }
   if (t.dataset.addx) {   // แทรกต่อจากจุดที่ใกล้ที่สุดในวัน (ไม่ต่อท้ายเสมอ กันเส้นทางวิ่งกลับไปกลับมา)
     const day = S.days[cur], x = day.extra.splice(+t.dataset.addx, 1)[0]; delete x.kind;

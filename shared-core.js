@@ -132,10 +132,12 @@ function stPayload(t, share) {
 }
 
 /* ---------- v156: สองคนแก้วันเดียวกัน = รวมทีละจุด ไม่ใช่เลือกทั้งวันของฝั่งเดียว (เดิมสถานที่ที่อีกคนเพิ่มหาย) ---------- */
+/* ต่างแค่เลขวัน/วันที่ที่แอปคำนวณเอง = ไม่ได้แก้วันนั้น */
+const stDayBare = d => { const x = Object.assign({}, d); ["no", "date", "short", "label", "c"].forEach(k => { delete x[k]; }); if (/^วันที่ \d+$/.test(x.title || "")) delete x.title; return x; };
 const ST_DAY_LISTS = ["points", "after", "extra"], ST_DAY_AUTO = ["no", "date", "short", "label", "c"], ST_TITLE_AUTO = /^(?:วันที่ \d+|✈ .+ → .+)$/;   // ช่องที่แอปคำนวณเอง ต่างกันไม่นับว่าแก้ชนกัน
 /* v157: รถไฟคนละขบวนจากสถานีเดียวกัน = คนละจุด (ชื่อจีนคือสถานี จึงเหมือนกัน) · ไม่มีเลขขบวนใช้เวลาออก */
 const stTrain = p => { if (!p || !/^🚆/.test(p.name || "")) return ""; const m = /(?:^|[\s(])([A-Z]{1,2}\d{1,5}|\d{2,5})(?=$|[\s),·\/])/i.exec(p.name); return m ? m[1].toUpperCase() : p.at || ""; };
-const stPtKey = p => !p ? "" : p.pk ? "pk|" + p.pk : p.kind === "air" ? "air|" + (p.code || "") + "|" + (p.leg || "") + "|" + (p.legText ? stRouteOnly(p.legText) : "") : (p.kind || "stop") + "|" + (p.zh || p.name || "") + (stTrain(p) ? "|" + stTrain(p) : "");
+const stPtKey = p => !p ? "" : p.pk ? "pk|" + p.pk : p.kind === "air" ? "air|" + (p.code || "") + "|" + (p.leg || "") + "|" + (p.legText ? stRouteOnly(p.legText) : "") : (p.kind || "stop") + "|" + (p.zh || p.name || "") + (stTrain(p) ? "|" + stTrain(p) : "") + (p.bkOn ? "|" + p.bkOn : "");   // bkOn = วันบนตั๋ว
 /* รวมทีละช่องของสิ่งเดียวกัน: แก้ฝั่งเดียวใช้ฝั่งนั้น แก้ช่องเดียวกันทั้งคู่ใช้ฝั่งที่แก้ทีหลัง (hit = บอกว่ามีของที่ถูกแทนที่) */
 function stMergeObj(l, r, b, localWins, skip, hit) {
   const o = {}, B = b || {};
@@ -148,12 +150,14 @@ function stMergeObj(l, r, b, localWins, skip, hit) {
   });
   return o;
 }
-function stMergeList(l, r, b, localWins, hit) {
-  const keyed = a => { const n = {}, m = new Map(); (a || []).forEach(p => { const k = stPtKey(p); n[k] = (n[k] || 0) + 1; m.set(k + "#" + n[k], p); }); return m; }, L = keyed(l), R = keyed(r), B = keyed(b), out = new Map();
+function stMergeList(l, r, b, localWins, hit, o) {
+  const keyed = a => { const n = {}, m = new Map(); (a || []).forEach(p => { const k = stPtKey(p); n[k] = (n[k] || 0) + 1; m.set(k + "#" + n[k], p); }); return m; }, L = keyed(l), R = keyed(r), B = keyed(b), out = new Map(), two = [];
   new Set([...L.keys(), ...R.keys()]).forEach(k => {
     const x = L.get(k), y = R.get(k), z = B.get(k);
-    if (x && y) out.set(k, stSameP(x, y) ? (x.sy ? x : y) : stMergeObj(x, y, z, localWins, [], hit));
-    else { const one = x || y; if (!z || !stSameP(one, z)) out.set(k, one); }   // เพิ่มใหม่ หรืออีกฝั่งลบแต่ฝั่งนี้แก้ไว้ = เก็บ · อีกฝั่งลบและฝั่งนี้ไม่ได้แตะ = ลบตาม
+    const ap = x && y && o && o.apart ? o.apart(x, y, z) : null;
+    if (ap) { out.set(k, ap[0]); two.push([k, ap[1]]); }   // v159: ต่างคนเพิ่งเพิ่มที่เดียวกันแต่เป็นคนละรายการ
+    else if (x && y) { const m = stSameP(x, y) ? (x.sy ? x : y) : stMergeObj(x, y, z, localWins, [], hit); if (o && o.point && m !== x && m !== y && o.point(m, x, y, z) === false) return; out.set(k, m); }
+    else { const one = x || y; if (!z || !stSameP(one, z)) out.set(k, z && o && o.left ? o.left(one, z) : one); }   // เพิ่มใหม่ หรืออีกฝั่งลบแต่ฝั่งนี้แก้ไว้ = เก็บ · อีกฝั่งลบและฝั่งนี้ไม่ได้แตะ = ลบตาม
   });
   /* ลำดับ: ใครสลับลำดับใช้ของคนนั้น (สลับทั้งคู่ = คนที่แก้ทีหลัง) ของที่มีอีกฝั่งเดียวแทรกต่อจากตัวที่มันอยู่หลังเดิม */
   const both = [...B.keys()].filter(k => L.has(k) && R.has(k)), seq = m => [...m.keys()].filter(k => both.includes(k)).join("\n"), s0 = both.join("\n"), lm = seq(L) !== s0, rm = seq(R) !== s0;
@@ -161,11 +165,12 @@ function stMergeList(l, r, b, localWins, hit) {
   Y.forEach((k, i) => { if (!out.has(k) || ids.includes(k)) return; let at = -1; for (let j = i - 1; j >= 0 && at < 0; j--) at = ids.indexOf(Y[j]); at++;
     const tm = x => (out.get(ids[x]) || {}).at || "", my = out.get(k).at || ""; if (my) { while (at > 0 && tm(at - 1) > my) at--; while (at < ids.length && tm(at) && tm(at) < my) at++; }   // v157: มีเวลานัดทั้งคู่ = เรียงตามเวลา
     ids.splice(at, 0, k); });
+  two.forEach(([k, y]) => { let at = ids.indexOf(k); if ((y.at || "") > (out.get(k).at || "")) at++; out.set(k + "+", y); ids.splice(at, 0, k + "+"); });
   return ids.map(k => out.get(k));
 }
-function stMergeDay(l, r, b, localWins, quiet) {
-  let clash = false; const hit = k => { if (!(quiet || []).includes(k)) clash = true; }, day = stMergeObj(l, r, b, localWins, ST_DAY_LISTS, hit);
-  ST_DAY_LISTS.forEach(k => { if (l[k] || r[k]) day[k] = stMergeList(l[k], r[k], b && b[k], localWins, hit); });
+function stMergeDay(l, r, b, localWins, o) {
+  let clash = false; const quiet = (o && o.quiet) || [], hit = k => { if (!quiet.includes(k)) clash = true; }, day = stMergeObj(l, r, b, localWins, ST_DAY_LISTS, hit);
+  ST_DAY_LISTS.forEach(k => { if (l[k] || r[k]) day[k] = stMergeList(l[k], r[k], b && b[k], localWins, hit, o); });
   return { day, clash };
 }
 
@@ -189,13 +194,13 @@ function stMerge(base, loc, rem, o) {
       if (stSameP(l, r)) pick = stHasSy(l) ? l : r;
       else if (b && stSameP(l, b)) { pick = r; }
       else if (b && stSameP(r, b)) pick = l;
-      else { const m = stMergeDay(l, r, b, localWins, o.quiet); pick = m.day; if (m.clash) conflicts.push({ id, lost: localWins ? r : l, lostFrom: localWins ? "remote" : "local" }); }
+      else { const m = stMergeDay(l, r, b, localWins, o); pick = m.day; if (m.clash) conflicts.push({ id, lost: localWins ? r : l, lostFrom: localWins ? "remote" : "local" }); }
     } else if (l) {
-      if (!b || !stSameP(l, b)) pick = l;       // เพิ่มใหม่ในเครื่อง หรือ (เซิร์ฟเวอร์ลบแต่ในเครื่องแก้ไว้) เก็บไว้
+      if (!b || !stSameP(stDayBare(l), stDayBare(b))) pick = l;       // เพิ่มใหม่ในเครื่อง หรือ (เซิร์ฟเวอร์ลบแต่ในเครื่องแก้ไว้) เก็บไว้
       /* else: เซิร์ฟเวอร์ลบ และในเครื่องไม่ได้แก้ → ลบตาม */
     } else {
       if (!b) { pick = r; }                      // อีกคนเพิ่มวันใหม่
-      else if (!stSameP(r, b)) { pick = r; }      // ในเครื่องลบแต่อีกคนแก้ไว้ → เก็บ
+      else if (!stSameP(stDayBare(r), stDayBare(b))) { pick = r; }      // ในเครื่องลบแต่อีกคนแก้ไว้ → เก็บ
     }
     if (pick) out.set(id, pick);
   }
