@@ -13,7 +13,7 @@ function haptic(kind) {
 }
 
 /* ---------- ตำแหน่งฉัน (GPS ให้พิกัด WGS-84 ตรงกับแผนที่ OSM) ---------- */
-async function getMyPos() {
+async function getMyPos(maxAge = 30000) {
   const G = plug("Geolocation");
   if (G) {
     try { await G.requestPermissions(); } catch (e) { }
@@ -22,12 +22,16 @@ async function getMyPos() {
   }
   return new Promise((res, rej) => {
     if (!navigator.geolocation) return rej(new Error("ไม่รองรับ"));
-    navigator.geolocation.getCurrentPosition(p => res([p.coords.longitude, p.coords.latitude, p.coords.accuracy]), rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+    navigator.geolocation.getCurrentPosition(p => res([p.coords.longitude, p.coords.latitude, p.coords.accuracy]), rej, { enableHighAccuracy: true, timeout: 15000, maximumAge: maxAge });
   });
 }
 const geoErrText = e => e && (e.code === 1 || /denied|permission/i.test(e.message || "")) ? "ยังไม่ได้อนุญาตตำแหน่ง เปิดได้ในการตั้งค่าของเครื่อง > แอปนี้ > ตำแหน่ง" : "หาตำแหน่งไม่ได้ ลองไปที่โล่งหรือเปิด GPS";
-/* ปุ่ม 📍 บนแผนที่ (MapLibre) แสดงจุดสีฟ้าที่ตำแหน่งปัจจุบัน */
-function addLocateButton(o) {
+/* ไอคอนคนเดิน ใช้ทั้งตำแหน่งตามแผน (app.js) และตำแหน่ง GPS จริง */
+const PERSON_PATH = '<circle cx="13" cy="4.5" r="2.7" fill="currentColor"/><path d="M12.5 9 11 14.5l3.5 3 .8 4.5M11 14.5l-3 7M12.5 9.5 8.2 11.5v3M12.5 9.5l2.3 3.2 3.2 1" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+const personIcon = () => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${PERSON_PATH}</svg>`;
+/* ปุ่ม 📍 บนแผนที่ (MapLibre) แสดงไอคอนคนที่ตำแหน่งปัจจุบัน
+   near (ไม่บังคับ) = ฟังก์ชันคืนจุดของวัน (WGS-84): ถ้าเราอยู่ไกลทุกจุดเกิน FAR_KM จะไม่ลากแผนที่หลุดจากแผนของวัน */
+function addLocateButton(o, near) {
   if (!o || !o.el || o.el.querySelector(".locate-btn")) return;
   const b = document.createElement("button");
   b.className = "locate-btn"; b.type = "button"; b.setAttribute("aria-label", "ตำแหน่งของฉัน"); b.textContent = "📍";
@@ -35,15 +39,70 @@ function addLocateButton(o) {
     e.stopPropagation(); b.classList.add("busy");
     try {
       const [lng, lat, acc] = await getMyPos();
-      if (!o.me) { const el = document.createElement("div"); el.className = "me-dot"; o.me = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(o.map); }
+      if (!o.me) { const el = document.createElement("div"); el.className = "me-dot"; el.innerHTML = personIcon(); o.me = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(o.map); el.setAttribute("role", "img"); el.setAttribute("aria-label", "ตำแหน่ง GPS ของฉัน"); }
       else o.me.setLngLat([lng, lat]);
-      o.map.easeTo({ center: [lng, lat], zoom: Math.max(o.map.getZoom(), 15), duration: 600 });
-      if (acc > 200) toast("ตำแหน่งคลาดเคลื่อน ~" + Math.round(acc) + " ม.");
+      const pts = near ? near() : [], away = pts.length ? Math.min(...pts.map(q => km([lng, lat], q))) : 0;   // GPS = WGS-84 อยู่แล้ว ห้ามแปลงซ้ำ
+      if (away > FAR_KM) toast("คุณอยู่ห่างจากแผนวันนี้ ~" + Math.round(away).toLocaleString("en-US") + " กม. แผนที่จึงไม่เลื่อนตาม");
+      else {
+        o.map.easeTo({ center: [lng, lat], zoom: Math.max(o.map.getZoom(), 15), duration: 600 });
+        if (b.dataset.whole && pts.length) { const bb = new maplibregl.LngLatBounds([lng, lat], [lng, lat]); pts.forEach(q => bb.extend(q)); o.map.fitBounds(bb, { padding: { top: 60, bottom: 60, left: 40, right: 60 }, maxZoom: 15, duration: 600 }); }   // แตะครั้งที่สอง = เห็นตัวเองพร้อมจุดของวันครบ
+        else if (pts.length) toast("แตะ 📍 อีกครั้งเพื่อดูทั้งวัน");
+        b.dataset.whole = b.dataset.whole ? "" : "1";
+        if (acc > 200) toast("ตำแหน่งคลาดเคลื่อน ~" + Math.round(acc) + " ม.");
+      }
     } catch (err) { toast(geoErrText(err)); }
     b.classList.remove("busy");
   };
   o.el.appendChild(b);
 }
+
+/* ---------- ติ๊ก "ไปแล้ว" ให้เองเมื่อถึง (ผู้ใช้กดเปิดเอง) ----------
+   ทำงานเฉพาะตอนเปิดแอปค้างอยู่ และเฉพาะแผนของวันนี้ในช่วงเดินทาง · เช็กตอนเปิด/สลับกลับมา และทุก 30 วินาที */
+const AUTO_KEY = "cd-autotick", AUTO_NEAR = 0.08, AUTO_ACC = 80, AUTO_CLOSER = 0.5;   // km · m · ต้องใกล้จุดใหม่กว่าจุดก่อนหน้าเกินครึ่ง (จุดห่างกันแค่ 70 ม. ไม่ติ๊กล่วงหน้า)
+const autoOn = () => { try { return localStorage.getItem(AUTO_KEY) === "1"; } catch (e) { return false; } };
+const autoSet = on => { try { localStorage.setItem(AUTO_KEY, on ? "1" : "0"); } catch (e) { } };
+/* จุดที่ควรติ๊กจากตำแหน่ง pos [lng,lat] (WGS-84): จุดถัดจากที่ติ๊กล่าสุด (เผื่อข้ามได้ 1 จุด) อยู่ในระยะ และเราใกล้มันกว่าที่ที่เพิ่งออกมา */
+function autoPick(day, seq, pos) {
+  const stops = seq.filter(p => p.kind === "stop"), key = p => day.id + "|" + p.zh, done = S.done || {}, seen = S.autoSeen || {};
+  let last = null, at = 0;
+  stops.forEach(p => { const v = done[key(p)]; if (v && +v >= at) { last = p; at = +v; } });
+  const from = last || (seq[0] && seq[0].kind !== "stop" ? seq[0] : null), dist = p => p && p.ll ? km(pos, GEO.gcj2wgs(p.ll)) : Infinity;
+  const [a, b] = stops.slice(last ? stops.indexOf(last) + 1 : 0).filter(p => p.ll && !done[key(p)]);
+  const skip = b && km(a.ll, b.ll) > AUTO_NEAR ? b : null;   // ข้ามจุดได้เฉพาะเมื่อสองจุดไม่ติดกัน
+  return [a, skip].filter(p => p && !seen[key(p)] && dist(p) <= AUTO_NEAR && dist(p) < dist(from) * AUTO_CLOSER).sort((x, y) => dist(x) - dist(y))[0] || null;
+}
+const autoDay = () => { if (!hasTrips()) return -1; const i = tripDayIndex(); return i >= 0 && i < S.days.length ? i : -1; };
+function autoTick(pos, acc) {
+  const di = autoDay(); if (di < 0 || acc > AUTO_ACC) return;
+  const day = S.days[di], p = autoPick(day, sequence(day), pos); if (!p) return;
+  const k = day.id + "|" + p.zh;
+  (S.done = S.done || {})[k] = Date.now(); (S.autoSeen = S.autoSeen || {})[k] = 1;   // autoSeen: ยกเลิกติ๊กแล้วจะไม่ติ๊กซ้ำเอง
+  save(); haptic(); toast(tl(`ถึงจุดที่ ${p.no} แล้ว ติ๊กให้เอง`) + " · " + String(p.name).split(" · ")[0]);
+  if (cur !== di) return;
+  if (view === "days") { const y = window.scrollY; renderDays(); window.scrollTo(0, y); } else daysStale = true;
+}
+const geoDenied = e => !!e && (e.code === 1 || /denied|permission/i.test(e.message || ""));
+function autoStop(e) { if (!geoDenied(e)) return; autoSet(false); if (view === "days") renderDays(); toast(geoErrText(e)); }
+let autoBusy = false, daysStale = false;   // daysStale: แผนรายวันต้องวาดใหม่เมื่อกลับมาเปิด
+const typing = () => { const e = document.activeElement; return !!e && e.matches("textarea, select, input:not([type=checkbox]):not([type=radio])"); };
+async function autoCheck() {
+  if (!autoOn() || autoBusy || document.hidden || editing || autoDay() < 0) return;   // ไม่ใช่วันเดินทาง = ไม่ขอตำแหน่งเลย
+  if (typing()) return;   // กำลังพิมพ์: การวาดหน้าใหม่จะทำให้ตัวอักษรหาย รอรอบถัดไป
+  autoBusy = true;
+  try { const [lng, lat, acc] = await getMyPos(0); if (autoOn() && !editing && !typing()) autoTick([lng, lat], acc); }
+  catch (e) { autoStop(e); }
+  autoBusy = false;
+}
+setInterval(autoCheck, 30000);
+document.addEventListener("visibilitychange", autoCheck);
+document.addEventListener("DOMContentLoaded", () => setTimeout(autoCheck, 1000));
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-autotick]")) return;
+  const on = !autoOn(), y = window.scrollY; autoSet(on); renderDays(); window.scrollTo(0, y);
+  if (!on) return toast("ปิดติ๊กอัตโนมัติแล้ว");
+  if (autoDay() < 0) { toast("เปิดแล้ว จะเริ่มทำงานในวันเดินทาง"); getMyPos().catch(autoStop); return; }   // ขออนุญาตตำแหน่งไว้เลยตั้งแต่ตอนกดเปิด
+  toast("เปิดแล้ว ตอนถึงให้เปิดแอปค้างไว้"); autoCheck();
+});
 
 /* ---------- แชร์แผนของวัน ---------- */
 function dayShareText(di) {

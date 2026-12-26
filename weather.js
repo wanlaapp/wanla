@@ -119,8 +119,8 @@ function wxPill(di) {
   let iso, places; try { iso = tripISO(di); places = wxPlaces(di); } catch (e) { return ""; }
   if (!places.length) return "";
   const w = WX[wxKey(places[0].ll, iso)];
-  if (!w) return navigator.onLine === false ? "" : `<span class="wx-pill load">🌡️ …</span>`;
+  if (!w) return "";
   const [ic, txt] = WX_CODE(w.code), r = Math.round;
-  return `<button class="wx-pill" data-wxd="${di}" aria-label="อากาศ ${esc(txt)} ${r(w.lo)} ถึง ${r(w.hi)} องศา แตะดูรายละเอียด"><span class="wx-i">${ic}</span>${r(w.lo)}–${r(w.hi)}°</button>`;
+  return `<button class="wx-pill" data-wxd="${di}" aria-label="อากาศ ${esc(txt || "ไม่ทราบสภาพ")} ${r(w.lo)} ถึง ${r(w.hi)} องศา แตะดูรายละเอียด"><span class="wx-i">${ic}</span>${r(w.lo)}–${r(w.hi)}°</button>`;
 }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-wxd]"); if (b) dlg(`<h3 style="margin-top:0">🌡️ อากาศวันนี้</h3>${weatherHTML(+b.dataset.wxd)}<div class="acts" style="margin-top:12px"><button class="btn" id="wx-x">ปิด</button></div>`), b && (document.getElementById("wx-x").onclick = () => document.getElementById("dlg").close()); });

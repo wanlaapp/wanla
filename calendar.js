@@ -47,7 +47,9 @@ const yearNav = () => `<div class="cal-head"><button class="btn sm" data-cy="-1"
 const monthGrid = (m, big) => { const x = calCtx(); return `<div class="cal-grid${big ? "" : " mini"}">${CAL_DOW.map((w, i) => `<span class="cw${i === 0 || i === 6 ? " wk" : ""}">${w}</span>`).join("")}${calCells(CAL.y, m, x.today, x.ta, x.tb, x.sel, x.leaveSet)}</div>`; };
 
 function calYearHTML() {
-  return `${yearNav()}${calInfoHTML()}${calLegendHTML()}<div class="yr-grid">${CAL_MONTH.map((n, m) => `<div class="mm" data-m="${m}"><button class="mm-t" data-cmo="${m}">${n}</button>${monthGrid(m, false)}</div>`).join("")}</div>`;
+  let tm = null; try { const a = tripISO(0); if (a && +a.slice(0, 4) === CAL.y) tm = +a.slice(5, 7) - 1; } catch (e) { }
+  const jump = tm > 0 ? `<button class="btn sm" data-cmo="${tm}" style="margin-bottom:8px">ดูเดือนที่ออกเดินทาง: ${CAL_MONTH[tm]}</button>` : "";
+  return `${yearNav()}${jump}${calInfoHTML()}${calLegendHTML()}<div class="yr-grid">${CAL_MONTH.map((n, m) => `<div class="mm" data-m="${m}"><button class="mm-t" data-cmo="${m}">${n}</button>${monthGrid(m, false)}</div>`).join("")}</div>`;
 }
 function calMonthPageHTML() {
   return `<button class="btn sm" data-back="1" style="margin-bottom:8px">← ทั้งปี</button>

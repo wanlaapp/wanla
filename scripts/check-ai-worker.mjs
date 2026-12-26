@@ -1,0 +1,36 @@
+/* ตรวจความปลอดภัย ai-worker (supabase/functions/ai-worker) ด้วย fetch จำลอง ไม่ต่อเน็ต · ต้องใช้ Node 24 (อ่าน .ts ได้) */
+import { handleRequest, processJob, isAllowedOrigin, isSafeJobPath } from "../supabase/functions/ai-worker/index.ts";
+let bad = 0; const ok = (n, v) => { if (!v) { bad++; console.log("FAIL " + n); } };
+const A = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222", J = "33333333-3333-4333-8333-333333333333";
+const env = { supabaseUrl: "https://x.supabase.co", serviceRoleKey: "svc", anonKey: "anon", geminiApiKey: "g", geminiModel: "m", geminiFallbackModel: "m2" };
+const log = []; let model429 = false;
+const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s });
+const ai = o => json({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] });
+let owner = A, jobRow = null;
+const mock = async (u, o = {}) => {
+  const url = new Request(u, { method: "GET" }).url, m = o.method || "GET"; log.push(m + " " + url);
+  if (url.includes("/auth/v1/user")) return o.headers.Authorization === "Bearer good" ? json({ id: A }) : json({}, 401);
+  if (url.includes("/rest/v1/clip_jobs")) { if (m === "PATCH" && url.includes("status=eq.queued")) return json(owner === A && jobRow ? [jobRow] : []); return m === "GET" ? json([]) : new Response(null, { status: 204 }); }
+  if (url.includes("/storage/v1/object/")) return new Response(new Uint8Array([1, 2, 3]), { status: 200 });
+  if (url.includes("generativelanguage")) { if (model429 && url.includes("/m:")) return json({}, 429); return ai({ is_menu: true, items: [{ zh: "面", th: "บะหมี่" }] }); }
+  return json({}, 404);
+};
+const job = (path, kind = "menu") => ({ id: J, user_id: A, kind, path, body: null, status: "processing", started_at: "t" });
+for (const p of [`${A}/../${B}/x.jpg`, `${A}/../../../../../rest/v1/clip_jobs`, `${A}/../../../../../auth/v1/admin/users/${B}`, `${B}/x.jpg`, `${A}/a/b.jpg`, `${A}/..`, `${A}/%2e%2e`, `${A}/x.jpg?a=1`, "", null])
+  for (const kind of ["menu", "clip"]) {
+    log.length = 0; await processJob(job(p, kind), env, mock);
+    ok(`path อันตรายต้องไม่ถูกเรียก: ${p} (${kind})`, log.length === 1 && log[0].startsWith("PATCH https://x.supabase.co/rest/v1/clip_jobs?id=eq." + J));
+  }
+ok("path ปกติผ่าน", isSafeJobPath(`${A}/${J}.jpg`, A) && isSafeJobPath(`${A}/${J}.mp4`, A));
+log.length = 0; await processJob(job(`${A}/${J}.jpg`), env, mock);
+ok("งานปกติ: อ่านรูป, เรียก AI, ลบรูป", log.some(l => l.startsWith("GET") && l.endsWith(`photos/${A}/${J}.jpg`)) && log.some(l => l.includes("generativelanguage")) && log.some(l => l.startsWith("DELETE") && l.endsWith(`photos/${A}/${J}.jpg`)));
+log.length = 0; model429 = true; await processJob(job(`${A}/${J}.jpg`), env, mock); model429 = false;
+ok("429 แล้วสลับโมเดลสำรอง", log.some(l => l.includes("/m2:")));
+for (const o of ["https://localhost", "capacitor://localhost", "https://wanlaapp.github.io", "https://wanla.app"]) ok("origin ที่ต้องได้: " + o, isAllowedOrigin(o));
+for (const o of ["https://evil.com", "https://localhost.evil.com", "null", "*", "https://wanlaapp.github.io.evil.com"]) ok("origin ที่ต้องไม่ได้: " + o, !isAllowedOrigin(o));
+const call = (tok, id) => handleRequest(new Request("https://f/ai-worker", { method: "POST", headers: tok ? { authorization: "Bearer " + tok } : {}, body: JSON.stringify({ job_id: id }) }), env, mock);
+ok("ไม่ล็อกอิน = 401", (await call("", J)).status === 401); ok("โทเคนปลอม = 401", (await call("bad", J)).status === 401);
+ok("job_id ผิดรูป = 400", (await call("good", "x")).status === 400);
+owner = B; jobRow = job(`${B}/x.jpg`); ok("งานของคนอื่น = 404", (await call("good", J)).status === 404);
+owner = A; jobRow = job(`${A}/${J}.jpg`); ok("งานตัวเอง = 202", (await call("good", J)).status === 202);
+console.log(bad ? `${bad} ล้มเหลว` : "ai-worker ผ่านทุกข้อ"); process.exit(bad ? 1 : 0);

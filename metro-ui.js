@@ -5,8 +5,8 @@ function makeMT(CITY) {
   const HOP = 2.5, XFER = 5;           // นาที: ค่าประมาณเอง ไม่ใช่ตารางเดินรถจริง
   const st = METRO.stations, lines = METRO.lines;
   const lname = i => lines[i].n || ("สาย " + lines[i].id);
-  const lum = c => { const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
-  const txt = c => lum(c) > .62 ? "#1c1c1c" : "#fff";
+  const lum = c => { if (typeof c !== "string") return 0; let h = c.trim(); if (/^#[0-9a-f]{3}$/i.test(h)) h = "#" + h[1] + h[1] + h[2] + h[2] + h[3] + h[3]; if (!/^#[0-9a-f]{6}$/i.test(h)) return 0; const n = parseInt(h.slice(1), 16), f = x => { x /= 255; return x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
+  const txt = c => { const l = lum(c); return (1.05 / (l + 0.05)) >= ((l + 0.05) / 0.05) ? "#fff" : "#000"; };
   const lchip = i => `<span class="lchip" style="background:${lines[i].c};color:${txt(lines[i].c)}">${esc(lines[i].id)}</span>`;
   const label = s => `${s.e ? s.e + " · " : ""}${s.z}`;
 
@@ -149,7 +149,8 @@ function makeMT(CITY) {
     const w = box.clientWidth || 360, h = 420;
     box.innerHTML = mapSVG(w, h);
   }
-  const redraw = () => BM.ok() ? updateGL() : svgRedraw();
+  const glOK = () => BM.ok() && !MAP_DEAD.has(CITY);   // โหลดแผนที่ถนนไม่ได้ = ใช้ผังเส้นทาง SVG
+  const redraw = () => glOK() ? updateGL() : svgRedraw();
 
   /* ----- แผนที่ถนนจริง (MapLibre) ----- */
   let pendingFit = null, labelMarkers = [];
@@ -246,7 +247,7 @@ function makeMT(CITY) {
   /* ----- สถานะ UI ----- */
   let sel = null;
   const stByText = t => { t = (t || "").trim().toLowerCase(); if (!t) return null; let i = st.findIndex(s => s.z === t || (s.e || "").toLowerCase() === t); if (i < 0) i = st.findIndex(s => s.z.startsWith(t) || (s.e || "").toLowerCase().startsWith(t)); if (i < 0) i = st.findIndex(s => s.z.includes(t) || (s.e || "").toLowerCase().includes(t)); return i < 0 ? null : i; };
-  function pickStation(i) { sel = i; selP = null; renderSel(); if (BM.ok()) refreshLabels(); }
+  function pickStation(i) { sel = i; selP = null; renderSel(); if (glOK()) refreshLabels(); }
   function pickPlace(p) { if (!p) return; selP = p; sel = null; renderSel(); const el = document.getElementById("mtsel"); if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
   function renderSel() {
     const el = document.getElementById("mtsel"); if (!el) return;
@@ -297,7 +298,7 @@ function makeMT(CITY) {
     if (hiRoute) hiRoute.nodes.forEach(i => fitPts.push(st[i].p));
     [A, B].forEach(e => e && fitPts.push(e.p ? GEO.gcj2wgs(e.p.ll) : st[e.st].p));
     if (fitPts.length > 1) {
-      if (BM.ok()) pendingFit = fitPts;
+      if (glOK()) pendingFit = fitPts;
       else {
         const pts = fitPts.map(px), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
         mv.cx = (Math.min(...xs) + Math.max(...xs)) / 2; mv.cy = (Math.min(...ys) + Math.max(...ys)) / 2;
@@ -333,14 +334,14 @@ function makeMT(CITY) {
       <div id="mtres" style="margin-top:12px">${resultHTML()}</div></div></div>
     <div class="section-title">เลือกวัน แล้วแตะหมุดบนแผนที่เพื่อตั้ง A/B</div>
     <div class="chips daychips" id="mt-days"><button class="chip ${tday < 0 ? "on" : ""}" data-tday="-1"><span class="d">ทุกวัน</span></button>${S.days.map((d, i) => `<button class="chip ${tday === i ? "on" : ""}" data-tday="${i}" style="--c:${d.c}"><span class="d">${esc(d.short)}</span><span class="t">${esc(d.title)}</span></button>`).join("")}</div>
-    <div class="card"><div class="panel" style="padding:10px">${BM.ok() ? `<div id="mtmap-ph"></div>${offlineBarHTML()}` : `<div id="mtmap"></div>`}
+    <div class="card"><div class="panel" style="padding:10px">${glOK() ? `<div id="mtmap-ph"></div>${offlineBarHTML()}` : `<div id="mtmap"></div>${BM.ok() ? offlineBarHTML() : ""}`}
       <div id="mtsel"></div>
       ${placesListHTML()}
-      <div class="linechips" id="mtchips"><button class="lc ${hl == null ? "on" : ""}" data-hl="">ทุกสาย</button>${lines.map((L, i) => `<button class="lc ${hl === i ? "on" : ""}" data-hl="${i}" style="--lc:${L.c}">${esc(L.id)}</button>`).join("")}</div>
+      <div class="linechips" id="mtchips"><button class="lc ${hl == null ? "on" : ""}" data-hl="">ทุกสาย</button>${lines.map((L, i) => `<button class="lc ${hl === i ? "on" : ""}" data-hl="${i}" style="--lc:${L.c};--lct:${txt(L.c)}">${esc(L.id)}</button>`).join("")}</div>
       <label class="chk" style="border:0;min-height:36px"><input type="checkbox" id="mt-trip" ${showTrip ? "checked" : ""}><span>แสดงสถานที่ในทริปบนแผนที่ (เลขตามลำดับของวัน, H = ที่พัก)</span></label>
       <p class="mut" style="margin:6px 0 0;font-size:15px">ข้อมูลสถานีและเส้นทาง: © OpenStreetMap contributors (ODbL) ดึงเมื่อ ${esc(METRO.built)} สายหรือสถานีที่เปิดใหม่อาจยังไม่มี ไม่มีข้อมูลค่าโดยสาร ทางออก และตารางเวลา</p></div></div>`;
-    if (BM.ok()) { BM.attach("metro", document.getElementById("mtmap-ph"), { height: 420, city: CITY }, initGL); updateGL(); refreshOfflineBars(); }
-    else { svgRedraw(); bindMap(); }
+    if (glOK()) { BM.attach("metro", document.getElementById("mtmap-ph"), { height: 420, city: CITY, onFail: () => { if (view === "metro") renderMetro(); } }, initGL); updateGL(); refreshOfflineBars(); }
+    else { svgRedraw(); bindMap(); if (BM.ok()) refreshOfflineBars(); }
     renderSel(); abBar();
     const fa = document.getElementById("mt-from"), fb = document.getElementById("mt-to");
     fa.value = A ? epName(A) : ""; fb.value = B ? epName(B) : "";

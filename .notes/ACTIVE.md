@@ -1,0 +1,31 @@
+# Wanla — Active Notes
+
+> Shared 2-tier state board for Antigravity & Claude Code (`wanlaapp/wanla` PUBLIC repo — Wanla-only, zero private/personal data).
+> **Hard cap**: keep `<= 150` lines / `8,000` bytes (move completed history to `.notes/archive/LOG.md`).
+> **Phase 3 (Headless Factory)**: **OFF** (disabled; never run autonomous headless edits to `main`, Auth/RLS, or Security).
+
+- **Updated**: `2026-12-25`
+- **`main`**: `c92b7b4` (`v138` — merged PR #3 `f19a894` + PR #4 `c92b7b4`)
+
+## Recently Merged to `main` (2026-12-25)
+
+- **PR #3 — `feat/more-spots-12x` (`f19a894`, `v138`)**: +206 curated spots (6 JP + 6 CN), 11/11 missing coords filled, JP Wikidata POIs wired (`poi-extra.js` 3,993 POIs / 311,407 B), `data/defunct-jp.json` (51 entries), Fukuoka WGS-84 fix (`search.js`/`nearby.js`), `sw.js` `cd-trip-v138`; CI `Check` + Tier 1 (2/2) + High Court (2/2) **PASS**; **not tested on real iPhone/Android yet**.
+- **PR #4 — `feat/agy-harness` (`c92b7b4`)**: `AGENTS.md`, `.notes/ACTIVE.md`, `.notes/archive/LOG.md`, `.agents/hooks.json` + 3 hooks (95/95 unit tests); CI `Check` + Tier 1 + High Court (2/2) **PASS**.
+
+## Active Feature Branches / Open PRs
+
+- **PR #1 — `feat/gemini-edge-worker`** (`OPEN`, `v132`/`v133`)
+  - Protected files (do not touch on unrelated branches): `lang-en-1.js`, `lang-en-6.js`, `lang-en-extra.js`, `members.js`, `privacy*.html`, `rsv-ai.js`, `supabase/*`
+  - Note: overlaps PR #3 on `sw.js` — rebase and pick a fresh `CACHE` version before merging PR #1.
+
+## Known Deferred Items
+
+- `config.js`: `japanOn: false` default (Japan toggle off by default)
+- No offline `.pmtiles` yet for Osaka, Kyoto, Sapporo, or Fukuoka
+- `countries.js:14`: Fukuoka bbox west edge vs `桜井二見ヶ浦` (`far: true` online anchor only)
+- Real-device QA still pending on iPhone/Android (browser `375x812` checks only so far)
+
+## Maintenance Rules
+
+- Compact/handoff around **~150k tokens**: update this file, archive finished items to `.notes/archive/LOG.md`, start fresh.
+- Always require explicit owner approval before merging to `main` or changing Auth/SQL/RLS/Paywall/Security.

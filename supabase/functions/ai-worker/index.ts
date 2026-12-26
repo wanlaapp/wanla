@@ -48,6 +48,8 @@ const ALLOWED_MEATS = new Set(["pork", "beef", "chicken", "lamb", "fish", "seafo
 const ALLOWED_TICKET_TYPES = new Set(["flight", "train", "hotel", "attraction", "other"]);
 
 const EXACT_ORIGINS = new Set([
+  "https://localhost",      // แอป Android (Capacitor)
+  "capacitor://localhost",  // แอป iPhone (Capacitor)
   "https://wanla.app",
   "https://www.wanla.app",
   "https://wanlaapp.github.io",
@@ -377,6 +379,17 @@ export function parseVideoDurationSec(duration: unknown): number | null {
   if (typeof duration !== "string") return null;
   const m = duration.match(/^(\d+(?:\.\d+)?)s$/);
   return m ? Number(m[1]) : null;
+}
+
+/**
+ * The worker reads and deletes files with the service_role key, so the path must be exactly <owner uid>/<file>.
+ * Without this, "<uid>/../<other uid>/x.jpg" or "<uid>/../../../../../rest/v1/<table>" is normalized by fetch()
+ * and reaches other users' files or any admin endpoint.
+ */
+export function isSafeJobPath(path: string | null, userId: string): path is string {
+  if (!path || !UUID_RE.test(userId)) return false;
+  const seg = path.split("/");
+  return seg.length === 2 && seg[0].toLowerCase() === userId.toLowerCase() && /^[A-Za-z0-9_-]{1,80}\.(jpg|jpeg|mp4|mov|webm)$/i.test(seg[1]);
 }
 
 function encodeStoragePath(path: string): string {
@@ -962,7 +975,7 @@ export async function processJob(
         finalError = null;
       }
     } else if (job.kind === "menu" || job.kind === "ticket" || job.kind === "sign") {
-      if (!job.path) throw new Error("download_failed");
+      if (!isSafeJobPath(job.path, job.user_id)) throw new Error("download_failed");
       const storageRes = await fetchImpl(
         `${env.supabaseUrl}/storage/v1/object/photos/${encodeStoragePath(job.path)}`,
         {
@@ -1006,7 +1019,7 @@ export async function processJob(
         finalError = null;
       }
     } else if (job.kind === "clip") {
-      if (!job.path) throw new Error("download_failed");
+      if (!isSafeJobPath(job.path, job.user_id)) throw new Error("download_failed");
       const storageRes = await fetchImpl(
         `${env.supabaseUrl}/storage/v1/object/clips/${encodeStoragePath(job.path)}`,
         {
@@ -1074,7 +1087,7 @@ export async function processJob(
     if (geminiFileName) {
       await deleteGeminiFile(env, geminiFileName, fetchImpl);
     }
-    if (storageBucket && job.path) {
+    if (storageBucket && isSafeJobPath(job.path, job.user_id)) {
       await deleteStorageObject(env, storageBucket, job.path, fetchImpl);
     }
     try {

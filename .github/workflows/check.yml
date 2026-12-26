@@ -17,6 +17,8 @@ jobs:
           node-version: 24
       - name: Syntax (node --check)
         run: for f in *.js scripts/*.mjs; do node --check "$f" || exit 1; done
+      - name: ชุดตรวจทั้งหมด (verify.mjs พิมพ์เฉพาะข้อที่ตก)
+        run: node scripts/verify.mjs
       - name: ชื่อซ้ำข้ามไฟล์
         run: node scripts/check-dups.mjs
       - name: Geo and nav multi-country (China unchanged)
