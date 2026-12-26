@@ -2080,6 +2080,7 @@ Object.assign(LANG_EN, {
   "เช็กอิน พรุ่งนี้": "Check-in tomorrow",
   "ยกเลิกฟรีหมดเขต พรุ่งนี้": "Free cancellation ends tomorrow",
   "แผนที่เส้นทาง {*}": "Route map, {1}",
-  "วัน เวลา และเลขไฟลต์ที่แก้ตรงนี้ ใช้กับทุกคนในเที่ยวนี้ ถ้าเปลี่ยนแค่คนเดียว ให้แตะชื่อคนนั้นในการ์ดเที่ยวบิน": "Date, times and flight number here apply to everyone on this flight. To change just one person, tap their name on the flight card",
-  "แพนด้า": "Pandas"
+  "วัน เวลา และเลขไฟลต์ที่แก้ตรงนี้ ใช้กับทุกคนในเที่ยวนี้ · ที่นั่ง รหัสจอง หรือเปลี่ยนแค่คนเดียว ให้แตะชื่อคนนั้นในการ์ดเที่ยวบิน": "Date, times and flight number here apply to everyone on this flight · For seats, booking codes or a change for one person, tap their name on the flight card",
+  "แพนด้า": "Pandas",
+  "(คุณ)": "(you)"
 });

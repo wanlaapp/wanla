@@ -42,11 +42,12 @@ function stSafeDay(day) {
    ใช้รายชื่อช่องที่อนุญาตเท่านั้น (ไม่คัดลอกทั้งก้อน) จึงไม่มีทางมีรหัสจอง เกต โน้ต หรือราคาติดไป */
 const ST_FL_KEYS = ["no", "date", "from", "to", "dep", "arr"];
 const stTxt = (v, n) => typeof v === "string" || typeof v === "number" ? String(v).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, n) : "";
-const stCrewFlight = f => { const o = {}; ST_FL_KEYS.forEach(k => { o[k] = stTxt(f[k], 20); }); o.p = (Array.isArray(f.p) ? f.p : []).slice(0, 12).filter(x => x && typeof x === "object").map(x => ({ n: stTxt(x.n, 40), s: stTxt(x.s, 24) })); return o; };
+const stDateOK = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if (!m) return false; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]; };
+const stCrewFlight = f => { const o = {}; ST_FL_KEYS.forEach(k => { o[k] = stTxt(f[k], 20); }); ["dep", "arr"].forEach(k => { if (!/^\d{1,2}:\d{2}$/.test(o[k])) o[k] = ""; }); o.p = (Array.isArray(f.p) ? f.p : []).slice(0, 12).filter(x => x && typeof x === "object").map(x => ({ n: stTxt(x.n, 40), s: stTxt(x.s, 24) })); return o; };
 function stCrewClean(c) {
   const o = {}; if (!c || typeof c !== "object" || Array.isArray(c)) return o;
-  Object.keys(c).filter(k => /^[A-Za-z0-9][\w-]{0,63}$/.test(k)).slice(0, 60).forEach(k => {
-    const l = (c[k] && Array.isArray(c[k].f) ? c[k].f : []).filter(f => f && typeof f === "object").slice(0, 40).map(stCrewFlight).filter(f => f.date && (f.no || (f.from && f.to)) && f.p.length);
+  Object.keys(c).filter(k => /^[A-Za-z0-9][\w-]{0,63}$/.test(k) && !(k in {})).slice(0, 60).forEach(k => {
+    const l = (c[k] && Array.isArray(c[k].f) ? c[k].f : []).filter(f => f && typeof f === "object").slice(0, 40).map(stCrewFlight).filter(f => stDateOK(f.date) && (f.no || (f.from && f.to)) && f.p.length);
     if (l.length) o[k] = { f: l };
   });
   return o;
@@ -63,7 +64,14 @@ function stCrewMine(t) {
 }
 function stCrewAll(t) {
   const sh = t.shared, o = stCrewClean(sh && sh.crew); if (!sh || !sh.uid || sh.role === "viewer") return o;
-  const m = stCrewMine(t); if (m) o[sh.uid] = m; else delete o[sh.uid]; return o;
+  const m = stCrewSlot(stCrewClean({ x: sh.mineLast }).x, stCrewMine(t), o[sh.uid], !!sh.noFl); if (m) o[sh.uid] = m; else delete o[sh.uid]; return o;
+}
+/* v153: บัญชีเดียวเปิดหลายเครื่อง ช่องของตัวเองเป็นของทุกเครื่อง: เครื่องนี้ส่งเฉพาะเที่ยวที่ตัวเองเพิ่งเปลี่ยนตั้งแต่ส่งครั้งก่อน (last → mine) ที่เหลือใช้ตามเซิร์ฟเวอร์ ไม่งั้นสองเครื่องเขียนทับกันไม่จบ */
+function stCrewSlot(last, mine, srv, off) {
+  if (off) return null;
+  const key = f => (f.no || f.from + ">" + f.to) + "|" + f.date, idx = c => new Map(((c && c.f) || []).map(f => [key(f), f])), L = idx(last), M = idx(mine), R = idx(srv), out = [];
+  new Set([...M.keys(), ...R.keys()]).forEach(k => { const v = stSame(M.get(k), L.get(k)) ? R.get(k) : M.get(k); if (v) out.push(v); });
+  return out.length ? { f: out.sort((a, b) => (a.date + a.dep + key(a)).localeCompare(b.date + b.dep + key(b))) } : null;
 }
 /* ข้อมูลจากเซิร์ฟเวอร์: เก็บเฉพาะเมตา วัน (ปลอดภัย) และหมวดที่อนุญาต ทิ้งใบจอง/เที่ยวบิน/โรงแรมที่ค้างจากรุ่นเก่า */
 function stCleanRemote(rem) {
@@ -75,8 +83,9 @@ function stCleanRemote(rem) {
 }
 /* หลังรับวันจากเซิร์ฟเวอร์ (ที่ไม่มีโรงแรม) เอาโรงแรมของวันเดียวกันในเครื่องใส่คืน ไม่ให้โรงแรมในเครื่องหาย */
 function stReinjectHotels(localDay, d) {
-  const dropSy = () => stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") delete p.sy; }));
-  if (!localDay) { dropSy(); return d; }
+  /* v153: ธง sy ค้างไว้ในเครื่องเพื่อน (จุดนี้ซิงก์จากเที่ยวบินของคนอื่น) ส่งกลับไปพร้อมวัน ไม่งั้นเครื่องเจ้าของคืน syn ไม่ได้ แล้วแผนไม่ตามเที่ยวบิน · จุดที่ได้ syn คืนแล้วไม่ต้องมีธง */
+  const dropSy = () => stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air" && Array.isArray(p.syn) && p.syn.length) delete p.sy; }));
+  if (!localDay) return d;
   if (stIsHotel(localDay.start) && !d.start) d.start = stClone(localDay.start);
   if (stIsHotel(localDay.end) && !d.end) d.end = stClone(localDay.end);
   const hs = (localDay.after || []).filter(stIsHotel);
@@ -110,7 +119,7 @@ function stPayload(t, share) {
   const days = (data.days || []).map(stSafeDay);   // v127: โรงแรมและเลขเที่ยวบินไม่ถูกส่งเลย (ไม่มีสวิตช์)
   const p = { meta, days };
   Object.keys(ST_CAT_FIELD).forEach(c => { if (sh[c]) p[ST_CAT_FIELD[c]] = stClone(data[ST_CAT_FIELD[c]] !== undefined ? data[ST_CAT_FIELD[c]] : (c === "notes" ? {} : [])); });
-  const cr = stCrewAll(t); if (Object.keys(cr).length) p.crew = cr;
+  const cr = t.shared && t.shared.hold > Date.now() ? {} : stCrewAll(t); if (Object.keys(cr).length) p.crew = cr;
   return p;
 }
 
@@ -155,7 +164,7 @@ function stMerge(base, loc, rem, o) {
     if (src[f] !== undefined) merged[f] = stClone(src[f]);
   });
   /* เที่ยวบินของสมาชิก: ช่องของตัวเองใช้ของเครื่องนี้เสมอ · ของคนอื่นใช้ของเซิร์ฟเวอร์ เว้นแต่เครื่องนี้เพิ่งเอาออก (เจ้าของลบสมาชิก) */
-  const lc = loc.crew || {}, rc = rem.crew || {}, bc = base.crew || {}, cr = {};
+  const lc = stCrewClean(loc.crew), rc = stCrewClean(rem.crew), bc = stCrewClean(base.crew), cr = {};
   new Set([...Object.keys(rc), ...Object.keys(lc)]).forEach(k => {
     const v = o.uid && k === o.uid && o.role !== "viewer" ? lc[k] : stSame(lc[k], bc[k]) ? rc[k] : stSame(rc[k], bc[k]) ? lc[k] : rc[k];
     if (v) cr[k] = stClone(v);

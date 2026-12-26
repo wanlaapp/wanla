@@ -42,12 +42,14 @@ function rsvCardHTML(it, k) {
     if (it.type === "flight" && (key === "no" || key === "from" || key === "to")) return;
     rows.push(`<div class="rv-r"><span>${label}</span><b>${esc(v)}</b></div>`);
   });
+  if (it.type === "flight" && rsvSeatOf(it)) rows.push(`<div class="rv-r"><span>ที่นั่ง</span><b>${esc(rsvSeatOf(it).replace(/,/g, ", "))}</b></div>`);
+  const note = it.type === "flight" ? rsvNoteNoSeat(it.note) : it.note;
   const when = [it.date ? rsvDateLabel(it.date) : "", it.time || ""].filter(Boolean).join(" · ") + (it.endDate || it.endTime ? " → " + [it.endDate ? rsvDateLabel(it.endDate) : "", it.endTime || ""].filter(Boolean).join(" · ") : "");
   const q = it.address || it.dropoff || it.pickup || it.place || "";
   const links = (it.phone ? `<a class="btn" href="tel:${esc(rsvDigits(it.phone))}">📞 โทร</a>` : "") + (q ? `<a class="btn" href="${esc(rsvMapUrl(q))}" target="_blank" rel="noopener">🗺️ แผนที่</a>` : "");
   return `<div class="card rv-card rv-${it.status}" data-rid="${esc(it.id)}"><div class="panel">
     <div class="rv-h"><span class="rv-i" aria-hidden="true">${T.ico}</span><div class="rv-t"><b>${esc(rsvTitle(it))}</b><span class="mut">${T.th}</span>${rsvNames(it.who).length ? `<span class="who-l">${rsvNames(it.who).map(n => `<span class="who">👤 ${esc(n)}</span>`).join("")}</span>` : ""}</div><span class="rv-st">${st[0]} ${st[1]}</span></div>
-    ${when ? `<div class="rv-w">🗓️ ${esc(when)}</div>` : ""}${rows.join("")}${it.note ? `<div class="rv-n">${esc(it.note)}</div>` : ""}
+    ${when ? `<div class="rv-w">🗓️ ${esc(when)}</div>` : ""}${rows.join("")}${note ? `<div class="rv-n">${esc(note)}</div>` : ""}
     <div class="acts rv-a">${links}<button class="btn" data-rv-copy="${esc(it.id)}">📋 คัดลอก</button><button class="btn" data-rv-edit="${esc(it.id)}">✏️ แก้ไข</button><button class="btn ghost" data-rv-del="${esc(it.id)}" style="color:var(--danger)">ลบ</button></div></div></div>`;
 }
 

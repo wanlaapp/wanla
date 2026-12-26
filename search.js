@@ -23,7 +23,7 @@ const FIND_WORDS = [
   { re: /ฟาสต์ฟู้ด|แมค|เคเอฟซี|เบอร์เกอร์|kfc|mcdonald/i, th: "ฟาสต์ฟู้ด", zh: ["麦当劳", "肯德基", "汉堡", "德克士"], cu: ["burger", "chicken"], am: "f", tag: "eat" },
   { re: /พิซซ่า|pizza/i, th: "พิซซ่า", zh: ["披萨", "必胜客"], cu: ["pizza"], tag: "eat" },
   { re: /ชานม|ชาไข่มุก|ชาผลไม้|bubble ?tea|milk ?tea/i, th: "ชานม", zh: ["奶茶", "茶饮", "喜茶", "奈雪", "蜜雪", "茶百道", "霸王茶姬"], cu: ["bubble_tea"], tag: "cafe" },
-  { re: /กาแฟ|คาเฟ่|coffee|cafe|starbucks|luckin/i, th: "กาแฟ/คาเฟ่", zh: ["咖啡", "星巴克", "瑞幸"], cu: ["coffee_shop", "coffee"], am: "c", tag: "cafe" },
+  { re: /กาแฟ|คาเฟ่|coffee|cafe|starbucks|luckin|ส?ตาร์?บั[คก](?:ส์)?|ลัคกิ้?น/i, th: "กาแฟ/คาเฟ่", zh: ["咖啡", "星巴克", "瑞幸"], cu: ["coffee_shop", "coffee"], am: "c", tag: "cafe" },
   { re: /ขนม|ของหวาน|เบเกอรี่|เค้ก|dessert|bakery/i, th: "ของหวาน/เบเกอรี่", zh: ["甜品", "蛋糕", "面包", "烘焙", "糖水"], cu: ["dessert", "cake", "bakery", "ice_cream"], tag: "cafe" },
   { re: /ร้านอาหาร|อาหาร|ของกิน|ที่กิน|restaurant|food/i, th: "ร้านอาหาร", zh: [], cu: [], am: "rf", tag: "eat" },
   { re: /จุดถ่ายรูป|ถ่ายรูป|ถ่ายภาพ|วิวสวย|ไอจี|instagram|photo ?spot/i, th: "จุดถ่ายรูป", zh: [], photo: true, tag: "see" },
@@ -129,13 +129,13 @@ function thaiNear(q, k) {
 /* คำทั่วไปหน้าชื่อ (วัด ถนน เขา ...) ตัดออกก่อนเทียบเสียง · คำประกอบในประโยคค้น (แถว ใกล้ อร่อย) ไม่ใช่ชื่อสถานที่ */
 const TH_PRE = /^(?:พระใหญ่|พระราชวัง|พิพิธภัณฑ์|เมืองโบราณ|หมู่บ้าน|อุทยาน|ทะเลสาบ|สถานี|ศาลเจ้า|ภูเขา|เกาะ|ตรอก|ถนน|ตลาด|ห้าง|ย่าน|เขา|สวน|วัด|หาด|หอ)/;
 const TH_COMMON = /เชียง(?:ใหม่|ราย)|กรุงเทพ|พัทยา|ภูเก็ต|กระบี่|ธนาคาร|โรงพยาบาล|คลินิก|ห้องน้ำ|นวด|สปา|รองเท้า|เสื้อผ้า|คาราโอเกะ|ข้าวซอย|เอทีเอ็ม|ปั๊ม|ที่จอดรถ/;
-const TH_FILL = "ร้าน|แหล่ง|ซื้อของ|ศูนย์|หมี(?=$)|ปลา|สด|แถว|ใกล้|ย่าน|บริเวณ|รอบ|ละแวก|อร่อย|ยอดฮิต|ฮิต|ดัง|แนะนำ|เด็ด|ดี|ที่|ใน|นัด|กลางคืน|กลางแจ้ง|เช้า|สาธารณะ|สวย|ท้องถิ่น|เมือง|จีน|ถูก|ใหญ่|ๆ";
+const TH_FILL = "reserve|ร้าน|แหล่ง|ซื้อของ|ศูนย์|หมี(?=$)|ปลา|สด|แถว|ใกล้|ย่าน|บริเวณ|รอบ|ละแวก|อร่อย|ยอดฮิต|ฮิต|ดัง|แนะนำ|เด็ด|ดี|ที่|ใน|นัด|กลางคืน|กลางแจ้ง|เช้า|สาธารณะ|สวย|ท้องถิ่น|เมือง|จีน|ถูก|ใหญ่|ๆ";
 /* ชื่อเมืองล้วนๆ ไม่พอจะชี้สถานที่ ("ปราสาทโอซาก้า" ต้องไม่ได้ทุกอย่างที่มีคำว่าโอซาก้า) */
 let CITY_KEYS = null;
 const isCityName = s => { if (!CITY_KEYS) CITY_KEYS = new Set(Object.keys(CITIES).flatMap(c => [CITIES[c].th, CITIES[c].zh, CITY_EN[c]].filter(Boolean).flatMap(x => [normName(x), thaiKey(x)])).concat(["โตเกียว", "โอซาก้า", "เกียวโต"].map(thaiKey)).filter(x => x.length > 1)); return CITY_KEYS.has(normName(s)) || (/[ก-ฮ]/.test(s) && CITY_KEYS.has(thaiKey(s))); };
 const NAME_SYN = [[/ประชาชน/, ["人民", "people"]], [/ถนนปักกิ่ง/, ["北京路"]]];   // ชื่อแปล (ไม่ใช่ถอดเสียง)
 function findRest(q, word, city) {   // ส่วนที่เป็นชื่อสถานที่ในคำค้นที่มีคำหมวดหมู่ ("กาแฟ แถวไท่กู่หลี่" → "ไท่กู่หลี่") ไม่มี = ""
-  const c = CITIES[city], drop = new RegExp("^(?:" + TH_FILL + ")+|(?:" + TH_FILL + ")+$", "g");
+  const c = CITIES[city], drop = new RegExp("^(?:" + TH_FILL + ")+|(?:" + TH_FILL + ")+$", "gi");
   let t = q.replace(word.re, " "); if (c) [c.th, c.zh, CITY_EN[city]].forEach(x => { if (x) t = t.replace(new RegExp(x, "ig"), " "); });
   t = t.split(/\s+/).map(x => x.replace(drop, "")).filter(Boolean).join(" ").trim();
   const n = normName(t); return n.length >= (/[\u4e00-\u9fff]/.test(n) ? 2 : 3) && !FIND_WORDS.some(w => w !== word && normName(t.replace(w.re, "")).length < 2) ? t : "";
@@ -277,7 +277,7 @@ async function findPlaces(q, anchor) {
   const tier = x => (isBrand(x) ? -5 : 0) + (x.sameCity === false ? 20 : 0) + (word && !x.cat ? 5 : 0) - (word && word.re.test(x.name) ? 3 : 0) + (x.fz === 1 ? 2 : 0) + (names.some(n => [x.name, x.zh, x.en].some(s => s && normName(s).startsWith(n.n))) ? 0 : 1) + (x.food ? 3 : x.star ? 0 : 1);
   hits.sort((a, b) => tier(a) - tier(b) || dist(a) - dist(b));
   const fr = x => { const n = [x.name, x.zh, x.en].filter(Boolean).map(z => normName(String(z).split(" · ")[0].replace(/[(（].*$/, ""))); return n.includes(bq) ? 0 : n.some(z => z.startsWith(bq)) ? 1 : 2; };
-  full.sort((a, b) => fr(a) - fr(b) || (a.food ? 1 : 0) - (b.food ? 1 : 0) || dist(a) - dist(b));
+  const eatQ = !!word && foodTag(word.tag); full.sort((a, b) => (eatQ ? 0 : foodTag(a.tag) - foodTag(b.tag)) || fr(a) - fr(b) || (a.food ? 1 : 0) - (b.food ? 1 : 0) || dist(a) - dist(b));
   const back = (w, list, at) => ({ word: w, city, list: (at ? list : [...new Set([...full, ...list])]).slice(0, 30), near: at || null, pend: CN_ALL_OK ? null : pend });
   if (!word) return back(null, hits);
   /* ชื่อเต็มที่พิมพ์ตรงกับสถานที่ ("พิพิธภัณฑ์ซูโจว") หรือแบรนด์ที่พิมพ์ มาก่อนของในหมวดเดียวกันที่ใกล้กว่า */

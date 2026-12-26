@@ -30,8 +30,8 @@ const rsvDateErr = it => !it.date || !it.endDate ? "" : it.type === "hotel" && i
 /* รวมโน้ตสองชุดโดยไม่ซ้ำท่อนเดิม (ตั๋วครอบครัว: ที่นั่ง 11A · ที่นั่ง 12A) */
 const rsvNoteJoin = (a, b) => { const l = s => rsvStr(s).split(" · ").map(x => x.trim()).filter(Boolean), x = l(a); l(b).forEach(p => { if (!x.includes(p)) x.push(p); }); return x.join(" · "); };
 /* v151: ตั๋วของใคร · ที่นั่งของเที่ยวบินอยู่ในโน้ตเป็นท่อน "ที่นั่ง 11A" (รูปแบบเดิม) อ่าน/เขียนผ่านสองตัวนี้ */
-const RSV_SEAT_RE = /^ที่นั่ง\s+(\d{1,3}[A-Z]?(?:\s*[,/ ]\s*\d{1,3}[A-Z]?)*)$/i;
-const rsvSeats = s => rsvStr(s).toUpperCase().split(/[\s,/]+/).filter(Boolean);
+const RSV_SEAT_RE = /^ที่นั่ง\s+(.{1,60})$/;
+const rsvSeats = s => { const p = rsvStr(s).split(/[\s,/]+/).filter(Boolean); return p.every(x => /^(?:\d{1,3}[A-Z]?|[A-Z]\d{1,3}|\d{1,3}[A-Z]-\d{1,3}[A-Z])$/i.test(x)) ? p.map(x => x.toUpperCase()) : rsvStr(s).split(/\s*[,/]\s*/).filter(Boolean).map(x => x.slice(0, 24)); };   // "11A 11B" = สองที่ · "ริมหน้าต่าง" เก็บตามที่พิมพ์
 const rsvSeatOf = it => it.type === "flight" ? [...new Set(rsvStr(it.note).split(" · ").flatMap(p => { const m = RSV_SEAT_RE.exec(p.trim()); return m ? rsvSeats(m[1]) : []; }))].join(",") : rsvStr(it.seat);
 const rsvNoteNoSeat = note => rsvStr(note).split(" · ").filter(p => !RSV_SEAT_RE.test(p.trim())).join(" · ");
 const rsvNoteSeat = (note, seat) => { const l = rsvSeats(seat), n = rsvNoteNoSeat(note); return l.length ? (n ? n + " · " : "") + "ที่นั่ง " + l.join(",") : n; };

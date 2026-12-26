@@ -1709,3 +1709,4 @@ input[type=date].fld::-webkit-date-and-time-value,input[type=time].fld::-webkit-
 /* v152: ช่องเลือกและปุ่มเลื่อนลำดับแตะได้อย่างน้อย 44px */
 .sg-city,.fd-near select{min-height:44px}
 .edit-row [data-mv],.edit-row [data-del]{min-width:44px;min-height:44px}
+.st-mem .btn.sm{min-width:44px;min-height:44px}

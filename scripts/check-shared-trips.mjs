@@ -4,7 +4,7 @@ import fs from "node:fs"; import vm from "node:vm"; import path from "node:path"
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.error("FAIL " + m); } else console.log("ok   " + m); };
 const load = (files, ctx) => { vm.createContext(ctx); files.forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + "\n;", ctx, { filename: f })); return ctx; };
-const names = "stMerge stPayload stSame stNewCode stCodeOK stCodeFromHash stReinjectHotels stStripHotels stShareOf ST_CATS ST_CAT_FIELD stSafeDay stCleanRemote";
+const names = "stMerge stPayload stSame stNewCode stCodeOK stCodeFromHash stReinjectHotels stStripHotels stShareOf ST_CATS ST_CAT_FIELD stSafeDay stCleanRemote stCrewClean stCrewSlot stCrewMine";
 const core = load(["shared-core.js"], {});
 const X = vm.runInContext("({" + names.split(" ").join(",") + "})", core);
 const day = (id, title, extra) => Object.assign({ id, title, points: [], extra: [] }, extra);
@@ -47,6 +47,18 @@ ok(only.expenses && !("bookings" in only) && !("flights" in only) && !("notes" i
 const loc2 = { id: "a", after: [{ kind: "hotel", zh: "酒店2" }] }, d2 = { id: "a", after: [{ kind: "hotel", zh: "酒店2" }] };
 ok(X.stReinjectHotels(loc2, d2).after.length === 1, "ใส่โรงแรมคืนแล้วไม่ซ้ำ");
 
+/* 2b เที่ยวบินของเพื่อน (v151–v153) */
+{
+  const fl = (no, s, x) => Object.assign({ no, date: "2027-01-01", from: "BKK", to: "CTU", dep: "09:00", arr: "13:00", p: [{ n: "ก", s }] }, x), slot = (...f) => ({ f });
+  const st2 = { name: "T", start: "2027-01-01", city: "chengdu", shared: { uid: "u1", role: "editor", me: "ก" }, data: { days: [], flights: [{ no: "XX1", date: "2027-01-01", from: "BKK", to: "CTU", seat: "1A", pnr: "SECPNR", gate: "SECGATE", note: "SECNOTE", termD: "SECT", id: "SECID", rsv: "SECRSV", pax: [{ id: "SECPAX", n: "ก", s: "1A", code: "SECCODE" }] }] } };
+  const j = JSON.stringify(X.stPayload(st2, {})); ok(/XX1/.test(j) && /1A/.test(j) && !/SEC/.test(j), "crew: ส่งแค่ชื่อเล่น เที่ยวบิน ที่นั่ง ไม่มีรหัสจอง/เกต/โน้ต/รหัสภายใน");
+  const a1 = X.stCrewSlot(slot(fl("XX1", "1A")), slot(fl("XX1", "1A")), slot(fl("XX1", "1A"), fl("XX2", "2B")), false); ok(a1.f.length === 2, "บัญชีเดียวสองเครื่อง: เครื่องที่ไม่ได้แก้ ไม่ลบของอีกเครื่อง");
+  const a2 = X.stCrewSlot(slot(fl("XX1", "1A")), slot(fl("XX1", "9C")), slot(fl("XX1", "1A"), fl("XX2", "2B")), false); ok(a2.f.length === 2 && a2.f.some(f => f.p[0].s === "9C"), "เครื่องที่แก้ ส่งเฉพาะเที่ยวที่แก้");
+  ok(X.stCrewSlot(slot(fl("XX1", "1A")), null, slot(fl("XX1", "1A")), false) === null && X.stCrewSlot(null, slot(fl("XX1", "1A")), slot(fl("XX1", "1A")), true) === null, "ลบเที่ยวบิน/ปิดการแชร์: ช่องว่าง");
+  const bad = X.stCrewClean(JSON.parse('{"constructor":{"f":[{"no":"A","date":"2027-01-01","p":[{"n":"x"}]}]},"__proto__":{"f":[]},"u2":{"f":[{"no":"A","date":"soon","p":[{"n":"x"}]},{"no":"B","date":"2027-02-31","p":[{"n":"x"}]},{"no":"C","date":"2027-01-01","dep":"<b>","p":[{"n":"<img>","s":{}}]}]}}'));
+  ok(Object.keys(bad).join() === "u2" && bad.u2.f.length === 1 && bad.u2.f[0].dep === "" && !/[<>]/.test(JSON.stringify(bad)), "crew: ข้อมูลผิดรูปแบบจากเซิร์ฟเวอร์ถูกคัดทิ้ง");
+  const mb = Object.assign(mk([]), { crew: { u2: slot(fl("XX1", "1A")) } }), mr = X.stMerge(mb, mk([]), mb, { role: "owner", uid: "u1", localAt: 2, remoteAt: 1 }); ok(!mr.merged.crew, "เจ้าของลบสมาชิก: เที่ยวบินของคนนั้นหายจากทริป");
+}
 /* 3 รหัสเชิญ */
 const code = X.stNewCode(new Uint8Array(20).map((_, i) => i * 7));
 ok(X.stCodeOK(code) && code.length === 20, "รหัสเชิญ 20 ตัว ไม่มีตัวอักษรสับสน");

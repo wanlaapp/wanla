@@ -135,10 +135,13 @@ for (const [label, build] of [
 ]) {
   const x = mkCtx(); build(x, F.b);
   const safe = x.A.stSafeDay(JSON.parse(JSON.stringify(x.S.days[LAST]))), back = x.A.stReinjectHotels(x.S.days[LAST], JSON.parse(JSON.stringify(safe)));
-  const nUser = pts(x.S).filter(p => p.kind === "air" && !p.syn).length, nSyn = pts(x.S).filter(p => p.syn).length;
+  const src = JSON.parse(JSON.stringify(x.S.days[LAST])); const nUser = pts(x.S).filter(p => p.kind === "air" && !p.syn).length, nSyn = pts(x.S).filter(p => p.syn).length;
   ok(label + ": รับกลับแล้วจุดผู้ใช้ไม่มี syn จุดซิงก์ได้ syn ครบ", back.points.length === x.S.days[LAST].points.length && back.points.every((p, i) => !!p.syn === !!x.S.days[LAST].points[i].syn && (!p.syn || JSON.stringify(p.syn) === JSON.stringify(x.S.days[LAST].points[i].syn))) && !JSON.stringify(back).includes('"sy"'), JSON.stringify(back.points.map(p => p.code + ":" + (p.syn ? "S" : "u"))));
   x.S.days[LAST] = back; x.A.flRemove(0); ok(label + ": ลบเที่ยวบินหลังรับ จุดผู้ใช้อยู่ครบ จุดซิงก์ออก", codesOf(x.S).length === nUser && userCount(x.S, "TFU") === nUser, codesOf(x.S).join(","));
-  const remoteOnly = x.A.stReinjectHotels(undefined, JSON.parse(JSON.stringify(safe))); ok(label + ": รับทริปที่ไม่มีวันในเครื่อง ไม่ทิ้งธง sy", !JSON.stringify(remoteOnly).includes('"sy"') && !JSON.stringify(remoteOnly).includes('"syn"'));
+  const remoteOnly = x.A.stReinjectHotels(undefined, JSON.parse(JSON.stringify(safe))); ok(label + ": รับทริปที่ไม่มีวันในเครื่อง ไม่มีรหัสเที่ยวบินของคนอื่น", !JSON.stringify(remoteOnly).includes('"syn"'));
+  /* v153: เพื่อนรับแล้วส่งกลับโดยไม่แก้อะไร เครื่องเจ้าของต้องได้ syn คืนครบ ไม่งั้นย้าย/ลบเที่ยวบินแล้วแผนไม่ตาม */
+  const echo = x.A.stSafeDay(JSON.parse(JSON.stringify(remoteOnly))), home = x.A.stReinjectHotels(src, JSON.parse(JSON.stringify(echo)));
+  ok(label + ": ผ่านเครื่องเพื่อนไปกลับ syn ยังครบ", JSON.stringify(echo) === JSON.stringify(safe) && home.points.filter(p => p.syn).length === nSyn && nSyn > 0);
 }
 /* 23 จับคู่ปลายทางของเที่ยวบิน (dd): ผูกซ้ำเฉพาะจุดซิงก์ที่เป็นต้นทางของเที่ยวอื่นที่บินต่อจริง (ออกหลังเวลาถึง มีขาบินตามหลัง) · ขากลับ/เที่ยวที่ออกก่อนถึง/จุดซิงก์ที่ไม่มีเที่ยวใดอ้าง ห้ามถูกยึดหรือเขียนทับ */
 const K1 = { no: "XX810", date: "2027-01-06", from: "SZX", to: "TFU", dep: "08:00", arr: "10:00" }, K2 = { no: "XX820", date: "2027-01-06", from: "TFU", to: "CTU", dep: "07:00", arr: "09:00" };

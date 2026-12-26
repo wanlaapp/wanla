@@ -2,7 +2,7 @@
    การ์ดเที่ยวบินใบเดียวต่อหนึ่งเที่ยว ใต้การ์ดมีรายคน (ชื่อเล่น · ที่นั่ง) · รหัสจองขึ้นเฉพาะใบที่อยู่ในเครื่องนี้
    ของเพื่อนมาจาก t.shared.crew (shared-core.js) ซึ่งไม่มีรหัสจองตั้งแต่ต้นทาง */
 const crewKey = f => (rpNo(f.no) || rpNo(f.from) + ">" + rpNo(f.to)) + "|" + (f.date || "");
-const crewSame = (a, b) => { const n = s => String(s || "").trim().toLowerCase(), sa = rsvSeats(a.s), sb = rsvSeats(b.s); return sa.length && sb.length ? sa.some(x => sb.includes(x)) : !!n(a.n) && n(a.n) === n(b.n); };   // ที่นั่งเดียวกัน = คนเดียวกัน (คู่ที่ใส่ตั๋วไว้ทั้งสองเครื่อง) · ไม่มีที่นั่งให้เทียบ = เทียบชื่อ
+const crewSame = (a, b) => { const n = s => String(s || "").trim().toLowerCase(), sa = rsvSeats(a.s), sb = rsvSeats(b.s); return sa.length && sb.length && /\d/.test(sa.join("") + sb.join("")) ? sa.some(x => sb.includes(x)) : !!n(a.n) && n(a.n) === n(b.n); };   // ที่นั่งเดียวกัน = คนเดียวกัน (คู่ที่ใส่ตั๋วไว้ทั้งสองเครื่อง) · ไม่มีที่นั่งให้เทียบ = เทียบชื่อ
 function crewFriends() {   // เที่ยวบินของคนอื่นในทริปที่เปิดอยู่
   const sh = (activeTrip() || {}).shared, me = typeof ACCT !== "undefined" && ACCT ? ACCT.id : ""; if (!sh || !sh.crew || typeof stFlag !== "function" || !stFlag()) return [];
   const c = stCrewClean(sh.crew); return Object.keys(c).filter(k => k !== me && k !== sh.uid).flatMap(k => c[k].f);
