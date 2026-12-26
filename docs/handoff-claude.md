@@ -1,64 +1,61 @@
-# โน้ตส่งต่อถึง Claude Code (Antigravity · 24 ธ.ค. 2026)
-สาขา: `exp/single-line-stop-card` (ต่อจาก `e786a62`) · **ห้าม merge เข้า `main` จนกว่าผู้ใช้อนุมัติ**
-พรีวิว Cloud Run ล่าสุด: https://wanla-preview-7roqcdrxyq-as.a.run.app (revision `wanla-preview-00007-5b2`, build จาก `e786a62`)
+# โน้ตส่งต่อถึง Claude Code (Antigravity · 26 ธ.ค. 2026)
 
-## สิ่งที่ Antigravity ทำเพิ่มต่อจาก `0e0fb5a` (`docs/handoff-antigravity.md`)
-- คอมมิต `e786a62` (`style.css`): แก้การ์ดไทม์ไลน์ตอนกดเปิด (`.ui-tl #v-days .list > .stop.is-open`) ให้รายละเอียดเต็มความกว้าง (`.stop-more` และ `.acts` span `1 / -1` ไม่โล่งด้านซ้ายใต้เวลา, ปุ่มเลขจุดไม่ขยับ, แก้คอนทราสต์ `.en` ธีมมืดด้วย `var(--en-link)` = `7.25:1`) ตรวจบน 375×812 สว่าง+มืด และ deploy พรีวิวแล้ว
-
-## งานใหม่จากผู้ใช้ (24 ธ.ค. 2026)
-> ถอดเกม 2D (`ลุยเมือง 2D`) ออก แล้วใส่ **"ไอคอนคน" บอกว่าตอนนี้อยู่ที่ไหน** ไว้บนแผนที่ของแต่ละวันเดิมแทน
+สาขา: `feat/photo-booking-transit` (ฐาน `86efceb`, แตกจาก `origin/data/poi-th` @ `f60e2a6`)  
+พรีวิว Cloud Run ล่าสุด: https://wanla-preview-7roqcdrxyq-as.a.run.app (`cd-trip-v141`, revision `wanla-preview-00009-dfg`)  
+**กติกาสำคัญ:** ห้าม merge/push เข้า `main` จนกว่าเจ้าของจะตอบว่า **"ใช่"**
 
 ---
 
-## ส่วนที่ 1: ถอดเกม 2D (`quest2d`) — รายการไฟล์และจุดเชื่อมทั้งหมด
-1. **ลบไฟล์:** `quest2d.js` (~193 KB) และ `quest2d-net.js` (~8.7 KB)
-2. **`index.html` (บรรทัด 134–135):** ลบ `<script src="quest2d.js"></script>` และ `<script src="quest2d-net.js"></script>`
-3. **`sw.js` (บรรทัด 2):** เอา `"quest2d.js","quest2d-net.js"` ออกจากอาเรย์ `FILES` (สำคัญ: `scripts/build-www.mjs` คัดไฟล์จาก `FILES` ใน `sw.js`)
-   - **เรื่อง `CACHE`:** ยังไม่ต้องรีบ bump หรือถ้าจะ bump ตอนเตรียม merge ให้ระวังว่า `main` = `v131`, PR #1 (`feat/gemini-edge-worker`) ใช้เลขถึง `v133` และเทสต์หลายข้อตรวจสตริง `cd-trip-v131`
-4. **`accounts.js` (บรรทัด 150):** ลบบรรทัด `if (!ACCT.demo && typeof q2PurgeMine === "function") await q2PurgeMine();`
-5. **กับดักสำคัญมาก — `scripts/check-quest2d.mjs`:**
-   - บรรทัด 1–331 (`§§1–16`) เป็นเทสต์ของเกม 2D ล้วน → ถอดออกได้
-   - **บรรทัด 332–516 (`§§17–26`) เป็นเทสต์ regression ของแอปหลักที่ไม่ใช่เกม 2D** (ฟอนต์ v131, แผนที่เต็มกว้าง v132 + `.locate-btn`, `airGap` วันบิน, เมนูสนามบิน `⋯` + `timeChipHTML`, `rsv-ai.js`, `sheet-grip.js`, ปุ่มรีวิว `.rw-lk`, 小红书, Trip.com เฉพาะที่พัก, ไอคอนลาก + WeChat)
-   - **ห้ามลบ `scripts/check-quest2d.mjs` ทิ้งทั้งไฟล์!** ให้ย้าย `§§17–26` (ตัดเฉพาะบรรทัด 342 ที่ตรวจ `.q2-top` ของเกม 2D) ไปเป็นสคริปต์ใหม่ เช่น `scripts/check-ui.mjs` และเพิ่มเคสเทสต์ของไอคอนคนบนแผนที่รายวันแทน
-   - หมายเหตุ: `scripts/check-insurance.mjs:82` มี `fs.existsSync` อยู่แล้วไม่พัง · `scripts/smoke.mjs` ไม่มีการอ้างอิง `quest2d`
-6. **ไฟล์ที่ควรเว้นไว้เพื่อเลี่ยง conflict กับ PR #1 (`feat/gemini-edge-worker`):**
-   - PR #1 แตะ: `lang-en-1.js`, `lang-en-6.js`, `lang-en-extra.js`, `members.js`, `privacy*.html`, `rsv-ai.js`, `supabase/README.md`, `supabase/functions/ai-worker/*`, `sw.js`
-   - `lang-en-extra.js`: ยังไม่ต้องลบคีย์แปลเกม 2D เดิมช่วงบรรทัด 1676–1800 (ไม่กระทบ runtime และกัน merge conflict กับ PR #1) หากเพิ่มคำไทยใหม่ให้ต่อท้ายไฟล์เท่านั้น
-   - `supabase/quest-checkins.sql`: เก็บไฟล์ไว้ก่อน (ไม่แตะ schema production เว้นแต่ผู้ใช้อนุมัติ)
+## บั๊ก 4 ข้อจากผลลองบน iPhone จริง (26 ธ.ค. 2026)
+
+### 1. ลบทริปไม่ได้ (Reproduce ยืนยันแล้วบน Playwright)
+- **อาการ:** กดลบทริปแล้วทริปไม่หายไป (และผู้ใช้ต้องเข้าไปหาปุ่มลบในหน้า `✏️ แก้ไข`)
+- **สาเหตุจริง:** `app.js:651-660` (`askYes`) เรียก `if (d.open) d.close(); res(v);` — ตามสเปก HTML `<dialog>`, `d.close()` คิว event `"close"` แบบ async แต่ `res(v)` resolve ทันทีใน microtask  
+  เมื่อ `trips.js:122-123` (หรือ `trips.js:222`) เรียก `askYes` ต่อด้วย `rsvAskDrop(t.id)` (ซึ่งเรียก `askYes` รอบ 2 สำหรับทริปที่มีรายการจองอย่างน้อย 1 รายการ) รอบที่ 2 เปิด `d.showModal()` และผูก `onClose` ก่อนที่ event `"close"` ค้างจากรอบแรกจะยิง → พอ tick ถัดไป event `"close"` ค้างยิงโดน `onClose` ปิด dialog ทันทีและ resolve `false` → `dropTrip(t.id)` ไม่เคยทำงาน  
+  *(เจอแบบเดียวกันที่ `trips.js:121` ซึ่งสั่ง `$("#dlg").close()` ก่อน `stDeleteTrip(t)` · เทียบคอมเมนต์เดิมที่ `trips.js:146`)*
+- **UX เสริม:** `trips.js:93` การ์ดทริปมีแค่ปุ่ม `เปิดทริปนี้` / `✏️ แก้ไข` / `ทำสำเนา` (ปุ่ม `ลบทริปนี้` ซ่อนอยู่ใน `✏️ แก้ไข`) พิจารณาทำให้หาปุ่มลบง่ายขึ้นด้วย
+- **แนวทางแก้:**
+  - แก้ `askYes` ใน `app.js:651-660` ให้กัน stale `close` event (เช่น ตรวจ `if (!d.open) fin(false)` ใน `onClose` และ/หรือไม่ปิด-เปิดซ้ำเมื่อเปลี่ยนคำถามติดกัน)
+  - เอา `$("#dlg").close()` หน้า `stDeleteTrip(t)` ที่ `trips.js:121` ออก (หรือรวมคำเตือนรายการจองไว้ใน `askYes` เดียว)
+  - เพิ่มเทสต์ regression ลบทริปที่มีรายการจองอย่างน้อย 1 รายการใน `scripts/check-ui.mjs` / `smoke`
+
+### 2. AI การจอง ส่ง 4 รูป อ่านแค่ 2 รูป
+- **อาการ:** เลือกส่ง 4 รูปพร้อมกันในหน้าการจอง แต่อ่านออกมาได้แค่ 2 รูป
+- **สาเหตุจริง:** `supabase/clip-jobs.sql:90-91` (`_ai_job_take`) จำกัดงานค้าง (`queued`/`processing`) สูงสุด **3 งานพร้อมกัน (`>= 3` → `too_many_pending`)**  
+  แต่ `rsv-ai.js:168-174` (`rvaiStart`) และ `members.js:491-496` (`aiqReadTicketPhotos`) วนอัปโหลดทั้ง 4 รูปติดกันก่อนรอผล → รูปที่ 4 ชน `too_many_pending` เสมอ และถ้ามีงานเก่าค้างในคิวอยู่แล้ว 1 งาน (เช่น รูปที่พักที่เพิ่งหมุนค้าง) รูปที่ 3–4 จะโดนปฏิเสธทันที เหลือแค่ 2 รูป แถม `rsv-ai.js:173` กลืน error เงียบไม่แจ้งผู้ใช้
+- **แนวทางแก้:**
+  - เปลี่ยนทั้ง `rvaiStart` (`rsv-ai.js`) และ `aiqReadTicketPhotos` (`members.js`) ให้ส่งทีละ 1–2 รูป (รอให้เสร็จก่อนส่งรูปถัดไป) เพื่อไม่ชนเพดาน pending 3 งานแม้มีงานเก่าค้าง
+  - แสดงสรุปชัดเจนถ้ามีรูปไม่สำเร็จ (เช่น `อ่านได้ 2/4 รูป · ไม่สำเร็จ 2 รูป (...)`) แทนการกลืนเงียบ
+  - หากจะขยายเพดาน pending ใน `supabase/clip-jobs.sql:90` ให้ระบุโน้ตให้เจ้าของรัน SQL เอง
+
+### 3. อ่านตั๋วไม่อ่านขาต่อเครื่อง
+- **อาการ:** ส่งรูปตั๋วที่มีต่อเครื่อง แล้วยังแตกขาต่อเครื่องไม่ครบ
+- **สาเหตุฝั่ง Server:** `ai-worker` ที่ deploy อยู่บน Supabase ตอนนี้ยังเป็นรุ่น PR #1 เดิม (ไม่มี `legs[]` ใน `TICKET_RESULT_SCHEMA` และ `PROMPT_TICKET` ยังไม่สั่งแตกขาต่อเครื่อง) · โค้ดใหม่ที่มี `legs[]` อยู่ใน `supabase/functions/ai-worker/index.ts` บนสาขานี้แล้ว รอเจ้าของรัน `supabase functions deploy ai-worker`
+- **สาเหตุฝั่ง Client:**
+  - `members.js:444` ใช้ `_aiqCleanAp(x.from).slice(0, 3).toUpperCase()` — ถ้า Gemini คืนชื่อสนามบินยาว เช่น `"Bangkok (BKK)"`, `"Suvarnabhumi BKK"`, `"成都天府"` จะตัด 3 ตัวแรก (`BAN` / `SUV`) แล้วหลุด regex `/^[A-Z]{3}$/` กลายเป็นค่าว่าง → ให้ดึงรหัส IATA 3 ตัวเทียบ `AIRPORTS` และ fallback `AP_ALIAS` (จาก `flights.js`)
+  - ถ้า Gemini รุ่นเก่าหรือรูปต่อเครื่องคืนหลายไฟลต์ใน `number` เดียว (เช่น `"CZ3082 / CZ3403"`) หรือ `from`/`to` แบบ `"BKK-CAN-CTU"` บรรทัด `members.js:443` ตัดทิ้งที่ 10 ตัวอักษร และ fallback `parseTicket` (`members.js:455-457`, `rsv-ai.js:58-65`) อ่านแค่ `note_th`/`note_en` ไม่ได้รวม `number`, `from`, `to`, `place_zh`
+  - `wizard.js:119-123` ไม่ได้เช็ก `res.errors` ก่อนขึ้น `"ไม่พบเที่ยวบินในรูป"`
+- **แนวทางแก้:** แก้ parser ทั้ง `aiqExtractFlights` (`members.js:439-465`) และ `rvaiMapAll` (`rsv-ai.js:49-68`) ให้สกัด IATA/หลายขาได้ครบ และเช็ก `res.errors` ใน `wizard.js:119-123`
+
+### 4. อ่านรูปจองที่พักหมุนนาน แล้วขึ้น `"ไม่พบข้อมูลที่พักในรูปนี้"`
+- **อาการ (ภาพหน้าจอจาก iPhone):** Wizard ขั้นที่ 2 ค้าง `Gemini กำลังอ่านรูป... (ราว 5–30 วินาที)` นาน แล้วจบด้วย `ไม่พบข้อมูลที่พักในรูปนี้ ลองถ่ายหน้าใบยืนยันที่เห็นชื่อโรงแรมและวันเช็กอิน`
+- **สาเหตุที่หมุนนาน:**
+  - `members.js:401` เรียก `aiqKick(jid, tok)` แบบ fire-and-forget ไม่เช็ก HTTP error (ถ้า Edge Function คืน 4xx/5xx/504 จะไม่รู้แล้ววน poll ยาวสุด ~81 วินาที)
+  - `aiqRecoverStuck` (`members.js:380-384`) รอ 20 วินาทีสำหรับ `queued` และ 7 นาที (`420000ms`) สำหรับ `processing` ซึ่งนานเกินเวลา poll ของ dialog
+- **สาเหตุที่ขึ้น `"ไม่พบข้อมูลที่พักในรูปนี้"`:**
+  - `wizard.js:176-180` ไม่เช็ก `res.errors` เลย — ถ้าจริง ๆ เกิด `timeout` / `too_many_pending` / `failed` / `not_a_ticket` ก็ยังขึ้น `"ไม่พบข้อมูลที่พักในรูปนี้"` ปิดบังสาเหตุจริง
+  - `wizard.js:176` กรองเฉพาะ `x.type === "hotel"` และ `ai-worker` รุ่นเดิมกำหนด `place_zh` เป็น local script ทำให้ใบจอง Agoda / Trip.com / Booking / Airbnb ภาษาไทยหรืออังกฤษบางรูปได้ `place_zh: ""` หรือ `type: "other"` → ถูกทิ้งทั้งหมด
+- **แนวทางแก้:**
+  - เช็ก `res.errors` ใน `wizard.js` ทั้ง flight (`119-123`) และ hotel (`176-180`) เพื่อแสดงสาเหตุจริง (หมดเวลา / งานค้างเต็ม / อ่านไม่สำเร็จ)
+  - ให้ `aiqKick` คืนสถานะหรือตรวจ HTTP status เพื่อ retry/แจ้ง error ได้เร็วขึ้น
+  - ปรับ `wizard.js` + `aiqExtractBookingItems` (`members.js:466-481`) ให้รับชื่อโรงแรมภาษาอังกฤษ/ไทย (fallback `number`/`note_th` และกรณี `other` ที่มีข้อมูลที่พัก เช่น `cin`/`cout`)
+  - ปรับ `PROMPT_TICKET` ใน `supabase/functions/ai-worker/index.ts` ให้ระบุชัดว่า `place_zh` ใส่ชื่อโรงแรมตามที่เห็นในรูปได้ทุกภาษา (จีน/อังกฤษ/ไทย)
 
 ---
 
-## ส่วนที่ 2: ใส่ "ไอคอนคน (ตอนนี้อยู่ที่ไหน)" บนแผนที่แต่ละวันเดิม (`app.js`, `native.js`, `style.css`)
-แนะนำรองรับ **2 ชั้นร่วมกันอย่างกลมกลืน** บนแผนที่รายวันเดิม (ทั้ง MapLibre GL `dayMapUpdate()` และผัง SVG สำรอง `drawMap()`):
-
-### 1) ตำแหน่งตามแผนวันนี้ (Itinerary Progress — ใช้ `S.done` ที่มีอยู่แล้ว, ทำงานออฟไลน์และเห็นทันทีแม้ยังไม่ถึงจีน)
-- วางมาร์กเกอร์ **ไอคอนคน** (inline SVG สไตล์ Wanla ในป้ายวงกลม/หมุด ขอบขาว + เงา อ่านชัดทั้งสว่าง+มืด) บนแผนที่รายวัน
-- กฎตำแหน่ง:
-  - ถ้าติ๊ก "ไปแล้ว" (`S.done[day.id + "|" + p.zh]`) อย่างน้อย 1 จุด → ไอคอนคนอยู่ที่ **จุดล่าสุดที่ติ๊กไปแล้ว** (และทำหมุดจุดที่ติ๊กแล้วให้เห็นชัดว่าเป็น `is-done` เช่น จางลง/มี ✓)
-  - ถ้ายังไม่ติ๊กจุดไหนเลย → อยู่ที่จุดเริ่มต้นของวัน (`day.start` ถ้ามีพิกัด, ไม่งั้นจุดที่ 1 ของวันที่มีพิกัด)
-  - วาง `anchor: "bottom"` / offset ขึ้นเล็กน้อยเพื่อไม่บังตัวเลขหมุด `1, 2, 3`, `z-index` สูงกว่า `.nmk` แต่ต่ำกว่า `.locate-btn` / `.map-stats`
-  - เวลาติ๊ก/ยกเลิกติ๊กในรายการด้านล่าง (`app.js:656` เรียก `renderDays()` → `dayMapUpdate()`) ไอคอนคนขยับตามทันที; แตะไอคอนคนให้เลื่อนไปการ์ดจุดปัจจุบัน (หรือโชว์สถานะสั้นๆ เช่น `อยู่ที่นี่ · จุดที่ X`)
-- ทำทั้งบน **MapLibre GL (`app.js:402` `dayMapUpdate`)** และ **ผัง SVG สำรอง (`app.js:53` `drawMap`)**
-
-### 2) ตำแหน่ง GPS จริง (Live Location — อัปเกรด `.me-dot` ของปุ่ม `📍` เดิมใน `native.js:30` `addLocateButton`)
-- เปลี่ยน `.me-dot` (`style.css:138`, เดิมเป็นจุดสีฟ้ากลม) ให้เป็น **ไอคอนคน** (SVG คนเดินชัด + วง pulse เบาๆ ที่รองรับ `prefers-reduced-motion` และใช้ตัวแปรธีม/คอนทราสต์ชัดทั้งสว่าง+มืด)
-- คงการกดปุ่ม `📍` เพื่อขอ GPS (ไม่ขอ permission อัตโนมัติตอนเปิดหน้า เพื่อไม่กวนผู้ใช้บน iOS/Android)
-- ถ้า GPS อยู่นอกระยะทริป/เมือง (เช่น เปิดทดสอบตอนอยู่ไทย > 50–100 กม. จากจุดในวันนั้น): แจ้ง toast สั้นๆ หรือไม่ดึงแผนที่หลุดเมืองจนหายไปจากแผนวันนั้น (ให้ไอคอนคนตามแผน `S.done` ยังอยู่ชัด)
-
-### กับดักสำคัญที่ตรวจพบในโค้ดปัจจุบัน
-1. **พิกัด GCJ-02 vs WGS-84 (`geo.js`):**
-   - บน **MapLibre GL (`basemap.js`)**: ไทล์ OSM/Protomaps เป็น WGS-84 → จุดสถานที่จาก `p.ll` แปลงด้วย `GEO.gcj2wgs(p.ll)` เหมือนเดิม; ส่วน `getMyPos()` (`native.js:16`) คืน WGS-84 ตรงๆ วางลง MapLibre ได้เลย **ห้ามแปลงซ้ำ**
-   - บน **ผัง SVG สำรอง (`drawMap` ใน `app.js:53`)**: หมุดวางด้วย `p.ll` (GCJ-02 สำหรับจีน / WGS-84 สำหรับญี่ปุ่น) → ไอคอนคนตามแผนใช้ `n.xy` ของหมุดนั้นได้เลย; ถ้าจะวาด GPS จริงลง SVG ต้องแปลงด้วย `GEO.fromWgs([lng, lat], tripCountry())` และแสดงเฉพาะเมื่ออยู่ในกรอบของวันนั้น
-2. **บั๊ก `fitBounds` padding ในโหมดไทม์ไลน์ (`.ui-tl` สูง `190px`):**
-   - `app.js:439` ใช้ `padding: { top: 64, bottom: 132, left: 32, right: 32 }` ซึ่ง `64 + 132 = 196px` มากกว่าความสูงแผนที่ `.ui-tl` (`190px` ใน `style.css:1496` ที่ซ่อน `.steps` ล่างออกไปแล้ว)! ควรปรับ `fitBounds` padding เมื่อ `document.documentElement.classList.contains("ui-tl")` (และจอ ≤640px) เป็นเช่น `{ top: 44, bottom: 24, left: 28, right: 28 }` เพื่อให้หมุดและไอคอนคนไม่โดนบีบ/หลุดกรอบ
-3. **กติกา `CLAUDE.md`:** จอ `375×812` สว่าง+มืด, ใช้สีผ่านตัวแปรใน `style.css`, ปุ่มที่กดได้พื้นที่แตะ ≥44×44 px, ห้ามตั้งชื่อตัวแปร/ฟังก์ชัน global ซ้ำข้ามไฟล์ (`check-dups.mjs`), และต้องบอกตรงๆ ถ้ายังไม่ได้ลองบน iPhone จริง
-
----
-
-## เช็กลิสต์ตรวจก่อน push กลับให้ Antigravity deploy พรีวิว
-- [ ] `for f in *.js scripts/*.mjs; do node --check "$f" || exit 1; done`
-- [ ] `node scripts/check-dups.mjs`
-- [ ] รัน `node scripts/check-*.mjs` ทุกไฟล์ (รวมไฟล์ใหม่ที่ย้าย §§17–26 มาจาก `check-quest2d.mjs`)
-- [ ] `node scripts/build-www.mjs` (ตรวจว่าไม่มี `quest2d*.js` ใน `www/`)
-- [ ] `node scripts/smoke.mjs` (375×812 สว่าง+มืด) + แคปหน้าแผนที่รายวันเช็กทั้ง `?ui=tl` และ `?ui=card` + ทดสอบติ๊ก `S.done` แล้วไอคอนคนย้ายตำแหน่ง
-- [ ] `git push origin exp/single-line-stop-card` แล้วแจ้งกลับมาเพื่อให้ deploy พรีวิว Cloud Run ใหม่
+## เช็กลิสต์ก่อน push กลับ
+- [ ] แก้เฉพาะไฟล์ที่เกี่ยวข้องกับ 4 ข้อนี้ และเพิ่มเทสต์ regression สำหรับทั้ง 4 ข้อ
+- [ ] รัน `node scripts/verify.mjs` (รวม `check-ui.mjs`, `check-ai-worker.mjs`, `check-flight-sync.mjs`, `check-shared-trips.mjs`) และ `node scripts/build-www.mjs`
+- [ ] ถ้าแก้ไฟล์ที่อยู่ใน `FILES` ของ `sw.js` ให้ bump `CACHE` เป็น `cd-trip-v142` ครั้งเดียวตอนจบ
+- [ ] push ขึ้น `origin/feat/photo-booking-transit` เท่านั้น (ห้าม push/merge เข้า `main`)
+- [ ] แจ้งเจ้าของเมื่อพร้อมให้รัน `supabase functions deploy ai-worker` (และโน้ต T5 เรื่อง Gemini Free vs Paid สำหรับข้อมูลส่วนตัวในตั๋ว/ใบจอง) รวมถึงแจ้งให้ Antigravity deploy พรีวิว Cloud Run ใหม่
