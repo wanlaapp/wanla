@@ -4,8 +4,9 @@
 > **Hard cap**: keep `<= 150` lines / `8,000` bytes (move completed history to `.notes/archive/LOG.md`).
 > **Phase 3 (Headless Factory)**: **OFF** (disabled; never run autonomous headless edits to `main`, Auth/RLS, or Security).
 
-- **Updated**: `2026-12-25`
-- **`main`**: `c92b7b4` (`v138` — merged PR #3 `f19a894` + PR #4 `c92b7b4`)
+- **Updated**: `2026-12-26`
+- **`main`**: `d9e4d41` (`v138` — iOS runner `macos-26-intel`, `scripts/verify.mjs`)
+- **Next work**: `docs/antigravity-plan.md` (task cards T1–T4; read section 1 + your card only)
 
 ## Recently Merged to `main` (2026-12-25)
 
@@ -14,9 +15,10 @@
 
 ## Active Feature Branches / Open PRs
 
+- **`data/poi-th`** (`v139`): 459 AI-translated Thai place names (`poi-th.js`), exact-name search ranking, plan doc — awaiting owner approval to merge.
 - **PR #1 — `feat/gemini-edge-worker`** (`OPEN`, `v132`/`v133`)
   - Protected files (do not touch on unrelated branches): `lang-en-1.js`, `lang-en-6.js`, `lang-en-extra.js`, `members.js`, `privacy*.html`, `rsv-ai.js`, `supabase/*`
-  - Note: overlaps PR #3 on `sw.js` — rebase and pick a fresh `CACHE` version before merging PR #1.
+  - Synced with `main` 2026-12-26 (`649d87b`, `v140`); review fixes + mobile CORS added. Owner decisions pending: plan section 5.
 
 ## Known Deferred Items
 
