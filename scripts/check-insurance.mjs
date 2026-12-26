@@ -89,7 +89,7 @@ ok("ไฟล์ที่ synced ขึ้นบัญชี (accounts.js) ไ�
 const sw = read("sw.js"), ix = read("index.html");
 ok("sw.js FILES มี insurance.js และ CACHE cd-trip-vNN", /"insurance\.js"/.test(sw) && /CACHE\s*=\s*"cd-trip-v\d+"/.test(sw));
 ok("index.html โหลด insurance.js (หลัง lang)", ix.indexOf("insurance.js") > ix.indexOf("lang-en-extra.js") && ix.indexOf("insurance.js") > ix.indexOf("lang.js"));
-ok("flags ไม่ถูกแตะ (sharedTripsOn/japanOn = false)", /sharedTripsOn:\s*false/.test(read("config.js")) && /japanOn:\s*false/.test(read("config.js")));
+ok("flags: japanOn = false", /japanOn:\s*false/.test(read("config.js")));
 
 /* 9) คำแปล EN: ทุกข้อความไทยใน tx("…")/ตาราง COV/ERR มีใน lang-en*.js และคำแปลเดิมไม่ถูกแก้ */
 const enAll = fs.readdirSync(root).filter(f => /^lang-en.*\.js$/.test(f)).map(read).join("\n");

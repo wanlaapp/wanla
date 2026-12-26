@@ -59,7 +59,7 @@ const vv = vm.runInContext("({on:stFlag(), card:stCardHTML({id:'t',shared:{role:
 ok(vv.on === false && vv.card === "" && vv.tag === "", "แฟล็กปิด: ไม่มีปุ่ม ไม่มีป้ายในการ์ดทริป");
 ok(!calls.includes("net") && !calls.includes("int") && !calls.includes("to"), "แฟล็กปิด: ไม่เรียกเครือข่าย ไม่ตั้งเวลา");
 const cfg = fs.readFileSync(path.join(root, "config.js"), "utf8");
-ok(/sharedTripsOn:\s*false/.test(cfg) && /communityOn:\s*false/.test(cfg), "config.js: ทั้งสองแฟล็กปิดเป็นค่าเริ่มต้น");
+ok(/sharedTripsOn:\s*true/.test(cfg) && /communityOn:\s*false/.test(cfg), "config.js: แชร์ทริปเปิด (v142 เจ้าของสั่ง) · คอมมูนิตี้ยังปิด");
 const sw = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 ok(/"shared-core\.js"/.test(sw) && /"shared\.js"/.test(sw), "sw.js FILES มีไฟล์ใหม่ (ใช้ออฟไลน์ได้)");
 
@@ -213,4 +213,10 @@ ok(!/sh\.lost\s*=\s*sh\.lost\.slice/.test(sjs) && sjs.includes("data-lx") && sjs
 }
 
 if (bad) { console.error(bad + " check(s) failed"); process.exit(1); }
+/* v142: เปิดใช้จริง · สร้างทริปร่วมต้องไม่ขอแถวกลับ (RLS ปฏิเสธ INSERT ... RETURNING) · ยังไม่รัน SQL = ข้อความชัด */
+ok(!/"\/rest\/v1\/shared_trips", \{ method: "POST", headers/.test(sjs) && /"\/rest\/v1\/shared_trips", \{ method: "POST", body/.test(sjs), "สร้างทริปร่วม: ไม่ใช้ Prefer return=representation");
+{
+  const f = new Function(/^const stErr = [^\n]*/m.exec(sjs)[0] + "\nreturn stErr;")();
+  ok(/ยังไม่เปิดที่เซิร์ฟเวอร์/.test(f({ status: 404, code: "PGRST205", message: "Could not find the table 'public.shared_trips' in the schema cache" })) && /ยังไม่เปิดที่เซิร์ฟเวอร์/.test(f({ code: "PGRST202", message: "x" })) && /เชื่อมต่อเซิร์ฟเวอร์ไม่ได้/.test(f({ net: true })) && /ทำรายการไม่สำเร็จ/.test(f({ message: "other" })), "ยังไม่รัน SQL: แจ้งว่าเซิร์ฟเวอร์ยังไม่เปิด");
+}
 console.log("shared-trips checks passed");

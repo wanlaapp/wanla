@@ -1915,5 +1915,6 @@ Object.assign(LANG_EN, {
   "ระบบ AI ที่เซิร์ฟเวอร์ไม่ตอบ งานยังอยู่ในคิว ดูผลภายหลังได้ในหน้า AI": "The AI server is not responding. The job is still queued; check the AI page later",
   "งานนี้หายไปจากคิว ลองส่งรูปใหม่": "This job is no longer in the queue. Try sending the photo again",
   "ไม่เห็นรายละเอียดการจองในรูป": "No booking details found in the photo",
-  "AI ใช้เวลานานเกินไป ลองส่งใหม่": "AI took too long. Try sending it again"
+  "AI ใช้เวลานานเกินไป ลองส่งใหม่": "AI took too long. Try sending it again",
+  "ระบบแชร์ทริปยังไม่เปิดที่เซิร์ฟเวอร์ ลองใหม่ภายหลัง": "Trip sharing is not enabled on the server yet. Try again later"
 });

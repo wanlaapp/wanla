@@ -53,7 +53,7 @@ for (const scheme of ["light", "dark"]) {
   await page.waitForTimeout(4000);
   await page.screenshot({ path: path.join(outDir, `home-${scheme}.png`) });
   console.log(`[${scheme}] title: ${await page.title()}`);
-  // v116: แฟล็กทดลองปิดอยู่ (ค่าเริ่มต้น) = ไม่มีแท็บชุมชน ไม่มีปุ่มชวนเพื่อน แอปเดิมเหมือนเดิม
+  // v116: แฟล็กคอมมูนิตี้ปิดอยู่ = ไม่มีแท็บชุมชน · ยังไม่มีทริป = ไม่มีปุ่มชวนเพื่อน (v142 เปิดแชร์ทริปแล้ว)
   const extra = await page.evaluate(() => ({ tab: !!document.querySelector('[data-v="community"],#v-community'), st: !!document.querySelector('[data-st]'), tabs: document.querySelectorAll('.tabbar .tab').length }));
   if (extra.tab || extra.st || extra.tabs !== 3) { errors.push("แฟล็กทดลองปิดอยู่แต่พบแท็บชุมชน/ปุ่มชวนเพื่อน: " + JSON.stringify(extra)); }
   // v117: กล่อง "ก่อนไป" ของที่เที่ยวจีน: มีเฉพาะที่มีข้อมูล + เป็นจีน, ปุ่ม 小红书 เป็นลิงก์ค้นหาเท่านั้น, ไม่ล้นจอ
@@ -142,6 +142,40 @@ for (const scheme of ["light", "dark"]) {
   await page.screenshot({ path: path.join(outDir, `photos4-${scheme}.png`) });
   if (ph.err || ph.items !== 4 || ph.over || !/อ่านได้ 0\/2 รูป · ไม่สำเร็จ 2 รูป \(รูปที่ 1, 2: ไม่เห็นตั๋วหรือใบจองในรูปนี้\)/.test(ph.msg || "")) errors.push("ส่ง 4 รูปอ่านไม่ครบ/ไม่บอกสาเหตุ: " + JSON.stringify(ph));
   await page.evaluate(() => { const d = document.getElementById("dlg"); if (d.open) d.close(); show("days"); });
+  // v142: แชร์ทริปครบวงจร (เซิร์ฟเวอร์จำลอง · 2 บัญชี): ชวน → ลิงก์ → เพื่อนเข้าร่วม → เพื่อนแก้ → เจ้าของเห็น · ใบจอง/เลขไฟลต์/โรงแรมไม่หลุด
+  try {
+    await page.evaluate(() => {
+      const db = window.__db = { trip: null, inv: {}, mem: {}, sent: "" }; window.__keep = { ACCT, sb, acctToken, trips: ALL.trips, active: ALL.active };
+      acctToken = async () => "t"; ACCT = { id: "owner", name: "เจ้าของทดสอบ" };
+      sb = async (p, q) => {
+        q = q || {}; const m = q.method || "GET", b = q.body, bad = x => { const e = new Error(x); e.status = 400; throw e; }; if (b) db.sent += JSON.stringify(b);
+        if (/rpc\/peek_trip_invite/.test(p)) { const i = db.inv[b.p_code]; return i ? [{ title: db.trip.title, owner_name: db.trip.owner_name, role: i.role, valid: true }] : []; }
+        if (/rpc\/join_shared_trip/.test(p)) { const i = db.inv[b.p_code]; if (!i) bad("invite invalid"); db.mem[ACCT.id] = i.role; return i.trip_id; }
+        if (/shared_trip_invites/.test(p)) { db.inv[b.code] = b; return null; }
+        if (/shared_trip_members/.test(p)) return Object.entries(db.mem).filter(([u]) => !/user_id=eq/.test(p) || p.includes(u)).map(([u, role]) => ({ user_id: u, role, display_name: u }));
+        if (/shared_trips/.test(p)) {
+          if (m === "POST") { if (q.headers && q.headers.Prefer) bad("new row violates row-level security policy"); db.trip = Object.assign({ updated_at: new Date().toISOString() }, JSON.parse(JSON.stringify(b))); return null; }
+          if (m === "PATCH") { if (+/version=eq\.(\d+)/.exec(p)[1] !== db.trip.version) return []; Object.assign(db.trip, JSON.parse(JSON.stringify(b)), { updated_at: new Date().toISOString() }); }
+          return db.trip ? [JSON.parse(JSON.stringify(db.trip))] : [];
+        }
+        return null;
+      };
+      const d = blankData("2099-01-01", 2); d.days[0].points.push({ kind: "stop", name: "SMOKE-STOP", zh: "测试", ll: [104.06, 30.66] }); d.days[0].start = { kind: "hotel", name: "SECRET-HOTEL", zh: "SECRET-HOTEL" }; d.flights = [{ no: "XX999", pnr: "SECPNR", date: "2099-01-01", from: "BKK", to: "TFU" }];
+      ALL.trips = [{ id: "smoke-sh", name: "SMOKE-SHARE", start: "2099-01-01", city: "chengdu", data: d }]; ALL.active = "smoke-sh"; setActiveData(d); save(); renderTrips(); show("trips");
+    });
+    await page.click('[data-st="invite"][data-id="smoke-sh"]'); await page.waitForTimeout(200); await page.screenshot({ path: path.join(outDir, `share-${scheme}.png`) });
+    await page.click("#st-mk"); await page.waitForSelector("#st-lnk", { timeout: 5000 }); const link = await page.inputValue("#st-lnk"); await page.click("#st-done");
+    if (!/#join=/.test(link)) errors.push("แชร์ทริป: ลิงก์เชิญผิดรูป");
+    const join = await page.evaluate(async lk => {
+      const own = ALL.trips, o = {}; ACCT = { id: "friend", name: "เพื่อนทดสอบ" }; ALL.trips = [];
+      const t = await stJoin(stCodeFromHash(lk.slice(lk.indexOf("#")))); o.name = t.name; o.role = t.shared.role; o.stop = JSON.stringify(t.data).includes("SMOKE-STOP");
+      t.data.days[1].points.push({ kind: "stop", name: "FRIEND-ADDED", zh: "朋友", ll: [104.07, 30.65] }); t.shared.localAt = Date.now(); await stSyncTrip(t); o.ferr = t.shared.err || "";
+      ACCT = { id: "owner", name: "เจ้าของทดสอบ" }; ALL.trips = own; ALL.active = "smoke-sh"; await stSyncTrip(own[0]); o.oerr = own[0].shared.err || "";
+      const s = JSON.stringify(own[0].data); o.seen = s.includes("FRIEND-ADDED"); o.kept = s.includes("SECRET-HOTEL") && s.includes("SECPNR"); o.leak = /SECRET-HOTEL|SECPNR|XX999/.test(window.__db.sent); return o;
+    }, link);
+    if (join.name !== "SMOKE-SHARE" || join.role !== "editor" || !join.stop || !join.seen || !join.kept || join.leak || join.ferr || join.oerr) errors.push("แชร์ทริปไม่ครบวงจร: " + JSON.stringify(join));
+    await page.evaluate(() => { const k = window.__keep; ACCT = k.ACCT; sb = k.sb; acctToken = k.acctToken; ALL.trips = k.trips; ALL.active = k.active; });
+  } catch (e) { errors.push("แชร์ทริป: " + e.message.slice(0, 600)); }
   for (const w of warnings) console.log(`  ::warning::[${scheme}] console: ${w}`);
   for (const e of errors) console.log(`  ::error::[${scheme}] ${e}`);
   crashes += errors.length;

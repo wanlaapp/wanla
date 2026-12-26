@@ -1,4 +1,4 @@
-/* ===== ทริปร่วมหลายบัญชี (ทดลอง v116) · หน้าจอ + ซิงก์ · ปิดเป็นค่าเริ่มต้น (config.js: sharedTripsOn:false) =====
+/* ===== ทริปร่วมหลายบัญชี (ทดลอง v116) · หน้าจอ + ซิงก์ · เปิด/ปิดที่ config.js: sharedTripsOn (v142 เปิด) =====
    ทริปยังอยู่ในเครื่องเป็นหลัก (offline-first) · ซิงก์ขึ้นตาราง shared_trips เมื่อมีเน็ต · ดึงใหม่ทุก ~20 วินาทีตอนเปิดทริปร่วมอยู่ และเมื่อกลับมาโฟกัสแอป
    ส่วนคำนวณ (รวมรายวัน / หมวดส่วนตัว / รหัสเชิญ) อยู่ใน shared-core.js · SQL อยู่ใน supabase/shared-trips.sql (ยังไม่ได้รันกับ Supabase จริง) */
 const stFlag = () => !!(CFG.sharedTripsOn && cloudOn());
@@ -9,7 +9,7 @@ const ST_LABEL = { expenses: "ค่าใช้จ่าย", notes: "โน้
 const stReq = async (path, o) => sb(path, Object.assign({}, o, { token: await acctToken() }));
 const stTrip = sid => ALL.trips.find(t => t.shared && t.shared.id === sid);
 const stUuid = () => { if (crypto.randomUUID) return crypto.randomUUID(); const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128; const h = Array.from(b, x => x.toString(16).padStart(2, "0")).join(""); return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20); };
-const stErr = e => e && e.net ? "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่" : /version conflict/i.test(String(e && e.message)) ? "มีคนแก้ทริปนี้พร้อมกัน ลองอีกครั้ง" : "ทำรายการไม่สำเร็จ (" + String(e && e.message || "").slice(0, 60) + ")";
+const stErr = e => e && e.net ? "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่" : /version conflict/i.test(String(e && e.message)) ? "มีคนแก้ทริปนี้พร้อมกัน ลองอีกครั้ง" : /PGRST20[25]|42P01|42883|Could not find the (?:table|function)/i.test(String(e && e.code) + " " + String(e && e.message)) ? "ระบบแชร์ทริปยังไม่เปิดที่เซิร์ฟเวอร์ ลองใหม่ภายหลัง" : "ทำรายการไม่สำเร็จ (" + String(e && e.message || "").slice(0, 60) + ")";
 /* สมาชิกที่ไม่ใช่เจ้าของไม่รู้ว่าเจ้าของเปิดแชร์หมวดไหน ดูจากข้อมูลที่ได้รับ */
 const stShareFromRemote = rem => { const s = stShareOf(null); Object.keys(ST_CAT_FIELD).forEach(c => { s[c] = rem[ST_CAT_FIELD[c]] !== undefined; }); return s; };
 let ST_SAVING = false, ST_TIMER = 0, ST_DIRTY = false;
@@ -157,8 +157,10 @@ function stInviteSheet(id) {
       const payload = stPayload(t, share);
       if (!t.shared) {
         const sid = stUuid();
-        const rows = await stReq("/rest/v1/shared_trips", { method: "POST", headers: { Prefer: "return=representation" }, body: { id: sid, owner_id: ACCT.id, owner_name: String(ACCT.name || "").slice(0, 40), title: String(t.name || "ทริป").slice(0, 120), data: payload, version: 1 } });
-        t.shared = { id: sid, role: "owner", version: rows && rows[0] ? rows[0].version : 1, share: stShareOf(share), base: stClone(payload), owner: ACCT.name || "", localAt: 0, checkedAt: Date.now() };
+        // v142: ห้ามขอข้อมูลกลับ (Prefer: return=representation) ตอนสร้าง: RLS "st read" ยังมองไม่เห็นแถวที่เพิ่งสร้างในคำสั่งเดียวกัน = ถูกปฏิเสธทุกครั้ง
+        await stReq("/rest/v1/shared_trips", { method: "POST", body: { id: sid, owner_id: ACCT.id, owner_name: String(ACCT.name || "").slice(0, 40), title: String(t.name || "ทริป").slice(0, 120), data: payload, version: 1 } });
+        t.shared = { id: sid, role: "owner", version: 1, share: stShareOf(share), base: stClone(payload), owner: ACCT.name || "", localAt: 0, checkedAt: Date.now() };
+        save();   // จำไว้ก่อนสร้างลิงก์ ถ้าขั้นถัดไปเน็ตหลุดจะไม่สร้างทริปซ้ำบนเซิร์ฟเวอร์
       } else {
         t.shared.share = stShareOf(share); t.shared.localAt = Date.now(); save(); await stSyncTrip(t);
         if (t.shared.err && t.shared.err !== "offline") throw new Error(t.shared.err); if (t.shared.err === "offline") { const e = new Error("net"); e.net = true; throw e; }
