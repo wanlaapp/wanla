@@ -119,7 +119,8 @@ const i18nMiss = () => LT.miss();
     if (el.tagName === "A") { const h = el.getAttribute("href"); if (h && DOCS[h]) el.setAttribute("href", DOCS[h]); } for (const a of ATTRS) { const v = el.getAttribute(a); if (v && TH.test(v)) { const o = LT.tr(v); if (o !== v) el.setAttribute(a, o); } } }
   function walk(root) {
     if (root.nodeType === 3) return text(root);
-    if (root.nodeType !== 1 || skip(root)) return;
+    if (root.nodeType !== 1) return;
+    if (skip(root)) { if (root.tagName === "TEXTAREA") attrs(root); return; }   // ช่องข้อความที่เป็นลูกตรงของหน้าต่าง: คำใบ้ในช่องยังต้องแปล
     attrs(root);
     const w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     for (let n = w.nextNode(); n; n = w.nextNode()) { if (n.nodeType === 3) text(n); else attrs(n); }

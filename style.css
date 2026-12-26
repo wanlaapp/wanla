@@ -1687,3 +1687,6 @@ input[type=date].fld::-webkit-date-and-time-value,input[type=time].fld::-webkit-
 .fl-trans.gap{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-ink)}
 /* v146: ช่องวันที่คู่ในการ์ดใบจองแคบจนปุ่มปฏิทินบังเลขปี = เรียงลงมาทีละช่อง */
 @media (max-width:430px){.br-card .row2:has(.dmy-w){display:grid;grid-template-columns:1fr;gap:8px}}
+/* v147: จอแคบมาก ช่องวันที่สองช่องต่อแถวตัดเลขปี */
+@media (max-width:340px){.wz-grid>label:has([type=date]),.fl-grid>label:has([type=date]){grid-column:1/-1}}
+.w-row .w-step button{width:44px;height:44px}

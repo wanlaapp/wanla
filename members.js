@@ -211,7 +211,7 @@ function aiPlanPreview(plan, ids) {
   document.getElementById("ai-ok").onclick = () => { aiApplyPlan(plan, ids); d.close(); };
 }
 function aiApplyPlan(plan, ids) {
-  AI_UNDO = { trip: ALL.active, days: JSON.stringify(S.days.map(d => ({ points: d.points, aiTips: d.aiTips }))) };
+  const undo0 = { trip: ALL.active, days: JSON.stringify(S.days.map(d => ({ points: d.points, aiTips: d.aiTips }))) };
   const fixed = S.days.map(d => d.points.map((p, pi) => ({ p, pi })).filter(x => x.p.kind && x.p.kind !== "stop"));
   S.days.forEach((d, di) => {
     const pts = plan.days[di].items.map(it => { const p = Object.assign({}, ids[it.id].p); if (it.stay) p.stay = it.stay; return p; });
@@ -224,14 +224,19 @@ function aiApplyPlan(plan, ids) {
     if (typeof rpInsert === "function" && pts.some(p => p.kind === "air")) pts.filter(p => p.rsv && p.at).sort((a, b) => toMin(a.at) - toMin(b.at)).forEach(p => { d.points.splice(d.points.indexOf(p), 1); rpInsert(di, p); });
     if (plan.days[di].tips.length) d.aiTips = plan.days[di].tips; else delete d.aiTips;
   });
+  AI_UNDO = Object.assign(undo0, { after: S.days.flatMap(d => d.points.map(aiPtKey)) });
   save(); renderAll(); if (view === "ai") renderAI();
   toast("ใช้แผนใหม่แล้ว · ย้อนกลับได้ในหน้า AI & สมาชิก");
 }
 /* ย้อนได้เฉพาะทริปที่เพิ่งจัด · การจองเปลี่ยนแผนหลังจากนั้น (rsv-plan.js) = ล้าง ไม่งั้นย้อนแล้วของที่ยกเลิกไปโผล่กลับมา */
+const aiPtKey = p => [p.kind || "stop", p.code || "", p.zh || "", p.name || "", p.legText || "", p.rsv || ""].join("|");
 const aiUndoOn = () => !!AI_UNDO && AI_UNDO.trip === ALL.active && JSON.parse(AI_UNDO.days).length === S.days.length;
 function aiUndo() {
   if (!aiUndoOn()) return;
-  const old = JSON.parse(AI_UNDO.days);
+  const old = JSON.parse(AI_UNDO.days), after = AI_UNDO.after || [], now = S.days.map(d => d.points.map(aiPtKey)), all = now.flat();
+  /* สิ่งที่ผู้ใช้ทำหลังใช้แผน ไม่ถูกย้อนไปด้วย: ที่เพิ่มเอง = เก็บไว้วันเดิม · ที่ลบเอง = ไม่คืนกลับมา */
+  const mine = S.days.map((d, i) => d.points.filter((p, k) => !after.includes(now[i][k])));
+  old.forEach((o, i) => { o.points = o.points.filter(p => { const k = aiPtKey(p); return !after.includes(k) || all.includes(k); }).concat(mine[i] || []); });
   S.days.forEach((d, i) => { if (!old[i]) return; d.points = old[i].points; if (old[i].aiTips) d.aiTips = old[i].aiTips; else delete d.aiTips; });
   AI_UNDO = null; save(); renderAll(); renderAI(); toast("ย้อนเป็นแผนเดิมแล้ว");
 }
@@ -456,6 +461,7 @@ function aiqIataList(v) {
   while ((m = code.exec(s))) { const at = m.index + m[1].length; if (AIRPORTS[m[2]] || (m[1] === "(" && s[at + 3] === ")")) hits.push({ at, c: m[2] }); }
   AP_ALIAS.forEach(([re, c]) => { const x = new RegExp(re.source, "i").exec(s); if (x) hits.push({ at: x.index, c }); });
   if (hits.length) return hits.sort((a, b) => a.at - b.at).map(h => h.c).filter((c, i, a) => c !== a[i - 1]);
+  const city = apCity(s); if (city) return city.length === 1 ? city.slice() : [];   // เมืองที่มีหลายสนามบิน = ไม่เดา ให้ผู้ใช้เลือก (apFix ถาม)
   const nm = s.replace(/国际|國際|机场|機場|สนามบิน|นานาชาติ|\b(?:International|Airport|Intl)\b|\b(?:Terminal\s*|T)\d\w?\b/gi, "").trim().toLowerCase();
   if (nm.length < (/[一-龥]/.test(nm) ? 2 : 4)) return [];
   const own = Object.keys(AIRPORTS).filter(c => AIRPORTS[c].slice(2, 4).some(x => String(x).toLowerCase().includes(nm)));
@@ -488,8 +494,13 @@ function aiqSplitLeg(x, hint) {
 /* ชื่อที่พักจากผล AI: place_zh → number (ถ้าเป็นชื่อ ไม่ใช่เลขจอง) → ชื่อที่ขึ้นต้น/ลงท้ายด้วยคำว่าโรงแรมในหมายเหตุ */
 const AIQ_HOTEL_RE = /hotel|hostel|resort|\binn\b|homestay|guest\s?house|apartment|airbnb|agoda|โรงแรม|ที่พัก|โฮสเทล|รีสอร์ท|รีสอร์ต|酒店|宾馆|賓館|民宿|客栈|旅馆|ホテル|旅館/i;
 const aiqIsName = v => { const s = _aiqCleanStr(v, 120); return /[A-Za-z]{3}|[ก-๙]{3}|[一-龥぀-ヿ]{2}/.test(s) && !/^[A-Z0-9-]*\d[A-Z0-9-]*$/i.test(s); };
+/* ช่องชื่อสถานที่ที่จริงเป็นเลขจอง ("HB2099887", "订单号 998877") = ไม่ใช้เป็นชื่อ เก็บเป็นรหัสแทน */
+function aiqPlace(v) {
+  const s = _aiqCleanStr(v, 120), m = /^(?:(?:订单|預訂|预订|确认|確認|取票|booking|confirmation|reservation|order|ref(?:erence)?|pnr|voucher|รหัส|เลขที่|เลข|หมายเลข)[^\d]{0,24})?([A-Z]{0,4}-?\d{4,}[A-Z0-9-]*)$/i.exec(s);
+  return m ? { name: "", code: m[1] } : { name: s, code: "" };
+}
 function aiqHotelName(r) {
-  const p = _aiqCleanStr(r.place_zh, 120); if (p) return p;
+  const p = aiqPlace(r.place_zh).name; if (p) return p;
   if (aiqIsName(r.number)) return _aiqCleanStr(r.number, 80);
   for (const n of [r.note_en, r.note_th]) {
     const m = /(?:โรงแรม|ที่พัก|Hotel)\s*[:：]\s*([^·,;\n]{3,80})/i.exec(_aiqCleanStr(n, 300)) || /((?:[A-Z][\w'&.-]*\s+){1,6}(?:Hotel|Hostel|Resort|Inn|Suites|Apartments?)\b)/.exec(_aiqCleanStr(n, 300)) || /(โรงแรม\s?[^\s·,;]{2,60})/.exec(_aiqCleanStr(n, 300)) || /([一-龥]{2,20}(?:酒店|宾馆|民宿|客栈))/.exec(_aiqCleanStr(n, 300));
@@ -544,7 +555,7 @@ function aiqExtractBookingItems(r, expect) {
   if (!r || typeof r !== "object" || Array.isArray(r)) return [];
   const ty = _aiqCleanStr(r.type, 20);
   if (ty === "flight" || (!ty && Array.isArray(r.legs) && r.legs.length)) return aiqExtractFlights(r);
-  const num = _aiqCleanStr(r.number, 40), place = _aiqCleanStr(r.place_zh, 120), addr = _aiqCleanStr(r.address_zh, 160), ref = _aiqCleanStr(r.ref, 40), seat = _aiqCleanStr(r.seat, 40);
+  const pl0 = aiqPlace(r.place_zh), num = _aiqCleanStr(r.number, 40) || pl0.code, place = pl0.name, addr = _aiqCleanStr(r.address_zh, 160), ref = _aiqCleanStr(r.ref, 40), seat = _aiqCleanStr(r.seat, 40);
   const date = _aiqCleanDate(r.date), endDate = _aiqCleanDate(r.end_date), time = _aiqCleanTime(r.time), endTime = _aiqCleanTime(r.end_time);
   const from = _aiqCleanAp(r.from), to = _aiqCleanAp(r.to), note = _aiqCleanStr(typeof LANG !== "undefined" && LANG === "en" && r.note_en ? r.note_en : r.note_th, 300);
   const phone = _aiqCleanStr(r.hotline || r.phone, 40), kind = aiqDocKind(r), price = _aiqCleanStr(r.price, 60), freeCancel = _aiqCleanDate(r.free_cancel);

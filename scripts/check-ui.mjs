@@ -289,7 +289,7 @@ ok("timeline: แถวย่อที่ไม่มีพิกัดยัง
 }
 {   // v136: อ่านใบจองโรงแรม · รหัสจองต้องไม่ใช่คำว่า Hotel
   const w = { window: {}, document: { addEventListener() {} }, localStorage: { getItem: () => null }, console, esc: x => x }; vm.createContext(w);
-  vm.runInContext([/const MON_EN[\s\S]*?\nfunction parseTicket/.exec(read("flights.js"))[0].replace(/function parseTicket$/, ""), /function parseISO[^\n]*\nfunction isoOf[^\n]*/.exec(read("trips.js"))[0], /const BR_HOTEL_RE[\s\S]*?\nfunction parseTrainText/.exec(read("bookread.js"))[0].replace(/function parseTrainText$/, "")].join("\n"), w);
+  vm.runInContext([/const MON_EN[\s\S]*?\nfunction parseTicket/.exec(read("flights.js"))[0].replace(/function parseTicket$/, ""), /function parseISO[^\n]*\nfunction isoOf[^\n]*/.exec(read("trips.js"))[0], /const _aiqCleanStr = [^\n]*/.exec(read("members.js"))[0], /function aiqPlace[\s\S]*?\n\}/.exec(read("members.js"))[0], /const BR_HOTEL_RE[\s\S]*?\nfunction parseTrainText/.exec(read("bookread.js"))[0].replace(/function parseTrainText$/, "")].join("\n"), w);
   const h = s => { const r = w.parseHotelText(s, "2027-01-01"); return r && [r.ref, r.name, r.cin, r.cout].join("|"); }, d = "\nCheck-in: 2027-01-02\nCheck-out: 2027-01-04";
   ok("bookread: หัวเมล Booking Confirmation แล้วบรรทัด Hotel: ได้รหัสจริง", h("Booking Confirmation\nHotel: Atour Hotel\nConfirmation number: 987654321" + d) === "987654321|Atour Hotel|2027-01-02|2027-01-04");
   ok("bookread: Hotel booking confirmation ไม่กลายเป็นชื่อที่พัก · วันที่แบบ Jan 2, 2027", h("Hotel booking confirmation\nHoliday Inn Chengdu\nBooking ID: HX-1234\nCheck-in: Jan 2, 2027\nCheck-out: Jan 4, 2027") === "HX-1234|Holiday Inn Chengdu|2027-01-02|2027-01-04");

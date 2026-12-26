@@ -2003,3 +2003,29 @@ Object.assign(LANG_EN, {
   "ต่อไป ✈️ {*}": "Next ✈️ {1}",
   "แผนที่เส้นทางบิน {*}": "Flight route map, {1}"
 });
+/* v147 */
+Object.assign(LANG_EN, {
+  "ลบรายการ {*}? ที่ลงไว้ในแผนรายวันจากรายการนี้จะถูกเอาออกด้วย": "Delete {1}? What it added to the daily plan will be removed too",
+  "ชื่อทริป": "Trip name",
+  "{*} (มีแผนที่ถนนและรถไฟฟ้า)": "{1} (street & metro map)",
+  "{*} (มีแผนที่ถนนออฟไลน์)": "{1} (offline street map)",
+  "{*} (แผนที่ออนไลน์)": "{1} (online map)",
+  "🔄 ขาต่อเครื่อง {n}": "🔄 Connection {1}",
+  "ลบขาต่อเครื่อง": "Remove connection",
+  "ไม่พบเลขไฟลต์หรือรหัสสนามบินในข้อความ ลองคัดลอกให้ครบทั้งหน้า หรือใช้ปุ่ม \"อ่านจากรูปตั๋ว\"": "No flight number or airport code found. Copy the whole page, or use the \"Read from ticket photo\" button",
+  "เที่ยวบิน {n}": "Flight {1}",
+  "เพิ่มลงวันนี้: {*}": "Add to this day: {1}",
+  "บันทึก {n} รายการ และใส่ลงแผน {n} จุด": "Saved {1} items and added {2} to the plan",
+  "บันทึก {n} รายการ": "Saved {1} items",
+  "บันทึก {n} รายการแล้ว": "Saved {1} items",
+  "บันทึก {n} ขา": "Saved {1} legs",
+  "บันทึก {n} ขา และใส่ลงวันบินแล้ว": "Saved {1} legs and added them to the plan",
+  "เที่ยวบิน {n} ว่างอยู่ กด ✕ ถ้าต้องการลบ": "Flight {1} is empty. Tap ✕ to delete it",
+  "ใส่รหัสสนามบิน {n} ตัวแทน \"{*}\" เช่น {*} หรือ {*}": "Use a 3-letter airport code instead of \"{2}\", e.g. {3} or {4}",
+  "ใส่รหัสสนามบิน {n} ตัวแทน \"{*}\" เช่น {*}": "Use a 3-letter airport code instead of \"{2}\", e.g. {3}",
+  "ใส่รหัสสนามบิน {n} ตัวแทน \"{*}\"": "Use a 3-letter airport code instead of \"{2}\"",
+  "โอซาก้า": "Osaka",
+  "เกียวโต": "Kyoto",
+  "ซัปโปโร": "Sapporo",
+  "ฟุกุโอกะ": "Fukuoka"
+});

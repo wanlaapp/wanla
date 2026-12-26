@@ -27,6 +27,8 @@ function rsvTitle(it) {
 const rsvValid = it => !!it && !!RSV_TYPES[it.type] && (it.type === "flight" ? !!(rsvStr(it.no) || rsvStr(it.from) || rsvStr(it.to)) : !!(rsvStr(it.title) || (it.type === "rail" && (rsvStr(it.from) || rsvStr(it.to))) || (it.type === "transfer" && (rsvStr(it.pickup) || rsvStr(it.dropoff))) || (it.type === "doc" && rsvStr(it.kind))));
 /* วันสิ้นสุดก่อนวันเริ่ม = กรอกสลับ · คืนข้อความเตือน หรือ "" */
 const rsvDateErr = it => !it.date || !it.endDate ? "" : it.type === "hotel" && it.endDate <= it.date ? "วันเช็กเอาต์ต้องหลังวันเช็กอิน" : it.endDate < it.date ? "วันสิ้นสุดต้องไม่ก่อนวันเริ่ม" : "";
+/* รวมโน้ตสองชุดโดยไม่ซ้ำท่อนเดิม (ตั๋วครอบครัว: ที่นั่ง 11A · ที่นั่ง 12A) */
+const rsvNoteJoin = (a, b) => { const l = s => rsvStr(s).split(" · ").map(x => x.trim()).filter(Boolean), x = l(a); l(b).forEach(p => { if (!x.includes(p)) x.push(p); }); return x.join(" · "); };
 const rsvKey = it => (it.date || "9999-99-99") + " " + (it.time || "99:99");
 const rsvSort = list => list.slice().sort((a, b) => rsvKey(a).localeCompare(rsvKey(b)) || rsvTitle(a).localeCompare(rsvTitle(b)));
 const rsvISO = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -46,9 +48,9 @@ function rsvSoon(list, todayISO, win) {
 /* ข้อความสำหรับคัดลอก (ไม่มีข้อมูลส่งออกไปไหน ผู้ใช้เป็นคนวางเอง) */
 function rsvText(it) {
   const T = RSV_TYPES[it.type]; if (!T) return "";
-  const lines = [T.ico + " " + rsvTitle(it) + " [" + (RSV_STATUS[it.status] || RSV_STATUS.ok)[1] + "]"];
-  T.f.forEach(([k, l]) => { const v = rsvStr(it[k]); if (v && k !== "title" && !(it.type === "flight" && (k === "no" || k === "from" || k === "to"))) lines.push(l + ": " + v); });
-  if (rsvStr(it.note)) lines.push("โน้ต: " + rsvStr(it.note));
+  const w = s => typeof tl === "function" ? tl(s) : s, lines = [T.ico + " " + w(rsvTitle(it)) + " [" + w((RSV_STATUS[it.status] || RSV_STATUS.ok)[1]) + "]"];
+  T.f.forEach(([k, l]) => { const v = rsvStr(it[k]); if (v && k !== "title" && !(it.type === "flight" && (k === "no" || k === "from" || k === "to"))) lines.push(w(l) + ": " + (k === "kind" ? w(v) : v)); });
+  if (rsvStr(it.note)) lines.push(w("โน้ต") + ": " + rsvStr(it.note));
   return lines.join("\n");
 }
 const rsvTextAll = list => rsvSort(list).map(rsvText).join("\n\n");

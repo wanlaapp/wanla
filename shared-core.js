@@ -28,11 +28,13 @@ function stStripHotels(day) {
 const stRouteOnly = s => String(s).replace(/^[^·→]*·\s*/, "");
 const stPointLists = d => ["points", "after", "extra"].filter(k => Array.isArray(d[k])).map(k => d[k]).concat([d.start, d.end].filter(Boolean).map(p => [p]));
 /* วันที่ปลอดภัยต่อการส่ง: ไม่มีโรงแรม ไม่มีเลขเที่ยวบิน (ใช้ทั้งตอนส่งและตอนรับ) */
+const ST_CAR_RE = /^🚕 (?:รถรับส่ง|รับรถ|คืนรถ)/u;
 function stSafeDay(day) {
   const d = stStripHotels(day);
   stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") { if (Array.isArray(p.syn) && p.syn.length) p.sy = 1; delete p.syn; if (p.legText) p.legText = stRouteOnly(p.legText); } }));   // syn = รหัสเที่ยวบินในเครื่อง ไม่ส่งออก ส่งแค่ธง sy:1 บอกว่าจุดนี้ซิงก์จากเที่ยวบิน (ตอนรับคืน syn ให้เฉพาะจุดที่มีธงนี้ จุดผู้ใช้ไม่มีธงจึงไม่มีวันรับ syn)
   /* v145: จุดที่มีป้ายกลาง pub (รถรับส่ง/เช่ารถ: ที่อยู่บ้าน โรงแรม ทะเบียนรถ) คนอื่นเห็นแค่ป้ายกลาง */
-  stPointLists(d).forEach(l => l.forEach(p => { if (p && p.pub) { p.name = p.pub; p.zh = p.pub; delete p.desc; delete p.ll; } }));
+  stPointLists(d).forEach(l => l.forEach(p => { if (p && !p.pub && ST_CAR_RE.test(p.name || "")) p.pub = ST_CAR_RE.exec(p.name)[0];   // จุดจากรุ่นก่อน v145 ที่ยังไม่มีป้าย
+    if (p && p.pub) { p.name = p.pub; p.zh = p.pub; delete p.desc; delete p.ll; } }));
   return d;
 }
 /* ข้อมูลจากเซิร์ฟเวอร์: เก็บเฉพาะเมตา วัน (ปลอดภัย) และหมวดที่อนุญาต ทิ้งใบจอง/เที่ยวบิน/โรงแรมที่ค้างจากรุ่นเก่า */
@@ -63,6 +65,13 @@ function stReinjectHotels(localDay, d) {
   return d;
 }
 
+/* เพื่อนย้ายจุดป้ายกลางไปวันอื่น: หารายละเอียดของเครื่องนี้จากทุกวัน ไม่ใช่แค่วันเดียวกัน */
+function stRestorePub(localDays, days) {
+  const m = new Map(), each = (l, f) => (l || []).forEach(d => stPointLists(d).forEach(x => x.forEach(p => { if (p && p.pub && p.pk) f(p); })));
+  each(localDays, p => { if (p.name !== p.pub) m.set(p.pk, p); });
+  each(days, p => { const o = p.name === p.pub && m.get(p.pk); if (o) ["name", "zh", "desc", "ll"].forEach(k => { if (o[k] !== undefined) p[k] = stClone(o[k]); }); });
+  return days;
+}
 /* สิ่งที่ส่งขึ้นเซิร์ฟเวอร์: เมตาทริป + วัน + เฉพาะหมวดที่เปิดแชร์ */
 function stPayload(t, share) {
   const sh = stShareOf(share), data = t.data || {}, meta = {};

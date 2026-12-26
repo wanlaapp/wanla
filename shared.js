@@ -17,7 +17,7 @@ let ST_SAVING = false, ST_TIMER = 0, ST_DIRTY = false;
 /* ---------- ซิงก์ ---------- */
 function stApply(t, merged) {
   const sh = t.shared, lm = new Map((t.data.days || []).map(d => [d.id, d]));
-  t.data.days = merged.days.map(md => { const x = stClone(md); stReinjectHotels(lm.get(md.id), x); return x; });
+  t.data.days = stRestorePub(t.data.days, merged.days.map(md => { const x = stClone(md); stReinjectHotels(lm.get(md.id), x); return x; }));
   ST_META.forEach(k => { if (merged.meta && merged.meta[k] !== undefined) t[k] = stClone(merged.meta[k]); });
   Object.values(ST_CAT_FIELD).forEach(f => { if (merged[f] !== undefined) t.data[f] = stClone(merged[f]); });
   if (t.id === ALL.active) {

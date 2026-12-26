@@ -21,7 +21,7 @@ function grab(src, name, opt) {
   return src.slice(m.index + m[1].length, i) + "\n";
 }
 const code = [["AIRPORTS", FL], ["apInfo", FL], ["apName", FL], ["AP_JP", FL], ["apCountry", FL], ["apLL", FL], ["flSort", FL], ["flightsForDay", FL], ["flLegText", FL], ["flDayOf", FL], ["flId", FL, 1], ["flMine", FL, 1], ["flMark", FL, 1], ["flFindLeg", FL], ["flUnplace", FL], ["flApply", FL], ["flRemove", FL], ["addFlightsToDays", FL], ["flImportPicked", FL], ["aiqAddTicket", MEM],
-  ["wizLeg", WIZ], ["wizDay", WIZ], ["wizUnplace", WIZ], ["airportCodesForDay", APP], ["stClone", SH], ["stIsHotel", SH], ["stStripHotels", SH], ["stRouteOnly", SH], ["stPointLists", SH], ["stSafeDay", SH], ["stReinjectHotels", SH]].map(([n, s, o]) => grab(s, n, o)).join("\n");
+  ["wizLeg", WIZ], ["wizDay", WIZ], ["wizUnplace", WIZ], ["airportCodesForDay", APP], ["stClone", SH], ["stIsHotel", SH], ["stStripHotels", SH], ["stRouteOnly", SH], ["stPointLists", SH], ["ST_CAR_RE", SH], ["stSafeDay", SH], ["stReinjectHotels", SH]].map(([n, s, o]) => grab(s, n, o)).join("\n");
 const mkCtx = () => {
   const S = { start: "2027-01-01", flights: [], days: Array.from({ length: 6 }, (_, i) => ({ no: i + 1, title: "วันที่ " + (i + 1), points: [] })) };
   const c = vm.createContext({ S, GEO: { wgs2gcj: x => x }, tripISO: i => { const d = new Date(Date.UTC(2027, 0, 1 + i)); return d.toISOString().slice(0, 10); }, dmyOf: x => x, brSaveHotel: () => 0, TK_TYPE: {}, tripCountry: () => "cn", cityOf: () => "x", activeTrip: () => ({}) });

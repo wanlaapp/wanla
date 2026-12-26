@@ -25,7 +25,7 @@ const RVAI_NEED = { flight: ["no", "from", "to", "date", "time"], rail: ["title"
 function rvaiMap(r, lang, expect) {
   if (!r || typeof r !== "object" || Array.isArray(r)) return null;
   const kind = aiqDocKind(r), type = aiqIsHotel(r, expect) ? "hotel" : kind ? "doc" : RVAI_TYPE[rvaiTxt(r.type, 20)] || "";
-  const num = rvaiTxt(r.number, 40), place = rvaiTxt(r.place_zh, 120), addr = rvaiTxt(r.address_zh, 160), ref = rvaiTxt(r.ref, 40), seat = rvaiTxt(r.seat, 40);
+  const pl0 = aiqPlace(rvaiTxt(r.place_zh, 120)), num = rvaiTxt(r.number, 40) || pl0.code, place = pl0.name, addr = rvaiTxt(r.address_zh, 160), ref = rvaiTxt(r.ref, 40), seat = rvaiTxt(r.seat, 40);
   const date = rvaiDate(r.date), endDate = rvaiDate(r.end_date), time = rvaiTime(r.time), endTime = rvaiTime(r.end_time), from = rvaiPlace(r.from), to = rvaiPlace(r.to);
   const airline = rvaiTxt(r.airline, 60), bag = rvaiTxt(r.bag, 40), price = rvaiTxt(r.price, 60), freeCancel = rvaiDate(r.free_cancel), phone = rvaiTxt(r.hotline || r.phone, 40);
   const termD = rvaiTxt(r.term_d, 10), termA = rvaiTxt(r.term_a, 10), gate = rvaiTxt(r.gate, 12);
@@ -130,7 +130,7 @@ function rvaiBatchForm(drafts, jids, warn) {
       document.querySelectorAll("#dlg .rv-bitem").forEach((el, idx) => {
         const cb = el.querySelector(".rv-buse"); if (!cb || !cb.checked || !list[idx]) return;
         const o = Object.assign({ type: list[idx].type }, list[idx].f);
-        const w = !rsvValid(o) ? "ใส่ชื่อหรือหัวข้อก่อนบันทึก" : rsvDateErr(o); if (!w) return void keep.push(o);
+        const w = !rsvValid(o) ? "ใส่ชื่อหรือหัวข้อก่อนบันทึก" : rsvDateErr(o) || (o.type === "flight" ? apFix(o) : ""); if (!w) return void keep.push(o);
         if (!bad) { bad = w; el.scrollIntoView({ block: "center" }); }   // ติ๊กไว้แต่ข้อมูลไม่พอ = บอก ไม่ทิ้งเงียบ
       });
       if (bad) return toast(bad);

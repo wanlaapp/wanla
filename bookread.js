@@ -26,10 +26,10 @@ function brHotelName(t, lines) {
   const pick = re => { for (const m of t.matchAll(re)) { const v = m[1].trim(); if (v.length > 1 && !junk.test(v)) return v; } return ""; };
   let n = pick(new RegExp("(?:" + full + ")[ \\t]*[:\\-][ \\t]*([^\\n]{2,80})", "gi"))
     || pick(new RegExp("^[ \\t]*(?:(?:Your[ \\t]*)?stay[ \\t]*at|(?:Hotel|Property)[ \\t]*name|酒店名称|酒店|ชื่อ(?:โรงแรม|ที่พัก)|โรงแรม|ที่พัก)[ \\t]+([^\\n]{2,80})", "gim"));
-  if (n) return n;
+  if (n && !aiqPlace(n).code) return n;
   const l = lines.map(x => x.replace(/^(?:your\s+)?(?:reservation|stay|booking)\s+(?:at|for)\s+/i, "")).find(x => /hotel|resort|hostel|inn\b|suites?\b|酒店|宾馆|民宿|โรงแรม|รีสอร์ท/i.test(x) && x.length <= 70 && !junk.test(x));
   if (l) return l.replace(/^[\W_]+(?=[A-Za-z0-9])|[\s:,\-]+$/g, "");
-  return pick(new RegExp("(?:" + full + "|Stay[ \\t]*at)[ \\t]*([^\\n]{2,80})", "gi"));
+  n = pick(new RegExp("(?:" + full + "|Stay[ \\t]*at)[ \\t]*([^\\n]{2,80})", "gi")); return aiqPlace(n.replace(/^[\s:：\-]+/, "")).code ? "" : n;
 }
 function parseHotelText(raw, startISO) {
   const t = brClean(raw); if (!BR_HOTEL_RE.test(t)) return null;
@@ -175,7 +175,7 @@ function bookReadDialog(preload) {
       box.querySelectorAll(".br-card").forEach(card => {
         if (!card.querySelector(".br-use").checked) return;
         const r = brRead(card, items[+card.dataset.i] || { type: card.dataset.ty });
-        if (r.type === "flight" || r.type === "train") { if (!r.no && !r.from) return; }
+        if (r.type === "flight" || r.type === "train") { if (!r.no && !r.from) return; if (r.type === "flight") bad = apFix(r) || bad; }
         else if (r.type === "hotel") { if (!r.name && !r.ref) return; if (r.cin && r.cout && r.cout <= r.cin) bad = "วันเช็กเอาต์ต้องหลังวันเช็กอิน"; else if (syncRsv && !r.name) bad = "ใส่ชื่อที่พักด้วย"; }
         else if (!r.title && !r.code) return; else if (syncRsv && !r.title) bad = "ใส่ชื่อหรือหัวข้อก่อนบันทึก";
         (r.type === "flight" ? flPicked : other).push(r); cnt++;

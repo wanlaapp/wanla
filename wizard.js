@@ -45,7 +45,14 @@ document.addEventListener("DOMContentLoaded", () => { if (wizTrip()) renderDays(
 /* ---------- ขั้น 1: ตั๋วเครื่องบิน (รองรับต่อเครื่อง + อ่านจากรูป) ---------- */
 const WIZ_FL_FIELDS = [["no", "เลขไฟลต์", "เช่น TG614", "text"], ["date", "วันที่", "", "date"], ["from", "ต้นทาง (รหัส 3 ตัว)", "BKK", "text"], ["to", "ปลายทาง", "CAN", "text"], ["dep", "เวลาออก", "", "time"], ["arr", "เวลาถึง", "", "time"]];
 function wizInitLegs(t) {
-  if (Array.isArray(t.wiz.legs) && t.wiz.legs.length) return t.wiz.legs;
+  /* ร่างค้างแต่เที่ยวบินถูกแก้/ลบจากหน้าอื่นไปแล้ว: ยึดของล่าสุด เก็บเฉพาะขาที่กรอกใหม่ยังไม่ได้บันทึก */
+  const snap = JSON.stringify((S.flights || []).map(f => [flId(f), f.no, f.date, f.from, f.to, f.dep, f.arr]));
+  if (Array.isArray(t.wiz.legs) && t.wiz.legs.length) {
+    if (t.wiz.snap === snap) return t.wiz.legs;
+    const add = t.wiz.legs.filter(x => !x.id && (x.no || (x.from && x.to && !x._def)) && !S.flights.some(f => (x.no ? f.no === x.no : f.from === x.from && f.to === x.to) && f.date === x.date));
+    if (S.flights.length || t.wiz.legs.some(x => x.id)) t.wiz.legs = flMergeLegs(S.flights.map(f => Object.assign({}, f)).concat(add));
+  }
+  t.wiz.snap = snap; if (Array.isArray(t.wiz.legs) && t.wiz.legs.length) return t.wiz.legs;
   const n = S.days.length, a = tripISO(0), b = tripISO(n - 1), o = typeof skyOrig === "function" ? skyOrig() : "BKK", dst = wizAirport(cityOf(t));
   const have = S.flights || []; have.forEach(flId);   // มี id = แก้เที่ยวเดิม ไม่ใช่เพิ่มใหม่
   t.wiz.legs = have.length ? have.map(f => Object.assign({}, f)) : [{ date: a, from: o, to: dst, _def: 1 }, { date: b, from: dst, to: o, _def: 1 }];
@@ -137,7 +144,9 @@ function wizBindFlight(t) {
     }
   };
   $("#wz-ok").onclick = () => {
-    const picked = wizReadLegsFromDom(t).filter(f => f.no || (f.from && f.to)).map(f => { delete f._def; delete f._mirror; delete f._split; delete f._label; const c = WIZ_PNR.get(t.id + f.no); if (c) f.pnr = c; return f; });
+    const seen = wizReadLegsFromDom(t), hollow = seen.findIndex(f => f.id && !f.no && !(f.from && f.to)); if (hollow >= 0) return toast("เที่ยวบิน " + (hollow + 1) + " ว่างอยู่ กด ✕ ถ้าต้องการลบ");
+    const ax = seen.map(f => apErr(f.from, f.to)).find(Boolean); if (ax) return toast(ax);
+    const picked = seen.filter(f => f.no || (f.from && f.to)).map(f => { delete f._def; delete f._mirror; delete f._split; delete f._label; const c = WIZ_PNR.get(t.id + f.no); if (c) f.pnr = c; return f; });
     const gone = S.flights.filter(f => (t.wiz.gone || []).includes(f.id)), rids = gone.map(rpRsvOf).filter(Boolean);
     if (rids.length && !rsvSave(rsvLoad().filter(r => !rids.includes(r.id)), { noPlan: true })) return;
     gone.forEach(f => { const i = S.flights.indexOf(f); if (i >= 0) flRemove(i); }); if (gone.length) { save(); renderAll(); }
