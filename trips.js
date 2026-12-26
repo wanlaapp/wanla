@@ -207,19 +207,20 @@ function dayForm() {
   const del = $("#y-del");
   if (del) del.onclick = async () => {
     const n = S.days.length, endOld = tripISO(n - 1), endNew = tripISO(n - 2), endTxt = dayLabels(activeTrip().start, n - 2).short;
-    const out = (S.flights || []).filter(f => f.date && f.date > endNew && f.date <= endOld);   // ตั๋วที่จะหลุดออกนอกทริป
+    const cr = activeTrip().shared && typeof stCrewClean === "function" ? stCrewClean(activeTrip().shared.crew) : {}, mate = Object.keys(cr).filter(k => k !== activeTrip().shared.uid).flatMap(k => cr[k].f).filter(f => !(S.flights || []).some(g => g.no === f.no && g.date === f.date));
+    const out = (S.flights || []).concat(mate).filter(f => f.date && f.date > endNew && f.date <= endOld);   // ตั๋วที่จะหลุดออกนอกทริป
     let msg = "ลบ DAY " + d.no + " พร้อมสถานที่ทั้งหมดในวันนี้? ย้อนกลับไม่ได้ · ทริปจะสั้นลง 1 วัน จบ " + endTxt;
     if (out.length) msg += " · ⚠ เที่ยวบิน " + out.map(f => (f.no ? f.no + " " : "") + f.from + "→" + f.to).join(", ") + " จะอยู่นอกแผน (วันบนตั๋วไม่ถูกแก้)";
     if (!(await askYes(msg, "ลบวันนี้", "ยกเลิก", true))) return;
     const placed = (S.flights || []).filter(f => f.date && S.days.some(x => x.points.some(p => flMine(p, f))));
-    S.days.splice(cur, 1);
+    const wasDays = typeof rpWas === "function" ? rpWas(S.days, activeTrip().start) : null; S.days.splice(cur, 1);
     S.days.forEach((x, i) => { x.no = String(i + 1); Object.assign(x, dayLabels(activeTrip().start, i)); if (/^วันที่ \d+$/.test(x.title || "")) x.title = "วันที่ " + x.no; });
     if (placed.length) {   // วางจุดสนามบินใหม่ให้ตรงวันบนตั๋ว (ไม่เลื่อนตามวันที่ลบ)
       placed.forEach(f => flUnplace(f, flLegText(f))); addFlightsToDays(placed);
       S.days.forEach(x => { if (/^✈ /.test(x.title || "") && !x.points.some(p => p.kind === "air")) x.title = "วันที่ " + x.no; });
     }
     if (cur >= S.days.length) cur = S.days.length - 1;
-    save(); if (typeof rsvPlanDates === "function") rsvPlanDates(activeTrip()); $("#dlg").close(); renderAll();
+    save(); if (typeof rsvPlanDates === "function") rsvPlanDates(activeTrip(), false, null, wasDays); $("#dlg").close(); renderAll();
   };
 }
 

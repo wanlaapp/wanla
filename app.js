@@ -681,9 +681,19 @@ function uiBusy() {
   const d = document.getElementById("dlg"), a = document.activeElement;
   return !!(d && d.open) || !!DRAG || (typeof pickCb !== "undefined" && !!pickCb) || (Date.now() - UI_TYPED < 4000 && !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName));
 }
-function uiIdle(key, fn) {
-  UI_WAIT.set(key, fn); if (UI_TIMER) return;
-  UI_TIMER = setInterval(() => { if (uiBusy()) return; clearInterval(UI_TIMER); UI_TIMER = 0; const l = [...UI_WAIT.values()]; UI_WAIT.clear(); l.forEach(f => f()); }, 400);
+/* v158: ช่องที่พิมพ์ค้างไว้ในหน้า (ยังไม่กดเพิ่ม) · วาดหน้าใหม่แล้วใส่กลับพร้อมตำแหน่งที่พิมพ์อยู่ */
+const uiDraft = () => { const o = {}; document.querySelectorAll(".view.on input[id],.view.on textarea[id]").forEach(e => { if (!/^(checkbox|radio|file)$/.test(e.type) && !["daynote", "emg"].includes(e.id) && e.value !== e.defaultValue) o[e.id] = e.value; }); return o; };
+function uiTyped() {
+  const o = uiDraft(), a = document.activeElement, f = a && a.id && a.closest(".view.on") && /^(INPUT|TEXTAREA)$/.test(a.tagName) ? { id: a.id, s: a.selectionStart } : null;
+  return () => {
+    Object.keys(o).forEach(id => { const e = document.getElementById(id); if (e && e.value !== o[id]) e.value = o[id]; });
+    const e = f && document.getElementById(f.id); if (e && document.activeElement !== e && !document.getElementById("dlg").open) { e.focus({ preventScroll: true }); try { if (f.s != null) e.setSelectionRange(f.s, f.s); } catch (x) { } }
+  };
+}
+const uiDrafting = () => uiBusy() || (view === "notes" && Object.keys(uiDraft()).length > 0);   // จะโหลดแอปใหม่ทั้งหน้า = ต้องไม่มีช่องที่พิมพ์ค้างด้วย
+function uiIdle(key, fn, busy) {
+  UI_WAIT.set(key, [fn, busy || uiBusy]); if (UI_TIMER) return;
+  UI_TIMER = setInterval(() => { [...UI_WAIT].forEach(([k, [f, b]]) => { if (!b()) { UI_WAIT.delete(k); f(); } }); if (!UI_WAIT.size) { clearInterval(UI_TIMER); UI_TIMER = 0; } }, 400);
 }
 function confirmDlg(msg, onYes, yes) { askYes(msg, yes || "ลบ", "ยกเลิก", true).then(ok => { if (ok) onYes(); }); }
 function dlg(html, noBack) { const d = $("#dlg"), nx = DLG_NEXT; DLG_NEXT = null; DLG_BACK = nx; d.className = ""; d.innerHTML = (nx || !(noBack || html.startsWith('<div class="big-zh">')) ? backBarHTML() : "") + html; if (!d.open) { d.showModal(); d.scrollTop = 0; } }

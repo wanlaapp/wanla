@@ -16,7 +16,7 @@
 ## Active Feature Branches / Open PRs
 
 - **`data/poi-th`** (`v139`): 459 AI-translated Thai place names (`poi-th.js`), exact-name search ranking, plan doc — awaiting owner approval to merge.
-- **`feat/photo-booking-transit`** (`v157`, contains `main` `d9e4d41` + `data/poi-th`): bookings -> daily plan sync, search rewrite, multi-traveller flight card, shared trips (friends see nickname/flight/seat, never booking codes). Handoff + device checklist: `docs/handoff-antigravity.md`. **Not merged; needs preview deploy, `shared-trips.sql` (owner approval), real-device QA, privacy page text.**
+- **`feat/photo-booking-transit`** (`v158`, contains `main` `d9e4d41` + `data/poi-th`): bookings -> daily plan sync, search rewrite, multi-traveller flight card, shared trips (friends see nickname/flight/seat, never booking codes). Handoff + device checklist: `docs/handoff-antigravity.md`. **Not merged; needs preview deploy, `shared-trips.sql` (owner approval), real-device QA, privacy page text.**
 - **PR #1 — `feat/gemini-edge-worker`** (`OPEN`, `v132`/`v133`)
   - Protected files (do not touch on unrelated branches): `lang-en-1.js`, `lang-en-6.js`, `lang-en-extra.js`, `members.js`, `privacy*.html`, `rsv-ai.js`, `supabase/*`
   - Synced with `main` 2026-12-26 (`649d87b`, `v140`); review fixes + mobile CORS added. Owner decisions pending: plan card T5.

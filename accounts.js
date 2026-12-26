@@ -167,15 +167,27 @@ async function cloudPut(data) {
   const r = await sb("/rest/v1/user_data?on_conflict=user_id", { method: "POST", token: t, headers: { Prefer: "resolution=merge-duplicates,return=representation" }, body: { user_id: ACCT.id, data, updated_at: new Date().toISOString() } });
   return Array.isArray(r) && r[0] ? r[0].updated_at : new Date().toISOString();
 }
+/* v158: รายการ (ค่าใช้จ่าย เที่ยวบิน การ์ดโชว์) และช่องรายวัน (โน้ต เช็กลิสต์) รวมทีละรายการ · แก้รายการเดียวกันทั้งคู่ใช้ของเครื่องนี้ */
+function cloudMix(l, c, b) {
+  const same = (x, y) => stStable(x) === stStable(y), obj = x => !!x && typeof x === "object" && !Array.isArray(x);
+  if (same(l, c) || same(c, b)) return l; if (same(l, b) || l === undefined) return c; if (c === undefined) return l;
+  if (Array.isArray(l) && Array.isArray(c)) {
+    const by = a => { const n = {}, m = new Map(); (Array.isArray(a) ? a : []).forEach(x => { const k = obj(x) && x.id != null ? "i" + x.id : "v" + stStable(x); n[k] = (n[k] || 0) + 1; m.set(k + "#" + n[k], x); }); return m; }, L = by(l), C = by(c), B = by(b);
+    return [...new Set([...L.keys(), ...C.keys()])].map(k => cloudMix(L.get(k), C.get(k), B.get(k))).filter(x => x !== undefined);
+  }
+  if (obj(l) && obj(c)) { const o = {}; new Set([...Object.keys(l), ...Object.keys(c)]).forEach(k => { const v = cloudMix(l[k], c[k], obj(b) ? b[k] : undefined); if (v !== undefined) o[k] = v; }); return o; }
+  return l;
+}
 /* รวมสามทาง: base = ตอนเริ่มซิงก์ (ตรงกับคลาวด์ครั้งก่อน) loc = ในเครื่องตอนนี้ cl = คลาวด์ที่เพิ่งโหลด · ทริปที่แก้สองฝั่งรวมทีละวัน/ทีละจุด */
 function cloudMerge(base, loc, cl) {
   const same = (a, b) => stStable(a) === stStable(b), three = (l, c, b) => same(l, c) || same(c, b) ? l : same(l, b) ? c : l, out = {}, by = a => new Map(((a && a.trips) || []).map(t => [t.id, t])), B = by(base), L = by(loc), C = by(cl);
   new Set([...Object.keys(cl), ...Object.keys(loc)]).forEach(k => { if (k !== "trips") out[k] = three(loc[k], cl[k], base[k]); });
   out.trips = [...new Set([...C.keys(), ...L.keys()])].map(id => {
-    const b = B.get(id), l = L.get(id), c = C.get(id); if (!l) return b && same(b, c) ? null : c; if (!c) return b && same(b, l) ? null : l; if (same(l, c)) return l; if (b && same(l, b)) return c; if (b && same(c, b)) return l;   // ไม่มีฐานเทียบ = รวมของทั้งสองเครื่อง ไม่ทิ้งฝั่งใด
+    const b = B.get(id), l = L.get(id), c = C.get(id); if (!l) return b && (b.shared || same(b, c)) ? null : c; if (!c) return b && (b.shared || same(b, l)) ? null : l;   // v158: ทริปร่วมที่ลบ/ออกในเครื่องหนึ่ง = ลบทั้งบัญชี (อีกเครื่องแค่ถูกถอดจากการแชร์ ไม่ใช่การแก้)
+    if (same(l, c)) return l; if (b && same(l, b)) return c; if (b && same(c, b)) return l;   // ไม่มีฐานเทียบ = รวมของทั้งสองเครื่อง ไม่ทิ้งฝั่งใด
    
     const t = {}, b1 = b || {}; new Set([...Object.keys(c), ...Object.keys(l)]).forEach(k => { t[k] = three(l[k], c[k], b1[k]); }); t.data = {};
-    const ld = l.data || {}, cd = c.data || {}, bd = b1.data || {}; new Set([...Object.keys(cd), ...Object.keys(ld)]).forEach(k => { t.data[k] = three(ld[k], cd[k], bd[k]); });
+    const ld = l.data || {}, cd = c.data || {}, bd = b1.data || {}; new Set([...Object.keys(cd), ...Object.keys(ld)]).forEach(k => { t.data[k] = cloudMix(ld[k], cd[k], bd[k]); });
     t.data.days = stMerge({ meta: {}, days: bd.days || [] }, { meta: {}, days: ld.days || [] }, { meta: {}, days: cd.days || [] }, { role: "owner", localAt: 2, remoteAt: 1 }).merged.days; if (/^\d{4}-\d\d-\d\d$/.test(t.start || "")) stRenumber(t.data.days, t.start, dayLabels); return t;
   }).filter(Boolean);
   return JSON.parse(JSON.stringify(out));
@@ -189,15 +201,17 @@ async function cloudSync(getAll) {
   if (!ACCT || !cloudOn()) return false;
   SYNC.state = "busy"; syncUi();
   try {
-    const base = JSON.stringify(getAll()), was = syncMeta(), c = await cloudGet(), m = syncMeta();
+    const base = JSON.stringify(getAll()), was = syncMeta(), c = await cloudGet(); let m = syncMeta();
     const newer = c && c.data && (!m.at || String(c.updated_at) !== String(m.at)), mine = was.at === null && was.dirty;   // mine = ผู้ใช้เลือก "ใช้ข้อมูลในเครื่อง" ตอนเข้าสู่ระบบ
     if (newer && !mine) {
       /* v157: จะเปลี่ยนข้อมูลทั้งชุดแล้วโหลดแอปใหม่ ต้องไม่ทำตอนเปิดฟอร์มอยู่ */
-      if (typeof uiBusy === "function" && uiBusy()) { SYNC.state = "ok"; syncUi(); uiIdle("cloud", () => { if (typeof autoSync === "function") autoSync(); }); return false; }
+      if (typeof uiDrafting === "function" && uiDrafting()) { SYNC.state = "ok"; syncUi(); uiIdle("cloud", () => { if (typeof autoSync === "function") autoSync(); }, uiDrafting); return false; }
       /* v157: เครื่องนี้มีของที่ยังไม่ได้ส่ง และอีกเครื่องส่งของใหม่ขึ้นไปแล้ว = รวม ไม่ใช่ส่งทับทั้งบัญชี */
-      const now = getAll(), mix = m.dirty && (was.dirty || JSON.stringify(now) !== base), text = JSON.stringify(mix ? cloudMerge(JSON.parse(was.dirty ? syncBaseRaw(was.at) || "{}" : base), now, c.data) : c.data);
-      localStorage.setItem(acctKey(GUEST_KEY), text); syncBaseSet(c.updated_at, JSON.stringify(c.data)); syncMetaSet({ at: c.updated_at, dirty: !!mix }); SYNC.hold = Date.now() + 8000;
-      SYNC.state = "ok"; SYNC.at = Date.now(); syncUi(); return true;
+      const now = getAll(), mix = m.dirty && (was.dirty || JSON.stringify(now) !== base), next = mix ? cloudMerge(JSON.parse(was.dirty ? syncBaseRaw(was.at) || "{}" : base), now, c.data) : c.data, text = JSON.stringify(next);
+      const diff = stStable(next) !== stStable(now);   // v158: รวมแล้วเหมือนที่มีอยู่ = ไม่ต้องโหลดแอปใหม่ ส่งขึ้นต่อได้เลย
+      if (diff) { try { localStorage.setItem(acctKey(GUEST_KEY), text); } catch (e) { localStorage.removeItem(syncBaseKey()); localStorage.setItem(acctKey(GUEST_KEY), text); } }   // เขียนข้อมูลให้ได้ก่อน แล้วค่อยจำว่าซิงก์ถึงไหน (เขียนไม่ได้ = รอบหน้ารวมใหม่)
+      syncBaseSet(c.updated_at, JSON.stringify(c.data)); syncMetaSet({ at: c.updated_at, dirty: !!mix }); m = syncMeta();
+      if (diff) { SYNC.hold = Date.now() + 8000; SYNC.state = "ok"; SYNC.at = Date.now(); syncUi(); return true; }
     }
     if (m.dirty || !c) { const all = getAll(), sent = JSON.stringify(all), at = await cloudPut(all); syncBaseSet(at, sent); syncMetaSet({ at, dirty: JSON.stringify(getAll()) !== sent }); }   // แก้ระหว่างอัปโหลด = ยังมีของใหม่ค้างส่ง
     else if (!syncBaseRaw(c.updated_at)) syncBaseSet(c.updated_at, JSON.stringify(c.data));

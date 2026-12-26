@@ -235,7 +235,8 @@ function rpStopSync(it) {
       const b = JSON.stringify(cur0.p); if (!cur0.p.rsvOwn) Object.assign(cur0.p, { name: k ? k.name : w.name, zh: k ? k.zh : w.zh || w.name, desc: w.desc }, pub); if (b !== JSON.stringify(cur0.p)) n++; return;
     }
     if (cur0) rpDetach(it.id, part);
-    else { const o = S.days[di].points.find(p => p.rsvPart === part && rpOrphan(p) && (p.name === w.name || p.zh === (w.zh || w.name)) && stTrain(p) === stTrain(w)); if (o) rpDetach(o.rsv, part); }
+    else { const tw = p => p.rsvPart === part && rpOrphan(p) && (p.name === w.name || p.zh === (w.zh || w.name)) && stTrain(p) === stTrain(w), d0 = RP_WAS && S.days.find(d => RP_WAS.get(d.id) === w.date);
+      const o = (d0 && d0.points.find(p => tw(p) && p.name === w.name && (p.at || "") === (w.at || ""))) || S.days[di].points.find(tw); if (o) rpDetach(o.rsv, part); }   // v158: จุดเดียวกันจากใบของเพื่อน ที่ยังค้างอยู่วันเดิมก่อนเลื่อน = ย้ายมา ไม่เพิ่มซ้ำ
     n++;
     if (w.adopt) {   // มีสถานที่นี้ในวันนั้นอยู่แล้ว = ใส่เวลานัดให้จุดเดิม ไม่เพิ่มซ้ำ
       const has = S.days[di].points.find(p => (p.kind || "stop") === "stop" && !p.rsv && (p.zh && p.zh.length > 1 && (w.name + " " + w.desc).includes(p.zh) || p.name === w.name || (rpZh(w.zh) && p.zh && w.zh.length > 1 && p.zh.includes(w.zh))));
@@ -282,14 +283,29 @@ function rpFlightBack(pairs, code) {   // [[id รายการจอง, เ�
   rpAirDesc(); if (ch) rsvSave(l, { noPlan: true });
 }
 /* วันของทริปเปลี่ยน (เลื่อนวันเริ่ม / เพิ่ม / ลบวัน): ที่พัก รถ ตั๋ว อยู่ตามวันจองจริง ไม่ติดไปกับ DAY เดิม · ทริปที่ไม่ได้เปิดอยู่ก็ทำให้ */
-function rsvPlanDates(t, withFlights, oldStart) {
+let RP_WAS = null;   // v158: วันที่เดิมของแต่ละวัน (id → วันที่) ระหว่างจัดใหม่หลังเลื่อน/เพิ่ม/ลบวัน
+const rpWas = (days, start) => new Map((days || []).map((d, i) => { const x = parseISO(start); x.setDate(x.getDate() + i); return [d.id, isoOf(x)]; }));
+/* v158: เพื่อนเลื่อนวันเริ่มหรือลบวัน = เที่ยวบินของเครื่องนี้ที่เคยอยู่ในแผน กลับไปวันตามตั๋ว · วันตั๋วอยู่นอกทริปแล้ว = เอาออกจากแผนและบอก */
+let RP_OUT = "";   // ข้อความให้ stSyncTrip แจ้งหลังรวม
+function rpFlightDates(days0) {
+  const inDays = (l, f) => (l || []).some(d => (d.points || []).some(p => flMine(p, f))), off = S.flights.filter(f => { if (!f.date || !inDays(days0, f)) return false; const i = rpDayAt(f.date); return i < 0 ? inDays(S.days, f) || !f.noAir : !inDays([S.days[i]], f) || S.days.some((d, k) => k !== i && inDays([d], f)); });
+  const old = new Set(RP_WAS ? RP_WAS.values() : []), back = S.flights.filter(f => f.date && !f.noAir && !off.includes(f) && RP_WAS && !old.has(f.date) && rpDayAt(f.date) >= 0 && !inDays(S.days, f));   // เพื่อนเพิ่มวัน = เที่ยวที่เคยอยู่นอกทริปกลับเข้าแผน
+  if (!off.length && !back.length) return 0;
+  off.forEach(f => flUnplace(f, flLegText(f))); addFlightsToDays(off.concat(back));
+  S.days.forEach(d => { if (/^✈ /.test(d.title || "") && !(d.points || []).some(p => p.kind === "air")) d.title = "วันที่ " + d.no; });
+  rpAirDesc(); save();
+  const out = off.filter(f => rpDayAt(f.date) < 0); if (out.length) RP_OUT = "เพื่อนเปลี่ยนวันทริป เที่ยวบิน " + out.map(f => f.no || f.from + "→" + f.to).join(", ") + " อยู่นอกวันทริปแล้ว (ตั๋วยังอยู่ในหน้าเที่ยวบิน)";
+  return off.length + back.length;
+}
+function rsvPlanDates(t, withFlights, oldStart, wasDays, days0) {
   const was = ALL.active, other = t && t.id !== was; if (other) { ALL.active = t.id; setActiveData(t.data); }
-  try { const l = rsvLoad().filter(r => withFlights || r.type !== "flight"); if (l.length) rsvPlanSync(l, l, true);
+  RP_WAS = wasDays || (oldStart ? rpWas(S.days, oldStart) : null);
+  try { const l = rsvLoad().filter(r => withFlights || r.type !== "flight"); if (l.length) rsvPlanSync(l, l, true); if (days0) rpFlightDates(days0);
     if (oldStart) {   // เที่ยวบินที่เคยอยู่นอกช่วงทริปแล้วกลับเข้ามา = ใส่สนามบินให้อีกครั้ง
       const n = Math.round((parseISO(t.start) - parseISO(oldStart)) / 864e5), was0 = iso => { const i = rpDayAt(iso); return i >= 0 && i + n >= 0 && i + n < S.days.length; };
       if (addFlightsToDays(S.flights.filter(f => rpDayAt(f.date) >= 0 && !was0(f.date)))) { rpAirDesc(); save(); }
     } }
-  finally { if (other) { ALL.active = was; setActiveData(activeTrip().data); save(); renderAll(); } }
+  finally { RP_WAS = null; if (other) { ALL.active = was; setActiveData(activeTrip().data); save(); renderAll(); } }
 }
 /* เทียบก่อน/หลังบันทึก ทำเฉพาะรายการที่เปลี่ยน · force = ทำทุกรายการ (ปุ่ม "อัปเดตลงแผนทุกวัน") */
 function rsvPlanSync(before, after, force) {

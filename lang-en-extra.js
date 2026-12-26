@@ -2083,5 +2083,6 @@ Object.assign(LANG_EN, {
   "วัน เวลา และเลขไฟลต์ที่แก้ตรงนี้ ใช้กับทุกคนในเที่ยวนี้ · ที่นั่ง รหัสจอง หรือเปลี่ยนแค่คนเดียว ให้แตะชื่อคนนั้นในการ์ดเที่ยวบิน": "Date, times and flight number here apply to everyone on this flight · For seats, booking codes or a change for one person, tap their name on the flight card",
   "แพนด้า": "Pandas",
   "(คุณ)": "(you)",
-  "คุณกับเพื่อนแก้จุดเดียวกัน ใช้อันที่แก้ทีหลัง อีกแบบเก็บไว้ที่ 👥 สมาชิก": "You and a friend edited the same thing. The later edit was used; the other version is kept under 👥 Members"
+  "คุณกับเพื่อนแก้จุดเดียวกัน ใช้อันที่แก้ทีหลัง อีกแบบเก็บไว้ที่ 👥 สมาชิก": "You and a friend edited the same thing. The later edit was used; the other version is kept under 👥 Members",
+  "เพื่อนเปลี่ยนวันทริป เที่ยวบิน {*} อยู่นอกวันทริปแล้ว (ตั๋วยังอยู่ในหน้าเที่ยวบิน)": "A friend changed the trip dates. Flight {1} is now outside the trip (your ticket is still on the flights page)"
 });
