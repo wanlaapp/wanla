@@ -69,7 +69,7 @@ function nearbyList(ll, R, ints, food) {
     if (seen.has(r[2])) return;
     const p = GEO.fromWgs([r[0], r[1]], countryOfCity(city)), d = km(ll, p); if (d > R || d < .03) return;
     const kd = POI_KIND[r[5]] || POI_KIND.attraction, en = r[3] || r[7] || "", main = r[4] || en || r[2];
-    out.push({ name: main, zh: r[2], en, sub: kd[1], tag: kd[2], icon: kd[0], ll: p, d, sc: r[6], desc: kd[1], kind: r[5], angle: nbAngle(r[2]) });
+    out.push({ name: main, disp: LANG === "en" ? en || r[2] : main, zh: r[2], en, sub: kd[1], tag: kd[2], icon: kd[0], ll: p, d, sc: r[6], desc: kd[1], kind: r[5], angle: nbAngle(r[2]) });
   });
   if (ints.length && intWantsFood(ints) && food) {   // ร้านคาเฟ่/อาหาร/หมาล่าจากข้อมูลจริง เฉพาะที่ตรงหมวดที่เลือก (ใกล้สุด 12 ร้าน)
     const co = countryOfCity(city), w = GEO.toWgs(ll, co);

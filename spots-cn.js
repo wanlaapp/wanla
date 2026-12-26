@@ -23,13 +23,15 @@ const cnPending = c => CN_SPOT_CITIES.includes(c) && CN_LOAD[c] !== true;
 /* ไฟล์ข้อมูลเรียกฟังก์ชันนี้: ต่อท้าย SUGGEST[เมือง] (ข้ามชื่อจีนที่มีอยู่แล้ว) และฐานของ trending.js (กันถูกล้างตอนซ้อนข้อมูล OTA) */
 /* ชื่อที่แสดง: โหมด EN ไม่โชว์ชื่อไทย (ถอดเสียง) ให้ใช้อังกฤษ/จีนแทน; ชื่อที่บันทึกลงทริปยังเป็นชื่อไทย */
 function spDisp(s) { return LANG === "en" && s.th ? (s.en || s.zh) : s.name; }
+/* ชื่อไทยที่แปลเอง (poi-th.js) ใช้เมื่อข้อมูลเมืองไม่มีชื่อไทย */
+const cnTh = (city, zh) => typeof poiTh === "function" ? poiTh(city, zh) : "";
 function cnSpots(city, rows) {
   const a = SUGGEST[city] || (SUGGEST[city] = []), have = new Set(a.map(s => s.zh));
   rows.forEach(r => {
     const sb = CN_SUB[r[1]]; if (!sb || have.has(r[2])) return; have.add(r[2]);
-    const km = r[6] || 0, s = { tag: CN_TAG[r[0]] || "see", sub: sb[0], name: r[7] || r[2], zh: r[2], en: r[3] || "", w: [r[4], r[5]], desc: km ? "ทริปวันเดียว" : sb[1] };
+    const km = r[6] || 0, s = { tag: CN_TAG[r[0]] || "see", sub: sb[0], name: r[7] || cnTh(city, r[2]) || r[2], zh: r[2], en: r[3] || "", w: [r[4], r[5]], desc: km ? "ทริปวันเดียว" : sb[1] };
     if (km) s.day = km;
-    if (r[7]) { s.th = 1; if (r[8]) s.tr = 1; }
+    if (r[7]) { s.th = 1; if (r[8]) s.tr = 1; } else if (s.name !== s.zh) s.th = s.tr = 1;
     a.push(s);
     if (typeof TR_BASE !== "undefined" && TR_BASE[city]) TR_BASE[city].push(Object.assign({}, s));
   });
@@ -45,8 +47,8 @@ function cnPhoto(city, rows) {
       if (ex) { ex.pw = 1; if (ph && !ex.ph) ex.ph = ph; return; }
       if (r[0] !== 0 || k > 0 && !lists[0]) return;
       const sc = r[12] || "v", sb = CN_SUB[sc] || CN_SUB.v, km = r[11] || 0;   // แถวชุดใหม่: [9]=ชื่อไทย [10]=ถอดเสียง [11]=ทริปวันเดียวกี่กม. [12]=รหัสประเภทย่อย (ไม่มี = จุดชมวิว)
-      const s = { tag: sc === "c" ? "cafe" : sc === "g" ? "eat" : "see", sub: sb[0], name: r[9] || r[1], zh: r[1], en: r[2] || "", w: [r[3], r[4]], desc: km ? "ทริปวันเดียว" : sc === "v" ? "มุมถ่ายรูป" : sb[1], pw: 1, ps: 1 };
-      if (r[9]) { s.th = 1; if (r[10]) s.tr = 1; }
+      const s = { tag: sc === "c" ? "cafe" : sc === "g" ? "eat" : "see", sub: sb[0], name: r[9] || cnTh(city, r[1]) || r[1], zh: r[1], en: r[2] || "", w: [r[3], r[4]], desc: km ? "ทริปวันเดียว" : sc === "v" ? "มุมถ่ายรูป" : sb[1], pw: 1, ps: 1 };
+      if (r[9]) { s.th = 1; if (r[10]) s.tr = 1; } else if (s.name !== s.zh) s.th = s.tr = 1;
       if (km) s.day = km;
       if (ph) s.ph = ph; a.push(s);
     });
@@ -63,10 +65,10 @@ function cnDeep(city, rows) {
     const ph = r[12] ? { f: r[12], a: r[13] || "", l: r[14] || "" } : null;
     if (r[0] === 1) { lists.forEach(a => { const ex = a.find(s => s.zh === r[3]); if (!ex) return; if (r[8]) ex.wk = r[8]; if (r[7] && !ex.ml) ex.ml = r[7]; if (ph && !ex.ph) ex.ph = ph; if (r[15]) ex.pw = 1; }); return; }
     if (have.has(r[3])) return; have.add(r[3]);
-    const sb = CN_SUB[r[2]] || CN_SUB.g, s = { tag: CN_DTAG[r[1]] || "see", sub: sb[0], name: r[10] || r[3], zh: r[3], en: r[4] || "", w: [r[5], r[6]], desc: sb[1] };
+    const sb = CN_SUB[r[2]] || CN_SUB.g, s = { tag: CN_DTAG[r[1]] || "see", sub: sb[0], name: r[10] || cnTh(city, r[3]) || r[3], zh: r[3], en: r[4] || "", w: [r[5], r[6]], desc: sb[1] };
     if (r[1] === "e" || r[1] === "c") s.ml = r[7] || 0;
     if (r[8]) s.wk = r[8]; if (r[9]) s.hr = r[9];
-    if (r[10]) { s.th = 1; if (r[11]) s.tr = 1; }
+    if (r[10]) { s.th = 1; if (r[11]) s.tr = 1; } else if (s.name !== s.zh) s.th = s.tr = 1;
     if (ph) s.ph = ph; if (r[15]) s.pw = 1;
     lists.forEach((a, k) => a.push(k ? Object.assign({}, s) : s));
   });
@@ -85,8 +87,8 @@ function cnTrips(city, rows) {
       if (s) { s.dt = { st: r.st, d: r }; if (!s.w && !s.ll) s.w = r.w; if (ph && !s.ph) s.ph = ph; return; }   // จุดเดิมที่ไม่มีพิกัด: ใช้พิกัด Wikidata/OSM ของไฟล์ทริป (ไม่เดา)
       if (ex0) return;
       const sb = CN_SUB[r.sub] || CN_SUB.a;
-      s = { tag: "see", sub: sb[0], name: r.th || r.z, zh: r.z, en: r.e || "", w: r.w, desc: sb[1], day: Math.max(1, Math.round(r.km)), dt: { st: r.st, d: r } };
-      if (r.th) { s.th = 1; if (r.tr) s.tr = 1; }
+      s = { tag: "see", sub: sb[0], name: r.th || cnTh(city, r.z) || r.z, zh: r.z, en: r.e || "", w: r.w, desc: sb[1], day: Math.max(1, Math.round(r.km)), dt: { st: r.st, d: r } };
+      if (r.th) { s.th = 1; if (r.tr) s.tr = 1; } else if (s.name !== s.zh) s.th = s.tr = 1;
       if (ph) s.ph = ph;
       a.push(s);
     });
@@ -201,7 +203,7 @@ function cnTrendApply(city) {
   TK_D.R.filter(r => ttOk(r) && r.c === city).forEach(r => {
     let hit = false; const zs = r.m || [r.z];
     lists.forEach(a => { const s = a.find(x => zs.includes(x.zh)); if (s) { if (!s.tk) { s.tk = r; ttOwn(s).tk = r; } hit = true; } });
-    if (!hit && !r.m) lists.forEach(a => { const o = { tag: "see", sub: "attraction", name: r.z, zh: r.z, en: r.e || "", desc: "จุดท่องเที่ยว", tk: r, ttGen: 1 }; if (Array.isArray(r.w)) o.w = r.w; a.push(o); });
+    if (!hit && !r.m) lists.forEach(a => { const o = { tag: "see", sub: "attraction", name: cnTh(city, r.z) || r.z, zh: r.z, en: r.e || "", desc: "จุดท่องเที่ยว", tk: r, ttGen: 1 }; if (o.name !== o.zh) o.th = o.tr = 1; if (Array.isArray(r.w)) o.w = r.w; a.push(o); });
   });
   /* ชื่อสถานที่จากบทความสาธารณะ (ชื่อ + ที่ตั้งธรรมดา ไม่มีป้าย): ตรงจุดเดิม (ชื่อจีนเท่ากัน หรือ m) = ไม่แตะ ไม่สร้างซ้ำ · ไม่ตรง = จุดใหม่ติด ttGen (ล้างและสร้างใหม่ทุกครั้งเหมือนข้างบน) · มีพิกัด = ขึ้นแผนที่ · ไม่มี = รายการอย่างเดียว */
   if (RN_D.c === city && ttOk(RN_D)) RN_D.R.forEach(r => {
@@ -209,7 +211,7 @@ function cnTrendApply(city) {
     lists.forEach(a => { const x = a.find(y => zs.includes(y.zh)); if (!x) return; hit = true; rnBind(x, r); });   // ตรงจุดเดิม: ผูกแหล่งเป็นรายการ (ไม่แตะชื่อ/พิกัด/ป้ายเดิม · ไม่ผูกซ้ำแหล่งเดียวกัน)
     if (hit) return;
     const k = RN_K[r.k]; if (!k) return;
-    lists.forEach(a => { const o = { tag: k[0], sub: k[1], name: r.th || r.z, zh: r.z, en: r.e || "", desc: k[2], rn: [r], ttGen: 1 }; if (r.th) { o.th = 1; o.tr = 1; } if (r.a) o.ar = r.a; if (r.k === "p") { o.pw = 1; o.ps = 1; } if (Array.isArray(r.w)) o.w = r.w; a.push(o); });
+    lists.forEach(a => { const o = { tag: k[0], sub: k[1], name: r.th || cnTh(city, r.z) || r.z, zh: r.z, en: r.e || "", desc: k[2], rn: [r], ttGen: 1 }; if (o.name !== o.zh) { o.th = 1; o.tr = 1; } if (r.a) o.ar = r.a; if (r.k === "p") { o.pw = 1; o.ps = 1; } if (Array.isArray(r.w)) o.w = r.w; a.push(o); });
   });
 }
 const RN_K = { s: ["see", "attraction", "จุดท่องเที่ยว"], p: ["see", "viewpoint", "มุมถ่ายรูป"], c: ["cafe", "cafe", "คาเฟ่"], e: ["eat", "restaurant_general", "ร้านอาหาร"] };

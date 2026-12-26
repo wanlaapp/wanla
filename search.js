@@ -193,14 +193,14 @@ async function findPlaces(q, anchor) {
     const nameHit = byName(s.name) || byName(s.zh) || byName(s.en) || kwHit(s) || nm(s.name, s.zh, s.en, s.kw);
     if (word && city && c !== city && !nameHit) return;
     if (nameHit || (word && (hitZh(s.zh) || (word.photo && s.photo) || (word.tag === s.tag && !word.zh.length && !word.kinds && !word.photo))))
-      add({ star: true, sameCity: !city || c === city, nameHit, name: s.name, zh: s.zh, en: s.en, sub: s.desc + (suggestLL(s) ? "" : " · พิกัด: " + navName(tripCountry()) + " จะหาให้ตอนกดนำทาง"), type: (s.photo ? "📸 จุดถ่ายรูปฮิต · " : "⭐ ที่เที่ยวแนะนำ · ") + (trHasBadge(s) ? trBadgeText(s) + " · " : "") + TAG[s.tag], tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
+      add({ star: true, sameCity: !city || c === city, nameHit, name: s.name, disp: typeof spDisp === "function" ? spDisp(s) : s.name, zh: s.zh, en: s.en, sub: s.desc + (suggestLL(s) ? "" : " · พิกัด: " + navName(tripCountry()) + " จะหาให้ตอนกดนำทาง"), type: (s.photo ? "📸 จุดถ่ายรูปฮิต · " : "⭐ ที่เที่ยวแนะนำ · ") + (trHasBadge(s) ? trBadgeText(s) + " · " : "") + TAG[s.tag], tag: s.tag, icon: TAGI[s.tag], ll: suggestLL(s) });
   }));
   if (city) {
     (POI[city] || []).forEach(r => {
       const kd = POI_KIND[r[5]] || POI_KIND.attraction;
       const nameHit = byName(r[2]) || byName(r[3]) || byName(r[4]) || byName(r[7]) || nm(r[2], r[3], r[4], r[7]);
       const hit = nameHit || (word && ((word.kinds && word.kinds.includes(r[5]) && !(word.not || []).some(k => r[2].includes(k))) || (hitZh(r[2]) && word.tag !== "eat" && word.tag !== "cafe")));
-      if (hit) add({ nameHit, name: r[4] || r[3] || r[7] || r[2], zh: r[2], en: r[3] || r[7] || "", sub: kd[1], type: kd[0] + " " + kd[1], tag: kd[2], icon: kd[0], ll: GEO.fromWgs([r[0], r[1]], countryOfCity(city)) });
+      if (hit) add({ nameHit, name: r[4] || r[3] || r[7] || r[2], disp: LANG === "en" ? r[3] || r[7] || r[2] : "", zh: r[2], en: r[3] || r[7] || "", sub: kd[1], type: kd[0] + " " + kd[1], tag: kd[2], icon: kd[0], ll: GEO.fromWgs([r[0], r[1]], countryOfCity(city)) });
     });
     const food = await loadFood(city);
     food.forEach(r => {
@@ -216,7 +216,8 @@ async function findPlaces(q, anchor) {
   }
   const rank = x => {
     const d = x.d ?? 50, cb = x.sameCity === false ? 500 : 0;
-    return cb + (x.star && x.nameHit ? d - 1000 : x.nameHit ? d - 100 : word ? d - (x.star ? .5 : 0) : d + (x.food ? 4 : 0) - (x.star ? 8 : 0));
+    const ex = qn.length >= 2 && [x.name, x.zh, x.en].some(s => s && normName(s).includes(qn)) ? 2000 : 0;   // ชื่อมีคำค้นทั้งคำ มาก่อนที่ตรงแค่คำขยาย (สวน → park)
+    return cb - ex + (x.star && x.nameHit ? d - 1000 : x.nameHit ? d - 100 : word ? d - (x.star ? .5 : 0) : d + (x.food ? 4 : 0) - (x.star ? 8 : 0));
   };
   out.sort((a, b) => rank(a) - rank(b));
   return { word, city, list: out.slice(0, 30) };
@@ -330,7 +331,7 @@ function bindFindBox(onPick, onAdd, onToggle) {
   const nb = $("#fd-nb"); if (nb) nb.onclick = () => { const a = an[sel ? +sel.value : 0]; if (a && a.ll && typeof nearbyDialog === "function") nearbyDialog(a.ll, a.nm || a.label, a.at); };
   let seq = 0, timer = null, last = { list: [] };
   const anchor = () => an[sel ? +sel.value : 0] || an[0] || { ll: null, label: "" };
-  const row = (x, i) => `<div class="sg-row fd-row" data-fdpick="${i}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.name)}</b>${x.en && x.en !== x.name ? `<span class="sg-en">${esc(x.en)}</span>` : ""}${x.zh !== x.name ? `<span class="sg-z">${esc(x.zh)}</span>` : ""}${x.type ? `<span class="fd-type">${esc(x.type)}</span>` : ""}${x.sub && x.type && !x.type.includes(x.sub) && !x.sub.startsWith(x.type.replace(/^\S+ /, "")) ? `<span class="sg-d">${esc(x.sub)}</span>` : ""}${anchor().ll && x.d != null ? `<span class="nb-m">${fmtDist(x.d)} จาก${esc(anchor().label.replace(/^ที่พัก: /, "ที่พัก ").replace(/^\d+\. /, ""))}${x.d < 2.5 ? " · เดิน ~" + walkMin(x.d) + " นาที" : ""}</span>` : ""}<span class="fd-links">${x.ll ? `<a class="rw-lk" href="${esc(markerUrl(x.ll, x.zh))}" target="_blank" rel="noopener">📍 ดูหมุด</a>` : ""}${reviewLinkHTML(x, "⭐ คะแนน/รีวิว")}</span></div><button class="sg-add" data-fdadd="${i}" aria-label="เพิ่ม ${esc(x.name)}">+</button></div>`;
+  const row = (x, i) => `<div class="sg-row fd-row" data-fdpick="${i}">${placeThumb(x.zh, x.icon)}<div class="sg-b"><b>${x.star ? "⭐ " : ""}${esc(x.disp || x.name)}</b>${x.en && x.en !== (x.disp || x.name) ? `<span class="sg-en">${esc(x.en)}</span>` : ""}${x.zh !== (x.disp || x.name) ? `<span class="sg-z">${esc(x.zh)}</span>` : ""}${x.type ? `<span class="fd-type">${esc(x.type)}</span>` : ""}${x.sub && x.type && !x.type.includes(x.sub) && !x.sub.startsWith(x.type.replace(/^\S+ /, "")) ? `<span class="sg-d">${esc(x.sub)}</span>` : ""}${anchor().ll && x.d != null ? `<span class="nb-m">${fmtDist(x.d)} จาก${esc(anchor().label.replace(/^ที่พัก: /, "ที่พัก ").replace(/^\d+\. /, ""))}${x.d < 2.5 ? " · เดิน ~" + walkMin(x.d) + " นาที" : ""}</span>` : ""}<span class="fd-links">${x.ll ? `<a class="rw-lk" href="${esc(markerUrl(x.ll, x.zh))}" target="_blank" rel="noopener">📍 ดูหมุด</a>` : ""}${reviewLinkHTML(x, "⭐ คะแนน/รีวิว")}</span></div><button class="sg-add" data-fdadd="${i}" aria-label="เพิ่ม ${esc(x.name)}">+</button></div>`;
   const draw = (r, web, loadingWeb, parsed) => {
     const raw = inp.value.trim();
     if (!raw) { res.innerHTML = ""; onToggle && onToggle(false); return; }
