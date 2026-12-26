@@ -206,6 +206,13 @@ function holidayDayHTML(di) {
   return out.length ? `<div class="hol-box">${out.join("")}</div>` : "";
 }
 
+/* แถบสั้นในหัววันของแผนรายวัน: เฉพาะวันที่คนแน่น/ช่วงเดินทางกลับ ของประเทศวันนั้น (รายละเอียดเต็มอยู่ในปฏิทิน) */
+function holidayLineHTML(di) {
+  let iso; try { iso = tripISO(di); } catch (e) { return ""; }
+  const c = iso && HOLIDAYS[dayCountryOf(di)] ? crowdOf(dayCountryOf(di), iso) : null;
+  return c && c.lv >= 1 ? `<div class="hol-chip c${c.lv} day-hol" role="note">${esc(c.txt)}</div>` : "";
+}
+
 /* ---------- แนะนำเมืองตามช่วงเวลา ---------- */
 /* คะแนนรายเดือน ม.ค.–ธ.ค. (0 แย่ … 3 ดีที่สุด) จากภูมิอากาศทั่วไป ไม่ใช่การรับประกัน */
 const CITY_SEASON = {

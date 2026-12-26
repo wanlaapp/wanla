@@ -2027,5 +2027,8 @@ Object.assign(LANG_EN, {
   "โอซาก้า": "Osaka",
   "เกียวโต": "Kyoto",
   "ซัปโปโร": "Sapporo",
-  "ฟุกุโอกะ": "Fukuoka"
+  "ฟุกุโอกะ": "Fukuoka",
+  "ค้นออนไลน์ไม่ได้ชั่วคราว แสดงเฉพาะที่มีในแอป กดปุ่มด้านล่างเพื่อค้นใน {*}": "Online search is unavailable right now. Showing places in the app only. Use the button below to search in {1}",
+  "ไม่พบในแอป และค้นออนไลน์ไม่ได้ชั่วคราว กดปุ่มด้านล่างเพื่อค้นใน {*}": "Not found in the app, and online search is unavailable right now. Use the button below to search in {1}",
+  "ช้อป/ห้าง": "Shopping / malls"
 });

@@ -1690,3 +1690,7 @@ input[type=date].fld::-webkit-date-and-time-value,input[type=time].fld::-webkit-
 /* v147: จอแคบมาก ช่องวันที่สองช่องต่อแถวตัดเลขปี */
 @media (max-width:340px){.wz-grid>label:has([type=date]),.fl-grid>label:has([type=date]){grid-column:1/-1}}
 .w-row .w-step button{width:44px;height:44px}
+/* v149: แถบวันหยุดในหัววัน · หมายเหตุใต้แผนที่เว้นที่ให้ปุ่ม + ลอยมุมขวาล่าง */
+.day-hol{margin:6px 16px 8px}
+.map-note{margin:6px 16px 0;font-size:var(--f15,15px)}
+@media (max-width:640px){.map-note{padding-right:60px}}

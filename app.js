@@ -82,6 +82,9 @@ function hereOf(day, seq) {
   const name = String(p.name).split(" · ")[0];
   return { p, id: p.kind === "stop" ? "stop-" + p.no : "", label: ticked ? `ตามแผน: อยู่ที่จุดที่ ${p.no} ${name}` : `ตามแผน: จุดเริ่มต้นของวัน ${name}` };
 }
+/* ช่วงถัดไปจากจุดที่อยู่เดินทางด้วยอะไร: ขับรถ = หมุดเป็นรูปรถ ไม่ใช่คนเดิน */
+function hereMode(day, seq) { const h = hereOf(day, seq), i = h ? seq.indexOf(h.p) : -1, n = i >= 0 ? seq[i + 1] : null, e = n ? legEstimate(h.p, n) : null; return e ? e.mode : ""; }
+const CAR_PATH = '<path fill="currentColor" d="M5.2 11 6.7 6.6A2.4 2.4 0 0 1 9 5h6a2.4 2.4 0 0 1 2.3 1.6L18.8 11A2.2 2.2 0 0 1 20.5 13.100v4.400a1 1 0 0 1-1 1h-1.300a1 1 0 0 1-1-1v-.8H6.800v.8a1 1 0 0 1-1 1H4.500a1 1 0 0 1-1-1v-4.400A2.2 2.2 0 0 1 5.200 11Zm2.200-.2h9.200l-1.100-3.300a.6.6 0 0 0-.6-.4H9.100a.6.6 0 0 0-.6.4L7.400 10.800Zm-.2 4.200a1.150 1.150 0 1 0 0-2.300 1.150 1.150 0 0 0 0 2.300Zm9.600 0a1.150 1.150 0 1 0 0-2.300 1.150 1.150 0 0 0 0 2.300Z"/>', carIcon = () => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">${CAR_PATH}</svg>`;
 /* แตะไอคอนคน = เลื่อนไปการ์ดของจุดนั้น (จุดเริ่มต้นที่ไม่ใช่จุดเที่ยว = การ์ดใบแรก) */
 function goHere(id) {
   const el = id ? document.getElementById(id) : document.querySelector("#v-days .list > .stop");
@@ -101,7 +104,7 @@ function hereSVG(x, y, h, side) {   // ไอคอนอยู่ข้าง�
   const f = s === "left" ? -1 : 1, up = s === "up", cx = up ? 0 : 28 * f, cy = up ? -28 : 0;
   const box = up ? 'x="-22" y="-52"' : `x="${f > 0 ? 8 : -52}" y="-22"`;
   const tail = up ? "M-6,-15 L0,-8 L6,-15 Z" : `M${15 * f},-6 L${8 * f},0 L${15 * f},6 Z`;
-  return `<g class="here-svg" data-here="${h.id}" role="button" tabindex="0" aria-label="${esc(h.label)}" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${u.toFixed(3)})"><rect ${box} width="44" height="44" fill="transparent"/><path class="here-tail" d="${tail}"/><circle class="here-c" cx="${cx}" cy="${cy}" r="15"/><g transform="translate(${cx - 9},${cy - 9}) scale(.75)">${PERSON_PATH}</g></g>`;
+  return `<g class="here-svg" data-here="${h.id}" role="button" tabindex="0" aria-label="${esc(h.label)}" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${u.toFixed(3)})"><rect ${box} width="44" height="44" fill="transparent"/><path class="here-tail" d="${tail}"/><circle class="here-c" cx="${cx}" cy="${cy}" r="15"/><g transform="translate(${cx - 9},${cy - 9}) scale(.75)">${h.mode === "car" ? CAR_PATH : PERSON_PATH}</g></g>`;
 }
 
 /* ===== map (SVG ออฟไลน์) ===== */
@@ -169,7 +172,8 @@ function drawMap(day, seq, ov) {
     n.lab = right ? "right" : "left";
     labs += `<text class="m-lab" x="${(right ? x + dx : x - dx).toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${right ? "start" : "end"}">${esc(name)}</text>`;
   });
-  const h = hereOf(day, seq), here = h && h.p._n ? hereSVG(h.p._n.xy[0], h.p._n.xy[1], h, { right: "left", left: "right" }[h.p._n.lab]) : "";
+  const h = hereOf(day, seq); if (h) h.mode = hereMode(day, seq);
+  const here = h && h.p._n ? hereSVG(h.p._n.xy[0], h.p._n.xy[1], h, { right: "left", left: "right" }[h.p._n.lab]) : "";
   const kmPerPx = km([minX / kx, -maxY], [(minX + 100 / s) / kx, -maxY]) / 100;
   const nice = [.1, .2, .5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
   const bk = nice.filter(v => v / kmPerPx <= 130).pop() || .1, bp = bk / kmPerPx;
@@ -231,7 +235,7 @@ function stopHTML(p, prev, i, total, isExtra) {
     // ปุ่มหลักปุ่มเดียว: นำทางจากตำแหน่งปัจจุบันด้วย Amap ตัวเลือกอื่นอยู่ในเมนู "⋯"
     SHEETS.push({ p, prev, i, k, isExtra });
     const dkN = S.days[cur].id, nextP = S.days[cur].points.find(q => (q.kind || "stop") === "stop" && !(S.done && S.done[dkN + "|" + q.zh]));   // การ์ดแรกที่ยังไม่ไปเป็นปุ่มส้ม ที่เหลือเป็นปุ่มเส้นขอบ
-    acts = `<a class="btn go" href="${esc(goUrl(p))}" target="_blank" rel="noopener" aria-label="พาไปเลย"><span class="gi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><span>พาไปเลย</span></a><button class="btn more-btn" data-sheet="${SHEETS.length - 1}" aria-label="ตัวเลือกเพิ่มเติม">⋯</button>`;
+    acts = `<a class="btn go" href="${esc(goUrl(p, isExtra ? null : prev))}" target="_blank" rel="noopener" aria-label="พาไปเลย"><span class="gi" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><span>พาไปเลย</span></a><button class="btn more-btn" data-sheet="${SHEETS.length - 1}" aria-label="ตัวเลือกเพิ่มเติม">⋯</button>`;
   }
   else if (k === "air" && !isExtra) {   // สนามบิน/เที่ยวบิน: มีปุ่ม ⋯ ให้แก้ไขเที่ยวบิน · เอาสนามบินออก · ลบเที่ยวบิน (เดิมไม่มีปุ่มเลย)
     SHEETS.push({ p, prev, i, k, isExtra });
@@ -251,7 +255,9 @@ function stopHTML(p, prev, i, total, isExtra) {
 const airDesc = d => String(d || "").split(" · ").filter(x => x && !/^(?:ออก|ถึง|ต่อเครื่อง) \d{1,2}:\d{2}$/.test(x.trim())).join(" · ");
 /* ===== แผ่นเมนู "⋯" ของการ์ดสถานที่ ===== */
 let SHEETS = [];
-const goUrl = p => p.ll ? NAV.route(null, p, "bus", placeCountry(p)) : amapOpen(p);
+/* วิธีเดินทางของช่วงที่จะไปถึงจุดนี้ (ที่ผู้ใช้เลือกหรืออัตโนมัติ) → โหมดของแอปนำทาง: ไกล/นอกเมือง = รถยนต์ ใกล้ = เดิน ที่เหลือ = ขนส่งสาธารณะ */
+const legNavMode = (prev, p) => { const e = prev && prev.kind !== "air" ? legEstimate(prev, p) : null; return e && (e.mode === "car" || e.mode === "walk") ? e.mode : "bus"; };
+const goUrl = (p, prev) => p.ll ? NAV.route(null, p, legNavMode(prev, p), placeCountry(p)) : amapOpen(p);
 function openSheet(idx) {
   const s = SHEETS[idx]; if (!s) return; LAST_SHEET = idx;
   const { p, prev, i, k, isExtra } = s;
@@ -383,7 +389,7 @@ function nextStopHTML(seq, day) {
   return `<div class="nx"><div class="nx-k"><span>จุดต่อไป</span><b>${stops.length - left.length + 1}/${stops.length}</b></div>
     <div class="nx-r"><span class="tl-n" style="--c:${day.c}">${nx.no}</span><div class="nx-b"><div class="nx-n">${esc(String(nx.name).split(" · ")[0])}</div><div class="cn">${esc(nx.zh)}</div></div></div>
     <div class="nx-m">${tm != null ? `<b class="nx-t">${hhmm(tm)}</b>` : ""}${e ? `<span>เดินทาง</span> <b>${fmtMin(e.min)}</b>` : ""}</div>
-    <a class="btn primary nx-go" href="${esc(goUrl(nx))}" target="_blank" rel="noopener">พาไปเลย</a>
+    <a class="btn primary nx-go" href="${esc(goUrl(nx, prev))}" target="_blank" rel="noopener">พาไปเลย</a>
     ${auto}</div>`;
 }
 /* วันบินที่มีที่เที่ยวด้วย: แผนที่โชว์เมืองที่เที่ยว ไม่ปักสนามบิน (เส้นบินอยู่ในหัวข้อเที่ยวบินด้านล่าง) · จุดเที่ยว/ที่พักกระจายหลายเมือง = ใช้แผนที่ภาพรวมเหมือนเดิม */
@@ -434,9 +440,9 @@ function renderDays() {
   const prog = stopsAll ? `<div class="prog"><div class="prog-bar"><i style="width:${Math.round(doneN / stopsAll * 100)}%"></i></div><span>ไปแล้ว ${doneN}/${stopsAll} จุด</span></div>` : "";
   const pager = `<div class="pager">${cur > 0 ? `<button class="btn" data-go="${cur - 1}">← ${esc(S.days[cur - 1].short)}</button>` : "<span></span>"}${cur < S.days.length - 1 ? `<button class="btn" style="--c:${S.days[cur + 1].c}" data-go="${cur + 1}">${esc(S.days[cur + 1].short)} ${esc(S.days[cur + 1].title)} →</button>` : ""}</div>`;
   $("#v-days").innerHTML = `${typeof wizBannerHTML === "function" ? wizBannerHTML() : ""}<div class="card" style="--c:${day.c}">
-    <div class="day-head">${/^วันที่\s*\d+$/.test(day.title) ? "" : `<span class="no">DAY ${esc(day.no)}</span>`}<h2>${esc(day.title)} <span id="wx-box">${typeof wxPill === "function" ? wxPill(cur) : ""}</span></h2></div>${airportCardHTML(cur)}${nextStopHTML(seq, day)}
+    <div class="day-head">${/^วันที่\s*\d+$/.test(day.title) ? "" : `<span class="no">DAY ${esc(day.no)}</span>`}<h2>${esc(day.title)} <span id="wx-box">${typeof wxPill === "function" ? wxPill(cur) : ""}</span></h2></div>${typeof holidayLineHTML === "function" ? holidayLineHTML(cur) : ""}${airportCardHTML(cur)}${nextStopHTML(seq, day)}
     <div class="mapbox" style="padding:0 10px">${useGL ? `<div class="mapwrap"><div id="daymap-ph"></div>${mapOverlayHTML(seq)}</div>${cityMap ? offlineBarHTML() : ""}` : noCoords ? `<div class="warn" style="margin:6px 0">จุดวันนี้ยังไม่มีพิกัด — แตะ "พาไปเลย" เพื่อให้ ${navName(dayCountry)} หาตำแหน่งให้</div>` : `<div class="mapwrap flat">${fly ? flightMapSVG(day, seq, true) : drawMap(day, mapSeq, sumInfo.stops.length > 0)}${mapOverlayHTML(seq)}</div>${cityDead ? offlineBarHTML() : ""}`}${sumInfo.est ? estNote() : ""}</div>
-    ${mapNote ? `<p class="mut" style="margin:6px 16px 0;font-size:15px">${mapNote}</p>` : ""}
+    ${mapNote ? `<p class="mut map-note">${mapNote}</p>` : ""}
     <div class="toolbar" style="--c:${day.c}">
       ${allLink ? `<a class="btn" href="${esc(allLink)}" target="_blank" rel="noopener">${IC.pin}${dayCountry === "cn" ? "เปิดทั้งวันใน Amap" : "เปิดเส้นทางทั้งวันใน " + navName(dayCountry)}</a>` : ""}
       <button class="btn" id="b-edit">${editing ? "เสร็จการแก้ไข" : "แก้ไขลำดับ"}</button>
@@ -460,9 +466,10 @@ function renderDays() {
   }
   if (cityMap || cityDead) refreshOfflineBars();
   const di = cur;
-  loadWeather(() => { const b = document.getElementById("wx-box"); if (b && cur === di) b.innerHTML = wxPill(di); if (!wxChipsDone) { wxChipsDone = true; renderChips(); } });
+  loadWeather(() => { const b = document.getElementById("wx-box"); if (b && cur === di) b.innerHTML = wxPill(di); wxChipsSync(); }); wxChipsSync();   // แผนของวันเปลี่ยน (เช่น เพิ่มจุดบนเขา) อุณหภูมิบนปุ่มวันต้องตาม
 }
-let WEBMAP_DEAD = false, wxChipsDone = false;   // แผนที่ออนไลน์โหลดไม่ได้ในรอบนี้ (ไม่มีเน็ต/ถูกบล็อก) ลองใหม่เมื่อกลับมาออนไลน์
+function wxChipsSync() { const g = S.days.map((_, i) => wxIcon(i)).join("|"); if (g !== wxChipsSig) { wxChipsSig = g; renderChips(); } }
+let WEBMAP_DEAD = false, wxChipsSig = "";   // แผนที่ออนไลน์โหลดไม่ได้ในรอบนี้ (ไม่มีเน็ต/ถูกบล็อก) ลองใหม่เมื่อกลับมาออนไลน์
 window.addEventListener("online", () => { if (WEBMAP_DEAD) { WEBMAP_DEAD = false; if (view === "days") renderDays(); } });
 
 /* ป้ายเวลาที่ทับหมุด ไอคอนคน หรือป้ายอื่น: ขยับขึ้น/ลง ถ้ายังทับก็ซ่อน (เวลายังดูได้ในรายการข้างล่าง) */
@@ -529,7 +536,7 @@ function dayMapUpdate() {
       const cur = h.id && o.markers.find(mk => mk.getElement().dataset.no === h.id.slice(5));
       if (cur) cur.getElement().classList.add("is-here");   // ดันหมุดจุดปัจจุบันขึ้นหน้า ไม่ให้หมุดข้างเคียงบังเลข
       const el = document.createElement("button"); el.type = "button"; el.className = "here-mk"; el.dataset.here = h.id;
-      el.innerHTML = `<span class="here-pin">${personIcon()}</span>`;
+      el.innerHTML = `<span class="here-pin">${hereMode(day, seq) === "car" ? carIcon() : personIcon()}</span>`;
       o.markers.push(new maplibregl.Marker({ element: el, anchor: "left", offset: [12, 0] }).setLngLat(GEO.gcj2wgs(h.p.ll)).addTo(m));
       el.setAttribute("aria-label", h.label);   // ต้องตั้งหลังสร้าง Marker (MapLibre เขียนทับเป็น "Map marker")
     }
