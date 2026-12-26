@@ -33,12 +33,15 @@ const stRouteOnly = s => String(s).replace(/^[^·→]*·\s*/, "");
 const stPointLists = d => ["points", "after", "extra"].filter(k => Array.isArray(d[k])).map(k => d[k]).concat([d.start, d.end].filter(Boolean).map(p => [p]));
 /* วันที่ปลอดภัยต่อการส่ง: ไม่มีโรงแรม ไม่มีเลขเที่ยวบิน (ใช้ทั้งตอนส่งและตอนรับ) */
 const ST_CAR_RE = /^🚕 (?:รถรับส่ง|รับรถ|คืนรถ)/u;
+/* จุดรถ: ช่องที่เพื่อนเห็นได้ นอกนั้น (ชื่อจุดรับ ชื่ออังกฤษ ที่อยู่ โน้ต หมุด ฯลฯ) อยู่ในเครื่องเท่านั้น · ช่องที่ขึ้นต้น bk และช่องเจ้าของใบ เป็นรหัสกับวันเวลา */
+const ST_PUB_KEYS = ["kind", "tag", "pub", "pk", "at", "stay", "bkOn", "bkAt", "rsv", "rsvCo", "rsvPart"];
+const stPubBack = (p, o) => Object.keys(o).forEach(k => { if (["name", "zh"].includes(k) || (!ST_PUB_KEYS.includes(k) && p[k] === undefined)) p[k] = stClone(o[k]); });
 function stSafeDay(day) {
   const d = stStripHotels(day);
   stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") { if (Array.isArray(p.syn) && p.syn.length) p.sy = 1; delete p.syn; if (p.legText) p.legText = stRouteOnly(p.legText); } }));   // syn = รหัสเที่ยวบินในเครื่อง ไม่ส่งออก ส่งแค่ธง sy:1 บอกว่าจุดนี้ซิงก์จากเที่ยวบิน (ตอนรับคืน syn ให้เฉพาะจุดที่มีธงนี้ จุดผู้ใช้ไม่มีธงจึงไม่มีวันรับ syn)
   /* v145: จุดที่มีป้ายกลาง pub (รถรับส่ง/เช่ารถ: ที่อยู่บ้าน โรงแรม ทะเบียนรถ) คนอื่นเห็นแค่ป้ายกลาง */
   stPointLists(d).forEach(l => l.forEach(p => { if (p && !p.pub && ST_CAR_RE.test(p.name || "")) p.pub = ST_CAR_RE.exec(p.name)[0];   // จุดจากรุ่นก่อน v145 ที่ยังไม่มีป้าย
-    if (p && p.pub) { p.name = p.pub; p.zh = p.pub; delete p.desc; delete p.ll; } }));
+    if (p && p.pub) { Object.keys(p).forEach(k => { if (!ST_PUB_KEYS.includes(k)) delete p[k]; }); p.name = p.pub; p.zh = p.pub; } }));   // v161: ส่งเฉพาะช่องที่อนุญาต (เดิมลบทีละช่อง ช่อง "ชื่ออังกฤษ" จึงหลุดไป)
   return d;
 }
 /* ---------- v151: เที่ยวบินของเพื่อนในทริป (เจ้าของแอปอนุมัติ 26 ธ.ค. 2026: เห็น ชื่อเล่น เลขเที่ยวบิน ที่นั่ง) ----------
@@ -99,7 +102,7 @@ function stReinjectHotels(localDay, d) {
   const hs = (localDay.after || []).filter(stIsHotel);
   if (hs.length) { const have = new Set((d.after || []).filter(stIsHotel).map(p => p.zh || p.name)); d.after = (d.after || []).concat(stClone(hs.filter(p => !have.has(p.zh || p.name)))); }
   const pv = new Map(); stPointLists(localDay).forEach(l => l.forEach(p => { if (p && p.pub && p.pk) pv.set(p.pk, p); }));   // v145: คืนรายละเอียดของเครื่องนี้ให้จุดที่ส่งไปแค่ป้ายกลาง
-  stPointLists(d).forEach(l => l.forEach(p => { const o = p && p.pub && pv.get(p.pk); if (o) ["name", "zh", "desc", "ll"].forEach(k => { if (o[k] !== undefined) p[k] = stClone(o[k]); }); }));
+  stPointLists(d).forEach(l => l.forEach(p => { const o = p && p.pub && pv.get(p.pk); if (o) stPubBack(p, o); }));
   /* v128: คืนเลขเที่ยวบินในป้ายจุดสนามบินของเครื่องนี้ (เก็บเป็นคิวต่อคีย์ code|route กันหลายเที่ยวบินเส้นทางเดียวกันในวันเดียวเขียนทับกัน) · v129: คืนเครื่องหมาย syn ด้วย (ทั้งต้นทางและปลายทาง) เพื่อให้ลบเที่ยวบินแล้วจุดที่ซิงก์ยังถูกเอาออกได้ */
   const tq = new Map(), sq = new Map(), akey = p => (p.code || "") + "|" + (p.legText ? stRouteOnly(p.legText) : ""), push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
   stPointLists(localDay).forEach(l => l.forEach(p => { if (p && p.kind === "air") { if (p.legText) push(tq, akey(p), p.legText); if (Array.isArray(p.syn) && p.syn.length) push(sq, akey(p), p.syn); } }));
@@ -117,7 +120,7 @@ function stRestorePub(localDays, days) {
   each(localDays, p => { if (p.name !== p.pub) m.set(p.pk, p); });
   /* ข้อมูลเก่าบนเซิร์ฟเวอร์ไม่มี pk: จับคู่จากป้าย+เวลา เฉพาะเมื่อมีตัวเดียว */
   (days || []).forEach(d => stPointLists(d).forEach(l => l.forEach(p => { if (!p || !p.pub || p.pk) return; const c = [...m.values()].filter(o => o.pub === p.pub && (o.at || "") === (p.at || "")); if (c.length === 1) p.pk = c[0].pk; })));
-  each(days, p => { const o = p.name === p.pub && m.get(p.pk); if (o) ["name", "zh", "desc", "ll"].forEach(k => { if (o[k] !== undefined) p[k] = stClone(o[k]); }); });
+  each(days, p => { const o = p.name === p.pub && m.get(p.pk); if (o) stPubBack(p, o); });
   return days;
 }
 /* สิ่งที่ส่งขึ้นเซิร์ฟเวอร์: เมตาทริป + วัน + เฉพาะหมวดที่เปิดแชร์ */
@@ -133,7 +136,7 @@ function stPayload(t, share) {
 
 /* ---------- v156: สองคนแก้วันเดียวกัน = รวมทีละจุด ไม่ใช่เลือกทั้งวันของฝั่งเดียว (เดิมสถานที่ที่อีกคนเพิ่มหาย) ---------- */
 /* ต่างแค่เลขวัน/วันที่ที่แอปคำนวณเอง หรือตั๋ว/เที่ยวบินที่แอปย้ายตามวันบนใบ = ไม่ได้แก้วันนั้น */
-const stDayBare = d => { const x = Object.assign({}, d); ["no", "date", "short", "label", "c"].forEach(k => { delete x[k]; }); x.points = (x.points || []).filter(p => p && !p.bkOn && !(p.kind === "air" && p.sy)); if (ST_TITLE_AUTO.test(x.title || "")) delete x.title; return x; };
+const stDayBare = d => { const x = Object.assign({}, d); ["no", "date", "short", "label", "c"].forEach(k => { delete x[k]; }); x.points = (x.points || []).filter(p => p && !(p.bkOn && !p.bkIn) && !(p.kind === "air" && p.sy)); if (ST_TITLE_AUTO.test(x.title || "")) delete x.title; return x; };
 const ST_DAY_LISTS = ["points", "after", "extra"], ST_DAY_AUTO = ["no", "date", "short", "label", "c"], ST_TITLE_AUTO = /^(?:วันที่ \d+|✈ .+ → .+)$/;   // ช่องที่แอปคำนวณเอง ต่างกันไม่นับว่าแก้ชนกัน
 /* v157: รถไฟคนละขบวนจากสถานีเดียวกัน = คนละจุด (ชื่อจีนคือสถานี จึงเหมือนกัน) · ไม่มีเลขขบวนใช้เวลาออก */
 const stTrain = p => { if (!p || !/^🚆/.test(p.name || "")) return ""; const m = /(?:^|[\s(])([A-Z]{1,2}\d{1,5}|\d{2,5})(?=$|[\s),·\/])/i.exec(p.name); return m ? m[1].toUpperCase() : p.at || ""; };

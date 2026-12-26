@@ -107,6 +107,12 @@ ok(X.stReinjectHotels(loc2, d2).after.length === 1, "ใส่โรงแรม
   const go = r => X.stMerge(b, T("2099-01-01", [dy("a", 0, "2099-01-01"), dy("c", 1, "2099-01-01")]), r, { role: "editor", localAt: 1, remoteAt: 2, label: lab }).merged.days.map(d => d.id + d.no).join();
   ok(go(T("2099-01-02", ["a", "b", "c"].map((d, i) => dy(d, i, "2099-01-02")))) === "a1,c2" && go(T("2099-01-02", ["a", "b", "c"].map((d, i) => dy(d, i, "2099-01-02", d === "b" ? { points: [{ zh: "甲" }] } : {})))) === "a1,b2,c3", "ลบวัน + เพื่อนเลื่อนวันเริ่ม: วันที่ลบไม่กลับมา เว้นแต่เพื่อนใส่ของในวันนั้น");
 }
+/* 2f v161: จุดรถส่งเฉพาะช่องที่อนุญาต · รายละเอียดยังอยู่ในเครื่อง (บรรทัด ST_PUB_KEYS เป็นที่เดียวใน shared-core.js ที่เอ่ยชื่อช่องผูกใบจอง: รหัสสุ่ม ไม่ใช่ข้อมูลในใบ) */
+{
+  const priv = { name: "🚕 รถรับส่ง: LEAKHOTEL → B", zh: "LEAKZH", en: "LEAKEN Hotel", desc: "LEAKDRIVER", ll: [104.1234, 30.1234], link: "LEAKLINK", note: "LEAKNOTE", photo: "LEAKPHOTO", cu: { a: "LEAKDEEP" } }, p = Object.assign({ tag: "see", at: "09:00", stay: 15, pub: "🚕 รถรับส่ง", pk: "xa", rsv: "x", rsvPart: "a", bkOn: "2099-01-01", bkAt: "09:00" }, priv), day = { id: "a", no: "1", points: [p], extra: [], after: [Object.assign({}, p)] };
+  const out = X.stSafeDay(day), txt = JSON.stringify(out); ok(!/LEAK|104\.1234/.test(txt) && out.points[0].name === "🚕 รถรับส่ง" && out.points[0].at === "09:00", "จุดรถ: ชื่อจุดรับ ชื่ออังกฤษ โน้ต หมุด และช่องที่ไม่รู้จัก ไม่ถูกส่งให้เพื่อน");
+  const back = X.stReinjectHotels(day, JSON.parse(txt)).points[0]; ok(Object.keys(priv).every(k => JSON.stringify(back[k]) === JSON.stringify(priv[k])), "จุดรถ: รายละเอียดของเครื่องนี้คืนครบหลังรับของเพื่อน");
+}
 /* 3 รหัสเชิญ */
 const code = X.stNewCode(new Uint8Array(20).map((_, i) => i * 7));
 ok(X.stCodeOK(code) && code.length === 20, "รหัสเชิญ 20 ตัว ไม่มีตัวอักษรสับสน");
@@ -176,7 +182,7 @@ ok(!/sh\.lost\s*=\s*sh\.lost\.slice/.test(sjs) && sjs.includes("data-lx") && sjs
   ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|\bsb\s*\(|cloudSync|\bsave\s*\(\)|\bALL\b|\bS\.\w+\s*=/.test(rs.replace(/\/\*[\s\S]*?\*\//g, "")), "รายการจอง: โค้ดไม่มี fetch/ซิงก์/เขียนลง ALL หรือ S");
   ok(/RSV_KEY = "cd-rsv-v1"/.test(rs) && !/cd-trips-v1/.test(rs), "รายการจอง: เก็บใน localStorage คีย์แยก cd-rsv-v1 (ไม่ใช่ที่เก็บทริป)");
   const acc = fs.readFileSync(path.join(root, "accounts.js"), "utf8"); ok(acc.includes('"cd-rsv-v1:u:"'), "รายการจอง: ลบบัญชีแล้วลบรายการจองในเครื่องด้วย");
-  ok(!/rsv|reserv/i.test(fs.readFileSync(path.join(root, "shared-core.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "")) && !/rsv|cd-rsv/i.test(fs.readFileSync(path.join(root, "community-core.js"), "utf8")), "รายการจอง: ไม่มีโค้ดทริปร่วม/คอมมูนิตี้อ้างถึงรายการจอง");
+  ok(!/rsv|reserv/i.test(fs.readFileSync(path.join(root, "shared-core.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/const ST_PUB_KEYS = \[[^\]]*\];/, "")) && !/rsv|cd-rsv/i.test(fs.readFileSync(path.join(root, "community-core.js"), "utf8")), "รายการจอง: ไม่มีโค้ดทริปร่วม/คอมมูนิตี้อ้างถึงรายการจอง");
 }
 
 /* 7 (v127) ข้อมูลส่วนตัวไม่รั่วเข้าทริปร่วม: ใบจอง/เที่ยวบิน(PNR)/โรงแรม/เบอร์โทร/เลขเที่ยวบินในจุด — ทั้งตอนส่ง (push) และตอนรวม (merge) และผู้ร่วมทริปไม่ได้รับ */
