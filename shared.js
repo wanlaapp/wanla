@@ -20,7 +20,7 @@ let ST_SAVING = false, ST_TIMER = 0, ST_DIRTY = false;
 const stMe = sh => { if (ACCT && !ACCT.demo) { sh.uid = ACCT.id; sh.me = String(ACCT.name || "").slice(0, 40); } return sh; };   // เจ้าของช่องเที่ยวบินใน crew
 
 /* ---------- ซิงก์ ---------- */
-function stApply(t, merged, crewWas, mixed) {   // mixed = เครื่องนี้ก็มีของที่ยังไม่ได้ส่ง (รวมสองฝั่ง)
+function stApply(t, merged, crewWas, mixed, dated) {   // mixed = เครื่องนี้ก็มีของที่ยังไม่ได้ส่ง (รวมสองฝั่ง) · dated = ใครสักคนเปลี่ยนวันเริ่ม/จำนวนวันตั้งแต่ซิงก์ครั้งก่อน
   const typed = typeof uiTyped === "function" ? uiTyped() : () => { };
   const sh = t.shared, days0 = stClone(t.data.days || []), lm = new Map((t.data.days || []).map(d => [d.id, d])), start0 = t.start;
   const days = stRestorePub(t.data.days, merged.days.map(md => { const x = stClone(md); stReinjectHotels(lm.get(md.id), x); return x; }));
@@ -33,7 +33,7 @@ function stApply(t, merged, crewWas, mixed) {   // mixed = เครื่อง
   /* v157: วันเริ่มทริปหรือจำนวนวันเปลี่ยน = วันเดิมกลายเป็นคนละวันที่ · ที่พัก รถ ตั๋วของเครื่องนี้ยึดตามวันจองจริง */
   if (sh.role !== "viewer" && typeof rsvPlanDates === "function") { try {
     const at = (s, i) => Math.round(parseISO(s) / 864e5) + i, day0 = new Map(days0.map((d, i) => [d.id, at(start0, i)]));
-    if (days0.length !== t.data.days.length || t.data.days.some((d, i) => day0.has(d.id) && day0.get(d.id) !== at(t.start, i))) rsvPlanDates(t, false, null, rpWas(days0, start0), days0);
+    if (dated || days0.length !== t.data.days.length || t.data.days.some((d, i) => day0.has(d.id) && day0.get(d.id) !== at(t.start, i))) rsvPlanDates(t, false, null, rpWas(days0, start0), days0);
     else if (t.id === ALL.active && rpPlaceStops(!!mixed)) save();
   } catch (e) { console.warn("st dates", e && e.name); } }
   if (t.id === ALL.active) {
@@ -91,7 +91,7 @@ async function stSyncTrip(t, round, force) {
       }
       const res = stMerge(sh.base, loc, rem, { role: sh.role, localAt: sh.localAt, remoteAt, uid: sh.uid, label: typeof dayLabels === "function" ? dayLabels : null, quiet: ["rsv", "rsvCo", "rsvOwn", "bkOn", "bkAt", "bkId", "bkIn"], point: typeof rpMergeIds === "function" ? rpMergeIds : null, apart: typeof rpApart === "function" ? rpApart : null, left: typeof rpLeft === "function" ? rpLeft : null });   // quiet: คนละใบจองของสิ่งเดียวกัน ไม่ใช่การแก้ชนกัน
       if (res.conflicts.length && !stLose(t, res.conflicts)) { note = ""; break; }   // v123: เก็บสำรองไม่ได้ = ไม่รวม ไม่ส่งขึ้น ไม่ทับ (ลองใหม่รอบซิงก์หน้า)
-      if (res.changedLocal) { if (typeof RP_OUT !== "undefined") RP_OUT = ""; stApply(t, res.merged, crew0, !stSameP(loc, sh.base)); note = typeof RP_OUT !== "undefined" && RP_OUT || "มีคนแก้ทริปนี้ อัปเดตให้แล้ว"; }
+      if (res.changedLocal) { if (typeof RP_OUT !== "undefined") RP_OUT = ""; const span = p => [((p || {}).meta || {}).start].concat(((p || {}).days || []).map(d => d.id)).join("|"), was0 = span(sh.base); stApply(t, res.merged, crew0, !stSameP(loc, sh.base), span(loc) !== was0 || span(rem) !== was0); res.merged.days = stClone((t.data.days || []).map(stSafeDay)); note = typeof RP_OUT !== "undefined" && RP_OUT || "มีคนแก้ทริปนี้ อัปเดตให้แล้ว"; }   // v160: ส่งแผนที่จัดตั๋วเข้าวันแล้ว ไม่ใช่แผนก่อนจัด (ไม่งั้นสองเครื่องลบสำเนาคนละใบ ตั๋วหายทั้งคู่)
       if (res.conflicts.length) note = "คุณกับเพื่อนแก้จุดเดียวกัน ใช้อันที่แก้ทีหลัง อีกแบบเก็บไว้ที่ 👥 สมาชิก";
       if (sh.role !== "viewer" && !stSameP(res.merged, remRaw)) res.needPush = true;   // v127: บนเซิร์ฟเวอร์ยังมีใบจอง/เที่ยวบิน/โรงแรมค้างจากรุ่นเก่า ส่งทับให้สะอาด
       if (res.needPush) { if (await stPush(t, res.merged, row.version)) { sent(res.merged); break; } continue; }
