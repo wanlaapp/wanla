@@ -1999,5 +1999,7 @@ Object.assign(LANG_EN, {
   "🔎 ค้นตั๋ว": "🔎 Search flights",
   "ค้นตั๋ว": "Search flights",
   "ปิดตัวช่วย": "Close helper",
-  "ลบที่พักนี้": "Remove this hotel"
+  "ลบที่พักนี้": "Remove this hotel",
+  "ต่อไป ✈️ {*}": "Next ✈️ {1}",
+  "แผนที่เส้นทางบิน {*}": "Flight route map, {1}"
 });
