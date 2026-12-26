@@ -335,10 +335,12 @@ function flightForm(i) {
     });
     $("#fl-ok").onclick = () => {
       const n = flRead($("#fl-one")); if (!n.no && !n.from) return toast("ใส่เลขไฟลต์หรือต้นทาง");
+      const rid = editing && typeof rpRsvOf === "function" ? rpRsvOf(S.flights[i]) : "", editF = editing ? S.flights[i] : null;
       if (editing) flApply(S.flights[i], n);
+      if (rid) rpFlightBack([[rid, editF]]);   // แก้ที่นี่ = รายการจองของเที่ยวนี้แก้ตาม
       const allLegs = editing ? [n] : [n].concat([...document.querySelectorAll("#fl-extra [data-ex]")].map(flRead).filter(x => x.no || x.from));
       const added = editing ? 0 : flImportPicked(allLegs, $("#fl-day").checked);
-      if (!editing) flSyncToRsv(allLegs);
+      if (!editing) flSyncToRsv(allLegs, { noPlan: !$("#fl-day").checked });
       save(); $("#dlg").close(); renderAll(); toast(allLegs.length > 1 ? `บันทึก ${allLegs.length} ขา` + (added ? " และใส่ลงวันบินแล้ว" : "") : added ? "บันทึกแล้ว และใส่สนามบินลงวันบิน" : "บันทึกแล้ว");
     };
   };

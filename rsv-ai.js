@@ -99,7 +99,8 @@ function rvaiBatchForm(drafts, jids, warn) {
             : d.type === "transfer"
             ? [["title", "ผู้ให้บริการ", "text"], ["car", "รุ่นรถ/ทะเบียน", "text"], ["pickup", "จุดรับ", "text"], ["dropoff", "จุดส่ง", "text"], ["date", "วันที่รับ", "date"], ["time", "เวลารับ", "time"], ["endDate", "วันคืนรถ", "date"], ["endTime", "เวลาคืน", "time"], ["code", "รหัสจอง", "text"]]
             : [["title", "ชื่อ/ขบวน", "text"], ["date", "วันที่", "date"], ["time", "เวลา", "time"], ["code", "รหัสจอง", "text"]];
-        return `<div class="br-card rv-bitem" data-bi="${i}"><div class="wz-fl-h"><label class="chk" style="margin:0"><input type="checkbox" class="rv-buse" checked><span><b>${T.ico} ${(d.f && d.f.kind) || T.th}</b></span></label>${list.length > 1 ? `<button type="button" class="btn sm ghost" data-brm="${i}" aria-label="ลบรายการนี้">✕</button>` : ""}</div>
+        const pv = list[i - 1], leg = x => ({ no: x.f.no || "", date: x.f.date || "", from: x.f.from || "", to: x.f.to || "", dep: x.f.time || "", arr: x.f.endTime || "" });
+        return `${pv && pv.type === "flight" && d.type === "flight" ? flLayoverHTML(leg(pv), leg(d)) : ""}<div class="br-card rv-bitem" data-bi="${i}"><div class="wz-fl-h"><label class="chk" style="margin:0"><input type="checkbox" class="rv-buse" checked><span><b>${T.ico} ${(d.f && d.f.kind) || T.th}</b></span></label>${list.length > 1 ? `<button type="button" class="btn sm ghost" data-brm="${i}" aria-label="ลบรายการนี้">✕</button>` : ""}</div>
           <div class="fl-grid">${fields.map(([k, l, ty]) => `<label><span>${l}</span><input class="fld" data-bk="${k}" type="${ty}" value="${esc((d.f && d.f[k]) || "")}"></label>`).join("")}</div></div>`;
       }).join("")}</div>
       ${hasFl ? `<div class="acts" style="margin-top:8px"><button type="button" class="btn sm" id="rv-btrans">🔄 + เพิ่มขาต่อเครื่อง</button></div>` : ""}

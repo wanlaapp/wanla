@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
+import { setup, cases } from "./smoke-cases.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "smoke");
@@ -150,9 +151,9 @@ for (const scheme of ["light", "dark"]) {
       ALL.trips = [{ id: "smoke-pl", name: "SMOKE-PLAN", start: "2099-01-01", city: "chengdu", data: d }]; ALL.active = "smoke-pl"; setActiveData(d); save();
       const R = x => Object.assign({ status: "ok" }, x), end = () => S.days.map(x => (x.end || {}).name || "-").join("|"), st = () => S.days.map(x => (x.start || {}).name || "-").join("|"), pts = i => S.days[i].points.map(p => p.code || p.name);
       rsvSave([R({ id: "h1", type: "hotel", title: "H-ONE", nameTh: "หนึ่ง", date: "2099-01-01", endDate: "2099-01-03", code: "SECCODE", phone: "0899999999", price: "9999 THB" }), R({ id: "h2", type: "hotel", title: "H-TWO", date: "2099-01-03", endDate: "2099-01-05" })]);
-      o.h1 = end() === "H-ONE · หนึ่ง|H-ONE · หนึ่ง|H-TWO|H-TWO|-" && st() === "-|H-ONE · หนึ่ง|H-ONE · หนึ่ง|H-TWO|H-TWO"; o.h1v = end() + " / " + st();
+      o.h1 = end() === "H-ONE (หนึ่ง)|H-ONE (หนึ่ง)|H-TWO|H-TWO|-" && st() === "-|H-ONE (หนึ่ง)|H-ONE (หนึ่ง)|H-TWO|H-TWO"; o.h1v = end() + " / " + st();
       const upd = (id, x) => rsvSave(rsvLoad().map(r => r.id === id ? Object.assign(r, x) : r));
-      S.days[0].end.ll = [104.06, 30.66]; upd("h1", { endDate: "2099-01-02" }); o.h2 = end() === "H-ONE · หนึ่ง|-|H-TWO|H-TWO|-" && S.days[0].end.ll[0] === 104.06;
+      S.days[0].end.ll = [104.06, 30.66]; upd("h1", { endDate: "2099-01-02" }); o.h2 = end() === "H-ONE (หนึ่ง)|-|H-TWO|H-TWO|-" && S.days[0].end.ll[0] === 104.06;
       rsvSave(rsvLoad().concat([R({ id: "f1", type: "flight", no: "XX101", from: "BKK", to: "CAN", date: "2099-01-01", time: "08:00", endTime: "11:00", code: "SECPNR" }), R({ id: "f2", type: "flight", no: "XX102", from: "CAN", to: "CTU", date: "2099-01-01", time: "13:00", endTime: "15:00" })]));
       o.f1 = pts(0).join() === "BKK,CAN,CTU" && S.flights.length === 2; o.f1v = pts(0).join();
       upd("f2", { time: "14:10", endTime: "16:20" }); const can = S.days[0].points.find(p => p.code === "CAN"); o.f2 = S.flights.find(f => f.no === "XX102").dep === "14:10" && can.desc === "ถึง 11:00 · ต่อเครื่อง 14:10" && pts(0).join() === "BKK,CAN,CTU"; o.f2v = can.desc;
@@ -162,7 +163,7 @@ for (const scheme of ["light", "dark"]) {
       rsvSave(rsvLoad().concat([R({ id: "i1", type: "doc", kind: "ประกันเดินทาง", title: "Test Ins", code: "SECPOL", phone: "+66 2 000 0000", date: "2099-01-01", endDate: "2099-01-05" })])); o.i1 = INSCORE.getRec("smoke-pl").policy === "SECPOL";
       const j = JSON.stringify(ALL) + localStorage.getItem(acctKey("cd-trips-v1")); o.leak = /SECCODE|SECPNR|SECDRIVER|SECCAR|SECPOL|0899999999|9999 THB/.test(j);
       upd("c1", { status: "cancel" }); rsvSave(rsvLoad().filter(r => !["t1", "f1", "f2", "h2"].includes(r.id)));
-      o.del = S.flights.length === 0 && !pts(0).length && pts(1).join() === "แพนด้า" && !S.days[1].points[0].at && !S.days[2].points.length && !S.days[3].points.length && end() === "H-ONE · หนึ่ง|-|-|-|-"; o.delv = JSON.stringify([S.flights, S.days.map(x => x.points.length), end()]);
+      o.del = S.flights.length === 0 && !pts(0).length && pts(1).join() === "แพนด้า" && !S.days[1].points[0].at && !S.days[2].points.length && !S.days[3].points.length && end() === "H-ONE (หนึ่ง)|-|-|-|-"; o.delv = JSON.stringify([S.flights, S.days.map(x => x.points.length), end()]);
       const s0 = JSON.stringify(S.days); rsvPlanSync(rsvLoad(), rsvLoad(), true); rsvPlanSync(rsvLoad(), rsvLoad(), true); o.idem = JSON.stringify(S.days) === s0;
       // wizard: AI อ่านได้ 3 แห่ง (เมืองเดียว) → 3 กล่อง วันถูก ลงแผนถูกคืน ตรงกับหน้าการจอง
       rsvSave([]); const hz = [["A", "01", "03"], ["B", "03", "04"], ["C", "04", "05"]].map(([n, a, b]) => ({ jid: "", result: { type: "hotel", place_zh: "Wiz " + n, name_en: "Wiz " + n + " EN", ref: "SECW" + n, date: "2099-01-" + a, end_date: "2099-01-" + b } }));
@@ -220,6 +221,9 @@ for (const scheme of ["light", "dark"]) {
     if (join.name !== "SMOKE-SHARE" || join.role !== "editor" || !join.stop || !join.seen || !join.kept || join.leak || join.ferr || join.oerr) errors.push("แชร์ทริปไม่ครบวงจร: " + JSON.stringify(join));
     await page.evaluate(() => { const k = window.__keep; ACCT = k.ACCT; sb = k.sb; acctToken = k.acctToken; ALL.trips = k.trips; ALL.active = k.active; });
   } catch (e) { errors.push("แชร์ทริป: " + e.message.slice(0, 600)); }
+  // v144: สถานการณ์ใช้งานจริง (ข้อมูลเก่า แก้ซ้ำ เลื่อนวัน สองเครื่อง)
+  await page.evaluate(setup);
+  for (const [name, fn] of cases) { let r; try { r = await page.evaluate(fn); } catch (e) { r = "ERR " + e.message.slice(0, 300); } if (r !== true) errors.push(name + ": " + JSON.stringify(r)); }
   for (const w of warnings) console.log(`  ::warning::[${scheme}] console: ${w}`);
   for (const e of errors) console.log(`  ::error::[${scheme}] ${e}`);
   crashes += errors.length;

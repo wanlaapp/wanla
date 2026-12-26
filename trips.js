@@ -127,7 +127,7 @@ function tripForm(id) {
       const oldStart = t.start;
       t.name = name; t.start = start; t.city = city; if (!(t.cities && t.cities.length > 1)) { t.cities = [{ city, days: t.data.days.length }]; t.data.days.forEach(d => { delete d.city; }); }
       t.data.days.forEach((d, i) => Object.assign(d, dayLabels(start, i)));
-      save(); renderAll(); renderTrips(); shiftFlights(t, oldStart); return;
+      save(); renderAll(); renderTrips(); shiftFlights(t, oldStart).then(() => { if (t.start !== oldStart && typeof rsvPlanDates === "function") { rsvPlanDates(t); if (view === "trips") renderTrips(); } }); return;
     }
     const n = Math.max(1, Math.min(30, parseInt($("#t-d").value, 10) || 1));
     const nt = { id: uid("t"), name, start, city, data: blankData(start, n) };
@@ -140,7 +140,12 @@ async function shiftFlights(t, oldStart) {
   const fl = (t.data.flights || []).filter(f => f.date), n = Math.round((parseISO(t.start) - parseISO(oldStart)) / 86400000);
   if (!fl.length || !n) return $("#dlg").close();   // ถามในหน้าต่างเดิมที่ยังเปิดอยู่: ถ้าปิดก่อน event close ที่ค้างจะยกเลิกคำถามเอง
   const move = await askYes(n > 0 ? `ทริปเลื่อนออกไป ${n} วัน เลื่อนวันเที่ยวบินตามด้วยไหม (ถ้าตั๋วจริงยังเป็นวันเดิม เลือกใช้วันตามตั๋ว)` : `ทริปเลื่อนเร็วขึ้น ${-n} วัน เลื่อนวันเที่ยวบินตามด้วยไหม (ถ้าตั๋วจริงยังเป็นวันเดิม เลือกใช้วันตามตั๋ว)`, "เลื่อนตาม", "ใช้วันตามตั๋ว");
-  if (move) fl.forEach(f => { const d = parseISO(f.date); d.setDate(d.getDate() + n); f.date = isoOf(d); });
+  if (move) {
+    const was = ALL.active, back = typeof rpRsvOf === "function"; if (back) { ALL.active = t.id; setActiveData(t.data); }
+    const ids = back ? fl.map(f => rpRsvOf(f)) : [];
+    fl.forEach(f => { const d = parseISO(f.date); d.setDate(d.getDate() + n); f.date = isoOf(d); });
+    if (back) { rpFlightBack(fl.map((f, i) => [ids[i], f])); ALL.active = was; setActiveData(activeTrip().data); }
+  }
   else {
     const was = ALL.active; ALL.active = t.id; setActiveData(t.data);
     addFlightsToDays(fl.filter(f => flUnplace(f, flLegText(f))));
@@ -188,6 +193,7 @@ function dupTrip(id) {
 /* ===== เพิ่ม/แก้ไข/ลบวัน ===== */
 function addDay() {
   const t = activeTrip(); { const nd = newDay(t.start, S.days.length), lastD = S.days[S.days.length - 1]; if (lastD && lastD.city) nd.city = lastD.city; S.days.push(nd); } save();
+  if (typeof rsvPlanDates === "function") rsvPlanDates(t, true);   // การจองของวันที่เพิ่งเพิ่ม ลงแผนให้
   cur = S.days.length - 1; editing = false; renderChips(); renderDays(); renderHero(); window.scrollTo(0, 0);
 }
 function dayForm() {
@@ -213,7 +219,7 @@ function dayForm() {
       S.days.forEach(x => { if (/^✈ /.test(x.title || "") && !x.points.some(p => p.kind === "air")) x.title = "วันที่ " + x.no; });
     }
     if (cur >= S.days.length) cur = S.days.length - 1;
-    save(); $("#dlg").close(); renderAll();
+    save(); if (typeof rsvPlanDates === "function") rsvPlanDates(activeTrip()); $("#dlg").close(); renderAll();
   };
 }
 

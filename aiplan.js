@@ -291,6 +291,7 @@ function aiStaysOf() {
     found.sort((a, b) => b.zh.length - a.zh.length);
     return found[0] ? { ll: suggestLL(found[0]), approx: "ชื่อที่พัก (ใกล้ " + found[0].zh + ")" } : { ll: null, approx: "" };
   };
+  S.days.forEach((d, i) => { const h = d.end; if (i < n - 1 && h && h.kind === "hotel" && h.rsv) stays[i] = { name: h.name, ll: Array.isArray(h.ll) ? h.ll : null, approx: "" }; });   // v143: ที่พักจากหน้าการจองเป็นข้อมูลล่าสุด มาก่อนรายการในกระเป๋า
   (S.bookings || []).forEach(b => {
     if (!b.hk || !/^🏨/.test(b.t || "")) return;
     const dt = parse(b.d); if (dt.length < 2) return;

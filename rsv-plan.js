@@ -4,18 +4,26 @@
    แผนรายวันซิงก์กับบัญชี/ทริปร่วมได้ จึงส่งไปแค่ ชื่อ วัน เวลา เส้นทาง · ห้ามใส่ รหัสจอง เบอร์โทร ราคา คนขับ เลขกรมธรรม์ โน้ต (ตรวจใน scripts/check-rsv-plan.mjs) */
 const rpOn = it => !!it && it.status !== "cancel";
 const rpZh = s => /[一-龥぀-ヿ]/.test(s || "") ? s : "";
+/* จุดที่ผูกกับการจองซึ่งไม่มีในเครื่องนี้ (แผนซิงก์มาจากอีกเครื่อง / ทริปสำเนา) = ไม่มีเจ้าของในเครื่องนี้ การจองที่ใส่ใหม่รับช่วงต่อได้ */
+const rpOrphan = p => !!(p && p.rsv) && !rsvLoad().some(r => r.id === p.rsv);
 const rpDayAt = iso => iso ? S.days.findIndex((_, i) => tripISO(i) === iso) : -1;
 
 /* ---------- ที่พัก: คืนวันเช็กอิน ถึงก่อนเช็กเอาต์ = จุดจบวัน · เช้าวันถัดไปจนถึงวันเช็กเอาต์ = จุดเริ่มวัน ---------- */
 function rpHotelPoint(it) {
   const main = it.nameEn || it.title, zh = it.nameZh || rpZh(it.title) || main;
-  return { kind: "hotel", name: [main, it.nameTh].filter((x, i, a) => x && a.indexOf(x) === i).join(" · "), zh, desc: [it.time ? "เช็กอิน " + it.time : "", it.endTime ? "เช็กเอาต์ " + it.endTime : "", it.address].filter(Boolean).join(" · "), rsv: it.id };
+  return { kind: "hotel", name: it.nameTh && it.nameTh !== main ? main + " (" + it.nameTh + ")" : main, zh, desc: [it.time ? "เช็กอิน " + it.time : "", it.endTime ? "เช็กเอาต์ " + it.endTime : "", it.address].filter(Boolean).join(" · "), rsv: it.id };
+}
+const RP_HO_LL = new Map();
+function rpHotelOff(id) {   // เอาที่พักของการจองนี้ออกจากทุกคืน (จำตำแหน่งที่ผู้ใช้ปักไว้)
+  S.days.forEach(d => ["start", "end"].forEach(k => { const p = d[k]; if (p && p.kind === "hotel" && p.rsv === id) { if (p.ll) RP_HO_LL.set(id, p.ll); delete d[k]; } }));
+  return RP_HO_LL.get(id) || null;
 }
 function rpHotel(it) {
-  let n = 0, ll = null; const hit = new Set();
-  S.days.forEach((d, i) => ["start", "end"].forEach(k => { const p = d[k]; if (p && p.kind === "hotel" && p.rsv === it.id) { if (p.ll) ll = p.ll; hit.add(i + k); d[k] = null; } }));
-  const pt = rpHotelPoint(it), same = p => p && p.kind === "hotel" && (p.zh === pt.zh || p.name === pt.name || p.name === it.title), free = p => !p || p.kind !== "hotel" || !p.rsv;   // ที่พักของการจองอื่นไม่ถูกทับ · ที่พักที่ใส่ลอยๆ ไว้ ยึดตามการจอง
+  let ll = rpHotelOff(it.id); const hit = new Set();
+  const pt = rpHotelPoint(it), same = p => p && p.kind === "hotel" && (p.zh === pt.zh || p.name === pt.name || p.name === it.title), free = p => !p || p.kind !== "hotel" || !p.rsv || rpOrphan(p);   // ที่พักของการจองอื่นไม่ถูกทับ · ที่พักที่ใส่ลอยๆ ไว้ ยึดตามการจอง
   if (rpOn(it) && it.date) {
+    /* ที่พักชื่อเดียวกันที่ใส่ลอยๆ ไว้คืนอื่น (รุ่นเก่าใส่ให้ทุกวัน) = เอาออก วันพักยึดตามการจอง */
+    S.days.forEach((d, i) => ["start", "end"].forEach(k => { if (d[k] && same(d[k]) && free(d[k])) { if (!ll && d[k].ll) ll = d[k].ll; hit.add(i + k); d[k] = null; } }));
     const out = it.endDate && it.endDate > it.date ? it.endDate : "";
     S.days.forEach((d, i) => {
       const iso = tripISO(i), put = k => { if (!free(d[k])) return; if (!ll && same(d[k]) && d[k].ll) ll = d[k].ll; d[k] = Object.assign({}, pt); hit.add(i + k); };
@@ -24,7 +32,7 @@ function rpHotel(it) {
     });
   }
   S.days.forEach(d => ["start", "end"].forEach(k => { if (d[k] === null) delete d[k]; else if (d[k] && d[k].rsv === it.id) { if (ll) d[k].ll = ll.slice(); } }));
-  n = new Set([...hit].map(x => parseInt(x, 10))).size; return n;
+  RP_HO_LL.delete(it.id); return hit.size;
 }
 function rpNext(iso) { const d = parseISO(iso); d.setDate(d.getDate() + 1); return isoOf(d); }
 
@@ -58,11 +66,11 @@ function rpStops(it) {
   const go = (a, b) => [a, b].filter(Boolean).join(" → ");
   if (it.type === "transfer") {
     const rent = !!it.endDate && it.endDate > it.date, r = go(it.pickup, it.dropoff);
-    const a = { part: "a", date: it.date, at: it.time, name: "🚕 " + (rent ? "รับรถ" : "รถรับส่ง") + (r || it.title ? " · " + (r || it.title) : ""), zh: rpZh(it.pickup) || it.pickup || it.title, desc: [it.title, it.car].filter(Boolean).join(" · "), stay: 15 };
-    return rent ? [a, { part: "b", date: it.endDate, at: it.endTime, name: "🚕 คืนรถ / สิ้นสุดเช่ารถ" + (it.dropoff || it.title ? " · " + (it.dropoff || it.title) : ""), zh: rpZh(it.dropoff) || it.dropoff || it.title, desc: it.title, stay: 15 }] : [a];
+    const a = { part: "a", date: it.date, at: it.time, name: "🚕 " + (rent ? "รับรถ" : "รถรับส่ง") + (r || it.title ? ": " + (r || it.title) : ""), zh: rpZh(it.pickup) || it.pickup || it.title, desc: [it.title, it.car].filter(Boolean).join(" · "), stay: 15 };
+    return rent ? [a, { part: "b", date: it.endDate, at: it.endTime, name: "🚕 คืนรถ / สิ้นสุดเช่ารถ" + (it.dropoff || it.title ? ": " + (it.dropoff || it.title) : ""), zh: rpZh(it.dropoff) || it.dropoff || it.title, desc: it.title, stay: 15 }] : [a];
   }
-  if (it.type === "rail") { const s = toMin(it.time), e = toMin(it.endTime); return [{ part: "a", date: it.date, at: it.time, name: "🚆 " + [it.title, go(it.from, it.to)].filter(Boolean).join(" · "), zh: rpZh(it.from) || it.from || it.title, desc: it.endTime ? "ถึง " + it.endTime : "", stay: s != null && e != null ? (e - s + 1440) % 1440 : 60 }]; }
-  if (it.type === "ticket") return [{ part: "a", date: it.date, at: it.time, name: it.title, zh: rpZh(it.title) || rpZh(it.place) || it.title, desc: [it.place, it.session].filter(Boolean).join(" · "), adopt: 1 }];
+  if (it.type === "rail") { const s = toMin(it.time), e = toMin(it.endTime); return [{ part: "a", date: it.date, at: it.time, name: "🚆 " + [it.title, go(it.from, it.to)].filter(Boolean).join(" "), zh: rpZh(it.from) || it.from || it.title, desc: it.endTime ? "ถึง " + it.endTime : "", stay: s != null && e != null ? (e - s + 1440) % 1440 : 60 }]; }
+  if (it.type === "ticket") return [{ part: "a", date: it.date, at: it.time, name: String(it.title || "").replace(/ · /g, " "), zh: rpZh(it.title) || rpZh(it.place) || it.title, desc: [it.place, it.session].filter(Boolean).join(" · "), adopt: 1 }];
   return [];
 }
 function rpInsert(di, p) {   // แทรกตามเวลา: ก่อนจุดแรกที่ถึงช้ากว่าเวลานัด (ไม่คั่นกลางขาบิน) ไม่มีเวลา = ท้ายวันก่อนบินกลับ
@@ -93,6 +101,7 @@ function rpStopSync(it) {
       const b = JSON.stringify(cur0.p); if (!cur0.p.rsvOwn) Object.assign(cur0.p, { name: w.name, zh: w.zh || w.name, desc: w.desc }); if (b !== JSON.stringify(cur0.p)) n++; return;
     }
     if (cur0) rpDetach(it.id, part);
+    else { const o = S.days[di].points.find(p => p.rsvPart === part && rpOrphan(p) && (p.name === w.name || p.zh === (w.zh || w.name))); if (o) rpDetach(o.rsv, part); }
     n++;
     if (w.adopt) {   // มีสถานที่นี้ในวันนั้นอยู่แล้ว = ใส่เวลานัดให้จุดเดิม ไม่เพิ่มซ้ำ
       const has = S.days[di].points.find(p => (p.kind || "stop") === "stop" && !p.rsv && (p.zh && p.zh.length > 1 && (w.name + " " + w.desc).includes(p.zh) || p.name === w.name || (rpZh(w.zh) && p.zh && w.zh.length > 1 && p.zh.includes(w.zh))));
@@ -107,9 +116,9 @@ function rpStopSync(it) {
 }
 
 /* ---------- ประกันเดินทาง: เติมการ์ดฉุกเฉิน (เก็บในเครื่องเหมือนกัน) เฉพาะเมื่อยังว่างหรือเป็นกรมธรรม์เดียวกัน ---------- */
-function rpInsurance(it) {
+function rpInsurance(it, old) {
   if (it.type !== "doc" || it.kind !== "ประกันเดินทาง" || !rpOn(it) || typeof INSCORE === "undefined") return false;
-  const id = rsvTripId(), r = INSCORE.getRec(id); if (!INSCORE.isEmpty(r) && !(it.code && r.policy === it.code)) return false;
+  const id = rsvTripId(), r = INSCORE.getRec(id); if (!INSCORE.isEmpty(r) && !(r.policy && [it.code, old && old.code].includes(r.policy))) return false;
   const n = INSCORE.clean({ company: it.title || r.company, plan: r.plan, policy: it.code || r.policy, phone: it.phone || r.phone, start: it.date || r.start, end: it.endDate || r.end, note: it.note || r.note });
   return !INSCORE.validate(n).length && INSCORE.setRec(id, n);
 }
@@ -117,14 +126,29 @@ function rpInsurance(it) {
 /* ---------- จุดเข้า ---------- */
 function rpOne(it, old) {
   if (old && old.type !== it.type) rpOne(Object.assign({}, old, { status: "cancel" }), old);
-  return it.type === "hotel" ? rpHotel(it) : it.type === "flight" ? rpFlight(it, old) : it.type === "doc" ? (rpInsurance(it), 0) : it.type === "note" ? 0 : rpStopSync(it);
+  return it.type === "hotel" ? rpHotel(it) : it.type === "flight" ? rpFlight(it, old) : it.type === "doc" ? (rpInsurance(it, old), 0) : it.type === "note" ? 0 : rpStopSync(it);
+}
+/* แก้เที่ยวบินจากหน้าเที่ยวบิน/เลื่อนวันบินตามทริป → เขียนกลับรายการจองของเที่ยวนั้น ไม่งั้นสองหน้าไม่ตรงกันและปุ่มอัปเดตจะย้อนค่าที่เพิ่งแก้ */
+const rpRsvOf = f => { const up = s => String(s || "").toUpperCase().replace(/\s+/g, ""), l = rsvLoad().filter(r => r.type === "flight"); return (l.find(r => f.rsv && r.id === f.rsv) || l.find(r => f.no && up(r.no) === f.no && r.date === (f.date || "")) || {}).id || ""; };
+function rpFlightBack(pairs) {   // [[id รายการจอง, เที่ยวบินที่แก้แล้ว]]
+  const l = rsvLoad(); let ch = 0;
+  pairs.forEach(([id, f]) => { const r = id && l.find(x => x.id === id); if (!r) return; f.rsv = id; [["no", f.no], ["date", f.date], ["from", f.from], ["to", f.to], ["time", f.dep], ["endTime", f.arr]].forEach(([k, v]) => { if (r[k] !== (v || "")) { r[k] = v || ""; ch = 1; } }); });
+  rpAirDesc(); if (ch) rsvSave(l, { noPlan: true });
+}
+/* วันของทริปเปลี่ยน (เลื่อนวันเริ่ม / เพิ่ม / ลบวัน): ที่พัก รถ ตั๋ว อยู่ตามวันจองจริง ไม่ติดไปกับ DAY เดิม · ทริปที่ไม่ได้เปิดอยู่ก็ทำให้ */
+function rsvPlanDates(t, withFlights) {
+  const was = ALL.active, other = t && t.id !== was; if (other) { ALL.active = t.id; setActiveData(t.data); }
+  try { const l = rsvLoad().filter(r => withFlights || r.type !== "flight"); if (l.length) rsvPlanSync(l, l, true); }
+  finally { if (other) { ALL.active = was; setActiveData(activeTrip().data); save(); renderAll(); } }
 }
 /* เทียบก่อน/หลังบันทึก ทำเฉพาะรายการที่เปลี่ยน · force = ทำทุกรายการ (ปุ่ม "อัปเดตลงแผนทุกวัน") */
 function rsvPlanSync(before, after, force) {
   if (typeof S === "undefined" || !S || !Array.isArray(S.days) || !S.days.length) return 0;
   const snap = JSON.stringify([S.days, S.flights]); let n = 0;
   before.filter(b => !after.some(a => a.id === b.id)).forEach(b => { n += rpOne(Object.assign({}, b, { status: "cancel" }), b) ? 1 : 0; });
-  rsvSort(after).forEach(a => { const b = before.find(x => x.id === a.id); if (force || !b || JSON.stringify(b) !== JSON.stringify(a)) n += rpOne(a, force ? null : b) ? 1 : 0; });
+  const todo = rsvSort(after).map(a => [a, before.find(x => x.id === a.id)]).filter(([a, b]) => force || !b || JSON.stringify(b) !== JSON.stringify(a));
+  todo.forEach(([a]) => { if (a.type === "hotel") rpHotelOff(a.id); });   // ถอนทุกแห่งก่อนแล้วค่อยใส่ ไม่งั้นแห่งที่ยังไม่ขยับขวางคืนของอีกแห่ง
+  todo.forEach(([a, b]) => { n += rpOne(a, force ? null : b) ? 1 : 0; });
   if (JSON.stringify([S.days, S.flights]) === snap) return 0;
   save(); try { renderAll(); } catch (e) { console.warn("rsv plan", e && e.name); }
   return n || 1;
