@@ -37,11 +37,40 @@ function stSafeDay(day) {
     if (p && p.pub) { p.name = p.pub; p.zh = p.pub; delete p.desc; delete p.ll; } }));
   return d;
 }
+/* ---------- v151: เที่ยวบินของเพื่อนในทริป (เจ้าของแอปอนุมัติ 26 ธ.ค. 2026: เห็น ชื่อเล่น เลขเที่ยวบิน ที่นั่ง) ----------
+   crew = { รหัสผู้ใช้: { f: [{ no, date, from, to, dep, arr, p: [{ n ชื่อเล่น, s ที่นั่ง }] }] } } · แต่ละคนเขียนเฉพาะช่องของตัวเอง
+   ใช้รายชื่อช่องที่อนุญาตเท่านั้น (ไม่คัดลอกทั้งก้อน) จึงไม่มีทางมีรหัสจอง เกต โน้ต หรือราคาติดไป */
+const ST_FL_KEYS = ["no", "date", "from", "to", "dep", "arr"];
+const stTxt = (v, n) => typeof v === "string" || typeof v === "number" ? String(v).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, n) : "";
+const stCrewFlight = f => { const o = {}; ST_FL_KEYS.forEach(k => { o[k] = stTxt(f[k], 20); }); o.p = (Array.isArray(f.p) ? f.p : []).slice(0, 12).filter(x => x && typeof x === "object").map(x => ({ n: stTxt(x.n, 40), s: stTxt(x.s, 24) })); return o; };
+function stCrewClean(c) {
+  const o = {}; if (!c || typeof c !== "object" || Array.isArray(c)) return o;
+  Object.keys(c).filter(k => /^[A-Za-z0-9][\w-]{0,63}$/.test(k)).slice(0, 60).forEach(k => {
+    const l = (c[k] && Array.isArray(c[k].f) ? c[k].f : []).filter(f => f && typeof f === "object").slice(0, 40).map(stCrewFlight).filter(f => f.date && (f.no || (f.from && f.to)) && f.p.length);
+    if (l.length) o[k] = { f: l };
+  });
+  return o;
+}
+/* ของเครื่องนี้: จากเที่ยวบินในทริป · ชื่อว่าง = ชื่อเล่นที่ตั้งไว้ หรือชื่อบัญชี (ซึ่งสมาชิกเห็นอยู่แล้ว) · ผู้ดูอย่างเดียวเขียนไม่ได้ · noFl = ปิดเอง */
+function stCrewMine(t) {
+  const sh = t.shared; if (!sh || !sh.uid || sh.role === "viewer" || sh.noFl) return null;
+  const me = sh.nick || sh.me || "";
+  const c = stCrewClean({ me: { f: ((t.data || {}).flights || []).filter(Boolean).slice().sort((a, b) => String(a.date + a.dep + a.no).localeCompare(String(b.date + b.dep + b.no))).map(f => {
+    let k = 0; const p = (Array.isArray(f.pax) && f.pax.length ? f.pax : [{ n: "", s: f.seat }]).map(x => ({ n: x.n || (++k > 1 ? me + " (" + k + ")" : me), s: x.s }));
+    return Object.assign({}, f, { p });
+  }) } });
+  return c.me || null;
+}
+function stCrewAll(t) {
+  const sh = t.shared, o = stCrewClean(sh && sh.crew); if (!sh || !sh.uid || sh.role === "viewer") return o;
+  const m = stCrewMine(t); if (m) o[sh.uid] = m; else delete o[sh.uid]; return o;
+}
 /* ข้อมูลจากเซิร์ฟเวอร์: เก็บเฉพาะเมตา วัน (ปลอดภัย) และหมวดที่อนุญาต ทิ้งใบจอง/เที่ยวบิน/โรงแรมที่ค้างจากรุ่นเก่า */
 function stCleanRemote(rem) {
   rem = rem || {};
   const o = { meta: stClone(rem.meta || {}), days: (rem.days || []).map(stSafeDay) };
   Object.values(ST_CAT_FIELD).forEach(f => { if (rem[f] !== undefined) o[f] = stClone(rem[f]); });
+  const cr = stCrewClean(rem.crew); if (Object.keys(cr).length) o.crew = cr;
   return o;
 }
 /* หลังรับวันจากเซิร์ฟเวอร์ (ที่ไม่มีโรงแรม) เอาโรงแรมของวันเดียวกันในเครื่องใส่คืน ไม่ให้โรงแรมในเครื่องหาย */
@@ -81,6 +110,7 @@ function stPayload(t, share) {
   const days = (data.days || []).map(stSafeDay);   // v127: โรงแรมและเลขเที่ยวบินไม่ถูกส่งเลย (ไม่มีสวิตช์)
   const p = { meta, days };
   Object.keys(ST_CAT_FIELD).forEach(c => { if (sh[c]) p[ST_CAT_FIELD[c]] = stClone(data[ST_CAT_FIELD[c]] !== undefined ? data[ST_CAT_FIELD[c]] : (c === "notes" ? {} : [])); });
+  const cr = stCrewAll(t); if (Object.keys(cr).length) p.crew = cr;
   return p;
 }
 
@@ -124,6 +154,13 @@ function stMerge(base, loc, rem, o) {
     const src = o.role === "owner" ? loc : rem;
     if (src[f] !== undefined) merged[f] = stClone(src[f]);
   });
+  /* เที่ยวบินของสมาชิก: ช่องของตัวเองใช้ของเครื่องนี้เสมอ · ของคนอื่นใช้ของเซิร์ฟเวอร์ เว้นแต่เครื่องนี้เพิ่งเอาออก (เจ้าของลบสมาชิก) */
+  const lc = loc.crew || {}, rc = rem.crew || {}, bc = base.crew || {}, cr = {};
+  new Set([...Object.keys(rc), ...Object.keys(lc)]).forEach(k => {
+    const v = o.uid && k === o.uid && o.role !== "viewer" ? lc[k] : stSame(lc[k], bc[k]) ? rc[k] : stSame(rc[k], bc[k]) ? lc[k] : rc[k];
+    if (v) cr[k] = stClone(v);
+  });
+  if (Object.keys(cr).length) merged.crew = cr;
   const needPush = o.role !== "viewer" && !stSame(merged, rem);
   return { merged, conflicts, needPush, changedLocal: !stSame(merged, loc) };
 }

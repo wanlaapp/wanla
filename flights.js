@@ -184,16 +184,17 @@ function parseTicket(raw, startISO) {
 const flPnr = f => { if (!f || f.pnr) return (f && f.pnr) || ""; const id = typeof rpRsvOf === "function" ? rpRsvOf(f) : ""; return id ? (rsvLoad().find(r => r.id === id) || {}).code || "" : ""; };
 const flNextDay = f => /^\d{1,2}:\d{2}$/.test(f.dep || "") && /^\d{1,2}:\d{2}$/.test(f.arr || "") && f.arr.padStart(5, "0") < f.dep.padStart(5, "0");   // ถึงก่อนเวลาออก = ถึงวันถัดไป
 function flightCardHTML(f, i) {
-  const meta = [["อาคาร", f.termD], ["เกต", f.gate], ["ที่นั่ง", f.seat], ["รหัสจอง", flPnr(f)]].map(([k, v]) => `<span><i>${k}</i>${v ? esc(v) : "–"}</span>`).join("");
+  const ppl = typeof crewPeopleHTML === "function" ? crewPeopleHTML(f) : "";   // v151: มากกว่าหนึ่งคน = ที่นั่ง/รหัสแยกรายคนใต้การ์ด
+  const meta = [["อาคาร", f.termD], ["เกต", f.gate]].concat(ppl ? [] : [["ที่นั่ง", f.seat], ["รหัสจอง", flPnr(f)]]).map(([k, v]) => `<span><i>${k}</i>${v ? esc(v) : "–"}</span>`).join("");
   return `<div class="fl">
     <div class="fl-h"><span class="fl-no">✈ ${esc(f.no || "ไม่มีเลขไฟลต์")}</span><span class="fl-d">${esc(flDateLabel(f.date))}</span></div>
     <div class="fl-r"><div class="fl-ap"><b>${esc(f.from || "?")}</b><span class="fl-t">${esc(f.dep || "--:--")}</span><span class="fl-n">${esc(apName(f.from))}</span></div>
       <div class="fl-ar" aria-hidden="true"><span>✈</span></div>
       <div class="fl-ap r"><b>${esc(f.to || "?")}</b><span class="fl-t">${esc(f.arr || "--:--")}${flNextDay(f) ? " +1" : ""}</span><span class="fl-n">${esc(apName(f.to))}${f.termA ? " · " + esc(f.termA) : ""}</span></div></div>
-    <div class="fl-m">${meta}</div>
+    <div class="fl-m${ppl ? " two" : ""}">${meta}</div>${ppl}
     <div class="acts">${f.no ? (flDaysTo(f.date) > 1
       ? `<button class="btn sm primary" style="--c:var(--sky)" data-flst="${i}">📡 สถานะไฟลต์ ${esc(flDateLabel(f.date))}</button>`
-      : `<a class="btn sm primary" style="--c:var(--sky)" href="${esc(flUrlFA(f.no))}" target="_blank" rel="noopener">📡 เกต/สถานะสด${f.date ? " " + esc(flDateLabel(f.date)) : ""}</a><a class="btn sm ghost" href="${esc(flUrlFR(f.no))}" target="_blank" rel="noopener">Flightradar24</a>`) : ""}<button class="btn sm ghost" data-fledit="${i}">แก้ไข</button></div>
+      : `<a class="btn sm primary" style="--c:var(--sky)" href="${esc(flUrlFA(f.no))}" target="_blank" rel="noopener">📡 เกต/สถานะสด${f.date ? " " + esc(flDateLabel(f.date)) : ""}</a><a class="btn sm ghost" href="${esc(flUrlFR(f.no))}" target="_blank" rel="noopener">Flightradar24</a>`) : ""}<button class="btn sm ghost" data-fledit="${i}">แก้ไข</button>${typeof crewPeopleHTML === "function" ? `<button class="btn sm ghost" data-fladdp="${i}">👤 + คนที่บินด้วย</button>` : ""}</div>
   </div>`;
 }
 const FL_NOTE = `<p class="mut" style="margin:6px 2px 0;font-size:15px">เกตมักประกาศไม่กี่ชั่วโมงก่อนบินและเปลี่ยนได้ ให้กดเช็กสถานะสดก่อนไปสนามบิน (ต้องมีเน็ต) แล้วแก้เกตในการ์ดเก็บไว้ดูตอนออฟไลน์</p>`;
@@ -276,13 +277,13 @@ function flSyncToRsv(flights, opt) {
   return added;
 }
 function dayFlightsHTML(i, withMap) {
-  const list = flightsForDay(i); if (!list.length) return "";
-  return `<div class="section-title">เที่ยวบินวันนี้</div>${withMap ? dayFlightMapHTML(i) : ""}${flListWithLayoverHTML(list)}${FL_NOTE}`;
+  const list = flightsForDay(i), pals = typeof crewFlightsHTML === "function" ? crewFlightsHTML(tripISO(i)) : ""; if (!list.length) return pals;
+  return `<div class="section-title">เที่ยวบินวันนี้</div>${withMap ? dayFlightMapHTML(i) : ""}${flListWithLayoverHTML(list)}${FL_NOTE}${pals}`;
 }
 function flightsSectionHTML() {
   const list = S.flights.map((f, k) => ({ f, k })).sort((a, b) => flSort(a.f, b.f));
   return `<div class="section-title">เที่ยวบิน</div>
-    ${list.length ? flListWithLayoverHTML(list) + FL_NOTE : `<div class="card"><div class="panel"><p class="mut" style="margin:0">ยังไม่มีเที่ยวบิน ส่งรูปตั๋ว (เลือกหลายขาต่อเครื่องได้) วางข้อความ หรือเพิ่มเองได้เลย</p></div></div>`}
+    ${list.length ? flListWithLayoverHTML(list) + FL_NOTE : `<div class="card"><div class="panel"><p class="mut" style="margin:0">ยังไม่มีเที่ยวบิน ส่งรูปตั๋ว (เลือกหลายขาต่อเครื่องได้) วางข้อความ หรือเพิ่มเองได้เลย</p></div></div>`}${typeof crewFlightsHTML === "function" ? crewFlightsHTML() : ""}
     <div class="acts" style="margin:10px 2px 0;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านจากรูปตั๋ว<input type="file" accept="image/*" multiple hidden data-flphoto="1"></label><button class="btn" data-flimp="1">📋 วางข้อความตั๋ว</button><button class="btn" data-fladd="1">+ เพิ่มเที่ยวบินเอง</button></div>`;
 }
 

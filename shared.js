@@ -5,6 +5,7 @@ const stFlag = () => !!(CFG.sharedTripsOn && cloudOn());
 const stOn = () => stFlag() && !!ACCT && !ACCT.demo;
 const stCanRemote = () => cloudOn() && !!ACCT && !ACCT.demo;   // v122: ลบ/ออกจากทริปร่วมบนเซิร์ฟเวอร์ได้แม้แฟล็กปิด ขอแค่เข้าสู่ระบบอยู่
 const ST_WEB = "https://wanlaapp.github.io/wanla/", ST_POLL = 20000, ST_JOIN_KEY = "cd-st-join-v1";
+const ST_FL_TXT = "✈️ เพื่อนในทริปเห็นชื่อเล่น เลขเที่ยวบิน เวลา และที่นั่งของกันและกัน ไม่เห็นรหัสจอง · ปิดของตัวเองได้ที่ปุ่ม 👥 สมาชิก";
 const ST_LABEL = { expenses: "ค่าใช้จ่าย", notes: "โน้ตส่วนตัว" };
 const stReq = async (path, o) => sb(path, Object.assign({}, o, { token: await acctToken() }));
 const stTrip = sid => ALL.trips.find(t => t.shared && t.shared.id === sid);
@@ -14,10 +15,13 @@ const stErr = e => e && e.net ? "เชื่อมต่อเซิร์ฟ�
 const stShareFromRemote = rem => { const s = stShareOf(null); Object.keys(ST_CAT_FIELD).forEach(c => { s[c] = rem[ST_CAT_FIELD[c]] !== undefined; }); return s; };
 let ST_SAVING = false, ST_TIMER = 0, ST_DIRTY = false;
 
+const stMe = sh => { if (ACCT && !ACCT.demo) { sh.uid = ACCT.id; sh.me = String(ACCT.name || "").slice(0, 40); } return sh; };   // เจ้าของช่องเที่ยวบินใน crew
+
 /* ---------- ซิงก์ ---------- */
 function stApply(t, merged) {
   const sh = t.shared, lm = new Map((t.data.days || []).map(d => [d.id, d]));
   t.data.days = stRestorePub(t.data.days, merged.days.map(md => { const x = stClone(md); stReinjectHotels(lm.get(md.id), x); return x; }));
+  if (merged.crew) sh.crew = stClone(merged.crew); else delete sh.crew;
   ST_META.forEach(k => { if (merged.meta && merged.meta[k] !== undefined) t[k] = stClone(merged.meta[k]); });
   Object.values(ST_CAT_FIELD).forEach(f => { if (merged[f] !== undefined) t.data[f] = stClone(merged[f]); });
   if (t.id === ALL.active) {
@@ -45,7 +49,7 @@ async function stPush(t, payload, ver, round) {
 }
 async function stSyncTrip(t, round) {
   const sh = t.shared; if (!sh || !stOn() || sh.busy) return;
-  sh.busy = true; ST_SAVING = true; let note = "";
+  stMe(sh); sh.busy = true; ST_SAVING = true; let note = "";
   try {
     for (round = round || 0; round < 3; round++) {
       const rows = await stReq("/rest/v1/shared_trips?id=eq." + sh.id + "&select=id,owner_id,owner_name,title,data,version,updated_at");
@@ -63,7 +67,7 @@ async function stSyncTrip(t, round) {
         if (stSame(loc, sh.base) && stSame(loc, remRaw)) break;   // ตรงกันอยู่แล้ว (v127: ต้องตรงกับของจริงบนเซิร์ฟเวอร์ด้วย ไม่งั้นส่งทับล้างข้อมูลเก่า)
         if (await stPush(t, loc, row.version)) break; continue;   // ส่งขึ้น (ถ้าถูกแซงไปก่อน → วนใหม่)
       }
-      const res = stMerge(sh.base, loc, rem, { role: sh.role, localAt: sh.localAt, remoteAt });
+      const res = stMerge(sh.base, loc, rem, { role: sh.role, localAt: sh.localAt, remoteAt, uid: sh.uid });
       if (res.conflicts.length && !stLose(t, res.conflicts)) { note = ""; break; }   // v123: เก็บสำรองไม่ได้ = ไม่รวม ไม่ส่งขึ้น ไม่ทับ (ลองใหม่รอบซิงก์หน้า)
       if (res.changedLocal) { stApply(t, res.merged); note = res.conflicts.length ? "มีคนแก้ทริปนี้พร้อมกับคุณ รวมให้แล้ว " + res.conflicts.length + " วัน" : "มีคนแก้ทริปนี้ อัปเดตให้แล้ว"; }
       if (sh.role !== "viewer" && !stSame(res.merged, remRaw)) res.needPush = true;   // v127: บนเซิร์ฟเวอร์ยังมีใบจอง/เที่ยวบิน/โรงแรมค้างจากรุ่นเก่า ส่งทับให้สะอาด
@@ -88,6 +92,12 @@ function stOnSave() {
   clearTimeout(ST_TIMER); ST_TIMER = setTimeout(() => { if (navigator.onLine !== false) stSyncTrip(t); }, 4000);
 }
 
+/* v151: ออกจากทริป = เอาเที่ยวบินของตัวเองออกจากข้อมูลร่วมก่อน (ออกแล้วแก้บนเซิร์ฟเวอร์ไม่ได้) · ไม่สำเร็จก็ยังออกได้ */
+async function stCrewOut(t) {
+  const sh = t.shared; if (!sh || sh.role === "viewer" || !stOn() || !stCrewMine(t)) return;
+  const was = sh.noFl; sh.noFl = true; try { await stSyncTrip(t); } catch (e) { } finally { if (was) sh.noFl = was; else delete sh.noFl; }
+}
+
 /* v119: ลบ/ออกจากทริปร่วมให้ตรงความจริง: เจ้าของ = ลบบนเซิร์ฟเวอร์ (ข้อมูล+ลิงก์เชิญ) ด้วยสิทธิ์ "st delete" · สมาชิก = ออกจากรายชื่อ · ลบฝั่งเซิร์ฟเวอร์ไม่สำเร็จ = ไม่ลบในเครื่อง */
 async function stDeleteTrip(t) {
   const sh = t.shared, owner = sh.role === "owner";
@@ -105,7 +115,7 @@ async function stDeleteTrip(t) {
   if (typeof rsvDropTrip === "function" && !rsvDropTrip(t.id)) return toast("ลบรายการจองของทริปนี้ไม่สำเร็จ (พื้นที่เครื่องอาจเต็ม) จึงยังไม่ลบทริป ลองใหม่หรือเคลียร์พื้นที่ก่อน");   // v128: ลบจองก่อนยิงลบบนเซิร์ฟเวอร์ (ถ้าเซิร์ฟเวอร์ล้มเหลวจะคืนรายการจองกลับ)
   try {
     if (owner) await stReq("/rest/v1/shared_trips?id=eq." + sh.id, { method: "DELETE" });
-    else await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&user_id=eq." + ACCT.id, { method: "DELETE" });
+    else { await stCrewOut(t); await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&user_id=eq." + ACCT.id, { method: "DELETE" }); }
   } catch (e) {
     if (prevRsv !== undefined && typeof rsvAll === "function") { try { const o = rsvAll(); o[t.id] = prevRsv; localStorage.setItem(acctKey(RSV_KEY), JSON.stringify(o)); } catch (_) { } }
     return toast(stErr(e) + " · ยังไม่ได้ลบทริป");
@@ -143,7 +153,8 @@ function stInviteSheet(id) {
     <label class="flab" style="margin-top:10px">ลิงก์หมดอายุใน</label><select class="fld" id="st-exp"><option value="1">1 วัน</option><option value="7" selected>7 วัน</option><option value="30">30 วัน</option></select>
     <div class="section-title" style="margin:12px 0 0">แชร์เพิ่ม (ค่าเริ่มต้น: ไม่แชร์)</div>
     ${ST_CATS.map(c => `<label class="chk"><input type="checkbox" data-cat="${c}" ${cur0[c] ? "checked" : ""}><span>${ST_LABEL[c]}</span></label>`).join("")}
-    <p class="mut" style="margin:6px 0 0;font-size:15px">ใบจอง เที่ยวบิน โรงแรม เช็กลิสต์ เบอร์ฉุกเฉิน รายการโชว์ ไม่ส่งเลย (เก็บในเครื่องคุณเท่านั้น) · ข้อมูลหมวดที่เปิดเป็นของเจ้าของ เพื่อนเห็นแต่แก้ส่งกลับไม่ได้</p>
+    <p class="mut" style="margin:6px 0 0;font-size:15px">${ST_FL_TXT}</p>
+    <p class="mut" style="margin:6px 0 0;font-size:15px">ใบจอง โรงแรม เช็กลิสต์ เบอร์ฉุกเฉิน รายการโชว์ ไม่ส่งเลย (เก็บในเครื่องคุณเท่านั้น) · ข้อมูลหมวดที่เปิดเป็นของเจ้าของ เพื่อนเห็นแต่แก้ส่งกลับไม่ได้</p>
     <div class="au-err" id="st-err" role="alert" aria-live="polite"></div>
     <div class="acts" style="margin-top:10px"><button class="btn primary" id="st-mk" style="--c:var(--accent)">สร้างลิงก์เชิญ</button><button class="btn" id="st-x">ยกเลิก</button></div>`);
   let role = "editor";
@@ -159,7 +170,7 @@ function stInviteSheet(id) {
         const sid = stUuid();
         // v142: ห้ามขอข้อมูลกลับ (Prefer: return=representation) ตอนสร้าง: RLS "st read" ยังมองไม่เห็นแถวที่เพิ่งสร้างในคำสั่งเดียวกัน = ถูกปฏิเสธทุกครั้ง
         await stReq("/rest/v1/shared_trips", { method: "POST", body: { id: sid, owner_id: ACCT.id, owner_name: String(ACCT.name || "").slice(0, 40), title: String(t.name || "ทริป").slice(0, 120), data: payload, version: 1 } });
-        t.shared = { id: sid, role: "owner", version: 1, share: stShareOf(share), base: stClone(payload), owner: ACCT.name || "", localAt: 0, checkedAt: Date.now() };
+        t.shared = { id: sid, role: "owner", version: 1, share: stShareOf(share), base: stClone(payload), owner: ACCT.name || "", localAt: 0, checkedAt: Date.now() }; stMe(t.shared);
         save();   // จำไว้ก่อนสร้างลิงก์ ถ้าขั้นถัดไปเน็ตหลุดจะไม่สร้างทริปซ้ำบนเซิร์ฟเวอร์
       } else {
         t.shared.share = stShareOf(share); t.shared.localAt = Date.now(); save(); await stSyncTrip(t);
@@ -202,7 +213,7 @@ async function stJoinFlow() {
   try {
     const r = await stReq("/rest/v1/rpc/peek_trip_invite", { method: "POST", body: { p_code: code } }), v = Array.isArray(r) ? r[0] : null;
     if (!v || !v.valid) { drop(); $("#st-pk").textContent = "ลิงก์นี้หมดอายุหรือใช้ครบแล้ว ขอลิงก์ใหม่จากเจ้าของทริป"; return; }
-    $("#st-pk").innerHTML = `${esc(v.owner_name || "เพื่อน")} ชวนคุณเข้าทริป <b>${esc(v.title)}</b><br>สิทธิ์ของคุณ: ${v.role === "viewer" ? "ดูอย่างเดียว" : "แก้ไขได้"}`;
+    $("#st-pk").innerHTML = `${esc(v.owner_name || "เพื่อน")} ชวนคุณเข้าทริป <b>${esc(v.title)}</b><br>สิทธิ์ของคุณ: ${v.role === "viewer" ? "ดูอย่างเดียว" : "แก้ไขได้"}<br><br>${v.role === "viewer" ? "" : ST_FL_TXT}`;
     $("#st-pa").innerHTML = `<button class="btn primary" id="st-go" style="--c:var(--accent)">เข้าร่วมทริป</button><button class="btn" id="st-no2">ไว้ทีหลัง</button>`;
     $("#st-no2").onclick = () => { drop(); $("#dlg").close(); };
     $("#st-go").onclick = async () => {
@@ -223,15 +234,24 @@ async function stJoin(code) {
   const data = normalize({ days: stClone(rem.days || []), notes: {}, expenses: [], checks: {}, emg: "", bookings: [], shows: [], flights: [] });
   Object.values(ST_CAT_FIELD).forEach(f => { if (rem[f] !== undefined) data[f] = stClone(rem[f]); });
   const t = { id: uid("t"), name: meta.name || row.title || "ทริปร่วม", start: meta.start || isoOf(new Date()), city: meta.city || "other", data, shared: { id: tid, role, version: row.version, share: role === "owner" ? stShareOf(null) : stShareFromRemote(rem), base: stClone(rem), owner: row.owner_name || "", localAt: 0, checkedAt: Date.now() } };
+  stMe(t.shared); if (rem.crew) t.shared.crew = stClone(rem.crew);
   if (meta.cities) t.cities = stClone(meta.cities);
   ALL.trips.push(t); save(); return t;
 }
 
 /* ---------- สมาชิกของทริป ---------- */
+const stMyFlHTML = sh => `<div class="section-title" style="margin:12px 0 4px">เที่ยวบินของฉันในทริปนี้</div>` + (sh.role === "viewer" ? `<p class="mut" style="margin:0;font-size:15px">สิทธิ์ดูอย่างเดียว: คุณเห็นเที่ยวบินของเพื่อน แต่เที่ยวบินของคุณไม่ถูกส่งให้เพื่อนเห็น</p>`
+  : `<label class="chk"><input type="checkbox" id="st-flon" ${sh.noFl ? "" : "checked"}><span>ให้เพื่อนเห็นชื่อเล่น เลขเที่ยวบิน และที่นั่งของฉัน (ไม่ส่งรหัสจอง)</span></label><label class="flab" for="st-nick">ชื่อเล่นที่เพื่อนเห็น</label><input class="fld" id="st-nick" maxlength="40" autocomplete="off" value="${esc(sh.nick || "")}" placeholder="${esc(sh.me || (ACCT && ACCT.name) || "")}">`);
+document.addEventListener("change", e => {
+  const el = e.target; if (!el || (el.id !== "st-flon" && el.id !== "st-nick")) return;
+  const w = document.getElementById("st-mw"), t = w && ALL.trips.find(x => x.id === w.dataset.id); if (!t || !t.shared) return;
+  if (el.id === "st-flon") { if (el.checked) delete t.shared.noFl; else t.shared.noFl = true; } else { const v = el.value.trim().slice(0, 40); if (v) t.shared.nick = v; else delete t.shared.nick; }
+  t.shared.localAt = Date.now(); save(); toast("บันทึกแล้ว"); stSyncTrip(t);
+});
 async function stMembersDialog(id) {
   const t = ALL.trips.find(x => x.id === id); if (!t || !t.shared) return;
   const sh = t.shared, owner = sh.role === "owner";
-  dlg(`<div id="st-mw"><h3 style="margin-top:0">สมาชิกทริป</h3><p class="mut" style="margin:0 0 8px;font-size:15px">${esc(t.name)}</p><div id="st-ml" aria-live="polite"><p class="mut">กำลังโหลดรายชื่อ…</p></div><div id="st-lost"></div><div class="acts" id="st-ma" style="margin-top:10px"></div></div>`);
+  dlg(`<div id="st-mw" data-id="${esc(id)}"><h3 style="margin-top:0">สมาชิกทริป</h3><p class="mut" style="margin:0 0 8px;font-size:15px">${esc(t.name)}</p><div id="st-ml" aria-live="polite"><p class="mut">กำลังโหลดรายชื่อ…</p></div><div id="st-fl">${stMyFlHTML(sh)}</div><div id="st-lost"></div><div class="acts" id="st-ma" style="margin-top:10px"></div></div>`);
   const paintLost = () => {
     const L = sh.lost || [];
     $("#st-lost").innerHTML = L.length ? `<div class="section-title" style="margin:12px 0 4px">วันที่ถูกแทนที่ตอนรวมทริป (${L.length})</div><p class="mut" style="font-size:15px;margin:0 0 4px">เก็บไว้ให้ ไม่หาย กดนำกลับเป็นวันใหม่ได้</p><div class="acts" style="margin:0 0 6px"><button class="btn sm" data-lx="1">ส่งออกสำรอง (ไฟล์)</button></div>${L.map((x, i) => `<div class="st-mem"><span><b>DAY ${esc(x.no || "")}</b> ${esc(x.title || "")}<br><span class="mut" style="font-size:15px">${esc(new Date(x.at).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span></span><span class="st-act"><button class="btn sm" data-lr="${i}">นำกลับ</button><button class="btn sm ghost" data-ld="${i}">ทิ้ง</button></span></div>`).join("")}` : "";
@@ -248,7 +268,7 @@ async function stMembersDialog(id) {
     };
     if (g("st-leave")) g("st-leave").onclick = async () => {
       if (!(await askYes("ออกจากทริปนี้? ทริปยังอยู่ในเครื่องของคุณ แต่จะไม่ซิงก์กับเพื่อนอีก", "ออกจากทริป", "ยกเลิก", true))) return;
-      try { await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&user_id=eq." + ACCT.id, { method: "DELETE" }); delete t.shared; save(); toast("ออกจากทริปแล้ว"); renderTrips(); } catch (e) { toast(stErr(e)); }
+      try { await stCrewOut(t); await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&user_id=eq." + ACCT.id, { method: "DELETE" }); delete t.shared; save(); toast("ออกจากทริปแล้ว"); renderTrips(); } catch (e) { toast(stErr(e)); }
     };
     paintLost();
   };
@@ -258,7 +278,7 @@ async function stMembersDialog(id) {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.rm) {
       if (!(await askYes("ลบสมาชิกคนนี้ออกจากทริป? เขายังมีสำเนาในเครื่องของเขา", "ลบสมาชิก", "ยกเลิก", true))) return stMembersDialog(id);
-      try { await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&user_id=eq." + b.dataset.rm, { method: "DELETE" }); toast("ลบสมาชิกแล้ว"); } catch (er) { toast(stErr(er)); }
+      try { await stReq("/rest/v1/shared_trip_members?trip_id=eq." + sh.id + "&user_id=eq." + b.dataset.rm, { method: "DELETE" }); if (sh.crew && sh.crew[b.dataset.rm]) { delete sh.crew[b.dataset.rm]; sh.localAt = Date.now(); save(); stSyncTrip(t); } toast("ลบสมาชิกแล้ว"); } catch (er) { toast(stErr(er)); }
       return stMembersDialog(id);
     }
     if (b.dataset.lr !== undefined) {

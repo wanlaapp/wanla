@@ -91,14 +91,14 @@ function rvaiBatchForm(drafts, jids, warn) {
       <div class="rv-batch">${list.map((d, i) => {
         const T = RSV_TYPES[d.type] || RSV_TYPES.note;
         const fields = d.type === "flight"
-          ? [["no", "เลขไฟลต์", "text"], ["date", "วันที่", "date"], ["from", "ต้นทาง", "text"], ["to", "ปลายทาง", "text"], ["time", "ออก", "time"], ["endTime", "ถึง", "time"], ["code", "PNR", "text"]]
+          ? [["no", "เลขไฟลต์", "text"], ["date", "วันที่", "date"], ["from", "ต้นทาง", "text"], ["to", "ปลายทาง", "text"], ["time", "ออก", "time"], ["endTime", "ถึง", "time"], ["code", "PNR", "text"], ["who", "ของใคร (ชื่อเล่น)", "text"]]
           : d.type === "hotel"
             ? [["title", "ชื่อที่พัก", "text"], ["nameEn", "ชื่ออังกฤษ", "text"], ["nameTh", "ชื่อไทย", "text"], ["date", "เช็กอิน", "date"], ["endDate", "เช็กเอาต์", "date"], ["code", "รหัสจอง", "text"]]
             : d.type === "doc"
             ? [["title", "บริษัท/ผู้ให้บริการ", "text"], ["code", "เลขกรมธรรม์/รหัส", "text"], ["date", "เริ่ม", "date"], ["endDate", "สิ้นสุด", "date"], ["phone", "เบอร์ฉุกเฉิน/ติดต่อ", "tel"]]
             : d.type === "transfer"
             ? [["title", "ผู้ให้บริการ", "text"], ["car", "รุ่นรถ/ทะเบียน", "text"], ["pickup", "จุดรับ", "text"], ["dropoff", "จุดส่ง", "text"], ["date", "วันที่รับ", "date"], ["time", "เวลารับ", "time"], ["endDate", "วันคืนรถ", "date"], ["endTime", "เวลาคืน", "time"], ["code", "รหัสจอง", "text"]]
-            : [["title", "ชื่อ/ขบวน", "text"], ["date", "วันที่", "date"], ["time", "เวลา", "time"], ["code", "รหัสจอง", "text"]];
+            : [["title", "ชื่อ/ขบวน", "text"], ["date", "วันที่", "date"], ["time", "เวลา", "time"], ["code", "รหัสจอง", "text"]].concat(T.f.some(x => x[0] === "who") ? [["who", "ของใคร (ชื่อเล่น)", "text"]] : []);
         const pv = list[i - 1], leg = x => ({ no: x.f.no || "", date: x.f.date || "", from: x.f.from || "", to: x.f.to || "", dep: x.f.time || "", arr: x.f.endTime || "" });
         return `${pv && pv.type === "flight" && d.type === "flight" ? flLayoverHTML(leg(pv), leg(d)) : ""}<div class="br-card rv-bitem" data-bi="${i}"><div class="wz-fl-h"><label class="chk" style="margin:0"><input type="checkbox" class="rv-buse" checked><span><b>${T.ico} ${(d.f && d.f.kind) || T.th}</b></span></label>${list.length > 1 ? `<button type="button" class="btn sm ghost" data-brm="${i}" aria-label="ลบรายการนี้">✕</button>` : ""}</div>
           <div class="fl-grid">${fields.map(([k, l, ty]) => `<label><span>${l}</span><input class="fld" data-bk="${k}" type="${ty}" value="${esc((d.f && d.f[k]) || "")}"></label>`).join("")}</div></div>`;

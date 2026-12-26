@@ -38,7 +38,7 @@ function rsvCardHTML(it, k) {
   const T = RSV_TYPES[it.type], st = RSV_STATUS[it.status] || RSV_STATUS.ok;
   const rows = [];
   T.f.forEach(([key, label]) => {
-    const v = rsvStr(it[key]); if (!v || key === "title" || key === "date" || key === "time" || key === "endDate" || key === "endTime") return;
+    const v = rsvStr(it[key]); if (!v || key === "who" || key === "title" || key === "date" || key === "time" || key === "endDate" || key === "endTime") return;
     if (it.type === "flight" && (key === "no" || key === "from" || key === "to")) return;
     rows.push(`<div class="rv-r"><span>${label}</span><b>${esc(v)}</b></div>`);
   });
@@ -46,7 +46,7 @@ function rsvCardHTML(it, k) {
   const q = it.address || it.dropoff || it.pickup || it.place || "";
   const links = (it.phone ? `<a class="btn" href="tel:${esc(rsvDigits(it.phone))}">📞 โทร</a>` : "") + (q ? `<a class="btn" href="${esc(rsvMapUrl(q))}" target="_blank" rel="noopener">🗺️ แผนที่</a>` : "");
   return `<div class="card rv-card rv-${it.status}" data-rid="${esc(it.id)}"><div class="panel">
-    <div class="rv-h"><span class="rv-i" aria-hidden="true">${T.ico}</span><div class="rv-t"><b>${esc(rsvTitle(it))}</b><span class="mut">${T.th}</span></div><span class="rv-st">${st[0]} ${st[1]}</span></div>
+    <div class="rv-h"><span class="rv-i" aria-hidden="true">${T.ico}</span><div class="rv-t"><b>${esc(rsvTitle(it))}</b><span class="mut">${T.th}</span>${rsvNames(it.who).length ? `<span class="who-l">${rsvNames(it.who).map(n => `<span class="who">👤 ${esc(n)}</span>`).join("")}</span>` : ""}</div><span class="rv-st">${st[0]} ${st[1]}</span></div>
     ${when ? `<div class="rv-w">🗓️ ${esc(when)}</div>` : ""}${rows.join("")}${it.note ? `<div class="rv-n">${esc(it.note)}</div>` : ""}
     <div class="acts rv-a">${links}<button class="btn" data-rv-copy="${esc(it.id)}">📋 คัดลอก</button><button class="btn" data-rv-edit="${esc(it.id)}">✏️ แก้ไข</button><button class="btn ghost" data-rv-del="${esc(it.id)}" style="color:var(--danger)">ลบ</button></div></div></div>`;
 }
@@ -61,7 +61,7 @@ function renderRsv() {
   list.forEach(it => { const d = it.date || ""; if (d !== lastDate) { body += `<div class="section-title rv-d">${d ? esc(rsvDateLabel(d)) : "ยังไม่ใส่วันที่"}</div>`; lastDate = d; } body += rsvCardHTML(it); });
   const soonHTML = soon.length ? `<div class="rv-soon" role="status"><b>⏰ ใกล้ถึงแล้ว</b>${soon.map(s => `<div>${RSV_TYPES[s.it.type].ico} ${esc(rsvTitle(s.it))} · ${s.kind === "cancel" ? "ยกเลิกฟรีหมดเขต" : s.kind === "checkin" ? "เช็กอิน" : "ถึงวันจริง"} ${rsvLeftText(s.left)}</div>`).join("")}</div>` : "";
   el.innerHTML = `<div class="page-h"><h1>🧾 การจอง</h1><p class="mut">จดรายละเอียดที่จองไว้ เพื่อเปิดเช็กได้ทุกที่ เรียงตามวันและเวลา</p></div>
-    <div class="rv-priv">🔒 รหัสจอง เบอร์โทร ราคา และโน้ต เก็บในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ · ชื่อ วัน เวลา และที่อยู่ที่พัก จะลงแผนรายวันให้ (ซิงก์ตามบัญชีของคุณ)</div>
+    <div class="rv-priv">🔒 รหัสจอง เบอร์โทร ราคา และโน้ต เก็บในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ · ชื่อ วัน เวลา และที่อยู่ที่พัก จะลงแผนรายวันให้ (ซิงก์ตามบัญชีของคุณ) · เพื่อนในทริปร่วมเห็นเลขเที่ยวบิน ที่นั่ง และชื่อเล่น</div>
     ${soonHTML}
     <div class="acts rv-top"><button class="btn primary" id="rv-add" style="--c:var(--accent)">➕ เพิ่มการจอง</button>${typeof rvaiStart === "function" ? rsvAiBtn("ส่งรูปให้ AI กรอก") : ""}${all.length ? `<button class="btn" id="rv-toplan">📅 อัปเดตลงแผนทุกวัน</button><button class="btn" id="rv-copyall">📋 คัดลอกทั้งหมดเป็นข้อความ</button>` : ""}</div>
     ${typeof rvaiStart === "function" ? `<p class="mut rv-ainote">📷 ส่งรูปใบจองหรือแคปหน้าจอยืนยัน (เลือกหลายรูปได้) ให้ Google Gemini AI อ่านแล้วกรอกให้ (สมาชิก ต้องมีเน็ต · ราว 5–30 วินาที) รูปถูกย่อและตัดตำแหน่ง GPS ในเครื่องก่อนส่ง และลบหลังอ่านเสร็จ ส่วนรหัสจอง เบอร์โทร และราคาที่บันทึก เก็บในเครื่องนี้เท่านั้น · อ่านได้ทั้งตั๋ว ที่พัก ประกันเดินทาง รถเช่า/รถรับส่ง รถไฟ บัส เรือ ร้านอาหาร วีซ่า และ eSIM</p>` : ""}
@@ -81,24 +81,28 @@ function rsvPickType(draft) {
   $("#rv-x").onclick = () => $("#dlg").close();
   document.querySelectorAll("#dlg [data-rv-type]").forEach(b => { b.onclick = () => rsvForm(null, b.dataset.rvType, draft); });
 }
+/* v151: ฟอร์มเที่ยวบินมีช่องที่นั่งแยก (เก็บเป็นท่อนในโน้ต) */
+const rsvFormFields = ty => ty === "flight" ? RSV_TYPES.flight.f.flatMap(f => f[0] === "who" ? [["seat", "ที่นั่ง", "text", "เช่น 11A"], f] : [f]) : RSV_TYPES[ty].f;
 function rsvForm(id, type, draft) {
   const all = rsvLoad(), cur = id ? all.find(x => x.id === id) : null; if (id && !cur) return;
-  const ty = cur ? cur.type : type, T = RSV_TYPES[ty], v = cur || Object.assign({ type: ty, status: "ok" }, draft && draft.f ? draft.f : {}), miss = draft && Array.isArray(draft.miss) ? draft.miss : [];
-  dlg(`<h3 style="margin-top:0">${cur ? "แก้ไข" : "เพิ่ม"} ${T.ico} ${T.th}</h3>${draft ? `<div class="rv-ai-note" role="note">✨ AI กรอกให้จากรูป ตรวจให้ถูกก่อนกดบันทึก ช่องที่ AI อ่านไม่ได้เว้นว่างไว้ให้เติมเอง</div><div class="acts" style="margin:0 0 10px"><button class="btn" id="rv-ai-type">🔁 เปลี่ยนประเภท</button></div>` : ""}<div id="rv-form" class="fl-grid">${T.f.map(f => rsvFieldHTML(f, f[2] === "kind" && !v[f[0]] ? RSV_DOC_KINDS[0] : v[f[0]], !cur && miss.includes(f[0]) && !v[f[0]])).join("")}
+  const ty = cur ? cur.type : type, T = RSV_TYPES[ty], v = cur || Object.assign({ type: ty, status: "ok" }, draft && draft.f ? draft.f : {}), miss = draft && Array.isArray(draft.miss) ? draft.miss : [], fv = k => k === "seat" && ty === "flight" ? rsvSeatOf(v) : v[k];
+  dlg(`<h3 style="margin-top:0">${cur ? "แก้ไข" : "เพิ่ม"} ${T.ico} ${T.th}</h3>${draft && draft.plain ? `<p class="mut" style="margin:0 0 10px;font-size:15px">เที่ยวบินเดียวกัน ใส่ชื่อเล่นและที่นั่งของคนที่บินด้วย ถ้าจองคนละรหัสให้ใส่รหัสของเขา</p>` : draft ? `<div class="rv-ai-note" role="note">✨ AI กรอกให้จากรูป ตรวจให้ถูกก่อนกดบันทึก ช่องที่ AI อ่านไม่ได้เว้นว่างไว้ให้เติมเอง</div><div class="acts" style="margin:0 0 10px"><button class="btn" id="rv-ai-type">🔁 เปลี่ยนประเภท</button></div>` : ""}<div id="rv-form" class="fl-grid">${rsvFormFields(ty).map(f => rsvFieldHTML(f, f[2] === "kind" && !v[f[0]] ? RSV_DOC_KINDS[0] : fv(f[0]), !cur && miss.includes(f[0]) && !v[f[0]])).join("")}
     <label><span>สถานะ</span><select class="fld" data-k="status">${Object.entries(RSV_STATUS).map(([k, s]) => `<option value="${k}"${v.status === k ? " selected" : ""}>${s[0]} ${s[1]}</option>`).join("")}</select></label>
-    <label style="grid-column:1/-1"><span>โน้ต</span><textarea class="fld" data-k="note" rows="3">${esc(v.note || "")}</textarea></label></div>
+    <label style="grid-column:1/-1"><span>โน้ต</span><textarea class="fld" data-k="note" rows="3">${esc(ty === "flight" ? rsvNoteNoSeat(v.note) : v.note || "")}</textarea></label></div>
+    ${ty === "flight" ? `<p class="mut" style="margin:8px 0 0;font-size:15px">ถ้าเป็นทริปร่วม เพื่อนในทริปจะเห็นชื่อเล่น เลขเที่ยวบิน และที่นั่ง · ไม่เห็นรหัสจอง</p>` : ""}
     <div class="acts" style="margin-top:12px"><button class="btn primary" id="rv-ok" style="--c:var(--accent)">บันทึก</button><button class="btn" id="rv-x">ยกเลิก</button></div>`);
   $("#rv-x").onclick = () => $("#dlg").close();
   const rt = $("#rv-ai-type"); if (rt) rt.onclick = () => rsvPickType(draft);
   $("#rv-ok").onclick = () => {
     const o = { id: cur ? cur.id : "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: ty };
     document.querySelectorAll("#rv-form [data-k]").forEach(x => { o[x.dataset.k] = x.value.trim(); });
+    if (ty === "flight") { o.note = rsvNoteSeat(o.note, o.seat); delete o.seat; }
     if (!rsvValid(o)) return toast(ty === "flight" ? "ใส่เลขไฟลต์หรือต้นทาง/ปลายทาง" : "ใส่ชื่อหรือหัวข้อก่อนบันทึก");
     const de = rsvDateErr(o) || (ty === "flight" && !(cur && o.from === cur.from && o.to === cur.to) ? apFix(o) : ""); if (de) return toast(de);
     const c = rsvClean([o])[0], next = cur ? all.map(x => x.id === cur.id ? c : x) : all.concat(c);
     if (!rsvSave(next)) return;
     if (draft && draft.jid && typeof rvaiCleanup === "function") rvaiCleanup(draft.jid);
-    $("#dlg").close(); renderRsv(); toast("บันทึกแล้ว" + (typeof rsvPlanMsg === "function" ? rsvPlanMsg() : ""));
+    $("#dlg").close(); renderRsv(); if (typeof view !== "undefined" && view !== "rsv") renderAll(); toast("บันทึกแล้ว" + (typeof rsvPlanMsg === "function" ? rsvPlanMsg() : ""));
   };
 }
 
