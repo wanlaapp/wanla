@@ -132,12 +132,13 @@ function stPayload(t, share) {
 }
 
 /* ---------- v156: สองคนแก้วันเดียวกัน = รวมทีละจุด ไม่ใช่เลือกทั้งวันของฝั่งเดียว (เดิมสถานที่ที่อีกคนเพิ่มหาย) ---------- */
-/* ต่างแค่เลขวัน/วันที่ที่แอปคำนวณเอง = ไม่ได้แก้วันนั้น */
-const stDayBare = d => { const x = Object.assign({}, d); ["no", "date", "short", "label", "c"].forEach(k => { delete x[k]; }); if (/^วันที่ \d+$/.test(x.title || "")) delete x.title; return x; };
+/* ต่างแค่เลขวัน/วันที่ที่แอปคำนวณเอง หรือตั๋ว/เที่ยวบินที่แอปย้ายตามวันบนใบ = ไม่ได้แก้วันนั้น */
+const stDayBare = d => { const x = Object.assign({}, d); ["no", "date", "short", "label", "c"].forEach(k => { delete x[k]; }); x.points = (x.points || []).filter(p => p && !p.bkOn && !(p.kind === "air" && p.sy)); if (ST_TITLE_AUTO.test(x.title || "")) delete x.title; return x; };
 const ST_DAY_LISTS = ["points", "after", "extra"], ST_DAY_AUTO = ["no", "date", "short", "label", "c"], ST_TITLE_AUTO = /^(?:วันที่ \d+|✈ .+ → .+)$/;   // ช่องที่แอปคำนวณเอง ต่างกันไม่นับว่าแก้ชนกัน
 /* v157: รถไฟคนละขบวนจากสถานีเดียวกัน = คนละจุด (ชื่อจีนคือสถานี จึงเหมือนกัน) · ไม่มีเลขขบวนใช้เวลาออก */
 const stTrain = p => { if (!p || !/^🚆/.test(p.name || "")) return ""; const m = /(?:^|[\s(])([A-Z]{1,2}\d{1,5}|\d{2,5})(?=$|[\s),·\/])/i.exec(p.name); return m ? m[1].toUpperCase() : p.at || ""; };
-const stPtKey = p => !p ? "" : p.pk ? "pk|" + p.pk : p.kind === "air" ? "air|" + (p.code || "") + "|" + (p.leg || "") + "|" + (p.legText ? stRouteOnly(p.legText) : "") : (p.kind || "stop") + "|" + (p.zh || p.name || "") + (stTrain(p) ? "|" + stTrain(p) : "") + (p.bkOn ? "|" + p.bkOn : "");   // bkOn = วันบนตั๋ว
+const stPtKey = p => !p ? "" : p.pk ? "pk|" + p.pk : p.bkId ? "bk|" + p.bkId + "|" + (p.bkOn || "") + "|" + (p.bkAt || "") :   // v160: ตั๋วที่แอปใส่ให้ จับคู่จากตัวตั๋ว ไม่ใช่ชื่อบนการ์ด
+  p.kind === "air" ? "air|" + (p.code || "") + "|" + (p.leg || "") + "|" + (p.legText ? stRouteOnly(p.legText) : "") : (p.kind || "stop") + "|" + (p.zh || p.name || "") + (stTrain(p) ? "|" + stTrain(p) : "");
 /* รวมทีละช่องของสิ่งเดียวกัน: แก้ฝั่งเดียวใช้ฝั่งนั้น แก้ช่องเดียวกันทั้งคู่ใช้ฝั่งที่แก้ทีหลัง (hit = บอกว่ามีของที่ถูกแทนที่) */
 function stMergeObj(l, r, b, localWins, skip, hit) {
   const o = {}, B = b || {};
@@ -216,6 +217,16 @@ function stMerge(base, loc, rem, o) {
     if (v !== undefined) meta[k] = stClone(v);
   });
   const merged = { meta, days: ids.map(id => stClone(out.get(id))) };
+  /* v160: วันที่หายไปเพราะอีกฝั่งลบ แต่ฝั่งนี้เพิ่งแก้/เพิ่มตั๋วในวันนั้น: สิ่งที่แก้ตามไปที่การ์ดใบเดียวกันซึ่งย้ายวันแล้ว · ตั๋วใหม่ไปอยู่วันบนตั๋ว */
+  [[L, R], [R, L]].forEach(([mineD, other]) => mineD.forEach((d, id) => {
+    if (out.has(id) || other.has(id)) return; const b = B.get(id), bs = new Map(((b && b.points) || []).map(p => [stPtKey(p), p]));
+    (d.points || []).filter(p => p && p.bkId).forEach(p => {
+      const k = stPtKey(p), bp = bs.get(k); if (bp && stSameP(p, bp)) return;
+      const day = merged.days.find(x => (x.points || []).some(q => stPtKey(q) === k));
+      if (day) { const i = day.points.findIndex(q => stPtKey(q) === k), m = stMergeObj(p, day.points[i], bp, true, [], () => { }); if (!(o.point && o.point(m, p, day.points[i], bp) === false)) day.points[i] = stClone(m); return; }
+      const t = bp ? null : merged.days[Math.round((Date.parse(p.bkOn) - Date.parse(meta.start || "")) / 864e5)]; if (t) (t.points = t.points || []).push(stClone(p));
+    });
+  }));
   if (o.label && /^\d{4}-\d\d-\d\d$/.test(meta.start || "")) stRenumber(merged.days, meta.start, o.label);
   Object.values(ST_CAT_FIELD).forEach(f => {
     const src = o.role === "owner" ? loc : rem;

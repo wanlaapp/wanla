@@ -89,7 +89,7 @@ async function stSyncTrip(t, round, force) {
         if (stSameP(loc, sh.base) && stSameP(loc, remRaw)) { sent(loc); break; }   // ตรงกันอยู่แล้ว (v127: ต้องตรงกับของจริงบนเซิร์ฟเวอร์ด้วย ไม่งั้นส่งทับล้างข้อมูลเก่า)
         if (await stPush(t, loc, row.version)) { sent(loc); break; } continue;   // ส่งขึ้น (ถ้าถูกแซงไปก่อน → วนใหม่)
       }
-      const res = stMerge(sh.base, loc, rem, { role: sh.role, localAt: sh.localAt, remoteAt, uid: sh.uid, label: typeof dayLabels === "function" ? dayLabels : null, quiet: ["rsv", "rsvCo", "rsvOwn"], point: typeof rpMergeIds === "function" ? rpMergeIds : null, apart: typeof rpApart === "function" ? rpApart : null, left: typeof rpLeft === "function" ? rpLeft : null });   // quiet: คนละใบจองของสิ่งเดียวกัน ไม่ใช่การแก้ชนกัน
+      const res = stMerge(sh.base, loc, rem, { role: sh.role, localAt: sh.localAt, remoteAt, uid: sh.uid, label: typeof dayLabels === "function" ? dayLabels : null, quiet: ["rsv", "rsvCo", "rsvOwn", "bkOn", "bkAt", "bkId", "bkIn"], point: typeof rpMergeIds === "function" ? rpMergeIds : null, apart: typeof rpApart === "function" ? rpApart : null, left: typeof rpLeft === "function" ? rpLeft : null });   // quiet: คนละใบจองของสิ่งเดียวกัน ไม่ใช่การแก้ชนกัน
       if (res.conflicts.length && !stLose(t, res.conflicts)) { note = ""; break; }   // v123: เก็บสำรองไม่ได้ = ไม่รวม ไม่ส่งขึ้น ไม่ทับ (ลองใหม่รอบซิงก์หน้า)
       if (res.changedLocal) { if (typeof RP_OUT !== "undefined") RP_OUT = ""; stApply(t, res.merged, crew0, !stSameP(loc, sh.base)); note = typeof RP_OUT !== "undefined" && RP_OUT || "มีคนแก้ทริปนี้ อัปเดตให้แล้ว"; }
       if (res.conflicts.length) note = "คุณกับเพื่อนแก้จุดเดียวกัน ใช้อันที่แก้ทีหลัง อีกแบบเก็บไว้ที่ 👥 สมาชิก";
