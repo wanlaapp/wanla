@@ -4,7 +4,7 @@ import fs from "node:fs"; import vm from "node:vm"; import path from "node:path"
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.error("FAIL " + m); } else console.log("ok   " + m); };
 const load = (files, ctx) => { vm.createContext(ctx); files.forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + "\n;", ctx, { filename: f })); return ctx; };
-const names = "stMerge stPayload stSame stNewCode stCodeOK stCodeFromHash stReinjectHotels stStripHotels stShareOf ST_CATS ST_CAT_FIELD stSafeDay stCleanRemote stCrewClean stCrewSlot stCrewMine stSameP";
+const names = "stMerge stPayload stSame stNewCode stCodeOK stCodeFromHash stReinjectHotels stStripHotels stShareOf ST_CATS ST_CAT_FIELD stSafeDay stCleanRemote stCrewClean stCrewSlot stCrewMine stSameP stMergeDay stPtKey";
 const core = load(["shared-core.js"], {});
 const X = vm.runInContext("({" + names.split(" ").join(",") + "})", core);
 const day = (id, title, extra) => Object.assign({ id, title, points: [], extra: [] }, extra);
@@ -62,6 +62,31 @@ ok(X.stReinjectHotels(loc2, d2).after.length === 1, "ใส่โรงแรม
   const bad = X.stCrewClean(JSON.parse('{"constructor":{"f":[{"no":"A","date":"2027-01-01","p":[{"n":"x"}]}]},"__proto__":{"f":[]},"u2":{"f":[{"no":"A","date":"soon","p":[{"n":"x"}]},{"no":"B","date":"2027-02-31","p":[{"n":"x"}]},{"no":"C","date":"2027-01-01","dep":"<b>","p":[{"n":"<img>","s":{}}]}]}}'));
   ok(Object.keys(bad).join() === "u2" && bad.u2.f.length === 1 && bad.u2.f[0].dep === "" && !/[<>]/.test(JSON.stringify(bad)), "crew: ข้อมูลผิดรูปแบบจากเซิร์ฟเวอร์ถูกคัดทิ้ง");
   const mb = Object.assign(mk([]), { crew: { u2: slot(fl("XX1", "1A")) } }), mr = X.stMerge(mb, mk([]), mb, { role: "owner", uid: "u1", localAt: 2, remoteAt: 1 }); ok(!mr.merged.crew, "เจ้าของลบสมาชิก: เที่ยวบินของคนนั้นหายจากทริป");
+}
+/* 2c สองคนแก้วันเดียวกัน (v156): รวมทีละจุด */
+{
+  const P = (zh, x) => Object.assign({ zh, name: zh }, x), D = (pts, x) => mk([day("a", "A", Object.assign({ points: pts }, x))]), go = (b, l, r, lw) => X.stMerge(b, l, r, { role: "editor", localAt: lw ? 2 : 1, remoteAt: lw ? 1 : 2 }), z = m => m.merged.days[0].points.map(p => p.zh).join("");
+  const b = D([P("甲"), P("乙")]);
+  let m = go(b, D([P("甲"), P("乙"), P("丙")]), D([P("甲"), P("乙"), P("丁")]), true); ok(z(m).length === 4 && /丙/.test(z(m)) && /丁/.test(z(m)) && !m.conflicts.length, "ต่างคนเพิ่มสถานที่ในวันเดียวกัน: อยู่ครบทั้งคู่ ไม่นับว่าชน");
+  m = go(b, D([P("乙")]), D([P("甲"), P("乙"), P("丁")]), false); ok(z(m) === "乙丁", "คนหนึ่งลบ อีกคนเพิ่ม: ลบตามและของใหม่อยู่");
+  m = go(b, D([P("乙"), P("甲")]), D([P("甲"), P("丁"), P("乙")]), false); ok(z(m).replace("丁", "") === "乙甲" && /丁/.test(z(m)), "คนหนึ่งสลับลำดับ อีกคนเพิ่ม: ลำดับใหม่และของใหม่อยู่");
+  m = go(b, D([P("甲", { at: "09:00" }), P("乙")]), D([P("甲", { stay: 90 }), P("乙")]), true); ok(m.merged.days[0].points[0].at === "09:00" && m.merged.days[0].points[0].stay === 90 && !m.conflicts.length, "จุดเดียวกันคนละช่อง: รวมทั้งสองช่อง");
+  m = go(b, D([P("甲", { at: "09:00" }), P("乙")]), D([P("甲", { at: "10:00" }), P("乙"), P("丁")]), false); ok(m.merged.days[0].points[0].at === "10:00" && /丁/.test(z(m)) && m.conflicts.length === 1, "ช่องเดียวกันแก้ชนกัน: ใช้ที่แก้ทีหลัง เก็บอีกแบบไว้");
+  m = go(b, D([P("甲")]), D([P("甲"), P("乙", { at: "10:00" })]), true); ok(z(m) === "甲乙", "คนหนึ่งลบ แต่อีกคนเพิ่งแก้จุดนั้น: เก็บไว้");
+  m = go(b, D([P("甲"), P("乙"), P("丙")]), D([P("甲"), P("乙"), P("丙")]), true); ok(z(m) === "甲乙丙", "เพิ่มที่เดียวกันพร้อมกัน: ไม่ซ้ำ");
+  m = go(D([P("甲"), P("甲")]), D([P("甲"), P("甲"), P("丙")]), D([P("甲")]), true); ok(z(m) === "甲丙", "ที่เดียวกันสองครั้งในวันเดียว: ลบหนึ่งเหลือหนึ่ง");
+  const fl = (a, c) => [{ kind: "air", code: a, sy: 1 }, { kind: "air", code: c, leg: "flight", legText: a + " → " + c, sy: 1 }], tt = (t, p) => mk([day("a", t, { points: p })]);
+  m = go(tt("วันที่ 1", []), tt("✈ ก → ข", fl("BKK", "CTU")), tt("✈ ค → ข", fl("DMK", "CTU")), true); ok(m.merged.days[0].points.length === 4 && !m.conflicts.length, "ต่างคนใส่เที่ยวบินคนละเที่ยวในวันเดียวกัน: สนามบินครบทั้งสองเที่ยว");
+  m = go(tt("วันที่ 1", []), tt("✈ ก → ข", fl("BKK", "CTU")), tt("วันพักผ่อน", [P("丁")]), true); ok(m.merged.days[0].title === "วันพักผ่อน" && m.merged.days[0].points.length === 3, "ชื่อวันที่คนตั้ง ชนะชื่อที่แอปตั้ง");
+  /* สุ่ม 400 รอบ: สองเครื่อง + เซิร์ฟเวอร์ ไม่มีของที่ไม่มีใครลบหายไป และจบด้วยข้อมูลตรงกัน */
+  let seed = 7; const rnd = n => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % n; let lost = 0, diff = 0;
+  for (let t = 0; t < 400; t++) {
+    let srv = { v: 1, d: D([P("0"), P("1")]), at: 1 }, clock = 2, n = 0; const live = new Set(["0", "1"]), gone = new Set(), C = [0, 1].map(() => ({ base: srv.d, d: JSON.parse(JSON.stringify(srv.d)), v: 1, at: 0 }));
+    const sync = c => { const m2 = X.stMerge(c.base, c.d, srv.d, { role: "editor", localAt: c.at, remoteAt: srv.at }); c.d = JSON.parse(JSON.stringify(m2.merged)); if (m2.needPush) srv = { v: srv.v + 1, d: JSON.parse(JSON.stringify(m2.merged)), at: clock++ }; c.base = JSON.parse(JSON.stringify(m2.merged)); c.at = 0; };
+    for (let s = 0; s < 14; s++) { const c = C[rnd(2)], pts = c.d.days[0].points, k = rnd(6); if (k < 3) { const id = "n" + t + "_" + n++; pts.splice(rnd(pts.length + 1), 0, P(id)); live.add(id); c.at = clock++; } else if (k === 3 && pts.length) { const x = pts.splice(rnd(pts.length), 1)[0]; gone.add(x.zh); c.at = clock++; } else if (k === 4 && pts.length > 1) { pts.push(pts.shift()); c.at = clock++; } else sync(c); }
+    [0, 1, 0, 1].forEach(i => sync(C[i])); const got = srv.d.days[0].points.map(p => p.zh); live.forEach(id => { if (!gone.has(id) && !got.includes(id)) lost++; }); if (new Set(got).size !== got.length || !X.stSame(C[0].d, C[1].d) || !X.stSame(C[0].d, srv.d)) diff++;
+  }
+  ok(lost === 0 && diff === 0, "สุ่มแก้วันเดียวกันสองเครื่อง 400 รอบ: ไม่มีของหาย ไม่ซ้ำ จบตรงกัน (หาย " + lost + " ต่าง " + diff + ")");
 }
 /* 3 รหัสเชิญ */
 const code = X.stNewCode(new Uint8Array(20).map((_, i) => i * 7));

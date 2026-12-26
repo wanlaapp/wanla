@@ -3,7 +3,7 @@ const $ = s => document.querySelector(s);
 /* หน้าแผนแบบไทม์ไลน์เป็นค่าเริ่มต้น · กลับแบบการ์ดด้วย ?ui=card เปิดไทม์ไลน์อีกครั้งด้วย ?ui=tl (จำไว้ในเครื่อง) */
 try { const ui = new URLSearchParams(location.search).get("ui"); if (ui) localStorage.setItem("cd-ui", ui === "tl" ? "tl" : "card"); document.documentElement.classList.toggle("ui-tl", localStorage.getItem("cd-ui") !== "card"); } catch (e) { }
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-function toast(t) { const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
+function toast(t) { document.querySelectorAll(".toast").forEach(x => x.remove()); const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2200); }
 function copy(t, msg) {
   const done = () => toast(msg || "คัดลอกแล้ว");
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, () => fallbackCopy(t, done));
@@ -802,7 +802,7 @@ document.addEventListener("click", e => {
   if (t.dataset.pg) return showPhrase(fillPhrase(phrasesNow()[+t.dataset.pg].items[+t.dataset.pi], langPlace));
   if (t.dataset.go) { cur = +t.dataset.go; renderChips(); renderDays(); show("days"); return; }
   if (t.dataset.mv) { const i = +t.dataset.i, j = i + +t.dataset.mv, a = S.days[cur].points; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; save(); renderDays(); return; }
-  if (t.dataset.del) { const a = S.days[cur].points, i = +t.dataset.del; confirmDlg("ลบ \"" + a[i].name + "\" ออกจากแผนวันนี้?", () => { a.splice(i, 1); save(); renderDays(); }); return; }
+  if (t.dataset.del) { const a = S.days[cur].points, i = +t.dataset.del; confirmDlg("ลบ \"" + a[i].name + "\" ออกจากแผนวันนี้?", () => { if (typeof flAirOff === "function") flAirOff(a[i]); a.splice(i, 1); save(); renderDays(); }); return; }
   if (t.dataset.addx) {   // แทรกต่อจากจุดที่ใกล้ที่สุดในวัน (ไม่ต่อท้ายเสมอ กันเส้นทางวิ่งกลับไปกลับมา)
     const day = S.days[cur], x = day.extra.splice(+t.dataset.addx, 1)[0]; delete x.kind;
     let at = day.points.length;

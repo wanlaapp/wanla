@@ -52,6 +52,7 @@ async function stPush(t, payload, ver, round) {
 }
 async function stSyncTrip(t, round) {
   const sh = t.shared, bid = sh && sh.id; if (!sh || !stOn() || ST_BUSY.has(bid)) return;
+  const snap = () => JSON.stringify(t, (k, v) => k === "checkedAt" || k === "err" ? undefined : v), was = snap();
   stMe(sh); delete sh.busy; ST_BUSY.add(bid); ST_SAVING = true; let note = "";
   try {
     for (round = round || 0; round < 3; round++) {
@@ -79,7 +80,8 @@ async function stSyncTrip(t, round) {
       }
       const res = stMerge(sh.base, loc, rem, { role: sh.role, localAt: sh.localAt, remoteAt, uid: sh.uid });
       if (res.conflicts.length && !stLose(t, res.conflicts)) { note = ""; break; }   // v123: เก็บสำรองไม่ได้ = ไม่รวม ไม่ส่งขึ้น ไม่ทับ (ลองใหม่รอบซิงก์หน้า)
-      if (res.changedLocal) { stApply(t, res.merged, crew0); note = res.conflicts.length ? "มีคนแก้ทริปนี้พร้อมกับคุณ รวมให้แล้ว " + res.conflicts.length + " วัน" : "มีคนแก้ทริปนี้ อัปเดตให้แล้ว"; }
+      if (res.changedLocal) { stApply(t, res.merged, crew0); note = "มีคนแก้ทริปนี้ อัปเดตให้แล้ว"; }
+      if (res.conflicts.length) note = "คุณกับเพื่อนแก้จุดเดียวกัน ใช้อันที่แก้ทีหลัง อีกแบบเก็บไว้ที่ 👥 สมาชิก";
       if (sh.role !== "viewer" && !stSameP(res.merged, remRaw)) res.needPush = true;   // v127: บนเซิร์ฟเวอร์ยังมีใบจอง/เที่ยวบิน/โรงแรมค้างจากรุ่นเก่า ส่งทับให้สะอาด
       if (res.needPush) { if (await stPush(t, res.merged, row.version)) { sent(res.merged); break; } continue; }
       sh.version = row.version; sh.base = stClone(res.merged); sh.localAt = 0; sent(res.merged); break;
@@ -88,7 +90,8 @@ async function stSyncTrip(t, round) {
   } catch (e) { sh.err = e.net ? "offline" : stErr(e); }
   finally {
     /* v119: ปล่อยธง ST_SAVING ก่อน save() เพื่อให้ stOnSave ตรวจว่าระหว่างซิงก์ผู้ใช้แก้อะไรไว้ไหม (ที่ผ่านมาถูกข้ามจนไม่ได้บันทึกเวลาแก้/ไม่ได้ส่งขึ้น แล้วรอบถัดไปเวอร์ชันระยะไกลอาจทับ) */
-    ST_BUSY.delete(bid); ST_SAVING = false; ST_DIRTY = false; save(); if (note) toast(note); if (view === "trips") renderTrips();
+    const edited = ST_DIRTY; ST_BUSY.delete(bid); ST_SAVING = false; ST_DIRTY = false; if (edited || snap() !== was) save();   // v156: ไม่มีอะไรเปลี่ยน = ไม่บันทึก (เดิมบันทึกทุก 20 วิ ทำให้อัปโหลดทั้งบัญชี และเครื่องที่ข้อมูลเก่ากว่าเขียนทับของใหม่)
+    if (note) toast(note); if (view === "trips") renderTrips();
   }
 }
 const stSyncAll = () => { if (stOn()) ALL.trips.filter(t => t.shared).forEach(t => stSyncTrip(t)); };

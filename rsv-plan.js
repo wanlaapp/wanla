@@ -154,7 +154,7 @@ function rpFlight(it, old) {
   g.rsv = it.id; flId(g);
   if (old && rsvSeatOf(old) && !rsvSeatOf(it) && g.seat === rsvSeatOf(old)) g.seat = "";   // ลบที่นั่งออกในหน้าการจอง
   const placed = () => S.days.some(d => (d.points || []).some(p => flMine(p, g)));
-  let add = 0; if (!placed() && !(f && old && rpOn(old) && leg0 === [g.no, g.date, g.from, g.to].join("|"))) add = addFlightsToDays([g]);
+  let add = 0; if (!old || leg0 !== [g.no, g.date, g.from, g.to].join("|")) delete g.noAir; if (!placed() && !g.noAir) add = addFlightsToDays([g]);
   rpAirDesc(); return add || before !== JSON.stringify([g.no, g.date, g.from, g.to, g.dep, g.arr]) ? 1 : 0;
 }
 

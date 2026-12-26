@@ -131,8 +131,42 @@ function stPayload(t, share) {
   return p;
 }
 
+/* ---------- v156: สองคนแก้วันเดียวกัน = รวมทีละจุด ไม่ใช่เลือกทั้งวันของฝั่งเดียว (เดิมสถานที่ที่อีกคนเพิ่มหาย) ---------- */
+const ST_DAY_LISTS = ["points", "after", "extra"], ST_DAY_AUTO = ["no", "date", "short", "label", "c"], ST_TITLE_AUTO = /^(?:วันที่ \d+|✈ .+ → .+)$/;   // ช่องที่แอปคำนวณเอง ต่างกันไม่นับว่าแก้ชนกัน
+const stPtKey = p => !p ? "" : p.pk ? "pk|" + p.pk : p.kind === "air" ? "air|" + (p.code || "") + "|" + (p.leg || "") + "|" + (p.legText ? stRouteOnly(p.legText) : "") : (p.kind || "stop") + "|" + (p.zh || p.name || "");
+/* รวมทีละช่องของสิ่งเดียวกัน: แก้ฝั่งเดียวใช้ฝั่งนั้น แก้ช่องเดียวกันทั้งคู่ใช้ฝั่งที่แก้ทีหลัง (hit = บอกว่ามีของที่ถูกแทนที่) */
+function stMergeObj(l, r, b, localWins, skip, hit) {
+  const o = {}, B = b || {};
+  new Set([...Object.keys(l), ...Object.keys(r)]).forEach(k => {
+    if (skip.includes(k)) return; let v;
+    if (k === "sy") v = l[k] || r[k]; else if (stSameP(l[k], r[k])) v = l[k]; else if (b && stSameP(l[k], B[k])) v = r[k]; else if (b && stSameP(r[k], B[k])) v = l[k];
+    else if (k === "title" && (ST_TITLE_AUTO.test(l[k] || "") || ST_TITLE_AUTO.test(r[k] || ""))) v = [localWins ? l[k] : r[k], localWins ? r[k] : l[k]].sort((x, y) => (/^✈/.test(x || "") ? 1 : ST_TITLE_AUTO.test(x || "") ? 2 : 0) - (/^✈/.test(y || "") ? 1 : ST_TITLE_AUTO.test(y || "") ? 2 : 0))[0];   // ชื่อวันที่แอปตั้งเอง แพ้ชื่อที่คนตั้ง
+    else { v = localWins ? l[k] : r[k]; if (v === undefined && !b) v = l[k] === undefined ? r[k] : l[k]; else if (!ST_DAY_AUTO.includes(k) && !(l.kind === "air" && (k === "desc" || k === "legText"))) hit(); }
+    if (v !== undefined) o[k] = v;
+  });
+  return o;
+}
+function stMergeList(l, r, b, localWins, hit) {
+  const keyed = a => { const n = {}, m = new Map(); (a || []).forEach(p => { const k = stPtKey(p); n[k] = (n[k] || 0) + 1; m.set(k + "#" + n[k], p); }); return m; }, L = keyed(l), R = keyed(r), B = keyed(b), out = new Map();
+  new Set([...L.keys(), ...R.keys()]).forEach(k => {
+    const x = L.get(k), y = R.get(k), z = B.get(k);
+    if (x && y) out.set(k, stSameP(x, y) ? (x.sy ? x : y) : stMergeObj(x, y, z, localWins, [], hit));
+    else { const one = x || y; if (!z || !stSameP(one, z)) out.set(k, one); }   // เพิ่มใหม่ หรืออีกฝั่งลบแต่ฝั่งนี้แก้ไว้ = เก็บ · อีกฝั่งลบและฝั่งนี้ไม่ได้แตะ = ลบตาม
+  });
+  /* ลำดับ: ใครสลับลำดับใช้ของคนนั้น (สลับทั้งคู่ = คนที่แก้ทีหลัง) ของที่มีอีกฝั่งเดียวแทรกต่อจากตัวที่มันอยู่หลังเดิม */
+  const both = [...B.keys()].filter(k => L.has(k) && R.has(k)), seq = m => [...m.keys()].filter(k => both.includes(k)).join("\n"), s0 = both.join("\n"), lm = seq(L) !== s0, rm = seq(R) !== s0;
+  const useL = lm && rm ? localWins : lm, X = [...(useL ? L : R).keys()], Y = [...(useL ? R : L).keys()], ids = X.filter(k => out.has(k));
+  Y.forEach((k, i) => { if (!out.has(k) || ids.includes(k)) return; let at = -1; for (let j = i - 1; j >= 0 && at < 0; j--) at = ids.indexOf(Y[j]); ids.splice(at + 1, 0, k); });
+  return ids.map(k => out.get(k));
+}
+function stMergeDay(l, r, b, localWins) {
+  let clash = false; const hit = () => { clash = true; }, day = stMergeObj(l, r, b, localWins, ST_DAY_LISTS, hit);
+  ST_DAY_LISTS.forEach(k => { if (l[k] || r[k]) day[k] = stMergeList(l[k], r[k], b && b[k], localWins, hit); });
+  return { day, clash };
+}
+
 /* รวมแบบ 3 ทาง (base = ครั้งล่าสุดที่ซิงก์ตรงกัน, loc = ในเครื่อง, rem = บนเซิร์ฟเวอร์)
-   - วันที่แก้ฝั่งเดียว: ใช้ฝั่งที่แก้ · แก้ทั้งสองฝั่ง: ฝั่งที่แก้ทีหลัง (localAt เทียบ remoteAt) ชนะ แล้วเก็บวันที่แพ้ไว้ใน conflicts
+   - วันที่แก้ฝั่งเดียว: ใช้ฝั่งที่แก้ · แก้ทั้งสองฝั่ง: รวมทีละจุด (stMergeDay) · แก้ช่องเดียวกันชนกันจริง: ฝั่งที่แก้ทีหลัง (localAt เทียบ remoteAt) ชนะ แล้วเก็บวันของฝั่งที่แพ้ไว้ใน conflicts
    - วันที่ถูกลบฝั่งหนึ่งแต่อีกฝั่งแก้ไว้: เก็บวันนั้น (ไม่ลบข้อมูลที่มีคนแก้) · วันที่เพิ่มใหม่ฝั่งไหนก็อยู่ครบ
    - หมวดข้อมูลส่วนตัว: เป็นของเจ้าของ (role:"owner" ใช้ฝั่งในเครื่อง ไม่ใช่ owner ใช้ของเซิร์ฟเวอร์) */
 function stMerge(base, loc, rem, o) {
@@ -147,7 +181,7 @@ function stMerge(base, loc, rem, o) {
       if (stSameP(l, r)) pick = stHasSy(l) ? l : r;
       else if (b && stSameP(l, b)) { pick = r; }
       else if (b && stSameP(r, b)) pick = l;
-      else { pick = localWins ? l : r; conflicts.push({ id, lost: localWins ? r : l, lostFrom: localWins ? "remote" : "local" }); }
+      else { const m = stMergeDay(l, r, b, localWins); pick = m.day; if (m.clash) conflicts.push({ id, lost: localWins ? r : l, lostFrom: localWins ? "remote" : "local" }); }
     } else if (l) {
       if (!b || !stSameP(l, b)) pick = l;       // เพิ่มใหม่ในเครื่อง หรือ (เซิร์ฟเวอร์ลบแต่ในเครื่องแก้ไว้) เก็บไว้
       /* else: เซิร์ฟเวอร์ลบ และในเครื่องไม่ได้แก้ → ลบตาม */

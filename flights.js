@@ -607,12 +607,14 @@ function flightRemoveAsk(k) {
     const i = S.flights.indexOf(f); if (i >= 0) flRemove(i); save(); renderAll(); toast("ลบเที่ยวบินแล้ว");
   });
 }
+/* ผู้ใช้ตั้งใจเอาสนามบินออกจากแผน: จำไว้ที่เที่ยวบิน แก้ที่นั่ง/เวลาแล้วไม่ใส่กลับเอง (เปลี่ยนวัน/เส้นทาง หรือกดอัปเดตลงแผน = ใส่ใหม่) */
+function flAirOff(p) { (S.flights || []).forEach(f => { if (flMine(p, f)) f.noAir = 1; }); }
 function airRemove(pi) {
   const day = S.days[cur], p = day && day.points[pi]; if (!p || p.kind !== "air") return;
   confirmDlg("เอาสนามบิน " + p.code + " ออกจากแผนวันนี้?", () => {
     const i = day.points.indexOf(p); if (i < 0) return;
     const nx = day.points[i + 1];
-    day.points.splice(i, 1);
+    flAirOff(p); day.points.splice(i, 1);
     if (nx && nx.leg === "flight") { delete nx.leg; delete nx.legText; }   // ต้นทางของขาบินนี้ถูกเอาออก = ไม่ใช่ขาเที่ยวบินอีก
     save(); renderAll(); toast("เอาสนามบินออกแล้ว");
   }, "เอาออก");

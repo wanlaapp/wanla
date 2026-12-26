@@ -167,13 +167,29 @@ async function cloudPut(data) {
   const r = await sb("/rest/v1/user_data?on_conflict=user_id", { method: "POST", token: t, headers: { Prefer: "resolution=merge-duplicates,return=representation" }, body: { user_id: ACCT.id, data, updated_at: new Date().toISOString() } });
   return Array.isArray(r) && r[0] ? r[0].updated_at : new Date().toISOString();
 }
+/* รวมสามทาง: base = ตอนเริ่มซิงก์ (ตรงกับคลาวด์ครั้งก่อน) loc = ในเครื่องตอนนี้ cl = คลาวด์ที่เพิ่งโหลด · ทริปที่แก้สองฝั่งรวมทีละวัน/ทีละจุด */
+function cloudMerge(base, loc, cl) {
+  const same = (a, b) => stStable(a) === stStable(b), three = (l, c, b) => same(l, c) || same(c, b) ? l : same(l, b) ? c : l, out = {}, by = a => new Map(((a && a.trips) || []).map(t => [t.id, t])), B = by(base), L = by(loc), C = by(cl);
+  new Set([...Object.keys(cl), ...Object.keys(loc)]).forEach(k => { if (k !== "trips") out[k] = three(loc[k], cl[k], base[k]); });
+  out.trips = [...new Set([...C.keys(), ...L.keys()])].map(id => {
+    const b = B.get(id), l = L.get(id), c = C.get(id); if (!l) return b && same(b, c) ? null : c; if (!c) return b && same(b, l) ? null : l; if (!b || same(l, b)) return b ? c : l; if (same(c, b)) return l;
+    const t = {}; new Set([...Object.keys(c), ...Object.keys(l)]).forEach(k => { t[k] = three(l[k], c[k], b[k]); }); t.data = {};
+    const ld = l.data || {}, cd = c.data || {}, bd = b.data || {}; new Set([...Object.keys(cd), ...Object.keys(ld)]).forEach(k => { t.data[k] = three(ld[k], cd[k], bd[k]); });
+    t.data.days = stMerge({ meta: {}, days: bd.days || [] }, { meta: {}, days: ld.days || [] }, { meta: {}, days: cd.days || [] }, { role: "owner", localAt: 2, remoteAt: 1 }).merged.days; return t;
+  }).filter(Boolean);
+  return JSON.parse(JSON.stringify(out));
+}
 /* คืนค่า true ถ้าข้อมูลในเครื่องถูกแทนที่ด้วยของคลาวด์ (ต้องโหลดแอปใหม่) */
 async function cloudSync(getAll) {
   if (!ACCT || !cloudOn()) return false;
   SYNC.state = "busy"; syncUi();
   try {
-    const m = syncMeta(), c = await cloudGet();
+    const m = syncMeta(), base = m.dirty ? null : JSON.stringify(getAll()), c = await cloudGet();
     if (c && c.data && (!m.at || c.updated_at > m.at) && !m.dirty) {
+      const now = getAll(); if (base && syncMeta().dirty && JSON.stringify(now) !== base) {   // v156: แก้ระหว่างดาวน์โหลด = รวมกับของคลาวด์ ไม่ทิ้งสิ่งที่เพิ่งแก้
+        localStorage.setItem(acctKey(GUEST_KEY), JSON.stringify(cloudMerge(JSON.parse(base), now, c.data))); syncMetaSet({ at: c.updated_at, dirty: true });
+        SYNC.state = "ok"; SYNC.at = Date.now(); syncUi(); return true;
+      }
       localStorage.setItem(acctKey(GUEST_KEY), JSON.stringify(c.data)); syncMetaSet({ at: c.updated_at, dirty: false });
       SYNC.state = "ok"; SYNC.at = Date.now(); syncUi(); return true;
     }
