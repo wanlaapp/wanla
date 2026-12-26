@@ -149,12 +149,12 @@ async function acctDelete() {
   const id = ACCT.id, t = await acctToken();
   if (!ACCT.demo && typeof cmPurgeMine === "function") await cmPurgeMine();   // v116: ลบไฟล์รูปในชุมชนของฉันก่อน (ถ้าล้มเหลวจะไม่ลบบัญชี ให้ลองใหม่)
   if (ACCT.demo) { const us = demoUsers(); delete us[ACCT.email]; demoSave(us); } else await sb("/rest/v1/rpc/delete_my_account", { method: "POST", token: t, body: {} });
-  try { localStorage.removeItem(GUEST_KEY + ":u:" + id); localStorage.removeItem(SYNC_KEY + ":" + id); localStorage.removeItem("cd-rsv-v1:u:" + id); localStorage.removeItem("cd-ins-v1:u:" + id); localStorage.removeItem("cd-ins-photo-v1:u:" + id); localStorage.removeItem("cd-ptundo-v1:u:" + id); localStorage.removeItem("cd-int-v1:u:" + id); localStorage.removeItem("cd-int-v1:u:" + id + ":asked"); } catch (e) { }
+  try { localStorage.removeItem(GUEST_KEY + ":u:" + id); localStorage.removeItem(SYNC_KEY + ":" + id); localStorage.removeItem(SYNC_KEY + ":base:" + id); localStorage.removeItem("cd-rsv-v1:u:" + id); localStorage.removeItem("cd-ins-v1:u:" + id); localStorage.removeItem("cd-ins-photo-v1:u:" + id); localStorage.removeItem("cd-ptundo-v1:u:" + id); localStorage.removeItem("cd-int-v1:u:" + id); localStorage.removeItem("cd-int-v1:u:" + id + ":asked"); } catch (e) { }
   ACCT = null; acctPersist(); location.reload();
 }
 
 /* ---------- ซิงก์ข้อมูลทริปกับคลาวด์ (ทริปล่าสุดชนะ) ---------- */
-const SYNC = { state: "idle", at: null, msg: "" };
+const SYNC = { state: "idle", at: null, msg: "", hold: 0 };   // hold (v157): ข้อมูลในเครื่องถูกแทนที่แล้วและกำลังโหลดแอปใหม่ งานที่ค้างอยู่ห้ามเขียนชุดเก่าทับ
 const syncMeta = () => { try { return JSON.parse(localStorage.getItem(SYNC_KEY + ":" + ACCT.id)) || {}; } catch (e) { return {}; } };
 const syncMetaSet = m => { try { localStorage.setItem(SYNC_KEY + ":" + ACCT.id, JSON.stringify(m)); } catch (e) { } };
 async function cloudGet() {
@@ -172,28 +172,35 @@ function cloudMerge(base, loc, cl) {
   const same = (a, b) => stStable(a) === stStable(b), three = (l, c, b) => same(l, c) || same(c, b) ? l : same(l, b) ? c : l, out = {}, by = a => new Map(((a && a.trips) || []).map(t => [t.id, t])), B = by(base), L = by(loc), C = by(cl);
   new Set([...Object.keys(cl), ...Object.keys(loc)]).forEach(k => { if (k !== "trips") out[k] = three(loc[k], cl[k], base[k]); });
   out.trips = [...new Set([...C.keys(), ...L.keys()])].map(id => {
-    const b = B.get(id), l = L.get(id), c = C.get(id); if (!l) return b && same(b, c) ? null : c; if (!c) return b && same(b, l) ? null : l; if (!b || same(l, b)) return b ? c : l; if (same(c, b)) return l;
-    const t = {}; new Set([...Object.keys(c), ...Object.keys(l)]).forEach(k => { t[k] = three(l[k], c[k], b[k]); }); t.data = {};
-    const ld = l.data || {}, cd = c.data || {}, bd = b.data || {}; new Set([...Object.keys(cd), ...Object.keys(ld)]).forEach(k => { t.data[k] = three(ld[k], cd[k], bd[k]); });
-    t.data.days = stMerge({ meta: {}, days: bd.days || [] }, { meta: {}, days: ld.days || [] }, { meta: {}, days: cd.days || [] }, { role: "owner", localAt: 2, remoteAt: 1 }).merged.days; return t;
+    const b = B.get(id), l = L.get(id), c = C.get(id); if (!l) return b && same(b, c) ? null : c; if (!c) return b && same(b, l) ? null : l; if (same(l, c)) return l; if (b && same(l, b)) return c; if (b && same(c, b)) return l;   // ไม่มีฐานเทียบ = รวมของทั้งสองเครื่อง ไม่ทิ้งฝั่งใด
+   
+    const t = {}, b1 = b || {}; new Set([...Object.keys(c), ...Object.keys(l)]).forEach(k => { t[k] = three(l[k], c[k], b1[k]); }); t.data = {};
+    const ld = l.data || {}, cd = c.data || {}, bd = b1.data || {}; new Set([...Object.keys(cd), ...Object.keys(ld)]).forEach(k => { t.data[k] = three(ld[k], cd[k], bd[k]); });
+    t.data.days = stMerge({ meta: {}, days: bd.days || [] }, { meta: {}, days: ld.days || [] }, { meta: {}, days: cd.days || [] }, { role: "owner", localAt: 2, remoteAt: 1 }).merged.days; if (/^\d{4}-\d\d-\d\d$/.test(t.start || "")) stRenumber(t.data.days, t.start, dayLabels); return t;
   }).filter(Boolean);
   return JSON.parse(JSON.stringify(out));
 }
+/* v157: ชุดที่ตรงกับคลาวด์ครั้งล่าสุด ใช้รวมสามทางเมื่ออีกเครื่องส่งขึ้นไปก่อน (เก็บไม่ลงเพราะเครื่องเต็ม = รวมแบบไม่มีฐาน) */
+const syncBaseKey = () => SYNC_KEY + ":base:" + ACCT.id;
+const syncBaseRaw = at => { try { const s = localStorage.getItem(syncBaseKey()) || "", i = s.indexOf("\n"); return i > 0 && s.slice(0, i) === String(at) ? s.slice(i + 1) : ""; } catch (e) { return ""; } };   // ใช้ได้เฉพาะชุดที่ตรงกับเวลาซิงก์ล่าสุดของเครื่องนี้
+const syncBaseSet = (at, s) => { try { if (s.length > 1e6) throw 0; localStorage.setItem(syncBaseKey(), at + "\n" + s); } catch (e) { try { localStorage.removeItem(syncBaseKey()); } catch (e2) { } } };   // ใหญ่เกิน = ไม่เก็บ ไม่แย่งที่กับข้อมูลทริปจริง
 /* คืนค่า true ถ้าข้อมูลในเครื่องถูกแทนที่ด้วยของคลาวด์ (ต้องโหลดแอปใหม่) */
 async function cloudSync(getAll) {
   if (!ACCT || !cloudOn()) return false;
   SYNC.state = "busy"; syncUi();
   try {
-    const m = syncMeta(), base = m.dirty ? null : JSON.stringify(getAll()), c = await cloudGet();
-    if (c && c.data && (!m.at || c.updated_at > m.at) && !m.dirty) {
-      const now = getAll(); if (base && syncMeta().dirty && JSON.stringify(now) !== base) {   // v156: แก้ระหว่างดาวน์โหลด = รวมกับของคลาวด์ ไม่ทิ้งสิ่งที่เพิ่งแก้
-        localStorage.setItem(acctKey(GUEST_KEY), JSON.stringify(cloudMerge(JSON.parse(base), now, c.data))); syncMetaSet({ at: c.updated_at, dirty: true });
-        SYNC.state = "ok"; SYNC.at = Date.now(); syncUi(); return true;
-      }
-      localStorage.setItem(acctKey(GUEST_KEY), JSON.stringify(c.data)); syncMetaSet({ at: c.updated_at, dirty: false });
+    const base = JSON.stringify(getAll()), was = syncMeta(), c = await cloudGet(), m = syncMeta();
+    const newer = c && c.data && (!m.at || String(c.updated_at) !== String(m.at)), mine = was.at === null && was.dirty;   // mine = ผู้ใช้เลือก "ใช้ข้อมูลในเครื่อง" ตอนเข้าสู่ระบบ
+    if (newer && !mine) {
+      /* v157: จะเปลี่ยนข้อมูลทั้งชุดแล้วโหลดแอปใหม่ ต้องไม่ทำตอนเปิดฟอร์มอยู่ */
+      if (typeof uiBusy === "function" && uiBusy()) { SYNC.state = "ok"; syncUi(); uiIdle("cloud", () => { if (typeof autoSync === "function") autoSync(); }); return false; }
+      /* v157: เครื่องนี้มีของที่ยังไม่ได้ส่ง และอีกเครื่องส่งของใหม่ขึ้นไปแล้ว = รวม ไม่ใช่ส่งทับทั้งบัญชี */
+      const now = getAll(), mix = m.dirty && (was.dirty || JSON.stringify(now) !== base), text = JSON.stringify(mix ? cloudMerge(JSON.parse(was.dirty ? syncBaseRaw(was.at) || "{}" : base), now, c.data) : c.data);
+      localStorage.setItem(acctKey(GUEST_KEY), text); syncBaseSet(c.updated_at, JSON.stringify(c.data)); syncMetaSet({ at: c.updated_at, dirty: !!mix }); SYNC.hold = Date.now() + 8000;
       SYNC.state = "ok"; SYNC.at = Date.now(); syncUi(); return true;
     }
-    if (m.dirty || !c) { const all = getAll(), sent = JSON.stringify(all), at = await cloudPut(all); syncMetaSet({ at, dirty: JSON.stringify(getAll()) !== sent }); }   // แก้ระหว่างอัปโหลด = ยังมีของใหม่ค้างส่ง
+    if (m.dirty || !c) { const all = getAll(), sent = JSON.stringify(all), at = await cloudPut(all); syncBaseSet(at, sent); syncMetaSet({ at, dirty: JSON.stringify(getAll()) !== sent }); }   // แก้ระหว่างอัปโหลด = ยังมีของใหม่ค้างส่ง
+    else if (!syncBaseRaw(c.updated_at)) syncBaseSet(c.updated_at, JSON.stringify(c.data));
     SYNC.state = "ok"; SYNC.at = Date.now(); syncUi();
   } catch (e) { SYNC.state = "err"; SYNC.msg = e.net ? "ยังเชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ข้อมูลอยู่ในเครื่องครบ จะลองใหม่เมื่อมีเน็ต" : authErrText(e); syncUi(); }
   return false;

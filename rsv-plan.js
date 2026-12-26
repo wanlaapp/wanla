@@ -235,7 +235,7 @@ function rpStopSync(it) {
       const b = JSON.stringify(cur0.p); if (!cur0.p.rsvOwn) Object.assign(cur0.p, { name: k ? k.name : w.name, zh: k ? k.zh : w.zh || w.name, desc: w.desc }, pub); if (b !== JSON.stringify(cur0.p)) n++; return;
     }
     if (cur0) rpDetach(it.id, part);
-    else { const o = S.days[di].points.find(p => p.rsvPart === part && rpOrphan(p) && (p.name === w.name || p.zh === (w.zh || w.name))); if (o) rpDetach(o.rsv, part); }
+    else { const o = S.days[di].points.find(p => p.rsvPart === part && rpOrphan(p) && (p.name === w.name || p.zh === (w.zh || w.name)) && stTrain(p) === stTrain(w)); if (o) rpDetach(o.rsv, part); }
     n++;
     if (w.adopt) {   // มีสถานที่นี้ในวันนั้นอยู่แล้ว = ใส่เวลานัดให้จุดเดิม ไม่เพิ่มซ้ำ
       const has = S.days[di].points.find(p => (p.kind || "stop") === "stop" && !p.rsv && (p.zh && p.zh.length > 1 && (w.name + " " + w.desc).includes(p.zh) || p.name === w.name || (rpZh(w.zh) && p.zh && w.zh.length > 1 && p.zh.includes(w.zh))));

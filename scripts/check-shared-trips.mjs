@@ -88,6 +88,19 @@ ok(X.stReinjectHotels(loc2, d2).after.length === 1, "ใส่โรงแรม
   }
   ok(lost === 0 && diff === 0, "สุ่มแก้วันเดียวกันสองเครื่อง 400 รอบ: ไม่มีของหาย ไม่ซ้ำ จบตรงกัน (หาย " + lost + " ต่าง " + diff + ")");
 }
+/* 2d v157: เลขวัน ลำดับวัน รถไฟคนละขบวน */
+{
+  const lab = (st, i) => { const d = new Date(st + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + i); return { short: d.toISOString().slice(5, 10), date: d.toISOString().slice(0, 10) }; }, S0 = "2099-01-01";
+  const dy = (id, i, x) => Object.assign({ id, no: String(i + 1), title: "วันที่ " + (i + 1), points: [] }, lab(S0, i), x), T = (days, st) => ({ meta: { name: "T", start: st || S0 }, days }), go = (b, l, r, o) => X.stMerge(b, l, r, Object.assign({ role: "editor", localAt: 1, remoteAt: 2, label: lab }, o)).merged;
+  const b = T([dy("a", 0), dy("b", 1), dy("c", 2)]), nos = m => m.days.map(d => d.id + d.no + d.date.slice(8)).join(" ");
+  let m = go(b, T([...b.days, dy("x", 3)]), T([...b.days, dy("y", 3)])); ok(m.days.length === 5 && /^a101 b202 c303 [xy]404 [xy]505$/.test(nos(m)) && m.days[4].title === "วันที่ 5", "สองคนเพิ่มวันพร้อมกัน: เลขวันและวันที่ไม่ซ้ำ");
+  m = go(b, T([dy("a", 0), dy("c", 1)]), T([dy("a", 0), dy("b", 1, { points: [{ zh: "甲", name: "甲" }] }), dy("c", 2)])); ok(nos(m) === "a101 b202 c303", "คนหนึ่งลบวัน อีกคนเพิ่งใส่สถานที่ในวันนั้น: วันกลับเข้าที่เดิม ไม่ไปท้ายทริป");
+  m = go(b, T([0, 1, 2].map(i => Object.assign(dy("abc"[i], i), lab("2099-01-03", i))), "2099-01-03"), T([...b.days, dy("y", 3)])); ok(m.meta.start === "2099-01-03" && nos(m) === "a103 b204 c305 y406", "คนหนึ่งเลื่อนวันเริ่ม อีกคนเพิ่มวัน: วันที่เลื่อนครบทุกวัน");
+  const tr = (n, at, x) => Object.assign({ name: "🚆 " + n + " 成都 → 乐山", zh: "成都", at, tag: "see" }, x), d1 = p => T([dy("a", 0, { points: p })]);
+  let r = X.stMerge(d1([]), d1([tr("G1", "16:00", { rsv: "1" })]), d1([tr("G2", "08:00", { rsv: "2" })]), { role: "editor", localAt: 1, remoteAt: 2, label: lab }); ok(r.merged.days[0].points.map(p => p.at).join() === "08:00,16:00" && !r.conflicts.length, "รถไฟคนละขบวนจากสถานีเดียวกัน: อยู่ครบสองขบวน เรียงตามเวลา");
+  r = X.stMerge(d1([]), d1([tr("G1", "16:00", { rsv: "1" })]), d1([tr("G1", "16:00", { rsv: "2" })]), { role: "editor", localAt: 1, remoteAt: 2, label: lab, quiet: ["rsv", "rsvOwn"] }); ok(r.merged.days[0].points.length === 1 && !r.conflicts.length, "ขบวนเดียวกันจองคนละใบ: จุดเดียว ไม่แจ้งว่าแก้ชนกัน");
+  r = X.stMerge(d1([]), d1([tr("รถไฟ", "09:00")]), d1([tr("รถไฟ", "11:00")]), { role: "editor", localAt: 1, remoteAt: 2, label: lab }); ok(r.merged.days[0].points.length === 2, "รถไฟไม่มีเลขขบวน คนละเวลา: คนละจุด");
+}
 /* 3 รหัสเชิญ */
 const code = X.stNewCode(new Uint8Array(20).map((_, i) => i * 7));
 ok(X.stCodeOK(code) && code.length === 20, "รหัสเชิญ 20 ตัว ไม่มีตัวอักษรสับสน");

@@ -66,7 +66,7 @@ const tripCity = () => { try { const dd = S && S.days && S.days[cur]; if (dd && 
 const CITY_LABEL = Object.assign(Object.fromEntries(Object.entries(CITIES).map(([k, c]) => [k, c.th + (c.hasMetro ? " (มีแผนที่ถนนและรถไฟฟ้า)" : mapReady(c) ? " (มีแผนที่ถนนออฟไลน์)" : " (แผนที่ออนไลน์)")])), { other: "เมืองอื่น (ใส่สถานที่ด้วยลิงก์/พิกัด)" });
 let S = normalize(activeTrip().data);
 let storageOK = true;
-function save() { try { localStorage.setItem(KEY2, JSON.stringify(ALL)); } catch (e) { storageOK = false; toast("บันทึกในเครื่องไม่ได้"); } if (typeof stOnSave === "function") stOnSave(); }   // ทริปร่วม (shared.js) ถ้าเปิดแฟล็กไว้
+function save() { if (typeof SYNC !== "undefined" && SYNC.hold > Date.now()) return; try { localStorage.setItem(KEY2, JSON.stringify(ALL)); } catch (e) { storageOK = false; toast("บันทึกในเครื่องไม่ได้"); } if (typeof stOnSave === "function") stOnSave(); }   // ทริปร่วม (shared.js) ถ้าเปิดแฟล็กไว้
 function setActiveData(d) { activeTrip().data = d; S = normalize(d); }
 
 /* ที่พักของทริป (ดึงจาก start/end/after ของแต่ละวัน) */

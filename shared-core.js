@@ -133,7 +133,9 @@ function stPayload(t, share) {
 
 /* ---------- v156: สองคนแก้วันเดียวกัน = รวมทีละจุด ไม่ใช่เลือกทั้งวันของฝั่งเดียว (เดิมสถานที่ที่อีกคนเพิ่มหาย) ---------- */
 const ST_DAY_LISTS = ["points", "after", "extra"], ST_DAY_AUTO = ["no", "date", "short", "label", "c"], ST_TITLE_AUTO = /^(?:วันที่ \d+|✈ .+ → .+)$/;   // ช่องที่แอปคำนวณเอง ต่างกันไม่นับว่าแก้ชนกัน
-const stPtKey = p => !p ? "" : p.pk ? "pk|" + p.pk : p.kind === "air" ? "air|" + (p.code || "") + "|" + (p.leg || "") + "|" + (p.legText ? stRouteOnly(p.legText) : "") : (p.kind || "stop") + "|" + (p.zh || p.name || "");
+/* v157: รถไฟคนละขบวนจากสถานีเดียวกัน = คนละจุด (ชื่อจีนคือสถานี จึงเหมือนกัน) · ไม่มีเลขขบวนใช้เวลาออก */
+const stTrain = p => { if (!p || !/^🚆/.test(p.name || "")) return ""; const m = /(?:^|[\s(])([A-Z]{1,2}\d{1,5}|\d{2,5})(?=$|[\s),·\/])/i.exec(p.name); return m ? m[1].toUpperCase() : p.at || ""; };
+const stPtKey = p => !p ? "" : p.pk ? "pk|" + p.pk : p.kind === "air" ? "air|" + (p.code || "") + "|" + (p.leg || "") + "|" + (p.legText ? stRouteOnly(p.legText) : "") : (p.kind || "stop") + "|" + (p.zh || p.name || "") + (stTrain(p) ? "|" + stTrain(p) : "");
 /* รวมทีละช่องของสิ่งเดียวกัน: แก้ฝั่งเดียวใช้ฝั่งนั้น แก้ช่องเดียวกันทั้งคู่ใช้ฝั่งที่แก้ทีหลัง (hit = บอกว่ามีของที่ถูกแทนที่) */
 function stMergeObj(l, r, b, localWins, skip, hit) {
   const o = {}, B = b || {};
@@ -141,7 +143,7 @@ function stMergeObj(l, r, b, localWins, skip, hit) {
     if (skip.includes(k)) return; let v;
     if (k === "sy") v = l[k] || r[k]; else if (stSameP(l[k], r[k])) v = l[k]; else if (b && stSameP(l[k], B[k])) v = r[k]; else if (b && stSameP(r[k], B[k])) v = l[k];
     else if (k === "title" && (ST_TITLE_AUTO.test(l[k] || "") || ST_TITLE_AUTO.test(r[k] || ""))) v = [localWins ? l[k] : r[k], localWins ? r[k] : l[k]].sort((x, y) => (/^✈/.test(x || "") ? 1 : ST_TITLE_AUTO.test(x || "") ? 2 : 0) - (/^✈/.test(y || "") ? 1 : ST_TITLE_AUTO.test(y || "") ? 2 : 0))[0];   // ชื่อวันที่แอปตั้งเอง แพ้ชื่อที่คนตั้ง
-    else { v = localWins ? l[k] : r[k]; if (v === undefined && !b) v = l[k] === undefined ? r[k] : l[k]; else if (!ST_DAY_AUTO.includes(k) && !(l.kind === "air" && (k === "desc" || k === "legText"))) hit(); }
+    else { v = localWins ? l[k] : r[k]; if (v === undefined && !b) v = l[k] === undefined ? r[k] : l[k]; else if (!ST_DAY_AUTO.includes(k) && !(l.kind === "air" && (k === "desc" || k === "legText"))) hit(k); }
     if (v !== undefined) o[k] = v;
   });
   return o;
@@ -156,11 +158,13 @@ function stMergeList(l, r, b, localWins, hit) {
   /* ลำดับ: ใครสลับลำดับใช้ของคนนั้น (สลับทั้งคู่ = คนที่แก้ทีหลัง) ของที่มีอีกฝั่งเดียวแทรกต่อจากตัวที่มันอยู่หลังเดิม */
   const both = [...B.keys()].filter(k => L.has(k) && R.has(k)), seq = m => [...m.keys()].filter(k => both.includes(k)).join("\n"), s0 = both.join("\n"), lm = seq(L) !== s0, rm = seq(R) !== s0;
   const useL = lm && rm ? localWins : lm, X = [...(useL ? L : R).keys()], Y = [...(useL ? R : L).keys()], ids = X.filter(k => out.has(k));
-  Y.forEach((k, i) => { if (!out.has(k) || ids.includes(k)) return; let at = -1; for (let j = i - 1; j >= 0 && at < 0; j--) at = ids.indexOf(Y[j]); ids.splice(at + 1, 0, k); });
+  Y.forEach((k, i) => { if (!out.has(k) || ids.includes(k)) return; let at = -1; for (let j = i - 1; j >= 0 && at < 0; j--) at = ids.indexOf(Y[j]); at++;
+    const tm = x => (out.get(ids[x]) || {}).at || "", my = out.get(k).at || ""; if (my) { while (at > 0 && tm(at - 1) > my) at--; while (at < ids.length && tm(at) && tm(at) < my) at++; }   // v157: มีเวลานัดทั้งคู่ = เรียงตามเวลา
+    ids.splice(at, 0, k); });
   return ids.map(k => out.get(k));
 }
-function stMergeDay(l, r, b, localWins) {
-  let clash = false; const hit = () => { clash = true; }, day = stMergeObj(l, r, b, localWins, ST_DAY_LISTS, hit);
+function stMergeDay(l, r, b, localWins, quiet) {
+  let clash = false; const hit = k => { if (!(quiet || []).includes(k)) clash = true; }, day = stMergeObj(l, r, b, localWins, ST_DAY_LISTS, hit);
   ST_DAY_LISTS.forEach(k => { if (l[k] || r[k]) day[k] = stMergeList(l[k], r[k], b && b[k], localWins, hit); });
   return { day, clash };
 }
@@ -169,6 +173,10 @@ function stMergeDay(l, r, b, localWins) {
    - วันที่แก้ฝั่งเดียว: ใช้ฝั่งที่แก้ · แก้ทั้งสองฝั่ง: รวมทีละจุด (stMergeDay) · แก้ช่องเดียวกันชนกันจริง: ฝั่งที่แก้ทีหลัง (localAt เทียบ remoteAt) ชนะ แล้วเก็บวันของฝั่งที่แพ้ไว้ใน conflicts
    - วันที่ถูกลบฝั่งหนึ่งแต่อีกฝั่งแก้ไว้: เก็บวันนั้น (ไม่ลบข้อมูลที่มีคนแก้) · วันที่เพิ่มใหม่ฝั่งไหนก็อยู่ครบ
    - หมวดข้อมูลส่วนตัว: เป็นของเจ้าของ (role:"owner" ใช้ฝั่งในเครื่อง ไม่ใช่ owner ใช้ของเซิร์ฟเวอร์) */
+function stRenumber(days, start, label) {   // เลขวันและวันที่มาจากลำดับจริงหลังรวม (สองคนเพิ่ม/ลบวันพร้อมกัน เดิมได้เลขซ้ำ)
+  days.forEach((d, i) => { d.no = String(i + 1); Object.assign(d, label(start, i)); if (/^วันที่ \d+$/.test(d.title || "")) d.title = "วันที่ " + d.no; });
+  return days;
+}
 function stMerge(base, loc, rem, o) {
   o = o || {}; base = base || { days: [], meta: {} };
   const lat = +o.localAt || 0, rat = +o.remoteAt || 0, localWins = lat >= rat;
@@ -181,7 +189,7 @@ function stMerge(base, loc, rem, o) {
       if (stSameP(l, r)) pick = stHasSy(l) ? l : r;
       else if (b && stSameP(l, b)) { pick = r; }
       else if (b && stSameP(r, b)) pick = l;
-      else { const m = stMergeDay(l, r, b, localWins); pick = m.day; if (m.clash) conflicts.push({ id, lost: localWins ? r : l, lostFrom: localWins ? "remote" : "local" }); }
+      else { const m = stMergeDay(l, r, b, localWins, o.quiet); pick = m.day; if (m.clash) conflicts.push({ id, lost: localWins ? r : l, lostFrom: localWins ? "remote" : "local" }); }
     } else if (l) {
       if (!b || !stSameP(l, b)) pick = l;       // เพิ่มใหม่ในเครื่อง หรือ (เซิร์ฟเวอร์ลบแต่ในเครื่องแก้ไว้) เก็บไว้
       /* else: เซิร์ฟเวอร์ลบ และในเครื่องไม่ได้แก้ → ลบตาม */
@@ -193,7 +201,9 @@ function stMerge(base, loc, rem, o) {
   }
   const orderOf = a => (a || []).map(d => d.id), ordB = orderOf(base.days), ordL = orderOf(loc.days), ordR = orderOf(rem.days);
   const prefer = stSame(ordL, ordB) ? ordR : ordL;                         // ลำดับ: ถ้าในเครื่องไม่ได้สลับ ใช้ของเซิร์ฟเวอร์
-  const ids = prefer.filter(id => out.has(id)); [...ordL, ...ordR].forEach(id => { if (out.has(id) && !ids.includes(id)) ids.push(id); });
+  const ids = prefer.filter(id => out.has(id));
+  /* v157: วันที่ขาดไปกลับเข้าที่เดิม (ต่อจากวันก่อนหน้ามัน) ไม่ใช่ไปอยู่ท้ายทริป · วันใหม่ของสองคนที่ตำแหน่งเดียวกันเรียงต่อกัน */
+  [ordL, ordR].forEach(o2 => o2.forEach((id, i) => { if (!out.has(id) || ids.includes(id)) return; let at = -1; for (let j = i - 1; j >= 0 && at < 0; j--) at = ids.indexOf(o2[j]); if (!B.has(id)) while (at + 1 < ids.length && !B.has(ids[at + 1])) at++; ids.splice(at + 1, 0, id); }));
   const meta = {}, bm = base.meta || {}, lm = loc.meta || {}, rm = rem.meta || {};
   ST_META.forEach(k => {
     let v;
@@ -201,6 +211,7 @@ function stMerge(base, loc, rem, o) {
     if (v !== undefined) meta[k] = stClone(v);
   });
   const merged = { meta, days: ids.map(id => stClone(out.get(id))) };
+  if (o.label && /^\d{4}-\d\d-\d\d$/.test(meta.start || "")) stRenumber(merged.days, meta.start, o.label);
   Object.values(ST_CAT_FIELD).forEach(f => {
     const src = o.role === "owner" ? loc : rem;
     if (src[f] !== undefined) merged[f] = stClone(src[f]);

@@ -674,6 +674,17 @@ function askYes(msg, yes, no, danger) {
   });
 }
 const confirmAsync = msg => askYes(msg, "ลบ / ตกลง", "ยกเลิก", true);
+/* v157: หน้าต่าง/การลาก/การปักหมุด/การพิมพ์ที่ค้างอยู่ ถือข้อมูลชุดก่อนไว้ · ข้อมูลที่มาจากเพื่อนหรืออีกเครื่องต้องรอให้ว่างก่อนค่อยใส่ ไม่งั้นสิ่งที่กดบันทึกหลังจากนั้นหาย */
+let UI_TYPED = 0, UI_TIMER = 0; const UI_WAIT = new Map();
+document.addEventListener("input", () => { UI_TYPED = Date.now(); }, true);
+function uiBusy() {
+  const d = document.getElementById("dlg"), a = document.activeElement;
+  return !!(d && d.open) || !!DRAG || (typeof pickCb !== "undefined" && !!pickCb) || (Date.now() - UI_TYPED < 4000 && !!a && /^(INPUT|TEXTAREA)$/.test(a.tagName));
+}
+function uiIdle(key, fn) {
+  UI_WAIT.set(key, fn); if (UI_TIMER) return;
+  UI_TIMER = setInterval(() => { if (uiBusy()) return; clearInterval(UI_TIMER); UI_TIMER = 0; const l = [...UI_WAIT.values()]; UI_WAIT.clear(); l.forEach(f => f()); }, 400);
+}
 function confirmDlg(msg, onYes, yes) { askYes(msg, yes || "ลบ", "ยกเลิก", true).then(ok => { if (ok) onYes(); }); }
 function dlg(html, noBack) { const d = $("#dlg"), nx = DLG_NEXT; DLG_NEXT = null; DLG_BACK = nx; d.className = ""; d.innerHTML = (nx || !(noBack || html.startsWith('<div class="big-zh">')) ? backBarHTML() : "") + html; if (!d.open) { d.showModal(); d.scrollTop = 0; } }
 
