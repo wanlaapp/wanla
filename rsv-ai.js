@@ -6,8 +6,6 @@
    ไฟล์นี้เป็นที่เดียวของหน้าการจองที่แตะเครือข่าย (rsv.js / rsv-core.js ไม่มี) · ไม่เขียนลง S/ALL ไม่ซิงก์ · เขียนได้เฉพาะ rsvSave ผ่านฟอร์มเดิม
    ผลอ่านเสร็จแล้วบันทึกลงรายการจอง (ในเครื่อง) จะลบงานนั้นบนเซิร์ฟเวอร์ให้ด้วย (เท่าที่ทำได้) */
 let RVAI_RUN = 0;
-const RVAI_POLL_MS = 3000, RVAI_POLL_MAX = 45;   // รอผลสูงสุดราว 2 นาที 15 วินาที
-const rvaiSleep = ms => new Promise(r => setTimeout(r, ms));
 const rvaiOpen = () => { const d = document.getElementById("dlg"); return !!(d && d.open && document.getElementById("rvai-wait")); };
 const rvaiLive = run => run === RVAI_RUN && rvaiOpen();   // ผู้ใช้ปิดหน้ารอ = เลิกถาม (ผลยังดูได้ในหน้า AI)
 
@@ -26,7 +24,7 @@ const RVAI_TYPE = { flight: "flight", train: "rail", hotel: "hotel", transfer: "
 const RVAI_NEED = { flight: ["no", "from", "to", "date", "time"], rail: ["title", "from", "to", "date", "time"], hotel: ["title", "date", "endDate"], transfer: ["title", "date"], ticket: ["title", "date"], doc: ["title"], note: ["title"] };
 function rvaiMap(r, lang) {
   if (!r || typeof r !== "object" || Array.isArray(r)) return null;
-  const type = RVAI_TYPE[rvaiTxt(r.type, 20)] || "";
+  const type = aiqIsHotel(r) ? "hotel" : RVAI_TYPE[rvaiTxt(r.type, 20)] || "";
   const num = rvaiTxt(r.number, 40), place = rvaiTxt(r.place_zh, 120), addr = rvaiTxt(r.address_zh, 160), ref = rvaiTxt(r.ref, 40), seat = rvaiTxt(r.seat, 40);
   const date = rvaiDate(r.date), endDate = rvaiDate(r.end_date), time = rvaiTime(r.time), endTime = rvaiTime(r.end_time), from = rvaiPlace(r.from), to = rvaiPlace(r.to);
   const airline = rvaiTxt(r.airline, 60), bag = rvaiTxt(r.bag, 40), price = rvaiTxt(r.price, 60), freeCancel = rvaiDate(r.free_cancel), phone = rvaiTxt(r.phone, 40);
@@ -36,7 +34,7 @@ function rvaiMap(r, lang) {
   let f;
   if (ty === "flight") f = { airline, no: num.replace(/\s+/g, "").toUpperCase().slice(0, 10), from, to, date, time, endTime, code: ref, bag };
   else if (ty === "rail") f = { title: num, from, to, date, time, endTime, seat, code: ref };
-  else if (ty === "hotel") f = { title: place, address: addr, date, time, endDate, endTime, code: ref || num, phone, price, freeCancel };
+  else if (ty === "hotel") f = { title: aiqHotelName(r), address: addr, date, time, endDate, endTime, code: ref || (aiqIsName(num) ? "" : num), phone, price, freeCancel };
   else if (ty === "transfer") f = { title: place || num, pickup: from || addr, dropoff: to, date, time, code: ref, phone, price };
   else if (ty === "ticket") f = { title: place || num, place: addr, date, time, code: ref || num, phone };
   else if (ty === "doc") f = { title: place || num, date, endDate, code: ref, phone };
@@ -48,23 +46,9 @@ function rvaiMap(r, lang) {
 }
 function rvaiMapAll(r, lang) {
   if (!r || typeof r !== "object" || Array.isArray(r)) return [];
-  if (Array.isArray(r.legs) && r.legs.length) {
-    const out = r.legs.filter(x => x && typeof x === "object").slice(0, 6).map(x => rvaiMap(Object.assign({}, x, { type: "flight", ref: x.ref || r.ref, airline: x.airline || r.airline, bag: x.bag || r.bag, date: x.date || r.date, note_th: x.note_th || "", note_en: x.note_en || "" }), lang)).filter(Boolean);
-    if (out.length) return out;
-  }
-  const first = rvaiMap(r, lang);
-  if (!first) return [];
-  const out = [first];
-  if (first.type === "flight" && typeof parseTicket === "function") {
-    const noteTxt = [r.note_th, r.note_en].filter(Boolean).join("\n");
-    if (noteTxt) parseTicket(noteTxt, rvaiDate(r.date) || undefined).forEach(x => {
-      const m = rvaiMap({ type: "flight", number: x.no, date: x.date || r.date, from: x.from, to: x.to, time: x.dep, end_time: x.arr, term_d: x.termD, term_a: x.termA, gate: x.gate, seat: x.seat, ref: x.pnr || r.ref }, lang);
-      if (!m) return;
-      const dup = out.some(e => (m.f.no && e.f.no === m.f.no && e.f.date === m.f.date) || (m.f.from && m.f.to && e.f.from === m.f.from && e.f.to === m.f.to && e.f.date === m.f.date));
-      if (!dup) out.push(m);
-    });
-  }
-  return out;
+  const fl = aiqFlightRows(r);   // v142: แยกขาบินด้วยตัวเดียวกับหน้าเที่ยวบิน (members.js)
+  if (fl.length) return fl.map((x, i) => rvaiMap({ type: "flight", number: x.no, date: x.date, from: x.from || x.fromTxt, to: x.to || x.toTxt, time: x.dep, end_time: x.arr, term_d: x.termD, term_a: x.termA, gate: x.gate, seat: x.seat, ref: x.pnr, airline: x.airline, bag: x.bag, note_th: i ? "" : r.note_th, note_en: i ? "" : r.note_en }, lang)).filter(Boolean);
+  const one = rvaiMap(r, lang); return one ? [one] : [];
 }
 
 /* ----- หน้าต่างแจ้งสถานะ (ทุกทางออกมีปุ่ม "กรอกเอง" ไม่ค้าง) ----- */
@@ -97,17 +81,13 @@ function rvaiBlock() {
   if (!cloudOn() || !ACCT || ACCT.demo) return ["ต้องเข้าสู่ระบบก่อน", AIQ_ERR.sign_in + " แล้วส่งรูปได้เลย หรือกรอกเองไปก่อน", { go: ["ไปหน้าบัญชี", () => show("acct")], retry: true }];
   return null;
 }
-async function rvaiJob(jid) {
-  const tok = await aiqToken();
-  const r = await sb("/rest/v1/clip_jobs?select=id,status,result,error,started_at,created_at&id=eq." + encodeURIComponent(jid), { token: tok });
-  return Array.isArray(r) ? r[0] || null : null;
-}
-function rvaiBatchForm(drafts, jids) {
+function rvaiBatchForm(drafts, jids, warn) {
   let list = drafts.slice();
   const draw = () => {
     const hasFl = list.some(x => x.type === "flight");
     dlg(`<h3 style="margin-top:0">✨ Gemini อ่านได้ ${list.length} รายการ</h3>
       <div class="rv-ai-note" role="note">ตรวจและแก้รายละเอียดก่อนกดบันทึก · บันทึกไว้ในเครื่องนี้เท่านั้น</div>
+      ${warn ? `<div class="warn rvai-sum" role="alert" style="margin:0 0 10px">${esc(warn)}</div>` : ""}
       <div class="rv-batch">${list.map((d, i) => {
         const T = RSV_TYPES[d.type] || RSV_TYPES.note;
         const fields = d.type === "flight"
@@ -160,60 +140,26 @@ async function rvaiStart(filesIn) {
   const blk = rvaiBlock();
   if (blk) return rvaiNotice(blk[0], blk[1], blk[2]);
   const arr = filesIn && typeof filesIn.length === "number" ? Array.from(filesIn) : filesIn ? [filesIn] : [];
-  const files = arr.filter(f => f && (!f.type || /^image\//.test(f.type))).slice(0, 4);
+  const all = arr.filter(f => f && (!f.type || /^image\//.test(f.type))), files = all.slice(0, AIQ_PHOTO_MAX);
   if (!files.length) return rvaiNotice("เลือกรูปไม่ได้", AIQ_ERR.bad_image, { retry: true });
   rvaiWait(files.length > 1 ? `กำลังย่อและส่ง ${files.length} รูป…` : "กำลังย่อรูปและส่ง…");
-  const run = ++RVAI_RUN, jids = [];
-  let lastErr = null;
-  for (let idx = 0; idx < files.length; idx++) {
-    const file = files[idx];
-    if (!rvaiLive(run)) return;
-    if (files.length > 1) rvaiSub(`กำลังย่อและส่งรูป ${idx + 1}/${files.length}…`);
-    try { const jid = await aiqSubmitPhoto("ticket", file); if (typeof jid === "string" && /^[0-9a-f-]{36}$/i.test(jid)) jids.push(jid); }
-    catch (e) { lastErr = e; }
-  }
-  if (!rvaiLive(run)) return;
-  if (!jids.length) {
-    const c = (lastErr && lastErr.code) || "failed";
-    return rvaiNotice("ส่งไม่สำเร็จ", AIQ_ERR[c] || AIQ_ERR.failed, c === "sign_in" ? { go: ["ไปหน้าบัญชี", () => show("acct")] } : { retry: true });
-  }
-  rvaiSub(jids.length > 1 ? `AI กำลังอ่าน ${jids.length} รูป…` : "AI กำลังอ่านรูป…");
-  const done = new Map(), errs = new Map();
-  let net = 0;
-  for (let i = 0; i < RVAI_POLL_MAX; i++) {
-    await rvaiSleep(i === 0 ? 1500 : 1800); if (!rvaiLive(run)) return;
-    const pending = jids.filter(id => !done.has(id) && !errs.has(id));
-    if (!pending.length) break;
-    for (const jid of pending) {
-      let j; try { j = await rvaiJob(jid); net = 0; }
-      catch (e) {
-        if (e && e.code === "sign_in") return rvaiNotice("ต้องเข้าสู่ระบบก่อน", AIQ_ERR.sign_in, { go: ["ไปหน้าบัญชี", () => show("acct")] });
-        if (++net >= 4) return rvaiNotice("เชื่อมต่อไม่ได้", AIQ_ERR.net + " ผลยังดูได้ในหน้า AI ภายหลัง", { go: ["ไปหน้า AI", rvaiGoAi] });
-        continue;
-      }
-      if (!rvaiLive(run)) return;
-      if (!j) { errs.set(jid, "not_found"); continue; }
-      if (j.status === "error") { errs.set(jid, typeof j.error === "string" ? j.error : "failed"); continue; }
-      if (j.status === "done") { done.set(jid, j.result); continue; }
-      if (j.status === "queued" && typeof aiqRecoverStuck === "function") aiqRecoverStuck([j]);
-    }
-    const fin = done.size + errs.size;
-    if (fin < jids.length) rvaiSub(jids.length > 1 ? `AI อ่านเสร็จ ${fin}/${jids.length} รูป…` : "AI กำลังอ่านรูป…");
-  }
-  if (!rvaiLive(run)) return;
-  const lang = typeof LANG !== "undefined" ? LANG : "th", drafts = [];
-  jids.forEach(id => { if (done.has(id)) drafts.push(...rvaiMapAll(done.get(id), lang)); });
+  const run = ++RVAI_RUN, out = await aiqRunPhotos(files, { onStatus: rvaiSub, shouldStop: () => !rvaiLive(run) });
+  if (out.stopped || !rvaiLive(run)) return;
+  const lang = typeof LANG !== "undefined" ? LANG : "th", drafts = [], errors = [], used = [];
+  out.rows.forEach((x, i) => {
+    const got = x.result ? rvaiMapAll(x.result, lang) : [];
+    if (got.length) { drafts.push(...got); used.push(x.jid); } else errors.push({ code: x.result ? "no_data" : x.code, n: i + 1 });
+  });
+  const sum = aiqPhotoSummary({ errors, total: files.length, skipped: all.length - files.length });
   if (!drafts.length) {
-    if (errs.size === jids.length) {
-      const firstErr = [...errs.values()][0];
-      if (firstErr === "not_found") return rvaiNotice("ไม่พบงานนี้", "งานนี้ถูกลบหรือหายไปจากคิว ลองส่งรูปใหม่อีกครั้ง", { retry: true });
-      return rvaiNotice("AI อ่านใบจองไม่ได้", JOB_ERR(firstErr), { retry: true });
-    }
-    if (done.size > 0) return rvaiNotice("AI อ่านไม่ชัด", "ไม่เห็นรายละเอียดการจองในรูปนี้ ลองถ่ายให้ชัดและเต็มหน้า หรือแคปหน้าจอยืนยันการจอง แล้วเลือกรูปใหม่", { retry: true });
-    return rvaiNotice("AI ยังไม่ตอบ", "รอนานกว่าปกติ ระบบยังประมวลผลต่อให้ ผลจะขึ้นในหน้า AI เมื่ออ่านเสร็จ ระหว่างนี้กรอกเองได้", { go: ["ไปหน้า AI", rvaiGoAi] });
+    const c = errors[0].code, same = errors.every(e => e.code === c), sent = out.rows.some(x => x.jid);
+    if (same && c === "sign_in") return rvaiNotice("ต้องเข้าสู่ระบบก่อน", AIQ_ERR.sign_in, { go: ["ไปหน้าบัญชี", () => show("acct")] });
+    if (same && c === "no_data") return rvaiNotice("AI อ่านไม่ชัด", "ไม่เห็นรายละเอียดการจองในรูปนี้ ลองถ่ายให้ชัดและเต็มหน้า หรือแคปหน้าจอยืนยันการจอง แล้วเลือกรูปใหม่", { retry: true });
+    if (sent && errors.some(e => e.code === "timeout" || e.code === "worker_down")) return rvaiNotice("AI ยังไม่ตอบ", sum, { go: ["ไปหน้า AI", rvaiGoAi], retry: true });
+    return rvaiNotice(sent ? "AI อ่านใบจองไม่ได้" : "ส่งไม่สำเร็จ", sum, { retry: true });
   }
-  if (drafts.length === 1) return rsvForm(null, drafts[0].type, { f: drafts[0].f, miss: drafts[0].miss, jid: jids[0] });
-  return rvaiBatchForm(drafts, jids);
+  if (drafts.length === 1 && !sum) return rsvForm(null, drafts[0].type, { f: drafts[0].f, miss: drafts[0].miss, jid: used[0] });
+  return rvaiBatchForm(drafts, used, sum);
 }
 /* บันทึกรายการจองแล้ว = งานอ่านรูปนี้หมดหน้าที่ ลบออกจากเซิร์ฟเวอร์ (พลาดก็ไม่เป็นไร ผู้ใช้ลบเองในหน้า AI ได้) */
 function rvaiCleanup(jid) {

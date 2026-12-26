@@ -213,11 +213,11 @@ function bookReadDialog(preload) {
       if (res.stopped) return;
       usedJids = usedJids.concat(res.jids || []);
       if (!res.items.length) {
-        box.innerHTML = `<div class="warn" style="margin-top:12px">${esc(res.errors && res.errors.length && typeof flPhotoErrMsg === "function" ? flPhotoErrMsg(res.errors[0].code) : "ไม่พบรายละเอียดใบจองในรูป ลองถ่ายให้ชัดเต็มหน้า หรือวางข้อความแทน")}</div>`;
+        box.innerHTML = `<div class="warn" style="margin-top:12px">${esc(aiqPhotoSummary(res) || "ไม่พบรายละเอียดใบจองในรูป ลองถ่ายให้ชัดเต็มหน้า หรือวางข้อความแทน")}</div>`;
         return;
       }
       items = items.concat(res.items);
-      renderItems(`✨ Gemini อ่านได้ ${res.items.length} รายการ${res.errors && res.errors.length ? ` (อ่านไม่ได้ ${res.errors.length} รูป)` : ""} ตรวจแก้ก่อนกดบันทึก`);
+      renderItems(`✨ Gemini อ่านได้ ${res.items.length} รายการ ตรวจแก้ก่อนกดบันทึก${aiqPhotoSummary(res) ? " · " + aiqPhotoSummary(res) : ""}`);
     } catch (err) {
       if (stopped) return;
       const code = (err && err.code) || "failed";

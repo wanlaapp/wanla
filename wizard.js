@@ -118,12 +118,12 @@ function wizBindFlight(t) {
       if (res.stopped) return;
       const got = res.items.filter(x => x.type === "flight");
       if (!got.length) {
-        if (msgBox) msgBox.innerHTML = `<div class="warn" role="alert">ไม่พบเที่ยวบินในรูป ลองถ่ายให้ชัดเห็นเลขไฟลต์ สนามบิน และเวลา หรือกด "📋 วางข้อความตั๋ว"</div>`;
+        if (msgBox) msgBox.innerHTML = `<div class="warn" role="alert">${esc(aiqPhotoSummary(res) || 'ไม่พบเที่ยวบินในรูป ลองถ่ายให้ชัดเห็นเลขไฟลต์ สนามบิน และเวลา หรือกด "📋 วางข้อความตั๋ว"')}</div>`;
         return;
       }
       t.wiz.legs = got; t.wiz.flJids = (t.wiz.flJids || []).concat(res.jids || []);
       wizKeep();
-      const mb2 = $("#wz-flmsg"); if (mb2) mb2.innerHTML = `<div class="rv-ai-note" role="status">✨ Gemini อ่านได้ ${got.length} เที่ยวบิน (รวมต่อเครื่อง) ตรวจให้ถูกแล้วกด "บันทึกและไปต่อ"</div>`;
+      const mb2 = $("#wz-flmsg"); if (mb2) mb2.innerHTML = `<div class="rv-ai-note" role="status">✨ Gemini อ่านได้ ${got.length} เที่ยวบิน (รวมต่อเครื่อง) ตรวจให้ถูกแล้วกด "บันทึกและไปต่อ"</div>${wizPhotoWarn(res)}`;
     } catch (err) {
       const code = (err && err.code) || "failed";
       if (code === "gated") { toast("ฟีเจอร์อ่านรูปสำหรับสมาชิก"); $("#dlg").close(); show("ai"); return; }
@@ -143,6 +143,9 @@ function wizBindFlight(t) {
     wizGo(t, "hotel");
   };
 }
+
+/* บางรูปอ่านไม่สำเร็จ = บอกว่ารูปไหน เพราะอะไร (ไม่กลืนเงียบ) */
+const wizPhotoWarn = res => { const s = aiqPhotoSummary(res); return s ? `<div class="warn" role="alert" style="margin-top:8px">${esc(s)}</div>` : ""; };
 
 /* ---------- ขั้น 2: ที่พัก (รองรับอ่านใบจองจากรูป) ---------- */
 const wizCityList = t => { const seen = []; S.days.forEach((d, i) => { const c = dayCity(i); if (!seen.includes(c)) seen.push(c); }); return seen; };
@@ -171,19 +174,21 @@ function wizBindHotel(t) {
     if (typeof aiqReadTicketPhotos !== "function") { toast("ระบบ AI ยังไม่พร้อม"); return; }
     if (msgBox) msgBox.innerHTML = `<div class="br-wait" role="status"><span class="ai-spin" aria-hidden="true"></span><span id="wz-hosub">กำลังย่อรูปและส่งให้ Gemini…</span></div>`;
     try {
-      const res = await aiqReadTicketPhotos(files, { onStatus: txt => { const s = document.getElementById("wz-hosub"); if (s) s.textContent = txt; }, shouldStop: () => !document.getElementById("wz-hosub") });
+      const res = await aiqReadTicketPhotos(files, { onStatus: txt => { const s = document.getElementById("wz-hosub"); if (s) s.textContent = txt; }, expect: "hotel", shouldStop: () => !document.getElementById("wz-hosub") });
       if (res.stopped) return;
       const hos = res.items.filter(x => x.type === "hotel");
       if (!hos.length) {
-        if (msgBox) msgBox.innerHTML = `<div class="warn" role="alert">ไม่พบข้อมูลที่พักในรูปนี้ ลองถ่ายหน้าใบยืนยันที่เห็นชื่อโรงแรมและวันเช็กอิน</div>`;
+        if (msgBox) msgBox.innerHTML = `<div class="warn" role="alert">${esc(aiqPhotoSummary(res) || "ไม่พบข้อมูลที่พักในรูปนี้ ลองถ่ายหน้าใบยืนยันที่เห็นชื่อโรงแรมและวันเช็กอิน")}</div>`;
         return;
       }
       const cs = wizCityList(t);
       t.wiz.hotels = t.wiz.hotels || {};
-      hos.forEach((h, idx) => { const c = cs[idx] || cs[0]; t.wiz.hotels[c] = Object.assign({}, h); });
-      t.wiz.hotels._note = `✨ Gemini อ่านใบจองที่พักได้ ${hos.length} แห่ง ตรวจให้ถูกแล้วกด "บันทึกและไปต่อ"`;
+      const uniq = hos.filter((h, i) => hos.findIndex(x => x.name === h.name && x.ref === h.ref && x.cin === h.cin) === i);   // หลายรูปของใบจองเดียวกัน = ที่พักเดียว
+      uniq.slice(0, cs.length).forEach((h, idx) => { t.wiz.hotels[cs[idx]] = Object.assign({}, h); });
+      t.wiz.hotels._note = `✨ Gemini อ่านใบจองที่พักได้ ${uniq.length} แห่ง ตรวจให้ถูกแล้วกด "บันทึกและไปต่อ"` + (uniq.length > cs.length ? ` · ใส่ในแผนได้เมืองละ 1 แห่ง ที่เหลืออีก ${uniq.length - cs.length} แห่งเพิ่มได้ในหน้าการจอง` : "");
       t.wiz.hoJids = (t.wiz.hoJids || []).concat(res.jids || []);
       wizKeep();
+      const mb2 = $("#wz-homsg"); if (mb2) mb2.insertAdjacentHTML("beforeend", wizPhotoWarn(res));
     } catch (err) {
       const code = (err && err.code) || "failed";
       if (code === "gated") { toast("ฟีเจอร์อ่านรูปสำหรับสมาชิก"); $("#dlg").close(); show("ai"); return; }

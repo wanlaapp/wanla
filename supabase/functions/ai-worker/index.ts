@@ -504,7 +504,7 @@ const TICKET_RESULT_SCHEMA = {
     end_time: { type: "STRING", description: "Arrival/end time in HH:MM (24h) or empty string" },
     from: { type: "STRING", description: "Origin IATA 3-letter airport code or station/pickup name, or empty string" },
     to: { type: "STRING", description: "Destination IATA 3-letter airport code or station/dropoff name, or empty string" },
-    place_zh: { type: "STRING", description: "Hotel, attraction, transfer provider, or document name in local/original script, or empty string" },
+    place_zh: { type: "STRING", description: "Hotel, attraction, transfer provider, or document name exactly as shown in the image, in ANY language (Chinese, English, or Thai). For hotel bookings this must be the hotel name whenever it is visible. Empty string only if no name is visible" },
     address_zh: { type: "STRING", description: "Address in local/original script, or empty string" },
     seat: { type: "STRING", description: "Seat/car/room number, or empty string" },
     ref: { type: "STRING", description: "Booking reference / PNR code, or empty string" },
@@ -561,6 +561,7 @@ const PROMPT_TICKET =
   "You are a travel assistant for Thai travelers. Inspect this photo of a travel booking, flight/train ticket, hotel confirmation, transfer/car booking, attraction ticket, or travel document (eSIM/insurance/visa). " +
   "If it is NOT a ticket or booking confirmation, set `is_ticket` to false. " +
   "Otherwise set `is_ticket` to true and extract only non-sensitive booking details: type (flight|train|hotel|transfer|attraction|doc|other), number, date (YYYY-MM-DD), time (HH:MM), end_date, end_time, from (3-letter IATA code for flights, or station/pickup), to (3-letter IATA code for flights, or station/dropoff), place_zh, address_zh, seat, ref, airline, bag, price, free_cancel (YYYY-MM-DD), term_d, term_a, gate, note_th, note_en. " +
+  "HOTEL RULE: Accommodation bookings (hotel, hostel, homestay, apartment; e.g. Agoda, Trip.com, Booking.com, Airbnb confirmations, in any language including Thai or English) are always type `hotel`, never `other`. Put the hotel name in `place_zh` exactly as shown in the image, in whatever language it appears (Chinese, English, or Thai); do NOT leave `place_zh` empty just because the name is not Chinese. `date` is check-in and `end_date` is check-out. " +
   "CONNECTING FLIGHTS RULE: If the flight itinerary has multiple/connecting segments (ต่อเครื่อง / transit / layover), put EVERY segment in chronological order inside `legs` (up to 6 legs) AND copy the first leg into top-level fields (`number`, `date`, `time`, `end_date`, `end_time`, `from`, `to`, `term_d`, `term_a`, `gate`, `seat`) for backward compatibility. " +
   "CRITICAL PRIVACY RULE: NEVER include passenger/guest/driver names, national ID numbers, passport numbers, phone numbers, email addresses, or credit card numbers anywhere in any field or leg. Leave unreadable fields as empty strings; do not guess.";
 
@@ -665,8 +666,8 @@ export function normalizeResult(
         time: str(l.time, 8),
         end_date: str(l.end_date, 10),
         end_time: str(l.end_time, 8),
-        from: scrubPII(str(l.from, 20)).toUpperCase(),
-        to: scrubPII(str(l.to, 20)).toUpperCase(),
+        from: scrubPII(str(l.from, 60)).toUpperCase(),
+        to: scrubPII(str(l.to, 60)).toUpperCase(),
         term_d: scrubPII(str(l.term_d, 10)).toUpperCase(),
         term_a: scrubPII(str(l.term_a, 10)).toUpperCase(),
         gate: scrubPII(str(l.gate, 12)).toUpperCase(),

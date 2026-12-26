@@ -4,6 +4,8 @@ import fs from "node:fs"; import path from "node:path"; import vm from "node:vm"
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 let fail = 0, n = 0; const ok = (name, c) => { n++; if (!c) { fail++; console.log("FAIL " + name); } };
 const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[fh]\d+,(\d+px)\)/g, "$1");   // สเกลมือถือ (var(--f15,15px)): ตรวจที่ค่าฐาน
+// ตัวแปลงผล AI ใน rsv-ai.js ใช้ตัวแยกสนามบิน/ขาบินร่วมกับ members.js + ตารางสนามบินใน flights.js
+const AI_DEPS = (() => { const f = read("flights.js"), m = read("members.js"); return f.slice(0, f.indexOf("/* ---------- การ์ดไฟลต์")) + "\n" + m.slice(m.indexOf("/* ----- แปลงผล ticket"), m.indexOf("/* v142: ส่งรูปตั๋ว/ใบจองเป็นคิว")) + "\nfunction parseISO(s) { const [y, m, d] = String(s).split(\"-\").map(Number); return new Date(y, (m || 1) - 1, d || 1); }\nfunction isoOf(d) { return d.getFullYear() + \"-\" + String(d.getMonth() + 1).padStart(2, \"0\") + \"-\" + String(d.getDate()).padStart(2, \"0\"); }\n"; })();
 // ===== 17. ลดขนาดตัวหัวข้อ/ปุ่มให้พอดีจอ 375px (เนื้อหา ≥15px · ปุ่มกด ≥44px) =====
 {
   const css = read("style.css"), m = css.match(/\/\* ===== v131[\s\S]*?(?=\/\* ===== exp|$)/), blk = m ? m[0] : "";   // รายการแผนแบบย่อ/ไทม์ไลน์ (บล็อก exp) ผู้ใช้เลือกตัวอักษรเล็กเอง 24 ธ.ค.
@@ -84,9 +86,9 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
   ok("rsvai: CACHE เป็น cd-trip-vNN", /CACHE\s*=\s*"cd-trip-v\d+"/.test(sw));
   ok("rsvai: rsv.js/rsv-core.js ไม่มีโค้ดเครือข่าย/ซิงก์", !/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|\bsb\(|cloudSync|\bsave\(\)|\bALL\b/.test(strip(rs) + strip(rc)));
   ok("rsvai: rsv-ai.js ไม่เขียน S/ALL ไม่ซิงก์ ไม่ใช้ fetch ตรง", !/\bALL\b|\bS\.[A-Za-z_]+\s*=[^=]|cloudSync|\bsave\(\)|\bfetch\(|XMLHttpRequest|localStorage/.test(code));
-  ok("rsvai: ใช้ระบบ AI เดิม (aiqSubmitPhoto ticket, gated ai) ไม่ใช้ endpoint ใหม่", /aiqSubmitPhoto\("ticket", file\)/.test(code) && /gated\("ai"\)/.test(code) && !/https?:\/\//.test(code));
+  ok("rsvai: ใช้ระบบ AI เดิม (aiqSubmitPhoto ticket, gated ai) ไม่ใช้ endpoint ใหม่", /aiqRunPhotos\(files/.test(code) && /aiqSubmitPhoto\("ticket", files\[i\]\)/.test(read("members.js")) && /gated\("ai"\)/.test(code) && !/https?:\/\//.test(code));
   ok("rsvai: ทุกหน้าต่างแจ้งเตือนมีปุ่มกรอกเอง และหน้ารอปิดได้", (ra.match(/id="rvai-man"/g) || []).length >= 2 && /id="rvai-x"/.test(ra));
-  ok("rsvai: มีเพดานรอผล (ไม่ค้างไม่รู้จบ)", /RVAI_POLL_MAX = \d+/.test(ra) && /AI ยังไม่ตอบ/.test(ra));
+  ok("rsvai: มีเพดานรอผล (ไม่ค้างไม่รู้จบ)", /AIQ_WAIT_MS = \d+/.test(read("members.js")) && /AI ยังไม่ตอบ/.test(ra));
   ok("rsvai: ปุ่มอัปโหลดอยู่ในหน้าการจองและหน้าเลือกประเภท", /rsvAiBtn\("/.test(rs) && (rs.match(/rsvAiBtn\(/g) || []).length >= 2 && /data-rvai/.test(rs));
   ok("rsvai: ฟอร์มโชว์แถบ 'AI กรอกให้' + ป้ายไม่แน่ใจ + ปุ่มเปลี่ยนประเภท", /rv-ai-note/.test(rs) && /rv-q/.test(rs) && /rv-ai-type/.test(rs));
   ok("rsvai: CSS ใช้ตัวแปรสี ไม่มีสีฮาร์ดโค้ด/ฟอนต์เล็กใน .rv-ai*", !/\.(rv-ainote|rv-ai-note|rv-q|rvai-acts)[^{]*\{[^}]*(#[0-9a-fA-F]{3,8}\b|font-size:\s*1[0-4]px)/.test(css));
@@ -94,7 +96,7 @@ const read = f => fs.readFileSync(path.join(root, f), "utf8").replace(/var\(--[f
   const a = ra.indexOf("/* ----- แปลงผล"), b = ra.indexOf("/* ----- หน้าต่างแจ้งสถานะ");
   ok("rsvai: ดึงฟังก์ชันแปลงผลมาทดสอบได้", a > 0 && b > a);
   if (a > 0 && b > a) {
-    const g = {}; vm.createContext(g); vm.runInContext(ra.slice(a, b) + "; this.map = rvaiMap; this.date = rvaiDate; this.time = rvaiTime;", g);
+    const g = {}; vm.createContext(g); vm.runInContext(AI_DEPS + ra.slice(a, b) + "; this.map = rvaiMap; this.date = rvaiDate; this.time = rvaiTime;", g);
     const M = g.map;
     const fl = M({ type: "flight", number: "xx 123", date: "2026-03-05", time: "8:05", end_time: "11:40", from: "bkk", to: "tfu", ref: "ABC123", seat: "12A" }, "th");
     ok("rsvai: เที่ยวบิน → flight พร้อมช่องครบ (ข้อมูลสมมติ)", fl && fl.type === "flight" && fl.f.no === "XX123" && fl.f.from === "BKK" && fl.f.to === "TFU" && fl.f.date === "2026-03-05" && fl.f.time === "08:05" && fl.f.endTime === "11:40" && fl.f.code === "ABC123" && /ที่นั่ง 12A/.test(fl.f.note) && fl.miss.length === 0);
@@ -356,7 +358,7 @@ ok("timeline: แถวย่อที่ไม่มีพิกัดยัง
     /id="wz-flimg"/.test(wz) && /id="wz-hoimg"/.test(wz) && /data-flphoto="1"/.test(fl) && /id="fl-img"/.test(fl) && /multiple id="br-img"/.test(br) && /accept="image\/\*" multiple hidden data-rvai/.test(rs));
   const a = ra.indexOf("/* ----- แปลงผล"), b = ra.indexOf("/* ----- หน้าต่างแจ้งสถานะ");
   if (a > 0 && b > a) {
-    const g = {}; vm.createContext(g); vm.runInContext(ra.slice(a, b) + "; this.mapAll = rvaiMapAll;", g);
+    const g = {}; vm.createContext(g); vm.runInContext(AI_DEPS + ra.slice(a, b) + "; this.mapAll = rvaiMapAll;", g);
     const ml = g.mapAll({ type: "flight", ref: "PNR1", date: "2026-12-31", legs: [
       { number: "CZ5096", date: "2026-12-31", from: "BKK", to: "CAN", time: "15:05", end_time: "19:00" },
       { number: "CZ3403", date: "2026-12-31", from: "CAN", to: "CTU", time: "21:30", end_time: "23:55" }

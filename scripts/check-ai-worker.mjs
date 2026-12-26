@@ -47,4 +47,10 @@ ok("multi-leg flights normalized + top-level fallback + PII scrubbed",
   !String(ml.result.airline).includes("@") && !String(ml.result.note_th).includes("AB1234567"));
 ok("transfer และ doc type ผ่าน", normalizeResult("ticket", { is_ticket: true, type: "transfer", place_zh: "Airport Car", date: "2026-12-31" }).result.type === "transfer" &&
   normalizeResult("ticket", { is_ticket: true, type: "doc", place_zh: "eSIM", ref: "ES123" }).result.type === "doc");
+// v142: ชื่อสนามบินยาวไม่ถูกตัดจนรหัสหาย · ชื่อที่พักภาษาไทย/อังกฤษผ่าน · prompt สั่งชัด
+const lg = normalizeResult("ticket", { is_ticket: true, type: "flight", legs: [{ number: "XX1", from: "Suvarnabhumi International Airport (BKK)", to: "CAN" }] });
+ok("v142: ชื่อสนามบินยาวยังมีรหัส IATA", /\(BKK\)/.test(lg.result.legs[0].from));
+ok("v142: ชื่อที่พักอังกฤษ/ไทยผ่าน", ["Test Garden Hotel", "โรงแรมทดสอบ"].every(n => normalizeResult("ticket", { is_ticket: true, type: "hotel", place_zh: n, date: "2027-01-01" }).result.place_zh === n));
+const src = (await import("node:fs")).readFileSync(new URL("../supabase/functions/ai-worker/index.ts", import.meta.url), "utf8");
+ok("v142: PROMPT_TICKET ให้ใส่ชื่อโรงแรมได้ทุกภาษา", /HOTEL RULE:[^"]*always type `hotel`[^"]*Chinese, English, or Thai/.test(src));
 console.log(bad ? `${bad} ล้มเหลว` : "ai-worker ผ่านทุกข้อ"); process.exit(bad ? 1 : 0);

@@ -652,7 +652,7 @@ function askYes(msg, yes, no, danger) {
   return new Promise(res => {
     const d = document.getElementById("dlg"); let done = false;
     const fin = v => { if (done) return; done = true; d.removeEventListener("close", onClose); if (d.open) d.close(); res(v); };
-    const onClose = () => fin(false);
+    const onClose = () => { if (!d.open) fin(false); };   // v142: event close ยิงช้ากว่า d.close() ถ้าเปิดคำถามใหม่ต่อทันที close ของรอบก่อนจะมาถึงตอนหน้าต่างเปิดอยู่ = ไม่ใช่การปิดคำถามนี้
     DLG_BACK = null; DLG_NEXT = null; d.className = "";
     d.innerHTML = `<p style="margin:0 0 14px;line-height:1.6;white-space:pre-line">${esc(msg)}</p><div class="acts"><button class="btn ${danger ? "danger" : "primary"}" id="ay-y" type="button">${esc(yes || "ตกลง")}</button><button class="btn" id="ay-n" type="button">${esc(no || "ยกเลิก")}</button></div>`;
     if (!d.open) d.showModal(); d.addEventListener("close", onClose);

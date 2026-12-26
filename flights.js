@@ -270,12 +270,12 @@ async function flReadPhotosDialog(files, existingLegs, existingJids) {
         toast("รูปนี้ไม่ใช่ตั๋วเครื่องบิน เปิดในหน้าอ่านใบจองให้แล้ว");
         return bookReadDialog({ items: res.items, jids });
       }
-      dlg(`<h3 style="margin-top:0">ไม่พบข้อมูลเที่ยวบินในรูป</h3><div class="warn" role="alert">${esc(res.errors && res.errors.length ? flPhotoErrMsg(res.errors[0].code) : "ลองถ่ายให้ชัดเห็นเลขไฟลต์ สนามบิน และเวลา หรือเพิ่มเอง")}</div><div class="acts" style="margin-top:12px"><button class="btn primary" id="flp-man" style="--c:var(--accent)">วางข้อความ / กรอกเอง</button><button class="btn" id="flp-x">ปิด</button></div>`);
+      dlg(`<h3 style="margin-top:0">ไม่พบข้อมูลเที่ยวบินในรูป</h3><div class="warn" role="alert">${esc(aiqPhotoSummary(res) || "ลองถ่ายให้ชัดเห็นเลขไฟลต์ สนามบิน และเวลา หรือเพิ่มเอง")}</div><div class="acts" style="margin-top:12px"><button class="btn primary" id="flp-man" style="--c:var(--accent)">วางข้อความ / กรอกเอง</button><button class="btn" id="flp-x">ปิด</button></div>`);
       $("#flp-man").onclick = () => flightImport(existingLegs, jids);
       $("#flp-x").onclick = () => $("#dlg").close();
       return;
     }
-    flightImport(merged, jids, res.errors && res.errors.length ? `อ่านได้ ${newLegs.length} ขา (มี ${res.errors.length} รูปที่อ่านไม่ได้)` : "");
+    flightImport(merged, jids, aiqPhotoSummary(res));
   } catch (e) {
     if (stopped) return;
     const code = (e && e.code) || "failed";

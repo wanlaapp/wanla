@@ -339,7 +339,11 @@ const AIQ_ERR = {
   bad_text: "ข้อความสั้นหรือยาวเกินไป (ไม่เกิน 6,000 ตัวอักษร)",
   upload_failed: "อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง",
   bad_image: "เปิดรูปนี้ไม่ได้ ลองถ่ายใหม่หรือเลือกรูป JPG/PNG",
-  failed: "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง"
+  failed: "ส่งไม่สำเร็จ ลองใหม่อีกครั้ง",
+  timeout: "รอนานเกินไป AI ยังอ่านไม่เสร็จ ดูผลภายหลังได้ในหน้า AI",
+  worker_down: "ระบบ AI ที่เซิร์ฟเวอร์ไม่ตอบ งานยังอยู่ในคิว ดูผลภายหลังได้ในหน้า AI",
+  not_found: "งานนี้หายไปจากคิว ลองส่งรูปใหม่",
+  no_data: "ไม่เห็นรายละเอียดการจองในรูป"
 };
 const JOB_ERR = e => /^clip_too_long:(\d+)/.test(e || "") ? `คลิปยาวเกิน 3 นาที (${RegExp.$1} วินาที) ตัดให้สั้นลงแล้วส่งใหม่` : e === "download_failed" ? "เปิดไฟล์ไม่ได้ ลองส่งใหม่" : e === "not_a_menu" ? "ไม่เห็นเมนูอาหารในรูปนี้ ลองถ่ายให้ชัดและเต็มหน้า" : e === "not_a_ticket" ? "ไม่เห็นตั๋วหรือใบจองในรูปนี้" : "อ่านไม่สำเร็จ ลองส่งใหม่";
 const JOB_KIND = { text: "📝 ข้อความ", clip: "🎬 คลิป", menu: "🍜 เมนู", ticket: "🎫 ตั๋ว/ใบจอง", sign: "🔍 ป้าย" };
@@ -357,16 +361,19 @@ function aiqCode(e) {
   if (e && (e.status === 404 || /PGRST202|42883|42P01|does not exist|Could not find/i.test(m))) return "not_ready";
   return e && AIQ_ERR[e.code] ? e.code : "failed";
 }
-/* สะกิด Edge Function (ai-worker) แบบ non-blocking หลังส่งงานเข้าคิว (ถ้าพลาดไม่ให้หน้าจอพัง เพราะงานอยู่ในคิวแล้ว) */
-const AIQ_RETRIES = new Map();
+/* สะกิด Edge Function (ai-worker) แบบ non-blocking หลังส่งงานเข้าคิว (ถ้าพลาดไม่ให้หน้าจอพัง เพราะงานอยู่ในคิวแล้ว)
+   v142: จดผล HTTP ไว้ใน AIQ_KICKS และคืน { ok, status } (ไม่ reject) ให้ตัวรอผลสะกิดซ้ำ/แจ้งปัญหาได้เร็ว */
+const AIQ_RETRIES = new Map(), AIQ_KICKS = new Map();
 function aiqKick(jid, tok, extra) {
-  if (typeof jid !== "string" || !/^[0-9a-f-]{36}$/i.test(jid) || !tok || !CFG || !CFG.supabaseUrl) return;
-  const base = CFG.supabaseUrl.replace(/\/$/, "");
-  fetch(base + "/functions/v1/ai-worker", {
+  if (typeof jid !== "string" || !/^[0-9a-f-]{36}$/i.test(jid) || !tok || !CFG || !CFG.supabaseUrl) return Promise.resolve({ ok: false, status: 0 });
+  const base = CFG.supabaseUrl.replace(/\/$/, ""), k = { n: ((AIQ_KICKS.get(jid) || {}).n || 0) + 1, at: Date.now(), done: false, ok: false, status: 0 };
+  AIQ_KICKS.set(jid, k);
+  const end = (ok, status) => { k.done = true; k.ok = ok; k.status = status; return { ok, status }; };
+  return fetch(base + "/functions/v1/ai-worker", {
     method: "POST",
     headers: { Authorization: "Bearer " + tok, apikey: CFG.supabaseAnonKey, "Content-Type": "application/json" },
     body: JSON.stringify(Object.assign({ job_id: jid }, extra || {}))
-  }).catch(() => { });
+  }).then(r => end(!!r.ok, r.status), () => end(false, 0));
 }
 /* กู้งานค้าง: ถ้า aiqKick รอบแรกพลาด (เน็ตหลุด) ให้สะกิดซ้ำงาน queued (>20 วิ) หรือ processing เก่าเกิน 7 นาที (จำกัด ≤3 ครั้งต่องาน) */
 async function aiqRecoverStuck(jobs) {
@@ -435,98 +442,192 @@ async function aiqDelete(id) { const tok = await aiqToken(); await sb("/rest/v1/
 const _aiqCleanStr = (v, n) => (typeof v === "string" || typeof v === "number") ? String(v).replace(/[\u0000-\u001f\u007f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n || 120) : "";
 const _aiqCleanDate = v => { const s = _aiqCleanStr(v, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ""; };
 const _aiqCleanTime = v => { const m = _aiqCleanStr(v, 8).match(/^([01]?\d|2[0-3]):([0-5]\d)/); return m ? m[1].padStart(2, "0") + ":" + m[2] : ""; };
+/* v142: ช่องสนามบินจาก AI มาได้หลายแบบ ("BKK", "Bangkok (BKK)", "成都天府", "BKK-CAN-CTU") คืนรหัส IATA ตามลำดับที่เห็น · ไม่แน่ใจ = [] ไม่เดา */
+function aiqIataList(v) {
+  const s = _aiqCleanStr(v, 120); if (!s) return [];
+  if (/^[A-Za-z]{3}$/.test(s)) return [s.toUpperCase()];
+  if (/^[A-Z]{3}(?:\s*(?:->|[-–—→>\/,])\s*[A-Z]{3})+$/.test(s)) return s.match(/[A-Z]{3}/g).filter((c, i, a) => c !== a[i - 1]);
+  const hits = []; let m;
+  const code = /(^|[^A-Za-z])([A-Z]{3})(?![A-Za-z])/g;
+  while ((m = code.exec(s))) { const at = m.index + m[1].length; if (AIRPORTS[m[2]] || (m[1] === "(" && s[at + 3] === ")")) hits.push({ at, c: m[2] }); }
+  AP_ALIAS.forEach(([re, c]) => { const x = new RegExp(re.source, "i").exec(s); if (x) hits.push({ at: x.index, c }); });
+  if (hits.length) return hits.sort((a, b) => a.at - b.at).map(h => h.c).filter((c, i, a) => c !== a[i - 1]);
+  const nm = s.replace(/国际|國際|机场|機場|สนามบิน|นานาชาติ|\b(?:International|Airport|Intl)\b|\b(?:Terminal\s*|T)\d\w?\b/gi, "").trim().toLowerCase();
+  if (nm.length < (/[一-龥]/.test(nm) ? 2 : 4)) return [];
+  const own = Object.keys(AIRPORTS).filter(c => AIRPORTS[c].slice(2, 4).some(x => String(x).toLowerCase().includes(nm)));
+  return own.length === 1 ? own : [];   // ชื่อเมืองที่มีหลายสนามบิน (成都, 上海) = เว้นว่างให้ผู้ใช้เลือก
+}
+/* เลขไฟลต์ทุกตัวในช่องเดียว: "CZ3082 / CZ3403", "TG614/615" */
+function aiqFlightNos(v) {
+  const s = _aiqCleanStr(v, 80).toUpperCase(), out = [], re = /(^|[^A-Z0-9])([A-Z][A-Z0-9]|[0-9][A-Z])\s?-?\s?(\d{1,4})(?![A-Z0-9])((?:\s*\/\s*\d{2,4}(?![A-Z0-9]))*)/g; let m;
+  while ((m = re.exec(s))) [m[3]].concat(m[4].match(/\d+/g) || []).forEach(n => { if (!out.includes(m[2] + n)) out.push(m[2] + n); });
+  if (out.length) return out.slice(0, 6);
+  const one = s.replace(/\s+/g, "").slice(0, 10); return /\d/.test(one) ? [one] : [];
+}
+/* แยกแถวเที่ยวบินที่ AI รวมหลายขาไว้ในช่องเดียวเป็นขาละแถว · จุดต่อเครื่องหรือเวลาที่ไม่เห็น = เว้นว่าง */
+function aiqSplitLeg(x, hint) {
+  const nos = aiqFlightNos(x.number || x.no), F = aiqIataList(x.from), T = aiqIataList(x.to), eq = (a, b) => a.join() === b.join();
+  let path = F.length > 1 && T.length && eq(F.slice(-T.length), T) ? F : T.length > 1 && F.length && eq(T.slice(0, F.length), F) ? T : F.length > 1 || T.length > 1 ? F.concat(T).filter((c, i, a) => c !== a[i - 1]) : null;
+  if (!path && nos.length === 2 && F.length && T.length) {   // 2 ไฟลต์แต่เห็นแค่หัวท้าย: หมายเหตุพูดถึงสนามบินอื่นแห่งเดียว = จุดต่อเครื่อง
+    const via = aiqIataList(hint).filter((c, i, a) => AIRPORTS[c] && c !== F[0] && c !== T[0] && a.indexOf(c) === i);
+    if (via.length === 1) path = [F[0], via[0], T[0]];
+  }
+  const n = Math.min(6, Math.max(1, nos.length, path ? path.length - 1 : 0));
+  if (n === 1) return [Object.assign({}, x, { number: nos[0] || "", from: F[0] || "", to: T[T.length - 1] || "" })];
+  const full = path && path.length === n + 1;
+  return Array.from({ length: n }, (_, i) => {
+    const a = i === 0, z = i === n - 1;
+    return { number: nos.length === n || i < nos.length ? nos[i] || "" : "", date: x.date, from: full ? path[i] : a ? F[0] || "" : "", to: full ? path[i + 1] : z ? T[T.length - 1] || "" : "",
+      time: a ? x.time || x.dep : "", end_time: z ? x.end_time || x.arr : "", term_d: a ? x.term_d || x.termD : "", term_a: z ? x.term_a || x.termA : "", gate: a ? x.gate : "", seat: a ? x.seat : "", ref: x.ref || x.pnr, airline: x.airline, bag: x.bag };
+  });
+}
+/* ชื่อที่พักจากผล AI: place_zh → number (ถ้าเป็นชื่อ ไม่ใช่เลขจอง) → ชื่อที่ขึ้นต้น/ลงท้ายด้วยคำว่าโรงแรมในหมายเหตุ */
+const AIQ_HOTEL_RE = /hotel|hostel|resort|\binn\b|homestay|guest\s?house|apartment|airbnb|agoda|โรงแรม|ที่พัก|โฮสเทล|รีสอร์ท|รีสอร์ต|酒店|宾馆|賓館|民宿|客栈|旅馆|ホテル|旅館/i;
+const aiqIsName = v => { const s = _aiqCleanStr(v, 120); return /[A-Za-z]{3}|[ก-๙]{3}|[一-龥぀-ヿ]{2}/.test(s) && !/^[A-Z0-9-]*\d[A-Z0-9-]*$/i.test(s); };
+function aiqHotelName(r) {
+  const p = _aiqCleanStr(r.place_zh, 120); if (p) return p;
+  if (aiqIsName(r.number)) return _aiqCleanStr(r.number, 80);
+  for (const n of [r.note_en, r.note_th]) {
+    const m = /(?:โรงแรม|ที่พัก|Hotel)\s*[:：]\s*([^·,;\n]{3,80})/i.exec(_aiqCleanStr(n, 300)) || /((?:[A-Z][\w'&.-]*\s+){1,6}(?:Hotel|Hostel|Resort|Inn|Suites|Apartments?)\b)/.exec(_aiqCleanStr(n, 300)) || /(โรงแรม\s?[^\s·,;]{2,60})/.exec(_aiqCleanStr(n, 300)) || /([一-龥]{2,20}(?:酒店|宾馆|民宿|客栈))/.exec(_aiqCleanStr(n, 300));
+    if (m) return m[1].trim();
+  }
+  return "";
+}
+/* ใบจองที่ AI ตีเป็น other/doc แต่จริงๆ คือที่พัก · expect "hotel" = ผู้ใช้กดปุ่มอ่านใบจองที่พัก (มีวันเข้า-ออกก็พอ) */
+function aiqIsHotel(r, expect) {
+  const ty = _aiqCleanStr(r.type, 20); if (ty === "hotel") return true;
+  if (ty && ty !== "other" && ty !== "doc") return false;
+  const a = _aiqCleanDate(r.date), b = _aiqCleanDate(r.end_date), range = !!a && b > a, own = AIQ_HOTEL_RE.test(_aiqCleanStr(r.place_zh, 120) + " " + _aiqCleanStr(r.number, 40));
+  return (own && !!(a || b)) || (expect === "hotel" && (range || own || (!!a && AIQ_HOTEL_RE.test(_aiqCleanStr(r.note_th, 300) + " " + _aiqCleanStr(r.note_en, 300)))));
+}
 const _aiqCleanAp = v => { const s = _aiqCleanStr(v, 60); return /^[A-Za-z]{3}$/.test(s) ? s.toUpperCase() : s; };
-function aiqExtractFlights(r) {
+/* ทุกขาบินในผลเดียว (legs[] ของ worker ใหม่ · ช่องรวมหลายขาของ worker เก่า · หมายเหตุ) fromTxt/toTxt = ข้อความเดิมเมื่อแปลงเป็นรหัสไม่ได้ */
+function aiqFlightRows(r) {
   if (!r || typeof r !== "object") return [];
   const pnr = _aiqCleanStr(r.ref, 40), d0 = _aiqCleanDate(r.date), airline0 = _aiqCleanStr(r.airline, 60), bag0 = _aiqCleanStr(r.bag, 40);
-  const mk = (x, fb) => {
-    const no = _aiqCleanStr(x.number || x.no, 16).replace(/\s+/g, "").toUpperCase().slice(0, 10);
-    const from = _aiqCleanAp(x.from).slice(0, 3).toUpperCase(), to = _aiqCleanAp(x.to).slice(0, 3).toUpperCase();
-    const dep = _aiqCleanTime(x.time || x.dep), arr = _aiqCleanTime(x.end_time || x.arr);
-    const date = _aiqCleanDate(x.date) || (fb ? d0 : "");
-    return { type: "flight", no, date, from: /^[A-Z]{3}$/.test(from) ? from : "", to: /^[A-Z]{3}$/.test(to) ? to : "", dep, arr, termD: _aiqCleanStr(x.term_d || x.termD, 10).toUpperCase(), termA: _aiqCleanStr(x.term_a || x.termA, 10).toUpperCase(), gate: _aiqCleanStr(x.gate, 12).toUpperCase(), seat: _aiqCleanStr(x.seat, 20).toUpperCase(), pnr: _aiqCleanStr(x.ref || x.pnr, 40) || pnr, airline: _aiqCleanStr(x.airline, 60) || airline0, bag: _aiqCleanStr(x.bag, 40) || bag0 };
+  const up = (v, n) => _aiqCleanStr(v, n).toUpperCase(), notes = [r.note_th, r.note_en, r.place_zh].map(x => _aiqCleanStr(x, 300)).filter(Boolean);
+  const rows = x => aiqSplitLeg(x, notes.join(" ")).map((y, i, a) => ({
+    type: "flight", no: y.number, date: _aiqCleanDate(y.date) || d0, from: y.from, to: y.to, dep: _aiqCleanTime(y.time || y.dep), arr: _aiqCleanTime(y.end_time || y.arr),
+    termD: up(y.term_d || y.termD, 10), termA: up(y.term_a || y.termA, 10), gate: up(y.gate, 12), seat: up(y.seat, 20), pnr: _aiqCleanStr(y.ref || y.pnr, 40) || pnr, airline: _aiqCleanStr(y.airline, 60) || airline0, bag: _aiqCleanStr(y.bag, 40) || bag0,
+    fromTxt: y.from || i ? "" : _aiqCleanStr(x.from, 60), toTxt: y.to || i < a.length - 1 ? "" : _aiqCleanStr(x.to, 60)
+  })).filter(f => f.no || f.from || f.to || f.fromTxt || f.toTxt);
+  const legs = (Array.isArray(r.legs) ? r.legs : []).filter(x => x && typeof x === "object").slice(0, 6);
+  if (!legs.length && r.type !== "flight") return [];
+  const out = legs.flatMap(rows);
+  const add = f => {   // เลขไฟลต์เดียวกัน = ขาเดิม เติมเฉพาะช่องที่ว่าง · ไม่มีเลขไฟลต์ = ใช้เมื่อยังไม่มีขาไหนเลย
+    const old = f.no ? out.find(e => e.no === f.no && (e.date === f.date || !e.date || !f.date)) : null;
+    if (old) return void Object.keys(f).forEach(k => { if (!old[k]) old[k] = f[k]; });
+    const same = out.find(e => !e.no && e.from && e.from === f.from && e.to === f.to && e.date === f.date); if (same) return void (same.no = f.no);
+    if (f.no || !out.length) out.push(f);
   };
-  if (Array.isArray(r.legs) && r.legs.length) {
-    return r.legs.filter(x => x && typeof x === "object").slice(0, 6).map(x => mk(x, true)).filter(x => x.no || x.from || x.to);
-  }
-  if (r.type !== "flight") return [];
-  const out = [], first = mk(r, false);
-  if (first.no || first.from || first.to) out.push(first);
-  const noteTxt = [r.note_th, r.note_en].filter(Boolean).join("\n");
-  if (noteTxt && typeof parseTicket === "function") {
-    parseTicket(noteTxt, d0 || undefined).forEach(x => {
-      const f = mk(x, true);
-      if (!f.no && !f.from && !f.to) return;
-      const dup = out.some(e => (f.no && e.no === f.no && e.date === f.date) || (f.from && f.to && e.from === f.from && e.to === f.to && e.date === f.date));
-      if (!dup) out.push(f);
-    });
-  }
-  return out;
+  if (!legs.length || out.length < 2) rows(r).forEach(add);
+  if (out.length < 2 || !legs.length) notes.forEach(n => { if (typeof parseTicket === "function") parseTicket(n, d0 || undefined).forEach(x => rows(x).forEach(add)); });
+  return out.slice(0, 6);
 }
-function aiqExtractBookingItems(r) {
+function aiqExtractFlights(r) {
+  return aiqFlightRows(r).map(f => { const x = Object.assign({}, f); delete x.fromTxt; delete x.toTxt; return x; }).filter(x => x.no || x.from || x.to);
+}
+function aiqExtractBookingItems(r, expect) {
   if (!r || typeof r !== "object" || Array.isArray(r)) return [];
   const ty = _aiqCleanStr(r.type, 20);
-  if (ty === "flight") return aiqExtractFlights(r);
+  if (ty === "flight" || (Array.isArray(r.legs) && r.legs.length)) return aiqExtractFlights(r);
   const num = _aiqCleanStr(r.number, 40), place = _aiqCleanStr(r.place_zh, 120), addr = _aiqCleanStr(r.address_zh, 160), ref = _aiqCleanStr(r.ref, 40), seat = _aiqCleanStr(r.seat, 40);
   const date = _aiqCleanDate(r.date), endDate = _aiqCleanDate(r.end_date), time = _aiqCleanTime(r.time), endTime = _aiqCleanTime(r.end_time);
   const from = _aiqCleanAp(r.from), to = _aiqCleanAp(r.to), note = _aiqCleanStr(typeof LANG !== "undefined" && LANG === "en" && r.note_en ? r.note_en : r.note_th, 300);
   const phone = _aiqCleanStr(r.phone, 40), price = _aiqCleanStr(r.price, 60), freeCancel = _aiqCleanDate(r.free_cancel);
   if (!ty && !date && !num && !place && !ref) return [];
-  if (ty === "hotel") return [{ type: "hotel", name: place || num, zh: place, cin: date, cout: endDate, tin: time, tout: endTime, addr, ref: ref || num, room: seat, phone, price, freeCancel, note }];
+  if (aiqIsHotel(r, expect)) return [{ type: "hotel", name: aiqHotelName(r), zh: /[一-龥぀-ヿ]/.test(place) ? place : "", cin: date, cout: endDate, tin: time, tout: endTime, addr, ref: ref || (aiqIsName(num) ? "" : num), room: seat, phone, price, freeCancel, note }];
   if (ty === "train") return [{ type: "train", no: num, from, to, date, dep: time, arr: endTime, seat, ref, price, note }];
   if (ty === "transfer") return [{ type: "transfer", title: place || num || "รถรับส่ง", pickup: from || addr, dropoff: to, date, time, code: ref, phone, price, note }];
   if (ty === "attraction") return [{ type: "ticket", title: place || num || "ตั๋ว/กิจกรรม", place: addr, date, time, code: ref || num, phone, price, note }];
   if (ty === "doc") return [{ type: "doc", title: place || num || "เอกสาร", date, endDate, code: ref, phone, note }];
   return [{ type: "other", title: place || num || "การจอง", date, time, endDate, endTime, addr, code: ref, price, note }];
 }
+/* v142: ส่งรูปตั๋ว/ใบจองเป็นคิว ค้างพร้อมกันไม่เกิน 2 รูป (เซิร์ฟเวอร์รับงานค้าง ≤ 3 ต่อคน: supabase/clip-jobs.sql) รูปถัดไปส่งเมื่อรูปก่อนเสร็จ
+   ใช้ร่วมกันทั้งหน้าการจอง (rsv-ai.js) และทุกปุ่ม "อ่านจากรูป" · คืน { rows: [{ jid, result } | { jid, code }] ตามลำดับรูป, stopped } */
+const AIQ_PARALLEL = 2, AIQ_PHOTO_MAX = 4, AIQ_POLL_MS = 1800, AIQ_WAIT_MS = 90000, AIQ_BUSY_MS = 4000, AIQ_BUSY_MAX = 6;
+const AIQ_HALT = ["quota_day", "quota_month", "sign_in", "not_ready", "net"];   // เจอแล้วรูปที่เหลือก็ไม่ผ่านเหมือนกัน ไม่ต้องส่งต่อ
+async function aiqRunPhotos(files, opts) {
+  const onStatus = (opts && opts.onStatus) || (() => { }), shouldStop = (opts && opts.shouldStop) || (() => false);
+  const n = files.length, rows = new Array(n).fill(null), live = new Map(), sleep = ms => new Promise(r => setTimeout(r, ms));
+  let next = 0, halt = "", busy = 0, holdAt = 0, waitTill = 0, netFail = 0;
+  const fin = () => rows.filter(Boolean).length, done = () => rows.some(x => x && x.result), stopAll = c => { halt = c; live.forEach((v, i) => { rows[i] = { jid: v.jid, code: c }; }); live.clear(); };
+  while (true) {
+    while (!halt && next < n && live.size < AIQ_PARALLEL && (!holdAt || live.size < holdAt) && Date.now() >= waitTill) {
+      const i = next;
+      onStatus(n > 1 ? `กำลังย่อและส่งรูป ${i + 1}/${n}…` : "กำลังย่อรูปและส่ง…");
+      try {
+        const jid = await aiqSubmitPhoto("ticket", files[i]); next++; busy = 0; holdAt = 0;
+        if (typeof jid === "string" && /^[0-9a-f-]{36}$/i.test(jid)) live.set(i, { jid, at: Date.now() }); else rows[i] = { code: "failed" };
+      } catch (e) {
+        const c = (e && e.code) || "failed";
+        if (c === "too_many_pending" && (live.size || busy < AIQ_BUSY_MAX)) {   // มีงานเก่าค้าง: รอรูปของเราเสร็จก่อน หรือสะกิดงานเก่าแล้วรอที่ว่าง
+          holdAt = live.size;
+          if (!live.size) { busy++; waitTill = Date.now() + AIQ_BUSY_MS; onStatus("มีงานเก่าค้างในคิว กำลังรอให้เสร็จก่อน…"); try { await aiqRecoverStuck(await aiqList()); } catch (_) { } }
+          break;
+        }
+        rows[i] = { code: c }; next++; if (AIQ_HALT.includes(c)) halt = c;
+      }
+      if (shouldStop()) return { rows, stopped: true };
+    }
+    if (halt) while (next < n) rows[next++] = { code: halt };
+    if (!live.size && next >= n) return { rows, stopped: false };
+    if (live.size) onStatus(n > 1 ? `Gemini อ่านเสร็จ ${fin()}/${n} รูป…` : "Gemini กำลังอ่านรูป… (ราว 5–30 วินาที)");
+    await sleep(AIQ_POLL_MS);
+    if (shouldStop()) return { rows, stopped: true };
+    if (!live.size) continue;
+    let list, tok;
+    try {
+      tok = await aiqToken();
+      list = await sb(`/rest/v1/clip_jobs?select=id,status,result,error,started_at,created_at&id=in.(${[...live.values()].map(v => encodeURIComponent(v.jid)).join(",")})`, { token: tok }); netFail = 0;
+    } catch (e) {
+      const c = aiqCode(e); if (c === "sign_in" || ++netFail >= 4) stopAll(c === "sign_in" ? c : "net");
+      continue;
+    }
+    if (shouldStop()) return { rows, stopped: true };
+    for (const [i, v] of [...live]) {
+      const j = (Array.isArray(list) ? list : []).find(x => x.id === v.jid), end = x => { rows[i] = Object.assign({ jid: v.jid }, x); live.delete(i); };
+      if (!j) { end({ code: "not_found" }); continue; }
+      if (j.status === "done") { end({ result: j.result || {} }); continue; }
+      if (j.status === "error") { end({ code: (typeof j.error === "string" && j.error) || "ai_failed" }); continue; }
+      const age = Date.now() - v.at;
+      if (j.status === "queued") {
+        const k = AIQ_KICKS.get(v.jid);
+        if (k && k.done && !k.ok) {   // Edge Function ตอบ error/ต่อไม่ติด: สะกิดซ้ำทันที ครบ 3 ครั้งแล้วยังค้าง = แจ้งเลย ไม่ให้รอจนหมดเวลา
+          if (k.n < 3) aiqKick(v.jid, tok);
+          else if (age > 15000) { end({ code: "worker_down" }); halt = halt || "worker_down"; continue; }
+        } else aiqRecoverStuck([j]);
+      }
+      if (age > AIQ_WAIT_MS) { end({ code: "timeout" }); if (!done()) halt = halt || "timeout"; }
+    }
+  }
+}
+/* รวมผลทุกรูปเป็นรายการจอง · errors = รูปที่ไม่สำเร็จพร้อมลำดับรูป (ใช้แสดงสรุปด้วย aiqPhotoSummary) */
 async function aiqReadTicketPhotos(fileList, opts) {
   opts = opts || {};
-  const onStatus = opts.onStatus || (() => { }), shouldStop = opts.shouldStop || (() => false), maxFiles = opts.maxFiles || 4;
   if (typeof gated === "function" && gated("ai")) throw { code: "gated" };
   if (typeof navigator !== "undefined" && navigator.onLine === false) throw { code: "offline" };
   if (!cloudOn() || !ACCT || ACCT.demo) throw { code: "sign_in" };
-  const files = Array.from(fileList || []).filter(aiqIsImageFile).slice(0, maxFiles);
+  const all = Array.from(fileList || []).filter(aiqIsImageFile), files = all.slice(0, opts.maxFiles || AIQ_PHOTO_MAX);
   if (!files.length) throw { code: "bad_image" };
-  const jids = [], errors = [];
-  for (let i = 0; i < files.length; i++) {
-    if (shouldStop()) return { items: [], rawResults: [], jids, errors, stopped: true };
-    onStatus(files.length > 1 ? `กำลังย่อและส่งรูป ${i + 1}/${files.length}…` : "กำลังย่อรูปและส่ง…");
-    try { const id = await aiqSubmitPhoto("ticket", files[i]); if (typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)) jids.push(id); }
-    catch (e) { errors.push({ code: (e && e.code) || "failed", name: files[i].name }); }
-  }
-  if (!jids.length) throw { code: (errors[0] && errors[0].code) || "failed" };
-  onStatus(jids.length > 1 ? `Gemini กำลังอ่าน ${jids.length} รูป…` : "Gemini กำลังอ่านรูป…");
-  const doneMap = new Map(), errMap = new Map(), sleep = ms => new Promise(r => setTimeout(r, ms));
-  for (let round = 0; round < 45; round++) {
-    await sleep(round === 0 ? 1500 : 1800);
-    if (shouldStop()) return { items: [], rawResults: [], jids, errors, stopped: true };
-    const pending = jids.filter(id => !doneMap.has(id) && !errMap.has(id));
-    if (!pending.length) break;
-    let tok; try { tok = await aiqToken(); } catch (e) { throw { code: (e && e.code) || "sign_in" }; }
-    const qIds = pending.map(id => encodeURIComponent(id)).join(",");
-    let rows = [];
-    try { rows = await sb(`/rest/v1/clip_jobs?select=id,status,result,error,started_at,created_at&id=in.(${qIds})`, { token: tok }); }
-    catch (e) { if (e && e.code === "sign_in") throw { code: "sign_in" }; continue; }
-    const arr = Array.isArray(rows) ? rows : [];
-    const stillQueued = [];
-    pending.forEach(id => {
-      const j = arr.find(x => x.id === id);
-      if (!j) { errMap.set(id, "not_found"); return; }
-      if (j.status === "done") doneMap.set(id, j.result || {});
-      else if (j.status === "error") errMap.set(id, typeof j.error === "string" ? j.error : "failed");
-      else if (j.status === "queued") stillQueued.push(j);
-    });
-    if (stillQueued.length && typeof aiqRecoverStuck === "function") aiqRecoverStuck(stillQueued);
-    const fin = doneMap.size + errMap.size;
-    if (fin < jids.length) onStatus(jids.length > 1 ? `Gemini อ่านเสร็จ ${fin}/${jids.length} รูป…` : "Gemini กำลังอ่านรูป… (ราว 5–30 วินาที)");
-  }
-  const items = [], rawResults = [];
-  jids.forEach(id => {
-    if (doneMap.has(id)) { const r = doneMap.get(id); rawResults.push({ jid: id, result: r }); items.push(...aiqExtractBookingItems(r)); }
-    else if (errMap.has(id)) errors.push({ code: errMap.get(id), jid: id });
-    else errors.push({ code: "timeout", jid: id });
+  const run = await aiqRunPhotos(files, opts), items = [], rawResults = [], errors = [], jids = run.rows.filter(x => x && x.jid).map(x => x.jid);
+  if (run.stopped) return { items, rawResults, jids, errors, stopped: true };
+  run.rows.forEach((x, i) => {
+    if (!x.result) return void errors.push({ code: x.code, jid: x.jid, n: i + 1 });
+    rawResults.push({ jid: x.jid, result: x.result });
+    const got = aiqExtractBookingItems(x.result, opts.expect); if (got.length) items.push(...got); else errors.push({ code: "no_data", jid: x.jid, n: i + 1 });
   });
-  return { items, rawResults, jids, errors };
+  if (!jids.length) throw { code: errors[0].code };
+  return { items, rawResults, jids, errors, total: files.length, skipped: all.length - files.length };
+}
+const aiqErrText = c => AIQ_ERR[c] || (/^deadline_exceeded|TimeoutError|timed? ?out/i.test(c || "") ? "AI ใช้เวลานานเกินไป ลองส่งใหม่" : JOB_ERR(c));
+/* "อ่านได้ 2/4 รูป · ไม่สำเร็จ 2 รูป (รูปที่ 3, 4: ...)" · อ่านได้ครบ = "" · รูปเดียว = บอกแค่สาเหตุ */
+function aiqPhotoSummary(res) {
+  const er = (res && res.errors) || [], total = (res && res.total) || er.length, by = new Map(), skip = res && res.skipped ? `ส่งได้ครั้งละ ${AIQ_PHOTO_MAX} รูป ยังไม่ได้ส่งอีก ${res.skipped} รูป` : "";
+  if (!er.length) return skip;
+  er.forEach(e => { const t = aiqErrText(e.code); by.set(t, (by.get(t) || []).concat(e.n)); });
+  if (total === 1) return [...by.keys()][0];
+  return [`อ่านได้ ${total - er.length}/${total} รูป`, `ไม่สำเร็จ ${er.length} รูป (${[...by].map(([t, ns]) => `รูปที่ ${ns.join(", ")}: ${t}`).join(" / ")})`, skip].filter(Boolean).join(" · ");
 }
 /* หาสถานที่ที่แอปรู้จักจากชื่อจีน (ใช้ข้อมูลและพิกัดของแอป) */
 function knownSpot(zh) {
@@ -630,6 +731,13 @@ function aiqAddFlightLegs(r) {
   const a = typeof addFlightsToDays === "function" ? addFlightsToDays(placed.filter(n => /^[A-Z]{3}$/.test(n.from) && /^[A-Z]{3}$/.test(n.to))) : 0;
   return "เพิ่ม " + placed.length + " เที่ยวบิน (รวมต่อเครื่อง) แล้ว" + (a ? " และใส่สนามบินลงวันบิน" : "");
 }
+/* v142: ผลดิบในหน้า AI → รหัสสนามบิน/ขาต่อเครื่อง/ชื่อที่พักที่แปลงแล้ว ก่อนเพิ่มเข้าทริป */
+function aiqTicketFix(r) {
+  const fl = aiqExtractFlights(r), f = fl[0];
+  if (fl.length > 1) return Object.assign({}, r, { type: "flight", legs: fl });
+  if (f) return Object.assign({}, r, { type: "flight", number: f.no, date: f.date, from: f.from, to: f.to, time: f.dep, end_time: f.arr, legs: undefined });
+  return aiqIsHotel(r) ? Object.assign({}, r, { type: "hotel", place_zh: aiqHotelName(r) }) : r;
+}
 function aiqAddTicket(r) {
   const when = [r.date ? dmyOf(r.date) : "", r.time].filter(Boolean).join(" ");
   if (r.type === "flight" && Array.isArray(r.legs) && r.legs.length > 1) return aiqAddFlightLegs(r);
@@ -657,7 +765,7 @@ document.addEventListener("click", e => {
     return;
   }
   const k = e.target.closest && e.target.closest("[data-tkai]");
-  if (k) { const j = aiqJob(k.dataset.tkai); if (!j || !j.result) return; const msg = aiqAddTicket(j.result); save(); renderAll(); k.disabled = true; k.textContent = "✓ เพิ่มแล้ว"; toast(msg); }
+  if (k) { const j = aiqJob(k.dataset.tkai); if (!j || !j.result) return; const msg = aiqAddTicket(aiqTicketFix(j.result)); save(); renderAll(); k.disabled = true; k.textContent = "✓ เพิ่มแล้ว"; toast(msg); }
 });
 /* ----- รับของที่ "แชร์" เข้าแอป (Android: แกลเลอรี/TikTok/Files → แชร์ → Wanla) -----
    คลิป → ถามแล้วส่งให้ AI อ่าน · รูป → เลือกว่าเป็นเมนู/ตั๋ว/ป้าย · ข้อความ/ลิงก์ → วางในช่องรีวิว */

@@ -112,7 +112,36 @@ for (const scheme of ["light", "dark"]) {
     } catch (e) { o.err = String(e); } return o;
   });
   if (v5.err || v5.load !== '["cafe","hotpot"]' || !v5.card || !v5.perAcct || !v5.pt || !(v5.cnt > 0)) errors.push("ความสนใจ/จัดช่วงแสงผิด: " + JSON.stringify(v5));
-  await page.evaluate(() => show("days"));
+  // v142: ลบทริปที่มีรายการจองจากการ์ด (คลิกจริง 2 คำถามติดกัน) · เดิม event close ค้างปิดคำถามที่ 2 เอง ทริปไม่เคยหาย
+  try {
+    const lp = page.locator('#lang-pick [data-pick="th"]'); if (await lp.count()) { await lp.click(); await page.waitForTimeout(800); }   // หน้าเลือกภาษาตอนเปิดครั้งแรก
+    await page.evaluate(() => { document.querySelectorAll("#lang-pick,#ob").forEach(x => x.remove()); if (document.getElementById("dlg").open) document.getElementById("dlg").close(); const d = blankData("2099-01-01", 2); ALL.trips.push({ id: "smoke-del", name: "SMOKE-DEL", start: "2099-01-01", city: "chengdu", data: d }); const was = ALL.active; ALL.active = "smoke-del"; rsvSave([{ id: "r1", type: "hotel", status: "ok", title: "SMOKE", date: "2099-01-01" }]); ALL.active = was; save(); renderTrips(); show("trips"); });
+    await page.waitForTimeout(300); await page.screenshot({ path: path.join(outDir, `trips-${scheme}.png`), fullPage: true });
+    const box = await page.locator('[data-t="del"][data-id="smoke-del"]').boundingBox(); if (!box || box.height < 44) errors.push("ปุ่มลบทริปบนการ์ดเล็กกว่า 44px: " + JSON.stringify(box));
+    await page.click('[data-t="del"][data-id="smoke-del"]'); await page.click("#ay-y"); await page.waitForTimeout(200);
+    const q2 = await page.evaluate(() => ({ open: document.getElementById("dlg").open, t: document.getElementById("dlg").textContent })); if (!q2.open || !/รายการจอง 1 รายการ/.test(q2.t)) errors.push("ลบทริป: คำถามรายการจองปิดเอง: " + JSON.stringify(q2));
+    await page.click("#ay-y", { timeout: 3000 }); await page.waitForTimeout(200);
+    if (await page.evaluate(() => ALL.trips.some(t => t.id === "smoke-del") || rsvCountOf("smoke-del") > 0)) errors.push("ลบทริปที่มีรายการจองไม่สำเร็จ");
+  } catch (e) { errors.push("ลบทริป: " + e.message.slice(0, 600)); }
+  // v142: ส่ง 4 รูปในหน้าการจอง (เซิร์ฟเวอร์จำลอง รับงานค้าง ≤ 3 มีงานเก่าค้าง 1) อ่านครบ 4 · ที่พักใน wizard บอกสาเหตุจริง
+  const ph = await page.evaluate(async () => {
+    const o = {}, keep = { ACCT, sb, fetch: window.fetch, tok: acctToken, pw: CFG.paywall };
+    try {
+      const jobs = [{ id: "old", status: "processing" }]; let seq = 0;
+      ACCT = { id: "u" }; acctToken = async () => "t"; CFG.paywall = false;
+      window.fetch = async (u, q) => { if (/ai-worker/.test(u)) { const j = jobs.find(x => x.id === JSON.parse(q.body).job_id); setTimeout(() => { if (o.fail) Object.assign(j, { status: "error", error: "not_a_ticket" }); else Object.assign(j, { status: "done", result: { type: "hotel", place_zh: "Smoke Hotel " + j.n, date: "2099-01-01", end_date: "2099-01-02" } }); }, 300); return new Response("{}", { status: 202 }); } return new Response("{}", { status: 200 }); };
+      sb = async (p, q) => { if (/photo_submit/.test(p)) { if (jobs.filter(j => j.status !== "done" && j.status !== "error").length >= 3) { const e = new Error("too_many_pending"); e.status = 400; throw e; } const id = "00000000-0000-4000-8000-" + String(++seq).padStart(12, "0"); jobs.push({ id, n: seq, status: "queued", created_at: new Date().toISOString() }); return id; } return /clip_jobs/.test(p) ? jobs.map(j => Object.assign({}, j)) : null; };
+      const cv = document.createElement("canvas"); cv.width = cv.height = 20; const bl = await new Promise(r => cv.toBlob(r, "image/png")), files = [1, 2, 3, 4].map(i => new File([bl], i + ".png", { type: "image/png" }));
+      if (!hasTrips()) addSampleTrip(); show("rsv"); await rvaiStart(files);
+      o.items = document.querySelectorAll("#dlg .rv-bitem").length; o.over = document.documentElement.scrollWidth > innerWidth + 1;
+      o.fail = true; const r = await aiqReadTicketPhotos(files.slice(0, 2), { expect: "hotel" }); o.msg = aiqPhotoSummary(r);
+    } catch (e) { o.err = String((e && (e.stack || e.code)) || e); }
+    finally { ACCT = keep.ACCT; sb = keep.sb; window.fetch = keep.fetch; acctToken = keep.tok; CFG.paywall = keep.pw; }
+    return o;
+  });
+  await page.screenshot({ path: path.join(outDir, `photos4-${scheme}.png`) });
+  if (ph.err || ph.items !== 4 || ph.over || !/อ่านได้ 0\/2 รูป · ไม่สำเร็จ 2 รูป \(รูปที่ 1, 2: ไม่เห็นตั๋วหรือใบจองในรูปนี้\)/.test(ph.msg || "")) errors.push("ส่ง 4 รูปอ่านไม่ครบ/ไม่บอกสาเหตุ: " + JSON.stringify(ph));
+  await page.evaluate(() => { const d = document.getElementById("dlg"); if (d.open) d.close(); show("days"); });
   for (const w of warnings) console.log(`  ::warning::[${scheme}] console: ${w}`);
   for (const e of errors) console.log(`  ::error::[${scheme}] ${e}`);
   crashes += errors.length;

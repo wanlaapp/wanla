@@ -1899,3 +1899,21 @@ Object.assign(LANG_EN, {
   "คัดลอกชื่อ {*} แล้ว · วางค้นหาใน WeChat ได้เลย": "Copied {1} · paste it in the WeChat search",
   "💬 ใน WeChat ค้นหา 毕棚沟景区 (บัญชีทางการของสถานที่) หรือมินิโปรแกรม 阿坝旅游": "💬 In WeChat search 毕棚沟景区 (the scenic area's official account) or the mini program 阿坝旅游",
 });
+/* v142 อ่านรูปหลายใบ + ลบทริปจากการ์ด */
+Object.assign(LANG_EN, {
+  "🗑 ลบทริป": "🗑 Delete trip",
+  "กำลังย่อและส่งรูป {n}/{n}…": "Shrinking and sending photo {1}/{2}…",
+  "Gemini อ่านเสร็จ {n}/{n} รูป…": "Gemini has read {1}/{2} photos…",
+  "Gemini กำลังอ่านรูป… (ราว 5–30 วินาที)": "Gemini is reading the photo… (about 5–30 seconds)",
+  "มีงานเก่าค้างในคิว กำลังรอให้เสร็จก่อน…": "Older jobs are still in the queue; waiting for them first…",
+  "อ่านได้ {n}/{n} รูป": "Read {1}/{2} photos",
+  "ไม่สำเร็จ {n} รูป ({*})": "{1} failed ({2})",
+  "รูปที่ {*}: {*}": "photo {1}: {2}",
+  "{*} / รูปที่ {*}: {*}": "{1} / photo {2}: {3}",
+  "ส่งได้ครั้งละ {n} รูป ยังไม่ได้ส่งอีก {n} รูป": "Up to {1} photos at a time; {2} not sent yet",
+  "รอนานเกินไป AI ยังอ่านไม่เสร็จ ดูผลภายหลังได้ในหน้า AI": "This is taking too long. Check the AI page later for the result",
+  "ระบบ AI ที่เซิร์ฟเวอร์ไม่ตอบ งานยังอยู่ในคิว ดูผลภายหลังได้ในหน้า AI": "The AI server is not responding. The job is still queued; check the AI page later",
+  "งานนี้หายไปจากคิว ลองส่งรูปใหม่": "This job is no longer in the queue. Try sending the photo again",
+  "ไม่เห็นรายละเอียดการจองในรูป": "No booking details found in the photo",
+  "AI ใช้เวลานานเกินไป ลองส่งใหม่": "AI took too long. Try sending it again"
+});
