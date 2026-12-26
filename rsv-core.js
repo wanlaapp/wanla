@@ -31,7 +31,7 @@ const rsvDateErr = it => !it.date || !it.endDate ? "" : it.type === "hotel" && i
 const rsvNoteJoin = (a, b) => { const l = s => rsvStr(s).split(" · ").map(x => x.trim()).filter(Boolean), x = l(a); l(b).forEach(p => { if (!x.includes(p)) x.push(p); }); return x.join(" · "); };
 /* v151: ตั๋วของใคร · ที่นั่งของเที่ยวบินอยู่ในโน้ตเป็นท่อน "ที่นั่ง 11A" (รูปแบบเดิม) เฉพาะท่อนที่เป็นเลขที่นั่งล้วนๆ
    v154: ที่นั่งแบบข้อความ ("ริมหน้าต่าง") อยู่ในช่อง seat ของการจอง · โน้ตที่ผู้ใช้เขียนเองขึ้นต้นด้วย "ที่นั่ง ..." เป็นโน้ตเสมอ ห้ามเดาเป็นที่นั่ง (ที่นั่งถูกส่งให้เพื่อนในทริปร่วม) */
-const RSV_SEAT_TK = "(?:\\d{1,3}[A-Z]?|[A-Z]\\d{1,3}|\\d{1,3}[A-Z]-\\d{1,3}[A-Z])", RSV_SEAT_ONE = new RegExp("^" + RSV_SEAT_TK + "$", "i"), RSV_SEAT_RE = new RegExp("^ที่นั่ง\\s+(" + RSV_SEAT_TK + "(?:[\\s,/]+" + RSV_SEAT_TK + ")*)$", "i");
+const RSV_SEAT_TK = "(?:\\d{1,3}[A-Z]|[A-Z]\\d{1,3}|\\d{1,3}[A-Z]-\\d{1,3}[A-Z])", RSV_SEAT_ONE = new RegExp("^" + RSV_SEAT_TK + "$", "i"), RSV_SEAT_RE = new RegExp("^ที่นั่ง\\s+(" + RSV_SEAT_TK + "(?:[\\s,/]+" + RSV_SEAT_TK + ")*)$", "i");
 const rsvSeatStd = s => { const p = rsvStr(s).split(/[\s,/]+/).filter(Boolean); return p.length > 0 && p.every(x => RSV_SEAT_ONE.test(x)); };
 const rsvSeats = s => rsvSeatStd(s) ? rsvStr(s).split(/[\s,/]+/).filter(Boolean).map(x => x.toUpperCase()) : rsvStr(s).split(/\s*[,/]\s*/).filter(Boolean).map(x => RSV_SEAT_ONE.test(x) ? x.toUpperCase() : x.slice(0, 24));   // "11A 11B" = สองที่
 const rsvNoteSeats = note => [...new Set(rsvStr(note).split(" · ").flatMap(p => { const m = RSV_SEAT_RE.exec(p.trim()); return m ? rsvSeats(m[1]) : []; }))];

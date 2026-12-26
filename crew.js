@@ -4,7 +4,7 @@
 const crewKey = f => stCrewKey({ no: rpNo(f.no), from: rpNo(f.from), to: rpNo(f.to), date: f.date || "", dep: f.dep || "" });
 const crewSame = rsvSamePerson;
 function crewFriends() {   // เที่ยวบินของคนอื่นในทริปที่เปิดอยู่
-  const sh = (activeTrip() || {}).shared, me = typeof ACCT !== "undefined" && ACCT ? ACCT.id : ""; if (!sh || !sh.crew || typeof stFlag !== "function" || !stFlag()) return [];
+  const sh = (activeTrip() || {}).shared, me = typeof ACCT !== "undefined" && ACCT ? ACCT.id : ""; if (!sh || (!sh.crew && !sh.oldCrew) || typeof stFlag !== "function" || !stFlag()) return [];
   const c = stCrewClean(sh.crew), o = sh.oldCrew && Date.now() - sh.oldCrew.at < 864e5 ? stCrewClean(sh.oldCrew.c) : {}; Object.keys(o).forEach(k => { if (!c[k]) c[k] = o[k]; });   // แอปรุ่นเก่าในทริปตัดช่องเที่ยวบินทิ้ง: แสดงที่เคยได้รับไปก่อน ไม่เกิน 1 วัน
   return Object.keys(c).filter(k => k !== me && k !== sh.uid).flatMap(k => c[k].f);
 }

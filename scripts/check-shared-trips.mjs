@@ -4,7 +4,7 @@ import fs from "node:fs"; import vm from "node:vm"; import path from "node:path"
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.error("FAIL " + m); } else console.log("ok   " + m); };
 const load = (files, ctx) => { vm.createContext(ctx); files.forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), "utf8") + "\n;", ctx, { filename: f })); return ctx; };
-const names = "stMerge stPayload stSame stNewCode stCodeOK stCodeFromHash stReinjectHotels stStripHotels stShareOf ST_CATS ST_CAT_FIELD stSafeDay stCleanRemote stCrewClean stCrewSlot stCrewMine";
+const names = "stMerge stPayload stSame stNewCode stCodeOK stCodeFromHash stReinjectHotels stStripHotels stShareOf ST_CATS ST_CAT_FIELD stSafeDay stCleanRemote stCrewClean stCrewSlot stCrewMine stSameP";
 const core = load(["shared-core.js"], {});
 const X = vm.runInContext("({" + names.split(" ").join(",") + "})", core);
 const day = (id, title, extra) => Object.assign({ id, title, points: [], extra: [] }, extra);
@@ -57,6 +57,8 @@ ok(X.stReinjectHotels(loc2, d2).after.length === 1, "ใส่โรงแรม
   ok(X.stCrewSlot(slot(fl("XX1", "1A")), null, slot(fl("XX1", "1A")), false) === null && X.stCrewSlot(null, slot(fl("XX1", "1A")), slot(fl("XX1", "1A")), true) === null, "ลบเที่ยวบิน/ปิดการแชร์: ช่องว่าง");
   const two = X.stCrewSlot(null, slot(fl("XX1", "2B", { p: [{ n: "ข", s: "2B" }] })), slot(fl("XX1", "1A")), false); ok(two.f.length === 1 && two.f[0].p.length === 2, "สองเครื่อง คนละคนในเที่ยวเดียวกัน: เพื่อนเห็นครบ");
   const rm = X.stCrewSlot(slot(fl("XX1", "2B", { p: [{ n: "ข", s: "2B" }] })), null, two, false); ok(rm.f.length === 1 && rm.f[0].p.map(p => p.s).join() === "1A", "เครื่องหนึ่งลบคนของตัวเอง: อีกคนยังอยู่");
+  const syA = mk([day("a", "A", { points: [{ kind: "air", code: "BKK", sy: 1 }] })]), syB = mk([day("a", "A", { points: [{ kind: "air", code: "BKK" }] })]), sm = X.stMerge(syA, syA, syB, { role: "editor", localAt: 1, remoteAt: 2 });
+  ok(!sm.needPush && !sm.changedLocal && sm.merged.days[0].points[0].sy === 1, "แอปรุ่นเก่าตัดธง sy: ไม่ส่งแก้กลับไปมา และเก็บธงไว้ในเครื่อง");
   const bad = X.stCrewClean(JSON.parse('{"constructor":{"f":[{"no":"A","date":"2027-01-01","p":[{"n":"x"}]}]},"__proto__":{"f":[]},"u2":{"f":[{"no":"A","date":"soon","p":[{"n":"x"}]},{"no":"B","date":"2027-02-31","p":[{"n":"x"}]},{"no":"C","date":"2027-01-01","dep":"<b>","p":[{"n":"<img>","s":{}}]}]}}'));
   ok(Object.keys(bad).join() === "u2" && bad.u2.f.length === 1 && bad.u2.f[0].dep === "" && !/[<>]/.test(JSON.stringify(bad)), "crew: ข้อมูลผิดรูปแบบจากเซิร์ฟเวอร์ถูกคัดทิ้ง");
   const mb = Object.assign(mk([]), { crew: { u2: slot(fl("XX1", "1A")) } }), mr = X.stMerge(mb, mk([]), mb, { role: "owner", uid: "u1", localAt: 2, remoteAt: 1 }); ok(!mr.merged.crew, "เจ้าของลบสมาชิก: เที่ยวบินของคนนั้นหายจากทริป");
@@ -96,7 +98,7 @@ ok(!/sh\.lost\s*=\s*sh\.lost\.slice/.test(sjs) && sjs.includes("data-lx") && sjs
   ok(toasts.length === 1 && /เต็ม/.test(toasts[0]), "ที่เก็บเต็ม: แจ้งผู้ใช้ชัดเจนครั้งเดียว");
   full = false; const r2 = vm.runInContext("stLose(t, cf)", c2);
   ok(r2 === true && t.shared.lost.length === 2 && written === 1 && t.shared.lostBlocked === false, "บันทึกได้แล้ว: เก็บวันที่แพ้ลงเครื่องก่อน แล้วรวมต่อได้");
-  ok(sjs.includes("res.conflicts.length && !stLose(t, res.conflicts)") && sjs.indexOf("!stLose(t, res.conflicts)") < sjs.indexOf("stApply(t, res.merged)"), "stSyncTrip: เก็บสำรองไม่ได้ = หยุดก่อน stApply/stPush");
+  ok(sjs.includes("res.conflicts.length && !stLose(t, res.conflicts)") && sjs.indexOf("!stLose(t, res.conflicts)") < sjs.indexOf("stApply(t, res.merged, crew0)"), "stSyncTrip: เก็บสำรองไม่ได้ = หยุดก่อน stApply/stPush");
 }
 
 /* 6 (v124) รายการจอง: ข้อมูลส่วนตัว ต้องไม่ออกจากเครื่อง — ไม่เข้าทริปร่วม ไม่เข้าซิงก์บัญชี ไม่เข้าคอมมูนิตี้ */

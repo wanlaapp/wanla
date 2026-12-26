@@ -13,6 +13,10 @@ function stStable(v) {   // JSON ที่เรียงคีย์เสม�
   return "{" + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ":" + stStable(v[k])).join(",") + "}";
 }
 const stSame = (a, b) => stStable(a) === stStable(b);
+/* v155: เทียบโดยไม่นับธง sy (เครื่องหมายช่วยผูกเที่ยวบิน) · แอปรุ่นเก่าตัดธงนี้ทิ้ง ถ้านับเป็นความต่างจะส่งแก้กลับไปมาไม่จบ */
+const stNoSy = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o, (k, v) => k === "sy" ? undefined : v));
+const stSameP = (a, b) => stStable(stNoSy(a)) === stStable(stNoSy(b));
+const stHasSy = d => JSON.stringify(d || {}).includes('"sy":1');
 const stShareOf = s => { const o = {}; ST_CATS.forEach(k => { o[k] = !!(s && s[k]); }); return o; };
 
 /* โรงแรมในวัน = จุด kind:"hotel" ใน start / end / after */
@@ -140,16 +144,16 @@ function stMerge(base, loc, rem, o) {
   for (const id of new Set([...L.keys(), ...R.keys()])) {
     const l = L.get(id), r = R.get(id), b = B.get(id); let pick = null;
     if (l && r) {
-      if (stSame(l, r)) pick = l;
-      else if (b && stSame(l, b)) { pick = r; }
-      else if (b && stSame(r, b)) pick = l;
+      if (stSameP(l, r)) pick = stHasSy(l) ? l : r;
+      else if (b && stSameP(l, b)) { pick = r; }
+      else if (b && stSameP(r, b)) pick = l;
       else { pick = localWins ? l : r; conflicts.push({ id, lost: localWins ? r : l, lostFrom: localWins ? "remote" : "local" }); }
     } else if (l) {
-      if (!b || !stSame(l, b)) pick = l;       // เพิ่มใหม่ในเครื่อง หรือ (เซิร์ฟเวอร์ลบแต่ในเครื่องแก้ไว้) เก็บไว้
+      if (!b || !stSameP(l, b)) pick = l;       // เพิ่มใหม่ในเครื่อง หรือ (เซิร์ฟเวอร์ลบแต่ในเครื่องแก้ไว้) เก็บไว้
       /* else: เซิร์ฟเวอร์ลบ และในเครื่องไม่ได้แก้ → ลบตาม */
     } else {
       if (!b) { pick = r; }                      // อีกคนเพิ่มวันใหม่
-      else if (!stSame(r, b)) { pick = r; }      // ในเครื่องลบแต่อีกคนแก้ไว้ → เก็บ
+      else if (!stSameP(r, b)) { pick = r; }      // ในเครื่องลบแต่อีกคนแก้ไว้ → เก็บ
     }
     if (pick) out.set(id, pick);
   }
@@ -174,8 +178,8 @@ function stMerge(base, loc, rem, o) {
     if (v) cr[k] = stClone(v);
   });
   if (Object.keys(cr).length) merged.crew = cr;
-  const needPush = o.role !== "viewer" && !stSame(merged, rem);
-  return { merged, conflicts, needPush, changedLocal: !stSame(merged, loc) };
+  const needPush = o.role !== "viewer" && !stSameP(merged, rem);
+  return { merged, conflicts, needPush, changedLocal: !stSameP(merged, loc) };
 }
 
 /* ลิงก์เชิญ: รหัสสุ่ม 20 ตัวอักษร (ไม่มี 0/O/1/I สับสน) · randomBytes ส่งเข้ามาเพื่อให้ทดสอบได้ */

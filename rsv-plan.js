@@ -128,8 +128,9 @@ function rpAdopt(t) {
 }
 /* เพื่อนลบ/ย้ายเที่ยวของเขา สนามบินในแผนร่วมหายไปด้วย แต่เรายังบินเที่ยวนั้นอยู่ = ใส่คืน (เฉพาะเมื่อเที่ยวนั้นหายจากรายการของเพื่อน ไม่ใช่เพื่อนตั้งใจเอาสนามบินออกจากแผน) */
 function rpKeepMine(t, oldDays, oldCrew) {
-  const sh = t.shared || {}, has = (c, f) => { const k = crewKey(f), o = stCrewClean(c); return Object.keys(o).some(u => u !== sh.uid && o[u].f.some(x => crewKey(x) === k)); };
-  const lost = (t.data.flights || []).filter(f => f && has(oldCrew, f) && !has(sh.crew, f) && rpLegIn(t, oldDays, f) && !rpLegIn(t, t.data.days, f)); if (!lost.length) return;
+  const sh = t.shared || {}, who = (c, f) => { const k = crewKey(f), o = stCrewClean(c); return Object.keys(o).flatMap(u => o[u].f.filter(x => crewKey(x) === k).flatMap(x => x.p.map(p => u + "\n" + p.n + "\n" + p.s))); };   // รวมช่องของบัญชีเราเองด้วย (อีกเครื่องลบคนของเครื่องนั้น)
+  const left = f => { const n = who(sh.crew, f); return who(oldCrew, f).some(x => !n.includes(x)); };
+  const lost = (t.data.flights || []).filter(f => f && left(f) && rpLegIn(t, oldDays, f) && !rpLegIn(t, t.data.days, f)); if (!lost.length) return;
   const was = ALL.active, other = t.id !== was; if (other) ALL.active = t.id; setActiveData(t.data);
   try { addFlightsToDays(lost); rpAirDesc(); } finally { if (other) { ALL.active = was; setActiveData(activeTrip().data); } }
 }
@@ -138,7 +139,7 @@ function rpFlight(it, old) {
   const route = (f, x) => !f.no && x && !rpNo(x.no) && f.from === x.from && f.to === x.to && (f.date || "") === (x.date || "") && !(f.dep && x.time && f.dep !== x.time);   // ไม่มีเลข คนละเวลา = คนละเที่ยว
   /* สองการจองของเที่ยวเดียวกัน (จองแยกคน): เที่ยวบินผูกกับใบเดียว ใบนั้นหาย/ย้ายวัน = โอนให้อีกใบ ไม่ลบเที่ยวบิน */
   const all = rsvLoad(), live = id => all.find(r => r.id === id && rpOn(r)), mine = S.flights.find(x => x.rsv === it.id), up = s => String(s || "").toUpperCase().replace(/\s+/g, "");
-  if (mine && (!rpOn(it) || !key(mine, it))) { const o = all.find(r => r.type === "flight" && r.id !== it.id && rpOn(r) && up(r.no) && up(r.no) === mine.no && (r.date || "") === (mine.date || "")); if (o) { mine.rsv = o.id; if (!rpOn(it)) return 1; } }
+  if (mine && (!rpOn(it) || !(key(mine, it) || route(mine, it)))) { const o = all.find(r => r.type === "flight" && r.id !== it.id && rpOn(r) && rpSameFl(mine, r)); if (o) { mine.rsv = o.id; if (!rpOn(it)) return 1; } }
   const f = S.flights.find(x => x.rsv === it.id) || S.flights.find(x => (key(x, old) || route(x, old)) && !(x.rsv && x.rsv !== it.id && live(x.rsv))) || S.flights.find(x => key(x, it) || route(x, it));
   if (!rpOn(it)) { if (!f || (f.rsv && f.rsv !== it.id) || !(f.rsv || old)) return 0;
     const far = rpPeople(f, all).filter(p => p.far && p.far !== it.id); if (far.length) { f.rsv = far[0].far; f.pax = far.map(p => ({ id: p.far, n: p.n, s: p.s })); f.seat = far.flatMap(p => rsvSeats(p.s)).join(","); return 1; }   // v154: ยังมีคนที่ใส่ไว้จากอีกเครื่องบินเที่ยวนี้อยู่
@@ -147,13 +148,13 @@ function rpFlight(it, old) {
   const v = { no: String(it.no || "").toUpperCase().replace(/\s+/g, ""), date: it.date || "", from: String(it.from || "").toUpperCase(), to: String(it.to || "").toUpperCase(), dep: it.time || "", arr: it.endTime || "" };
   ["from", "to"].forEach(k => { if (!/^[A-Z]{3}$/.test(v[k])) v[k] = aiqIataList(v[k])[0] || ""; });
   if (!f && (!v.date || rpDayAt(v.date) < 0)) return 0;   // นอกช่วงทริป = ไม่ยุ่ง
-  let g = f; const before = f ? JSON.stringify([f.no, f.date, f.from, f.to, f.dep, f.arr]) : "";
+  let g = f; const leg0 = f ? [f.no, f.date, f.from, f.to].join("|") : ""; const before = f ? JSON.stringify([f.no, f.date, f.from, f.to, f.dep, f.arr]) : "";
   if (g) { const n = Object.assign({}, g); Object.keys(v).forEach(k => { if (v[k] || old) n[k] = v[k]; }); flApply(g, n); } else { g = v; S.flights.push(g); }
   if (g.rsv && g.rsv !== it.id && !g.pax && !all.some(r => r.id === g.rsv)) g.pax = [{ id: g.rsv, n: "", s: g.seat || "" }];   // คนที่ใส่ไว้จากอีกเครื่อง
   g.rsv = it.id; flId(g);
   if (old && rsvSeatOf(old) && !rsvSeatOf(it) && g.seat === rsvSeatOf(old)) g.seat = "";   // ลบที่นั่งออกในหน้าการจอง
   const placed = () => S.days.some(d => (d.points || []).some(p => flMine(p, g)));
-  let add = 0; if (!placed()) add = addFlightsToDays([g]);
+  let add = 0; if (!placed() && !(f && old && rpOn(old) && leg0 === [g.no, g.date, g.from, g.to].join("|"))) add = addFlightsToDays([g]);
   rpAirDesc(); return add || before !== JSON.stringify([g.no, g.date, g.from, g.to, g.dep, g.arr]) ? 1 : 0;
 }
 

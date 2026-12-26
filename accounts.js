@@ -177,7 +177,7 @@ async function cloudSync(getAll) {
       localStorage.setItem(acctKey(GUEST_KEY), JSON.stringify(c.data)); syncMetaSet({ at: c.updated_at, dirty: false });
       SYNC.state = "ok"; SYNC.at = Date.now(); syncUi(); return true;
     }
-    if (m.dirty || !c) { const at = await cloudPut(getAll()); syncMetaSet({ at, dirty: false }); }
+    if (m.dirty || !c) { const all = getAll(), sent = JSON.stringify(all), at = await cloudPut(all); syncMetaSet({ at, dirty: JSON.stringify(getAll()) !== sent }); }   // แก้ระหว่างอัปโหลด = ยังมีของใหม่ค้างส่ง
     SYNC.state = "ok"; SYNC.at = Date.now(); syncUi();
   } catch (e) { SYNC.state = "err"; SYNC.msg = e.net ? "ยังเชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ข้อมูลอยู่ในเครื่องครบ จะลองใหม่เมื่อมีเน็ต" : authErrText(e); syncUi(); }
   return false;
