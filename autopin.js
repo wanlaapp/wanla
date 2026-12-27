@@ -67,7 +67,7 @@ function pinLocal(zh, city, food, near) {
   if (!PIN_CJK.test(zh)) return nk() || pinForeign(zh, city);
   const ix = pinIndex(city, food), sg = SUGGEST[city] || [], get = (m, z) => { for (const n of pinNames(z, city)) { const l = m && m.get(n); if (l) return l; } return null; };
   const stn = z => pinOne(get(ix.st, z)) || (PIN_ST.test(z) ? pinOne(get(ix.st, z.replace(PIN_ST, ""))) : null);
-  const known = z => { if (pinChain(z) || PIN_GENERIC.test(normName(z))) return null; const ns = pinNames(z, city), eq = sg.filter(x => x.zh === z), l = (eq.length ? eq : sg.filter(x => pinNames(x.zh, city).some(n => ns.includes(n)))).filter(x => suggestLL(x)), ll = pinOne(l.map(suggestLL)); return ll ? { ll, by: l.some(x => pinShopTag(x.tag)) ? "shop" : "known" } : null; };
+  const known = z => { if (pinChain(z) || PIN_GENERIC.test(normName(z))) return null; const ns = pinNames(z, city), eq = sg.filter(x => x.zh === z), l = (eq.length ? eq : sg.filter(x => pinNames(x.zh, city).some(n => ns.includes(n)))).filter(x => suggestLL(x)), ll = pinOne(l.map(suggestLL)); return ll ? { ll, by: l.some(pinShopRow) ? "shop" : "known" } : null; };
   const out = (ll, by, at) => ll ? { ll: pinRound(ll), by, at: at || "" } : null, k0 = known(zh);
   const full = z => { const k = known(z); return k ? out(k.ll, k.by) : out(pinOne(get(ix.poi, z)), "name") || out(normName(z).length >= 3 ? pinOne(get(ix.food, z)) : null, "shop"); };
   const exact = k0 ? out(k0.ll, k0.by) : out(pinOne(get(ix.poi, zh)), "name") || (PIN_ST.test(zh) ? out(stn(zh), "name") : null);

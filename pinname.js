@@ -32,6 +32,8 @@ const pinKindOk = (q, d) => q === d || (!q && d !== "museum") || (!d && /^(?:str
 const PIN_PAREN = /[(（]([^)）]*)[)）]/, PIN_PART = /ตะวัน|เหนือ|ใต้|กลาง|ประตู|สาขา|สถานี|เก่า|ใหม่|\b(?:east|west|north|south|middle|gate|branch|station|old|new)\b/i;
 const pinWhole = s => normName(String(s || "").split(" · ")[0]);   // รวมคำในวงเล็บ
 /* ข้อความที่เติม/ตัดเป็นแค่โน้ตเวลาหรือกิจกรรม = ยังเป็นที่เดิมแน่ */
+/* ร้านชื่อเดียวกันมีหลายสาขา = ให้ตรวจ แต่ถนน/ย่านที่จัดหมวดคาเฟ่ไว้ (安福路, 思南公馆) มีที่เดียว */
+const PIN_ROAD = /^[一-龥]{1,8}(?:路|街|巷|公馆|文创公?园|记忆)$/, pinShopRow = x => pinShopTag(x.tag) && (!PIN_ROAD.test(x.zh) || /包|之路|鹿角巷/.test(x.zh));   // 东北大包玉林街, 花马天堂丝绸之路, 鹿角巷 = ชื่อร้าน
 const PIN_JUST = /^(?:[\s(（)）\-–:·,./+]|(?:ตอน|ช่วง|มื้อ)?(?:เช้า|สาย|เที่ยง|บ่าย|เย็น|ค่ำ|กลางคืน|กลางวัน)|ถ่ายรูป|เดินเล่น|แวะ|เที่ยว|ไป|กินข้าว|กินเจ|เจ|ไหว้พระ|จองแล้ว|ซื้อตั๋วแล้ว|วันแรก|วันสุดท้าย|กับ\s*(?:คุณ)?(?:พ่อแม่|แม่|พ่อ|เพื่อน|แฟน|ครอบครัว|ลูก|พี่|น้อง|ยาย|ตา|ภรรยา|สามี|เมีย|หลาน|ไกด์|ทัวร์)ๆ?|with\s+(?:my\s+)?(?:mom|mum|dad|parents|friends?|family|wife|husband|kids?)|!|น\.|at|morning|noon|afternoon|evening|night|photos?|lunch|dinner|booked|\d{1,2}[:.]\d{2}|\d{1,2}(?:\s*(?:[ap]m|น\.|โมง|ทุ่ม|ชั่วโมง|ชม\.?|นาที|hours?|hrs?|mins?))|[ap]m|[\p{Extended_Pictographic}\ufe0f])*$/iu;
 /* ชื่อที่ตัดโน้ตเวลา/กิจกรรมออกแล้ว: "วัด ก 09.30 น." กับ "วัด ก (แวะถ่ายรูป)" คือที่เดียวกัน · เลขเปล่า ("ร้าน 1" / "ร้าน 2") ไม่ใช่โน้ต */
 const pinNoNote = s => normName(String(s || "").replace(/[(（]([^)）]*)[)）]/g, (m, x) => PIN_JUST.test(x) ? " " : m).split(/\s+/).filter(t => t && !PIN_JUST.test(t)).join(" "));
@@ -84,7 +86,7 @@ const PIN_EN_GEN = /^(?:(?:food|snacks?|night|morning|old|ancient|shopping|pedes
 function pinForeign1(nm, city) {
   nm = String(nm || "").replace(PIN_WHEN, "");
   if (!pinCity(city) || !nm || PIN_CJK.test(nm) || PIN_EN_GEN.test(nm.trim())) return null;
-  const ix = pinNameIx(city), at = x => (typeof LANG !== "undefined" && LANG === "en" && x.en ? x.en : String(x.name)).split(" · ")[0], out = (x, by) => !x ? null : PIN_ODD.test(x.zh) || by === "area" ? { ll: pinRound(x.ll), by: "area", at: at(x), zh: PIN_ODD.test(x.zh) ? "" : x.zh, en: x.en } : { ll: pinRound(x.ll), by, at: "", zh: x.zh, en: x.en }, by = x => x.sg ? (pinShopTag(x.tag) ? "shop" : "known") : "name";
+  const ix = pinNameIx(city), at = x => (typeof LANG !== "undefined" && LANG === "en" && x.en ? x.en : String(x.name)).split(" · ")[0], out = (x, by) => !x ? null : PIN_ODD.test(x.zh) || by === "area" ? { ll: pinRound(x.ll), by: "area", at: at(x), zh: PIN_ODD.test(x.zh) ? "" : x.zh, en: x.en } : { ll: pinRound(x.ll), by, at: "", zh: x.zh, en: x.en }, by = x => x.sg ? (pinShopRow(x) ? "shop" : "known") : "name";
   const e = pinNamed(ix.whole.get(pinWhole(nm))); if (e) return out(e, by(e));
   /* มีวงเล็บที่ไม่ตรงกับข้อมูล: ใช้ได้เมื่อในวงเล็บเป็นอีกชื่อของที่เดียวกัน (วัดเหวินซู (Wenshu Monastery)) นอกนั้นไม่เดา */
   const pr = PIN_PAREN.exec(nm); if (pr) { const x = pinForeign1(nm.replace(PIN_PAREN, " ").trim(), city), y = x && pinForeign1(pr[1], city); return y && km(x.ll, y.ll) < .3 ? x : null; }
