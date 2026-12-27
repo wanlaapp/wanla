@@ -71,6 +71,19 @@ def overpass():
                 if t.get("name") in w or t.get("name:zh") in w or t.get("name:en") == P[i]["en"]: add(i, "osm", t.get("name", ""), [c["lon"], c["lat"]], kind, f"{e['type'][0]}{e['id']}")
         time.sleep(6)
 
+def regex():
+    """รอบสอง: ค้นชื่อบางส่วนในกรอบเล็ก (ช่อง rx) สำหรับที่ที่ชื่อเต็มไม่ตรงกับในแผนที่"""
+    for i, p in enumerate(P):
+        if not p.get("rx"): continue
+        a, dy = p["at"], p["r"] / 111; dx = dy * 1.17; box = f"({a[1]-dy},{a[0]-dx},{a[1]+dy},{a[0]+dx})"; f = '["amenity"]' if p.get("cafe") else ""
+        body = "".join(f'nwr{f}[{json.dumps(t)}~{json.dumps(p["rx"], ensure_ascii=False)}]{box};' for t in ("name", "name:en"))
+        r = tries("regex", lambda k: json.loads(http(("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")[k % 2], {"data": f"[out:json][timeout:90];({body});out center tags 120;"}, 110)))
+        for e in (r or {"elements": []})["elements"]:
+            c, t = e.get("center", e), e.get("tags", {})
+            if "lat" not in c or "public_transport" in t or t.get("highway") == "bus_stop" or t.get("railway"): continue
+            hits[i].append({"s": "rx", "n": (t.get("name") or t.get("name:en") or "")[:40], "w": [round(c["lon"], 6), round(c["lat"], 6)], "m": "part", "k": " ".join(f"{k}={t[k]}" for k in ("tourism", "historic", "leisure", "amenity", "highway", "building", "natural", "place", "barrier", "aerialway", "man_made") if k in t)[:40], "id": f"{e['type'][0]}{e['id']}", "d": round(km([c["lon"], c["lat"]], a), 1)})
+        time.sleep(6)
+
 def nominatim():
     for i, p in enumerate(P):
         if any(h["m"] in ("exact", "alt") for h in hits[i]): continue
@@ -97,10 +110,11 @@ def overture():
     idx = [(norm(r[1]), r) for r in rows if r[1]]
     for i, p in enumerate(P):
         w = [x for x in {norm(x) for x in names(p) + [p["en"]]} if len(x) >= 2]; near = [z for z in idx if km((z[1][4], z[1][5]), p["at"]) <= p["r"]]
-        got = [z for z in near if z[0] in w] or [z for z in near if any(len(x) >= 3 and x in z[0] for x in w)]
-        for n, r in sorted(got, key=lambda z: -(z[1][3] or 0))[:6]: add(i, "ov", r[1], [r[4], r[5]], f"{r[2]} {r[3] or 0:.2f} {'/'.join(sorted(set(r[6] or [])))}", (r[7] or "")[:40])
+        if p.get("rx"): got = [z for z in near if re.search(p["rx"], z[1][1])]
+        else: got = [z for z in near if z[0] in w] or [z for z in near if any(len(x) >= 3 and x in z[0] for x in w)]
+        for n, r in sorted(got, key=lambda z: -(z[1][3] or 0))[:25 if p.get("rx") else 6]: add(i, "ov", r[1], [r[4], r[5]], f"{r[2]} {r[3] or 0:.2f} {'/'.join(sorted(set(r[6] or [])))}", (r[7] or "")[:40])
 
-for f in (wikidata, overpass, nominatim, overture):
+for f in ((regex, overture) if any(p.get("rx") for p in P) else (wikidata, overpass, nominatim, overture)):
     try: f()
     except Exception as e: status[f.__name__] = f"error {type(e).__name__}: {str(e)[:160]}"; print(f.__name__, e, file=sys.stderr, flush=True)
 
@@ -111,10 +125,10 @@ for i, p in enumerate(P):
     for h in sorted(hits[i], key=lambda h: (rank[h["m"]], h["d"])):
         k = (h["s"], h["id"], tuple(h["w"]))
         if k not in seen: seen.add(k); l.append(h)
-    out.append({"city": p["city"], "zh": p["zh"], "ctl": p.get("ctl", 0), "hits": l[:12]})
+    out.append({"city": p["city"], "zh": p["zh"], "ctl": p.get("ctl", 0), "hits": l[:40 if p.get("rx") else 12]})
 json.dump({"status": status, "fetched": time.strftime("%Y-%m-%d"), "places": out}, open("coords-out.json", "w", encoding="utf-8"), ensure_ascii=False)
 print("สถานะ", json.dumps(status, ensure_ascii=False))
-rows = [json.dumps([o["zh"], [[h["s"], h["n"], h["w"], h["m"], h["k"], h["id"]] for h in o["hits"][:7]]], ensure_ascii=False, separators=(",", ":")) for o in out]
+rows = [json.dumps([o["zh"], [[h["s"], h["n"], h["w"], h["m"], h["k"], h["id"]] for h in o["hits"][:30 if len(out) < 30 else 7]]], ensure_ascii=False, separators=(",", ":")) for o in out]
 print("เจออย่างน้อยหนึ่งแหล่ง", sum(1 for o in out if o["hits"] and not o["ctl"]), "/", sum(1 for o in out if not o["ctl"]))
 for r in rows: print("ROW", r)
 # สำเนาเป็นหมายเหตุของรอบนี้ (อ่านผ่าน API ได้แม้เปิดไฟล์ผลไม่ได้)
