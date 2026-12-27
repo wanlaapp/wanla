@@ -20,6 +20,7 @@ function rsvDropTrip(tripId) {
     if (!o || typeof o !== "object" || Array.isArray(o)) return false;   // อ่านไม่ออก = ไม่รู้ว่ามีอะไรค้าง ไม่ถือว่าลบแล้ว
     if (o[tripId] === undefined) return true;
     delete o[tripId]; localStorage.setItem(acctKey(RSV_KEY), JSON.stringify(o));
+    if (typeof RP_KEEP !== "undefined") RP_KEEP.put(RP_KEEP.all());   // v163: รายละเอียดการ์ดที่จำไว้ของทริปนี้ ลบตาม
     const back = JSON.parse(localStorage.getItem(acctKey(RSV_KEY)) || "{}"); return !!back && back[tripId] === undefined;
   } catch (e) { return false; }
 }
