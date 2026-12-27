@@ -304,7 +304,7 @@ function pinDialog(i) {
       : `<p class="mut" style="margin:6px 2px;font-size:15px">${fail ? "ค้นออนไลน์ไม่ได้ชั่วคราว ลองใหม่ หรือปักเองด้านล่าง" : "แผนที่ OpenStreetMap ยังไม่มีที่นี่ (ร้านเล็กหรือเพิ่งเปิดมักไม่มี) ปักเองด้านล่างได้"}</p>`;
   };
   if (priv) {   // ใบจอง: เลือกจากสถานีในแอปเท่านั้น
-    const c0 = refs[0], tx = stnRaw(p) || p.zh, l = (stn ? stn.list.map(x => ({ ...x, c: "" })) : []).concat(...stnAlt(cur).map(c => stnFind(tx, c).list.map(x => ({ ...x, c })))).map(({ s, exit, c }) => ({ name: stnLabel(s, exit), zh: "", sub: [c && "เมือง" + CITIES[c].th, s.e].filter(Boolean).join(" · "), ll: s.ll, d: c ? null : c0 ? km(c0, s.ll) : null }));
+    const c0 = refs[0], tx = stnRaw(p) || p.zh, l = (stn ? stn.list.map(x => ({ ...x, c: "" })) : []).concat(...stnAlt(cur).map(c => stnFind(tx, c).list.map(x => ({ ...x, c })))).map(({ s, exit, c }) => ({ name: stnLabel(s, exit), zh: "", sub: [(c || (stnAlt(cur).length && city)) && CITIES[c || city] && "เมือง" + CITIES[c || city].th, s.e].filter(Boolean).join(" · "), ll: s.ll, d: c ? null : c0 ? km(c0, s.ll) : null }));
     draw(kd ? l.filter(x => km(x.ll, p.ll) > .05) : l); return;
   }
   const find = async go => {

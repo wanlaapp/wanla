@@ -297,9 +297,12 @@ export const cases = [
       const at=z=>S.days[0].points.find(p=>p.zh===z),edit=async(z,n)=>{placeForm(S.days[0].points.indexOf(at(z)));q("#f-n").value=n;q("#f-z").value=n;q("#f-ok").click();await w(150);if(q("#dlg").open)q("#dlg").close();clearTimeout(PIN_T);await pinRun()};
       const a=at("人民公园").ll.slice();await edit("人民公园","青城山");const b=at("青城山");o.push(!!b,!b.ll||km(b.ll,a)>20);
       await edit("丁测小馆","丁测小馆子");o.push(at("丁测小馆子").ll.join()==="104.05,30.65");
+      S.days[0].points.push({tag:"see",name:"ภูเขาทดสอบ",zh:"ภูเขาทดสอบ",ll:[103.5714,30.8995]});save();placeForm(S.days[0].points.indexOf(at("ภูเขาทดสอบ")));q("#f-z").value="青城山";q("#f-ok").click();await w(150);const hp=S.days[0].points.find(p=>p.name==="ภูเขาทดสอบ");o.push(hp.zh==="青城山"&&hp.ll.join()==="103.5714,30.8995");
+      placeForm(S.days[0].points.indexOf(hp));q("#f-n").value="ภูเขา 青城山 (โน้ต)";q("#f-ok").click();await w(100);o.push(hp.zh==="青城山"&&!!hp.ll);
+      const h2=at("丁测小馆子");placeForm(S.days[0].points.indexOf(h2));q("#f-n").value="宽窄巷子";q("#f-z").value="宽窄巷子";q("#f-ok").click();await w(200);o.push(!!q("#ay-n"));if(q("#ay-n"))q("#ay-n").click();await w(100);o.push(h2.zh==="宽窄巷子"&&h2.ll.join()==="104.05,30.65");
       fresh();S.days[0].city="beijing";S.days[1].city="xian";S.days[2].city="xian";save();const c=()=>S.days.flatMap(d=>d.points).find(p=>p.rsv==="z"),set=async f=>{rsvSave([R(Object.assign({id:"z",type:"transfer",title:"Test",time:"08:00"},f))]);show("days");clearTimeout(PIN_T);await pinRun();return c()};
       let p=await set({date:"2099-01-02",pickup:"Chaoyangmen Station Exit A"});o.push(!!p&&!p.ll);cur=1;renderDays();pinDialog(S.days[1].points.indexOf(p));await w(30);o.push(document.querySelectorAll("[data-pinuse]").length>=2&&/ปักกิ่ง/.test(q("#pin-res").textContent));q("#dlg").close();
-      p=await set({date:"2099-01-02",pickup:"Chaoyangmen Station Exit A, Xi'an"});o.push(!!p.ll);p=await set({date:"2099-01-03",pickup:"Chaoyangmen Station Exit A"});o.push(!!p.ll);p=await set({date:"2099-01-02",pickup:"สถานีต้าเยี่ยนถ่า ทางออก B"});o.push(!!p.ll);
+      p=await set({date:"2099-01-02",pickup:"朝阳门地铁站A口 → 西安"});o.push(!p.ll);p=await set({date:"2099-01-02",pickup:"Chaoyangmen Station Exit A, Xi'an"});o.push(!!p.ll);p=await set({date:"2099-01-03",pickup:"Chaoyangmen Station Exit A"});o.push(!!p.ll);p=await set({date:"2099-01-02",pickup:"สถานีต้าเยี่ยนถ่า ทางออก B"});o.push(!!p.ll);
       return o.every(Boolean)||[o,p]
     }finally{photonSearch=ph;nominatimSearch=no;if(q("#dlg").open)q("#dlg").close();fresh()}}],
   ["v164 ใบจองที่ลิสต์จุดรับหลายจุดตามเวลา: ใช้จุดที่ตรงกับเวลาออก · ชื่อแพ็กเกจบอกทางออกไว้ = ใช้อันนั้น · ไม่ตรงเวลาไหนเลย = ให้เลือก", async()=>{
@@ -311,7 +314,13 @@ export const cases = [
       rsvSave([]);o.push(at(await set({from:"เฉิงตู",title:T,note:N},"rail"))===K);rsvSave([]);o.push(at(await set({title:T,note:N},"ticket"))===K);rsvSave([]);
       let p=await set({pickup:"เฉิงตู",time:"10:00",note:N});o.push(!!p&&!p.ll);pinDialog(S.days[1].points.indexOf(p));await w(30);o.push(document.querySelectorAll("[data-pinuse]").length===3);q("#dlg").close();
       p=await set({pickup:"เฉิงตู",title:T,note:"Meet at Exit C, Tianfu Square Metro Station"});o.push(!p.ll);
-      p=await set({pickup:"โรงแรมทดสอบ",title:T});o.push(!p.ll);p=await set({pickup:"",time:"07:30",note:N});const a=at(p);p=await set({pickup:"",time:"16:25",note:N});o.push(a==="春熙路地铁站E1口",at(p)===K);
+      p=await set({pickup:"โรงแรมทดสอบ",title:T});o.push(!p.ll);
+      /* เวลาอยู่หลังสถานที่ · ขากลับ · ยกเลิก */
+      const A="ทางออก E สถานีรถไฟใต้ดินชุนซีลู่ 07:30 น.\nทางออก B สถานีหนิวหวังเมี่ยว 08:00 น.\n18:00 น. กลับถึงเฉิงตู";
+      o.push(at(await set({pickup:"",time:"07:30",note:A}))==="春熙路地铁站E口",at(await set({pickup:"เฉิงตู",time:"08:00",note:A}))==="牛王庙地铁站B口",at(await set({pickup:"",time:"07:30",note:"1.07：30 春熙路地铁站E口；2.08：00 牛王庙地铁站B口"}))==="春熙路地铁站E口");
+      for(const n of ["ขาไป รับที่โรงแรม\nขากลับ (17:30) ทางออก E สถานีรถไฟใต้ดินชุนซีลู่","酒店接 07:30\n回来（18:30）春熙路地铁站E口","Hotel pick-up 07:30\nBack (17:30) Exit E, Chunxi Road Station","07:30 ทางออก E สถานีชุนซีลู่ (ยกเลิก ย้ายไปโรงแรมทดสอบ)"]){p=await set({pickup:"",time:"07:30",note:n});o.push(!!p&&!p.ll)}
+      rsvSave([]);p=await set({title:"ตั๋วทดสอบ ออกเดินทางทุกวัน",note:"Exit E, Chunxi Road Station"},"ticket");o.push(!!p&&!p.ll);rsvSave([]);
+      p=await set({pickup:"",title:"ทัวร์หนึ่ง",note:""});p.ll=[104.05,30.65];delete p.llAuto;p.llFor=stnKeyOf(p);save();p=await set({pickup:"",title:"ทัวร์สอง",note:""});o.push(p.ll&&p.ll.join()==="104.05,30.65");delete p.ll;p.noPin=1;p.llFor=stnKeyOf(p);save();p=await set({pickup:"",title:T,note:""});o.push(!p.ll&&p.noPin===1);rsvSave([]);p=await set({pickup:"",time:"07:30",note:N});const a=at(p);p=await set({pickup:"",time:"16:25",note:N});o.push(a==="春熙路地铁站E1口",at(p)===K);
       return o.every(Boolean)||[o,p]
     }finally{if(q("#dlg").open)q("#dlg").close();fresh()}}],
 ];

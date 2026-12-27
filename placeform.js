@@ -97,23 +97,26 @@ function placeForm(idx, draft) {
   $("#f-ok").onclick = async () => {
     const f = read();
     if (!f.name && !f.zh) return toast("ใส่ชื่อสถานที่");
-    const name = f.name || f.zh; let zh = f.zh || f.name; if (editing && zh === base.zh && base.zh === base.name && name !== base.name && /[一-龥]{2}/.test(name)) zh = name;   // การ์ดที่มีแต่ชื่อจีน แก้ช่องชื่อเป็นชื่อจีนใหม่ = เปลี่ยนที่
+    const name = f.name || f.zh; let zh = f.zh || f.name; if (editing && zh === base.zh && base.zh === base.name && name !== base.name && /^[一-龥·]{2,}(?:[(（][一-龥·]+[)）])?$/.test(name)) zh = name;   // การ์ดที่มีแต่ชื่อจีน แก้ช่องชื่อเป็นชื่อจีนใหม่ = เปลี่ยนที่
     let ll = null;
     if (f.raw.trim()) { ll = parsePos(f.raw); if (!ll && amapShort(f.raw)) { const r = await amapRead(f.raw); if (r.err) return toast(r.err); ll = r.ll; }
       if (!ll) return toast("อ่านตำแหน่งไม่ออก วางพิกัดแบบ ลองจิจูด,ละติจูด หรือลิงก์เต็ม"); }
     const auto = editing && pinKind(base), kept = !!ll && f.raw.trim() === fmtLL(base.ll);
     /* เปลี่ยนชื่อสถานที่แต่พิกัดยังเป็นของที่เก่าที่แอปใส่ให้ หรือที่ใหม่แอปรู้จักและอยู่คนละจุด = หาหมุดใหม่ (人民公园 → 青城山 เคยนำทางไปที่เดิม 55 กม.) · หมุดที่คนปักเองกับชื่อที่แอปไม่รู้จัก = แก้คำผิด คงหมุดไว้ */
-    if (editing && kept && !auto && !base.rsvPart && zh !== base.zh && typeof pinLocal === "function") {
+    if (editing && kept && !auto && !base.rsvPart && zh !== base.zh && /[一-龥぀-ヿ가-힣]{2}/.test(base.zh) && typeof pinLocal === "function") {
       const c = pinWhere(base, cur), fd = pinCity(c) ? await pinData(c) : [], near = l => !!l && !!l.ll && km(l.ll, base.ll) < .05, k = knownSpot(base.zh, pinCity(c)), n = pinLocal(zh, c, fd), old = near(k) || near(pinLocal(base.zh, c, fd));
-      if (old || (n && /^(?:known|name)$/.test(n.by) && km(n.ll, base.ll) > .3)) { ll = null; if (k && f.en === (base.en || "") && k.en === base.en) f.en = ""; }
+      const far = !old && n && /^(?:known|name)$/.test(n.by) ? km(n.ll, base.ll) : 0;
+      /* หมุดเดิมคนปักเอง แต่แอปรู้จักที่ชื่อใหม่และอยู่ห่างไป = ถามก่อน ไม่ย้ายเอง */
+      if (old || (far > .3 && (await askYes(`หมุดเดิมอยู่ห่างจาก “${zh}” ที่แอปรู้จัก ${fmtKm(far)} ย้ายหมุดไปที่นั่นไหม?`, "ย้ายหมุด", "ใช้หมุดเดิม")))) ll = null;
     }
     if (auto && kept && zh !== base.zh) ll = null;   // v164: หมุดนี้แอปหามาจากชื่อเก่า เปลี่ยนชื่อแล้วต้องหาใหม่
+    if (editing && f.en && zh !== base.zh && typeof knownSpot === "function") { const k = knownSpot(base.zh, tripCity()) || knownSpot(base.zh); if (k && k.en === f.en) f.en = ""; }   // ชื่ออังกฤษของที่เก่า ไม่ตามไปที่ใหม่
     const p = editing ? base : {}, was = { zh: base.zh, ll: base.ll };
     const moved = editing && (zh !== base.zh || (ll && base.ll && (Math.abs(ll[0] - base.ll[0]) > 1e-6 || Math.abs(ll[1] - base.ll[1]) > 1e-6)) || (!!ll !== !!base.ll));
     Object.assign(p, { name, zh, tag: f.tag, desc: f.desc });
     if (f.en) p.en = f.en; else delete p.en;
     if (ll || (editing && zh !== was.zh)) delete p.noPin; else if (was.ll && !(auto && kept)) p.noPin = 1;   // ลบพิกัดเอง = ไม่ต้องการหมุด แอปไม่ปักซ้ำ (แก้แค่โน้ตก็ยังไม่ปัก) · เปลี่ยนชื่อ = ที่ใหม่ หาให้อีกครั้ง
-    if (zh !== was.zh) { delete p.near; delete p.cty; delete p.clip; }
+    if (zh !== was.zh) { delete p.near; delete p.clip; }
     if (!(auto && kept && ll)) delete p.llAuto;
     if (ll) p.ll = ll; else delete p.ll;
     if (p.rsvPart) { if ((ll && !pinKind(p)) || p.noPin) p.llFor = typeof stnKeyOf === "function" ? stnKeyOf(p) : zh; else delete p.llFor; }   // หมุดที่ปักเองบนการ์ดใบจอง ผูกกับจุดขึ้นรถนี้

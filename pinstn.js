@@ -120,7 +120,7 @@ function stnChunk(t, city) {   // → [{ s, sure }] ทุกสถานีท�
   }
   return out;
 }
-const STN_ON = /ขึ้นรถ|ขึ้นที่|จุดรับ|รับรถ|จุดนัด|นัดพบ|พบกัน|เจอกัน|จุดขึ้น|รถออก|ออกเดินทาง|^\s*รับ|上车|集合|乘车|见面|出发|发车|接|pick.?up|board|meet|depart/i, STN_OFF = /ลงรถ|ลงที่|จุดลง|ส่ง|คืน|ปลายทาง|จุดหมาย|จบ|สิ้นสุด|ไปยัง|下车|送|还车|到达|终点|目的地|解散|结束|返程|drop|destination|return|finish|\bends?\b/i, STN_NEG = /ไม่ใช่|ไม่ได้|ยกเว้น|不在|不是|非|\bnot\b|except/i, STN_OR = /หรือ|หากพัก|ถ้าพัก|\bor\b|或/i;
+const STN_ON = /ขึ้นรถ|ขึ้นที่|จุดรับ|รับรถ|จุดนัด|นัดพบ|พบกัน|เจอกัน|จุดขึ้น|รถออก|ออกเดินทาง|^\s*รับ|上车|集合|乘车|见面|出发|发车|接|pick.?up|board|meet|depart/i, STN_OFF = /ลงรถ|ลงที่|จุดลง|ส่ง|คืน|ขากลับ|กลับถึง|รับกลับ|เที่ยวกลับ|回来|返回|\bback\b|ปลายทาง|จุดหมาย|จบ|สิ้นสุด|ไปยัง|下车|送|还车|到达|终点|目的地|解散|结束|返程|drop|destination|return|finish|\bends?\b/i, STN_NEG = /ไม่ใช่|ไม่ได้|ยกเว้น|不在|不是|非|\bnot\b|except|ยกเลิก|ย้าย|เปลี่ยน|取消|改(?:为|到|在|至)|\bcancel|\bmoved?\b|\bchanged?\b/i, STN_OR = /หรือ|หากพัก|ถ้าพัก|\bor\b|或/i;
 /* ข้อความประกอบที่ไม่เปลี่ยนจุดนัด · คำจุดลงล้วนๆ ในวงเล็บ (หมายถึงสถานีข้างหน้า) */
 const STN_ASIDE = /^(?:具体)?(?:地点|时间)?以导游(?:短信|电话|微信)?通知为准$|^导游(?:联系)?电话.*通知$|^请?提前\s*\d+\s*分钟(?:到达|到|抵达|集合|候车|等候)?$|^(?:please )?look for (?:the|your|our|a) (?:\w+ )?(?:guide|driver|staff|flag|sign|banner|umbrella)(?!.*\b(?:at|in|near|outside|by)\b)[^,]*$|^please (?:arrive|be there|be here|come)(?: at least)? \d+ ?min\w* (?:early|earlier|in advance|before departure)$|^กรุณามา(?:ถึง)?(?:ก่อนเวลา|ล่วงหน้า)\s*(?:อย่างน้อย)?\s*\d+\s*นาที$|^ไกด์(?:ถือ|ใส่เสื้อ)|^(?:sichuan|shaanxi|guangdong|zhejiang)$|^\d{6}$/i, STN_OFFONLY = /ลงรถ|จุดลง|จุดส่ง|ส่ง|คืนรถ|ลง|คืน|ปลายทาง|返程|回程|下车|送达|送|终点|到达|解散|结束|地点|点|处|drop[- ]?offs?|drop|return|end(?:s|ing)?|finish|destination|tour|point|location|place|only|\bof\b|\bthe\b|\bat\b/gi;
 /* มีคำที่บอกว่าเป็นสถานีจริง: "上海野生动物园出口" = ประตูสวนสัตว์ ไม่ใช่สถานีชื่อเดียวกัน */
@@ -190,8 +190,9 @@ const stnRaw = p => { const it = typeof rsvLoad === "function" ? rsvLoad().find(
 /* เก็บแค่รหัสย่อของข้อความ (ไว้เทียบว่าเปลี่ยนไหม) ไม่ก๊อปข้อความในใบจองมาไว้ในแผน */
 const stnSum = s => { let h = 5381; for (const c of s) h = (Math.imul(h, 33) ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
 const stnTx = p => { const it = rsvLoad().find(x => rpIds(p).includes(x.id)); return it ? stnSum([it.title, it.note, it.time].join("\n")) : ""; };
-const stnKeyOf = (p, tx, city) => { const r = stnRaw(p); return r || tx ? p.zh + "\n" + stnSum(r) + (city ? "\n" + (tx ? stnTx(p) : "") + "\n" + city : "") : p.zh; };   // tx = หมุดนี้อ่านมาจากชื่อแพ็กเกจ/โน้ต แก้ตรงนั้นก็ต้องหาใหม่ · city = หมุดที่แอปหาให้ ย้ายไปวันของเมืองอื่นแล้วต้องหาใหม่ (หมุดที่คนปักเองไม่ใส่ จึงอยู่ที่เดิม)
-const stnOld = (p, city) => { const f = pinKind(p) ? p.llAuto[4] : p.llFor; if (f === undefined) return false; const [z, r, x, c] = String(f).split("\n"), has = stnHas(p); return z !== p.zh || (!!x && has && stnTx(p) !== x) || (!!c && !!city && c !== city) || (r !== undefined && has && stnSum(stnRaw(p)) !== r); };
+const stnZ = p => stnHas(p) && !stnRaw(p) ? "" : p.zh;   // ช่องจุดรับว่าง ชื่อบนการ์ดมาจากชื่อแพ็กเกจ: แก้ชื่อแพ็กเกจแล้วหมุดที่คนปักเองต้องไม่หาย
+const stnKeyOf = (p, tx, city) => { const r = stnRaw(p); if (city && !r) tx = 1; return stnHas(p) ? stnZ(p) + "\n" + stnSum(r) + (city ? "\n" + (tx ? stnTx(p) : "") + "\n" + city : "") : p.zh; };   // tx = หมุดนี้อ่านมาจากชื่อแพ็กเกจ/โน้ต แก้ตรงนั้นก็ต้องหาใหม่ · city = หมุดที่แอปหาให้ ย้ายไปวันของเมืองอื่นแล้วต้องหาใหม่ (หมุดที่คนปักเองไม่ใส่ จึงอยู่ที่เดิม)
+const stnOld = (p, city) => { const f = pinKind(p) ? p.llAuto[4] : p.llFor; if (f === undefined) return false; const [z, r, x, c] = String(f).split("\n"), has = stnHas(p); return z !== stnZ(p) || (!!x && has && stnTx(p) !== x) || (!!c && !!city && c !== city) || (r !== undefined && has && stnSum(stnRaw(p)) !== r); };
 /* ใบจองอยู่เฉพาะในเครื่องที่เพิ่ม: เครื่องอื่นเห็นแค่ชื่อจีนบนการ์ด (อาจเป็นจุดลงหรือจุดแวะ) จึงไม่หาให้ รอหมุดจากเครื่องที่มีใบ */
 const stnHas = p => rsvLoad().some(x => rpIds(p).includes(x.id));
 const stnWant = (p, di) => stnCard(p) && stnHas(p) && (stnOld(p, pinDay(di)) || (!p.ll && !p.noPin));
@@ -224,14 +225,35 @@ function stnRail(text, city, rail) {
   }
   return "";
 }
+/* เวลาในข้อความ → นาทีของวัน (07:30 / 07.30 น. / 4:30 PM) */
+const STN_TM = /(^|[^\d:.])(\d{1,2})[:.](\d{2})(?![\d%])\s*(น\.?(?![ก-ฮะ-์])|a\.?m\b\.?|p\.?m\b\.?)?/gi;
+function stnTimes(x) {
+  const l = []; for (const m of String(x).matchAll(STN_TM)) { let h = +m[2]; if (/^p/i.test(m[4] || "") && h < 12) h += 12; if (/^a/i.test(m[4] || "") && h === 12) h = 0; if (h < 24 && +m[3] < 60) l.push({ t: h * 60 + +m[3], i: m.index + m[1].length, e: m.index + m[0].length }); }
+  const out = []; l.forEach(x1 => { const p = out[out.length - 1]; if (p && p.b === undefined && /^\s*(?:-|–|—|~|至|到|ถึง|to)\s*$/i.test(String(x).slice(p.e, x1.i))) { p.b = x1.t; p.e = x1.e; } else out.push({ a: x1.t, i: x1.i, e: x1.e }); }); return out;
+}
+/* โน้ตที่ลิสต์จุดรับตามเวลา → [{ a, b, x: ข้อความของจุดนั้น }] · จับคู่เวลากับสถานที่ในบรรทัดเดียวกันเท่านั้น (เวลาอยู่หน้าหรือหลังก็ได้) · บรรทัดที่จับคู่ไม่ได้ a = null */
+function stnSlots(note) {
+  const out = [], cut = (x, t) => (x.slice(0, t.i) + " " + x.slice(t.e)).trim(), one = x => { const l = stnTimes(x); out.push(l.length === 1 ? { a: l[0].a, b: l[0].b, x: cut(x, l[0]) } : { a: null, x }); };
+  String(note || "").normalize("NFKC").split(/[\n;]+/).map(x => x.replace(/^\s*(?:[-•·*●▪◦]+|[①-⑳]|\d{1,2}[.)、]\s*(?=\D|\d{1,2}[:.]\d{2}))\s*/, "").trim()).filter(Boolean).forEach(x => {
+    const l = stnTimes(x); if (l.length < 2) return one(x);
+    const cm = x.split(/[,、|\/•]+/).map(y => y.trim()).filter(Boolean); if (cm.length === l.length && cm.every(y => stnTimes(y).length === 1)) return cm.forEach(one);
+    const lead = !x.slice(0, l[0].i).replace(/[\s(:：-]/g, ""), tail = !x.slice(l[l.length - 1].e).replace(/[\s).,-]/g, "");
+    if (lead && !tail) l.forEach((t, k) => out.push({ a: t.a, b: t.b, x: x.slice(t.e, k + 1 < l.length ? l[k + 1].i : x.length) })); else if (tail && !lead) l.forEach((t, k) => out.push({ a: t.a, b: t.b, x: x.slice(k ? l[k - 1].e : 0, t.i) })); else out.push({ a: null, x });
+  });
+  return out;
+}
 /* จุดขึ้นรถจากชื่อแพ็กเกจ/โน้ตในใบจอง → { hit, exit } · hit null = พูดถึงสถานีแต่ไม่ชัด · null = ไม่ได้พูดถึง
-   โน้ตที่ลิสต์หลายจุด "07:20-07:30(ทางออก E1 สถานี ก) 16:20-16:30(ทางออก A สถานี ข)" = ใช้จุดที่ตรงกับเวลาออกบนใบเท่านั้น */
+   โน้ตที่มีหลายจุด = ใช้จุดที่ตรงกับเวลาออกบนใบเท่านั้น · มีจุดเดียวแต่เวลาไม่เข้ากับเวลาออก (ขากลับ 17:30) = ไม่ใช้ */
 function stnBook(it, city) {
-  if (!it) return null; const t = stnFind(it.title, city, true), note = String(it.note || ""), tm = x => { const m = /(\d{1,2})[:.](\d{2})/.exec(x || ""); return m ? +m[1] * 60 + +m[2] : null; }, at = tm(it.time);
-  const slots = [...note.matchAll(/(\d{1,2}[:.]\d{2})(?:\s*[-–~]\s*(\d{1,2}[:.]\d{2}))?\s*(?:น\.)?\s*[(（:：\-]?\s*([^\n;；()（）]+)/g)].map(m => ({ a: tm(m[1]), b: m[2] ? tm(m[2]) : tm(m[1]), x: m[3] })).filter(x => /[ก-ฮ一-龥a-z]{2}/i.test(x.x));
-  let n = null; if (slots.length > 1) { const l = at === null ? [] : slots.filter(x => at >= x.a && at <= x.b); n = l.length === 1 ? stnFind("จุดขึ้นรถ: " + l[0].x, city) : stnFind(note, city, true); if (l.length !== 1) n = { ...n, hit: null }; } else n = stnFind(note, city, true);
-  if (t.hit) return n.list.length && !(n.hit ? n.hit === t.hit : n.list.some(x => x.s === t.hit)) ? { hit: null } : { hit: t.hit, exit: t.exit };
-  if (t.list.length) return { hit: null }; return n.hit ? { hit: n.hit, exit: n.exit } : n.list.length ? { hit: null } : null;
+  if (!it) return null; const t = stnFind(it.title, city, true), tm = stnTimes(it.time || "")[0], at = tm ? tm.a : null, all = stnSlots(it.note);
+  const st = all.map(s => ({ ...s, r: STN_WORD.test(s.x) || /[一-龥]/.test(s.x) ? stnFind(s.x, city) : { list: [], hit: null } })).filter(s => s.r.list.length || STN_REAL.test(s.x)), list = []; st.forEach(s => s.r.list.forEach(x => { if (!list.some(y => y.s === x.s)) list.push(x); }));
+  const clean = x => x.replace(/^[\s(（:：.,\-–—]+|[\s)）:：.,\-–—(（]+$/g, ""), pick = l => { const r = stnFind("จุดขึ้นรถ: " + clean(l.x), city); return r.hit ? r : { ...r, hit: null }; };
+  let n = { hit: null, list };
+  if (st.length === 1) { const s = st[0], back = all.slice(0, all.indexOf(s) + 1).some(x => STN_OFF.test(x.x.replace(/ขนส่ง|รับ\s*-?\s*ส่ง/g, " "))); if (!back && s.a !== null && (at === null || (at >= s.a - 15 && at <= (s.b === undefined ? s.a : s.b) + 90))) n = pick(s); else if (!back && s.a === null && !stnTimes(s.x).length) n = stnFind(it.note, city, true); }
+  else if (st.length > 1 && at !== null) { const l = st.filter(s => s.a !== null && at >= s.a && at <= (s.b === undefined ? s.a : s.b)); if (l.length === 1 && st.every(s => s.a !== null) && !all.slice(0, all.indexOf(l[0]) + 1).some(x => STN_OFF.test(x.x.replace(/ขนส่ง|รับ\s*-?\s*ส่ง/g, " ")))) n = pick(l[0]); }
+  if (!n.list.length) n = { ...n, list };
+  if (t.hit) return list.length && !(n.hit ? n.hit === t.hit : list.some(x => x.s === t.hit)) ? { hit: null } : { hit: t.hit, exit: t.exit, title: true };
+  if (t.list.length) return { hit: null }; return n.hit ? { hit: n.hit, exit: n.exit } : list.length ? { hit: null } : null;
 }
 /* ตัวเลือกในหน้าต่างหมุด: จากช่องจุดรับ ไม่มีก็จากชื่อแพ็กเกจ/โน้ต */
 function stnPicks(p, city) {
@@ -242,12 +264,12 @@ function stnPicks(p, city) {
 const stnAlt = di => { const c = pinDay(di); return [...new Set([di - 1, di + 1].filter(i => S.days[i]).map(pinDay))].filter(x => x !== c && pinCity(x) && stnIndex(x).length); };
 /* การ์ดจากใบจองที่ยังไม่มีหมุด → หมุด (ในเครื่องเท่านั้น) · alt = เมืองข้างเคียงในวันเดินทาง: ถ้ามีสถานีชื่อเดียวกันและข้อความไม่บอกเมือง (人民广场 มีทั้งเซี่ยงไฮ้และหางโจว) = ให้ผู้ใช้เลือก */
 function stnPin(p, city, food, alt) {
-  const says = t => { const n = trad2simp(String(t)).toLowerCase().replace(/['’]/g, ""); return STN_CITYTH(city).concat(String((typeof CITY_EN !== "undefined" && CITY_EN[city]) || "~").replace(/'/g, "")).some(z => n.includes(trad2simp(z).toLowerCase())); }, both = (t, z, title) => !!t && !says(t) && (alt || []).some(c => { const q = stnFind(t, c, title); return !!q.hit || q.list.some(x => x.s.z === z); });
+  const says = t => { const n = trad2simp(String(t).split(/[→➜]|->|=>/)[0].split(STN_SPLIT).filter(x => x && !STN_OFF.test(x.replace(/ขนส่ง|รับ\s*-?\s*ส่ง/g, " "))).join(" ")).toLowerCase().replace(/['’]/g, ""); return STN_CITYTH(city).concat(String((typeof CITY_EN !== "undefined" && CITY_EN[city]) || "~").replace(/'/g, "")).some(z => n.includes(trad2simp(z).toLowerCase())); }, both = (t, z, title) => !!t && !says(t) && (alt || []).some(c => { const q = stnFind(t, c, title); return !!q.hit || q.list.some(x => x.s.z === z); });
   const loc = z => { const l = pinLocal(z, city, food); return l ? { ll: l.ll, by: l.by === "known" ? "name" : l.by, at: l.at } : null; }, cjk = /[一-龥぀-ヿ]/;
   if (!stnHas(p)) return null;
   const it = rsvLoad().find(x => rpIds(p).includes(x.id)), sure = p.rsvPart === "a" ? stnBook(it, city) : null, book = sure && sure.hit && [it.title, it.note].some(tx => both(tx, sure.hit.z, true)) ? { hit: null } : sure, tell = b => ({ ll: pinRound(b.hit.ll), by: "stn", at: stnLabel(b.hit, b.exit), tx: 1 });
   /* ตั๋วเข้าชม = ชื่อสถานที่ ไม่ใช่จุดขึ้นรถ · เว้นแต่ชื่อบอกเองว่าขึ้นรถที่สถานีไหน (ตั๋วรถที่ถูกอ่านเป็นตั๋วทั่วไป) */
-  if (!/^(?:🚕|🚆|🚌)/u.test(p.name || "")) return book && book.hit && STN_ON.test(String(it.title || "")) ? tell(book) : cjk.test(p.zh || "") ? loc(p.zh) : null;
+  if (!/^(?:🚕|🚆|🚌)/u.test(p.name || "")) return book && book.hit && book.title ? tell(book) : cjk.test(p.zh || "") ? loc(p.zh) : null;
   const rail = /^🚆/.test(p.name || ""), raw = stnRaw(p);
   /* ตั๋วรถไฟ "北京南站" = สถานีรถไฟ ไม่ใช่สถานีใต้ดินชื่อเดียวกัน: ให้ค้นด้วยชื่อสถานีรถไฟ */
   const rz = rail && /^[一-龥]{2,8}$/.test(raw) ? raw.replace(/站$/, "") + "站" : stnRail(raw, city, rail);
