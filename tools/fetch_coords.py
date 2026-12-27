@@ -91,7 +91,7 @@ def overture():
     cat = "categories.primary" if "categories" in cols else "basic_category" if "basic_category" in cols else "taxonomy.primary" if "taxonomy" in cols else "''"   # ชื่อคอลัมน์หมวดเปลี่ยนตามรุ่น
     ats = sorted({tuple(p["at"]) for p in P}); dy, dx = 0.36, 0.42
     box = " OR ".join(f"(bbox.xmin BETWEEN {a[0]-dx} AND {a[0]+dx} AND bbox.ymin BETWEEN {a[1]-dy} AND {a[1]+dy})" for a in ats)
-    rows = tries("overture", lambda k: con.execute(f"""SELECT id, names.primary, {cat}, confidence, (bbox.xmin+bbox.xmax)/2, (bbox.ymin+bbox.ymax)/2, list_transform(sources, s -> s.dataset), addresses[1].freeform
+    rows = tries("overture", lambda k: con.execute(f"""SELECT id, names.primary, {cat}, confidence, (bbox.xmin+bbox.xmax)/2, (bbox.ymin+bbox.ymax)/2, [x.dataset for x in sources], addresses[1].freeform
       FROM {src} WHERE bbox.xmin BETWEEN 102 AND 122 AND bbox.ymin BETWEEN 22 AND 41 AND ({box})""").fetchall(), 2, 10) or []
     print("Overture", len(rows), "แห่งในกรอบ", flush=True)
     idx = [(norm(r[1]), r) for r in rows if r[1]]
