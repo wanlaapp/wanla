@@ -152,7 +152,7 @@ function pinTodo() {
   }));
   return [...m.values()];
 }
-const pinSet = (p, r) => { p.ll = r.ll.slice(); delete p.cty; if (r.by === "known") delete p.llAuto; else p.llAuto = [r.ll[0], r.ll[1], r.by].concat(r.at ? [r.at] : []); };
+const pinSet = (p, r) => { p.ll = r.ll.slice(); delete p.cty; delete p.llMe; if (r.by === "known") delete p.llAuto; else p.llAuto = [r.ll[0], r.ll[1], r.by].concat(r.at ? [r.at] : []); };
 /* ใส่หมุด: ทริปต้องยังเป็นอันเดิม และสถานที่ต้องยังไม่มีหมุด (ระหว่างค้น ผู้ใช้อาจปักเองหรือลบไปแล้ว) */
 function pinApply(tid, found) {
   const t = pinTrip(); if (!t || t.id !== tid) return [0, 0];
@@ -294,7 +294,7 @@ function pinDialog(i) {
       <div class="pin-in"><input class="fld" id="pin-url" placeholder="2. วางลิงก์ Amap ที่นี่" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button class="btn" type="button" data-pinpaste="1">📋 วาง</button></div>
       <p class="mut" id="pin-msg" role="status"></p></div>` : ""}
     <div class="pin-acts">${canPick ? `<button class="btn" type="button" data-pinmap="1">🗺️ แตะปักบนแผนที่เอง</button>${typeof ppCan === "function" && ppCan(p, city) ? `<label class="pin-sh"><input type="checkbox" id="pin-share"${ppShare() && pinPublic(p.zh, p.clip) ? " checked" : ""}><span>แบ่งหมุดนี้ให้คนอื่นใช้ต่อ (ส่งแค่ชื่อที่กับพิกัด ไม่บอกว่าใครปัก)</span></label>` : typeof ppOn === "function" && ppOn() && pinChain(p.zh) ? `<p class="mut" style="margin:0;font-size:15px">ร้านนี้มีหลายสาขา ใส่ชื่อสาขาในวงเล็บท้ายชื่อจีน แล้วจะแบ่งหมุดให้คนอื่นได้</p>` : ""}` : ""}${placeCountry(p) === "cn" ? "" : `<a class="btn" href="${esc(amapNear(p.zh, refs[0] || null))}" target="_blank" rel="noopener">🔎 ดูใน ${nav} ว่าอยู่ตรงไหน</a>`}<button class="btn" type="button" data-pinform="1">✏️ แก้ชื่อ / วางพิกัด</button></div>`);
-  const put = (ll, msg, shared) => { if (!shared && typeof ppForget === "function") ppForget(p, city); p.ll = pinRound(ll); delete p.llAuto; delete p.noPin; delete p.link; if (priv) p.llFor = stnKeyOf(p); save(); dl.close(); const y = window.scrollY; renderDays(); renderHero(); window.scrollTo(0, y); toast(msg || "ปักหมุดแล้ว"); };
+  const put = (ll, msg, shared) => { if (!shared && typeof ppForget === "function") ppForget(p, city); p.ll = pinRound(ll); p.llMe = 1; delete p.llAuto; delete p.noPin; delete p.link; if (priv) p.llFor = stnKeyOf(p); save(); dl.close(); const y = window.scrollY; renderDays(); renderHero(); window.scrollTo(0, y); toast(msg || "ปักหมุดแล้ว"); };
   /* เลือก/ยืนยันสถานีของใบจอง: เก็บชื่อสถานี+ทางออกภาษาจีนไว้ใช้นำทางต่อ (ใบจองมักเป็นภาษาไทย) */
   const putStn = x => { p.ll = pinRound(x.ll); p.llAuto = [p.ll[0], p.ll[1], "stn2", x.name, stnKeyOf(p)]; delete p.noPin; delete p.llFor; dl.close(); pinRedraw(); toast("ปักหมุดแล้ว"); };
   PIN_DLG = { i, p, put, putStn, city, kd, list: [] };
@@ -338,7 +338,7 @@ document.addEventListener("click", e => {
   if (b.dataset.pinok && g.kd === "stn") return g.putStn({ ll: g.p.ll, name: g.p.llAuto[3] });
   if (b.dataset.pinok) { const ll = g.p.ll.slice(); const cr = /^crowd/.test(g.kd); g.put(ll, "", cr); if (cr) ppSend("pp_put", g.p, g.city, ll).then(r => { if (r === "sent") toast("ยืนยันแล้ว ขอบคุณ คนถัดไปใช้หมุดนี้ได้เลย"); }); return; }
   if (b.dataset.pinform) return placeForm(g.i);
-  if (b.dataset.pinoff) { if (/^crowd/.test(g.kd)) ppSend("pp_flag", g.p, g.city, g.p.ll); else if (typeof ppForget === "function") ppForget(g.p, g.city); delete g.p.ll; delete g.p.llAuto; g.p.noPin = 1; if (pinPriv(g.p)) g.p.llFor = stnKeyOf(g.p); save(); dl.close(); const y = window.scrollY; renderDays(); renderHero(); window.scrollTo(0, y); return toast("เอาหมุดออกแล้ว แอปจะไม่ปักให้เองอีก"); }
+  if (b.dataset.pinoff) { if (/^crowd/.test(g.kd)) ppSend("pp_flag", g.p, g.city, g.p.ll); else if (typeof ppForget === "function") ppForget(g.p, g.city); delete g.p.ll; delete g.p.llAuto; delete g.p.llMe; g.p.noPin = 1; if (pinPriv(g.p)) g.p.llFor = stnKeyOf(g.p); save(); dl.close(); const y = window.scrollY; renderDays(); renderHero(); window.scrollTo(0, y); return toast("เอาหมุดออกแล้ว แอปจะไม่ปักให้เองอีก"); }
   const box = document.getElementById("pin-share"), share = !!box && box.checked; if (box && box.checked !== box.defaultChecked) ppShareSet(share);
   dl.close(); $("#pickbar").classList.remove("hide"); const mp = BM.get("day"); mp.el.scrollIntoView({ block: "center", behavior: "smooth" });
   if (g.p.ll && mp.map) mp.map.easeTo({ center: GEO.toWgs(g.p.ll, countryOfLL(g.p.ll)), zoom: Math.max(mp.map.getZoom(), 15) });

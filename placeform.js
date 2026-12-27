@@ -104,7 +104,7 @@ function placeForm(idx, draft) {
     const auto = editing && pinKind(base), kept = !!ll && f.raw.trim() === fmtLL(base.ll);
     /* เปลี่ยนชื่อสถานที่แต่พิกัดยังเป็นของที่เก่าที่แอปใส่ให้ หรือที่ใหม่แอปรู้จักและอยู่คนละจุด = หาหมุดใหม่ (人民公园 → 青城山 เคยนำทางไปที่เดิม 55 กม.) · หมุดที่คนปักเองกับชื่อที่แอปไม่รู้จัก = แก้คำผิด คงหมุดไว้ */
     if (editing && kept && !auto && !base.rsvPart && zh !== base.zh && /[一-龥぀-ヿ가-힣]{2}/.test(base.zh) && typeof pinLocal === "function") {
-      const c = pinWhere(base, cur), fd = pinCity(c) ? await pinData(c) : [], near = l => !!l && !!l.ll && km(l.ll, base.ll) < .003, k = knownSpot(base.zh, pinCity(c)), n = pinLocal(zh, c, fd), old = near(k) || near(pinLocal(base.zh, c, fd));
+      const c = pinWhere(base, cur), fd = pinCity(c) ? await pinData(c) : [], near = l => !!l && !!l.ll && km(l.ll, base.ll) < .003, k = knownSpot(base.zh, pinCity(c)), n = pinLocal(zh, c, fd), old = !base.llMe && (near(k) || near(pinLocal(base.zh, c, fd)));   // llMe = ผู้ใช้ปัก/กดยืนยันเอง แม้ตรงกับจุดของแอปพอดี
       const far = !old && n && /^(?:known|name)$/.test(n.by) ? km(n.ll, base.ll) : 0;
       /* หมุดเดิมคนปักเอง แต่แอปรู้จักที่ชื่อใหม่และอยู่ห่างไป = ถามก่อน ไม่ย้ายเอง */
       if (old || (far > .3 && (await askYes(`หมุดเดิมอยู่ห่างจาก “${zh}” ที่แอปรู้จัก ${fmtKm(far)} ย้ายหมุดไปที่นั่นไหม?`, "ย้ายหมุด", "ใช้หมุดเดิม")))) ll = null;
@@ -118,7 +118,7 @@ function placeForm(idx, draft) {
     if (ll || (editing && zh !== was.zh)) delete p.noPin; else if (was.ll && !(auto && kept)) p.noPin = 1;   // ลบพิกัดเอง = ไม่ต้องการหมุด แอปไม่ปักซ้ำ (แก้แค่โน้ตก็ยังไม่ปัก) · เปลี่ยนชื่อ = ที่ใหม่ หาให้อีกครั้ง
     if (zh !== was.zh) { delete p.near; delete p.clip; }
     if (!(auto && kept && ll)) delete p.llAuto;
-    if (ll) p.ll = ll; else delete p.ll;
+    if (ll) { p.ll = ll; if (!kept) p.llMe = 1; } else { delete p.ll; delete p.llMe; }
     if (p.rsvPart) { if ((ll && !pinKind(p)) || p.noPin) p.llFor = typeof stnKeyOf === "function" ? stnKeyOf(p) : zh; else delete p.llFor; }   // หมุดที่ปักเองบนการ์ดใบจอง ผูกกับจุดขึ้นรถนี้
     if (moved) { delete p.link; if (editing && was.ll && typeof ppForget === "function") ppForget({ zh: was.zh }, pinWhere(p, cur)); }
     if (!editing) { const d = Object.assign({}, f, { ll: ll || null }); delete d.raw; if (!(await askFarOk(day, p.ll))) return placeForm(idx, d); }   // ไม่ยืนยัน = กลับไปฟอร์มเดิม ข้อมูลที่พิมพ์ไม่หาย
