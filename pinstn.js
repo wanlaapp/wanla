@@ -43,7 +43,7 @@ function stnExit(t) {
   return m ? m[1].toUpperCase() : "";
 }
 /* ชื่ออังกฤษ → ชุดคำสำหรับเทียบ "ทั้งชื่อ" (North/South/Temple ห้ามตัดทิ้ง: Wuhou Temple ≠ Wuhou Avenue) */
-const STN_FILL = /^(?:metro|subway|mrt|station|stop|line|line\d+|\d+|of|at|the|near|in|from|to|transfer|pick|up|pickup|meet|meeting|point|china|city)$/;
+const STN_FILL = /^(?:depart|departs|departing|departure|boarding|assemble|assembly|collection|metro|subway|mrt|station|stop|line|line\d+|\d+|of|at|the|near|in|from|to|transfer|pick|up|pickup|meet|meeting|point|china|city)$/;
 function stnTokens(t, city) {
   const cen = String((typeof CITY_EN !== "undefined" && CITY_EN[city]) || "").toLowerCase().replace(/[^a-z]/g, "");
   return [...new Set(String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").replace(/\bexit\s*(?:no\.?\s*)?[a-z]?\d{0,2}[a-z]?\b/g, " ")
