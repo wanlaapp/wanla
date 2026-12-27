@@ -106,7 +106,7 @@ const pinPriv = p => !!(p.rsv || p.bkId || p.pub || p.pk);
 /* ชื่อที่ดูเป็นเรื่องส่วนตัว (เบอร์โทร เลขห้อง/ตึก บ้าน/ชื่อคนรู้จัก โน้ตไทย) = ไม่ส่งออกจากเครื่องเลย ไม่ว่าค้นหมุดหรือแบ่งหมุด */
 const PIN_KIN = "我|咱|朋友|同事|同学|亲戚|邻居|客户|先生|小姐|太太|师傅|老师|医生|经理|爸|妈|父|母|娘|爷|奶|姥|外公|外婆|婆婆|公公|岳|叔|伯|舅|姑|姨|哥|姐|弟|妹|老公|老婆|男友|女友|儿子|女儿|孩子";
 const PIN_PRIV = new RegExp(["[\\u0e00-\\u0e7f@]", "(?:\\d[\\s\\-–_./()（）+]*){5}", "(?:[零一二三四五六七八九〇幺]\\s*){7}",
-  "[\\d一二三四五六七八九十]\\s*(?:栋|幢|单元|室|户|弄)", "[\\d一二三四五六七八九十]\\s*(?:号楼|层)|[\\d一二三四五六七八九十]楼$|\\d\\s*房|房间|#\\s*\\d{3,}|[)\\u3400-\\u9fff]\\s*[-–—]\\s*\\d{3,}", "[零一二三四五六七八九〇]{3,}\\s*(?:房|号)", "[\\u3400-\\u9fff)]\\s*[a-z]?\\d{3,5}\\s*(?:号|房|室)?\\s*[)]?$", "[(]\\s*(?:room|rm\\.?|房间?号?)?\\s*[a-z]?\\d{3,5}\\s*[)]", "(?:^|[^a-z])(?:room|rm|apt|apartment|pin|code|tel)(?![a-z])|wi-?fi|password|passcode|whatsapp|line\\s*id", "单元", "(?:座|楼|号|附)\\s*\\d{2,}", "号附", "^[a-z]?(?:\\d{3,4}|[零一二三四五六七八九〇]{3,4})\\s*[\\u3400-\\u9fff].*(?:酒店|宾馆|民宿|公寓|客栈|旅馆|旅舍|饭店)", "\\d\\s*[-–—]\\s*\\d{1,4}(?:$|\\D)", "(?:酒店|宾馆|民宿|公寓|客栈|旅馆|旅舍)\\s*\\d{3,4}(?!\\d)", "小区.*\\d",
+  "[\\d一二三四五六七八九十]\\s*(?:栋|幢|单元|室|户|弄)", "비밀번호|\\d\\s*호|号室|\\d\\s*楼|之\\s*\\d|[\\d一二三四五六七八九十]\\s*(?:号楼|层)|[\\d一二三四五六七八九十]楼$|\\d\\s*房|房间|#\\s*\\d{3,}|[)\\u3400-\\u9fff]\\s*[-–—]\\s*\\d{3,}", "[零一二三四五六七八九〇]{3,}\\s*(?:房|号)", "[\\u3400-\\u9fff)]\\s*[a-z]?\\d{3,5}\\s*(?:号|房|室)?\\s*[)]?$", "[(]\\s*(?:room|rm\\.?|房间?号?)?\\s*[a-z]?\\d{3,5}\\s*[)]", "(?:^|[^a-z])(?:room|rm|apt|apartment|pin|code|tel)(?![a-z])|wi-?fi|password|passcode|whatsapp|line\\s*id", "单元", "(?:座|楼|号|附)\\s*\\d{2,}", "号附", "^[a-z]?(?:\\d{3,4}|[零一二三四五六七八九〇]{3,4})\\s*[\\u3400-\\u9fff].*(?:酒店|宾馆|民宿|公寓|客栈|旅馆|旅舍|饭店)", "\\d\\s*[-–—]\\s*\\d{1,4}(?:$|\\D)", "(?:酒店|宾馆|民宿|公寓|客栈|旅馆|旅舍)\\s*\\d{3,4}(?!\\d)", "小区.*\\d",
   "微信|加微|weixin|wechat|\\bvx\\b|\\bqq\\b|电话|手机|密码|门锁|快递", "房东|女士|司机|导游|对接人|联系人|订的|租的|出租[屋房]|宿舍|住所|住处|住址|寓所|地址|我的|我们", "家(?:门|前|后|里|中|楼上|楼下|门口|附近|对面|旁|隔壁|小区|地下|车库|阳台|院子)|的家(?!常|乡|宴|具|居|园)",
   "(?:" + PIN_KIN + ")(?:的|们)*(?:家(?!常|乡|宴|具|居)|老?房子|房间|屋|公寓|住)", "的(?:老?房子|房间|公寓|住处|家$)", "^.{1,3}(?:先生|小姐|太太|师傅|老师|医生|经理|总)$", "^(?:小|老|阿)?[一-龥](?:哥|姐|叔|姨|伯)$"].join("|"), "i");
 const PIN_WAIPO = /^外婆家(?:[(（]?[^里中楼附对旁隔小的]*店[)）]?)?$/;   // ร้านอาหารชื่อดัง ไม่ใช่บ้านยาย
@@ -126,9 +126,9 @@ const PIN_PUB = /店|馆|院|寺|庙|庵|观|宫|殿|塔|园|山|峰|岭|湖|河
 const pinPublic = (zh, clip) => pinSafe(zh) && (!!clip || pinOwn(String(zh).trim()) || (z => PIN_NEAT.test(z) && PIN_PUB.test(z) && (PIN_WAIPO.test(z) || !PIN_VAGUE.test(z)))(trad2simp(String(zh).normalize("NFKC")).trim()));   // clip = ชื่อที่อ่านมาจากคลิปสาธารณะ
 const pinWant = p => !!p && (p.kind || "stop") === "stop" && !p.ll && !p.noPin && !pinPriv(p) && pinPublic(p.zh, p.clip);
 const pinTrip = () => { const t = typeof hasTrips === "function" && hasTrips() ? activeTrip() : null; return t && !(t.shared && t.shared.role === "viewer") ? t : null; };
-/* เมืองของวันสำหรับหาหมุด: วันที่ตั้งเป็น "เมืองอื่น" ห้ามใช้เมืองหลักของทริปแทน (Zhongshan Park ที่ชิงเต่าเคยไปโดนสถานีชื่อเดียวกันที่เซี่ยงไฮ้) · ทริป "เมืองอื่น" ดูจากจุดที่คนปักไว้ในวันนั้น ไม่นับสนามบิน */
+/* เมืองของวันสำหรับหาหมุด: วันที่ตั้งเป็น "เมืองอื่น" ห้ามใช้เมืองหลักของทริปแทน (Zhongshan Park ที่ชิงเต่าเคยไปโดนสถานีชื่อเดียวกันที่เซี่ยงไฮ้) · ไม่รู้เมือง ดูจากจุดที่คนปักไว้ในวันนั้น ไม่นับสนามบิน */
 function pinDay(di) {
-  const d = S.days[di], t = activeTrip(); if (d && d.city) return CITIES[d.city] ? d.city : "other"; if (t.city && t.city !== "other") return t.city;
+  const d = S.days[di], t = activeTrip(); if (d && d.city && CITIES[d.city]) return d.city; if (!(d && d.city) && t.city && t.city !== "other") return t.city;
   return guessCity({ days: [{ points: d ? [d.start, ...d.points, d.end].filter(p => p && p.ll && p.kind !== "air" && !pinKind(p)) : [] }] }) || "other";
 }
 /* เมืองที่ใช้หา: เมืองของคลิปมาก่อนเมืองของวัน */
@@ -304,7 +304,7 @@ function pinDialog(i) {
       : `<p class="mut" style="margin:6px 2px;font-size:15px">${fail ? "ค้นออนไลน์ไม่ได้ชั่วคราว ลองใหม่ หรือปักเองด้านล่าง" : "แผนที่ OpenStreetMap ยังไม่มีที่นี่ (ร้านเล็กหรือเพิ่งเปิดมักไม่มี) ปักเองด้านล่างได้"}</p>`;
   };
   if (priv) {   // ใบจอง: เลือกจากสถานีในแอปเท่านั้น
-    const c0 = refs[0], l = (stn ? stn.list : []).map(({ s, exit }) => ({ name: stnLabel(s, exit), zh: "", sub: s.e, ll: s.ll, d: c0 ? km(c0, s.ll) : null }));
+    const c0 = refs[0], tx = stnRaw(p) || p.zh, l = (stn ? stn.list.map(x => ({ ...x, c: "" })) : []).concat(...stnAlt(cur).map(c => stnFind(tx, c).list.map(x => ({ ...x, c })))).map(({ s, exit, c }) => ({ name: stnLabel(s, exit), zh: "", sub: [c && "เมือง" + CITIES[c].th, s.e].filter(Boolean).join(" · "), ll: s.ll, d: c ? null : c0 ? km(c0, s.ll) : null }));
     draw(kd ? l.filter(x => km(x.ll, p.ll) > .05) : l); return;
   }
   const find = async go => {

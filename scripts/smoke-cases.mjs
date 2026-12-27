@@ -290,4 +290,16 @@ export const cases = [
       p=await set({date:"2099-01-01"});p.ll=[121.4,31.2];delete p.llAuto;p.llFor=stnKeyOf(p);save();p=await set({date:"2099-01-04"});o.push(p.ll.join()==="121.4,31.2");
       return o.every(Boolean)||[o,p]
     }finally{photonSearch=ph;nominatimSearch=no;fresh()}}],
+  ["v164 เปลี่ยนชื่อสถานที่แล้วหมุดเก่าของแอปไม่ค้าง (หมุดที่คนปักเองยังอยู่) · วันเดินทางข้ามเมือง สถานีชื่อเดียวกันสองเมือง = ให้เลือก", async()=>{
+    fresh();const o=[],q=s=>document.querySelector(s),w=n=>new Promise(r=>setTimeout(r,n)),ph=photonSearch,no=nominatimSearch;photonSearch=async()=>[];nominatimSearch=async()=>[];
+    try{
+      for(const c of ["chengdu","beijing","xian"])await pinData(c);S.days[0].points.push({tag:"see",name:"人民公园",zh:"人民公园"},{tag:"eat",name:"丁测小馆",zh:"丁测小馆",ll:[104.05,30.65]});save();show("days");cur=0;renderDays();clearTimeout(PIN_T);await pinRun();
+      const at=z=>S.days[0].points.find(p=>p.zh===z),edit=async(z,n)=>{placeForm(S.days[0].points.indexOf(at(z)));q("#f-n").value=n;q("#f-z").value=n;q("#f-ok").click();await w(150);if(q("#dlg").open)q("#dlg").close();clearTimeout(PIN_T);await pinRun()};
+      const a=at("人民公园").ll.slice();await edit("人民公园","青城山");const b=at("青城山");o.push(!!b,!b.ll||km(b.ll,a)>20);
+      await edit("丁测小馆","丁测小馆子");o.push(at("丁测小馆子").ll.join()==="104.05,30.65");
+      fresh();S.days[0].city="beijing";S.days[1].city="xian";S.days[2].city="xian";save();const c=()=>S.days.flatMap(d=>d.points).find(p=>p.rsv==="z"),set=async f=>{rsvSave([R(Object.assign({id:"z",type:"transfer",title:"Test",time:"08:00"},f))]);show("days");clearTimeout(PIN_T);await pinRun();return c()};
+      let p=await set({date:"2099-01-02",pickup:"Chaoyangmen Station Exit A"});o.push(!!p&&!p.ll);cur=1;renderDays();pinDialog(S.days[1].points.indexOf(p));await w(30);o.push(document.querySelectorAll("[data-pinuse]").length>=2&&/ปักกิ่ง/.test(q("#pin-res").textContent));q("#dlg").close();
+      p=await set({date:"2099-01-02",pickup:"Chaoyangmen Station Exit A, Xi'an"});o.push(!!p.ll);p=await set({date:"2099-01-03",pickup:"Chaoyangmen Station Exit A"});o.push(!!p.ll);p=await set({date:"2099-01-02",pickup:"สถานีต้าเยี่ยนถ่า ทางออก B"});o.push(!!p.ll);
+      return o.every(Boolean)||[o,p]
+    }finally{photonSearch=ph;nominatimSearch=no;if(q("#dlg").open)q("#dlg").close();fresh()}}],
 ];

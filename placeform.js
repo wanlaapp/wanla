@@ -97,11 +97,16 @@ function placeForm(idx, draft) {
   $("#f-ok").onclick = async () => {
     const f = read();
     if (!f.name && !f.zh) return toast("ใส่ชื่อสถานที่");
-    const name = f.name || f.zh, zh = f.zh || f.name;
+    const name = f.name || f.zh; let zh = f.zh || f.name; if (editing && zh === base.zh && base.zh === base.name && name !== base.name && /[一-龥]{2}/.test(name)) zh = name;   // การ์ดที่มีแต่ชื่อจีน แก้ช่องชื่อเป็นชื่อจีนใหม่ = เปลี่ยนที่
     let ll = null;
     if (f.raw.trim()) { ll = parsePos(f.raw); if (!ll && amapShort(f.raw)) { const r = await amapRead(f.raw); if (r.err) return toast(r.err); ll = r.ll; }
       if (!ll) return toast("อ่านตำแหน่งไม่ออก วางพิกัดแบบ ลองจิจูด,ละติจูด หรือลิงก์เต็ม"); }
     const auto = editing && pinKind(base), kept = !!ll && f.raw.trim() === fmtLL(base.ll);
+    /* เปลี่ยนชื่อสถานที่แต่พิกัดยังเป็นของที่เก่าที่แอปใส่ให้ หรือที่ใหม่แอปรู้จักและอยู่คนละจุด = หาหมุดใหม่ (人民公园 → 青城山 เคยนำทางไปที่เดิม 55 กม.) · หมุดที่คนปักเองกับชื่อที่แอปไม่รู้จัก = แก้คำผิด คงหมุดไว้ */
+    if (editing && kept && !auto && !base.rsvPart && zh !== base.zh && typeof pinLocal === "function") {
+      const c = pinWhere(base, cur), fd = pinCity(c) ? await pinData(c) : [], near = l => !!l && !!l.ll && km(l.ll, base.ll) < .05, k = knownSpot(base.zh, pinCity(c)), n = pinLocal(zh, c, fd), old = near(k) || near(pinLocal(base.zh, c, fd));
+      if (old || (n && /^(?:known|name)$/.test(n.by) && km(n.ll, base.ll) > .3)) { ll = null; if (k && f.en === (base.en || "") && k.en === base.en) f.en = ""; }
+    }
     if (auto && kept && zh !== base.zh) ll = null;   // v164: หมุดนี้แอปหามาจากชื่อเก่า เปลี่ยนชื่อแล้วต้องหาใหม่
     const p = editing ? base : {}, was = { zh: base.zh, ll: base.ll };
     const moved = editing && (zh !== base.zh || (ll && base.ll && (Math.abs(ll[0] - base.ll[0]) > 1e-6 || Math.abs(ll[1] - base.ll[1]) > 1e-6)) || (!!ll !== !!base.ll));
