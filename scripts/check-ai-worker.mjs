@@ -1,5 +1,5 @@
 /* ตรวจความปลอดภัย ai-worker (supabase/functions/ai-worker) ด้วย fetch จำลอง ไม่ต่อเน็ต · ต้องใช้ Node 24 (อ่าน .ts ได้) */
-import { handleRequest, processJob, isAllowedOrigin, isSafeJobPath, normalizeResult } from "../supabase/functions/ai-worker/index.ts";
+import { handleRequest, processJob, isAllowedOrigin, isSafeJobPath, normalizeResult, resolveAmapLink } from "../supabase/functions/ai-worker/index.ts";
 let bad = 0; const ok = (n, v) => { if (!v) { bad++; console.log("FAIL " + n); } };
 const A = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222", J = "33333333-3333-4333-8333-333333333333";
 const env = { supabaseUrl: "https://x.supabase.co", serviceRoleKey: "svc", anonKey: "anon", geminiApiKey: "g", geminiModel: "m", geminiFallbackModel: "m2" };
@@ -62,4 +62,21 @@ ok("v143: เลขบัตรประชาชนไทยไม่หลุ�
 ok("v143: วีซ่าไม่เก็บเลข · รถรับส่งไม่เก็บเบอร์คนขับ", T({ type: "visa", place_zh: "China", ref: "V123456" }).ref === "" && T({ type: "car", place_zh: "Rent Co", hotline: "0812345678", car: "SUV 5 seats" }).hotline === "" && T({ type: "car", place_zh: "Rent Co", car: "SUV 5 seats" }).car === "SUV 5 seats");
 const h3 = T({ type: "hotel", place_zh: "测试酒店", name_en: "Test Hotel", name_th: "โรงแรมทดสอบ", name_zh: "测试酒店", date: "2027-01-01" }); ok("v143: ชื่อโรงแรม 3 ภาษา", h3.name_en === "Test Hotel" && h3.name_th === "โรงแรมทดสอบ" && h3.name_zh === "测试酒店");
 ok("v143: legs ของที่ไม่ใช่เที่ยวบินถูกทิ้ง", !T({ type: "train", number: "G1", legs: [{ number: "G1", from: "A", to: "B" }] }).legs);
+// v164: ลิงก์แชร์ Amap -> พิกัด · ไม่ออกนอก amap.com · ต้องล็อกอิน · ใบ้ย่านจากคลิป
+{
+  const hops = {}, seen = [], f = async u => { seen.push(String(u)); const l = hops[String(u)]; return l ? new Response(null, { status: 302, headers: { location: l } }) : new Response("page", { status: 200 }); };
+  hops["https://surl.amap.com/abCD12"] = "http://wb.amap.com/?p=B0TEST0001,30.654321,104.076543,%E6%B5%8B%E8%AF%95%E5%BA%97,%E6%B5%8B%E8%AF%95%E8%B7%AF1%E5%8F%B7&src=app_share";
+  hops["https://surl.amap.com/twoHop"] = "https://surl.amap.com/abCD12"; hops["https://surl.amap.com/evil01"] = "https://evil.com/?p=B0,30.6,104.0,x"; hops["https://surl.amap.com/evil02"] = "https://amap.com.evil.com/?p=B0,30.6,104.0,x"; hops["https://surl.amap.com/local1"] = "http://127.0.0.1/?p=B0,30.6,104.0,x"; hops["https://surl.amap.com/port01"] = "https://wb.amap.com:8443/?p=B0,30.6,104.0,x"; hops["https://surl.amap.com/noPos1"] = "https://wb.amap.com/?p=B0TEST0001"; hops["https://surl.amap.com/loop01"] = "https://surl.amap.com/loop01"; hops["https://surl.amap.com/zero01"] = "https://wb.amap.com/?p=B0,,,x";
+  const r = await resolveAmapLink("https://surl.amap.com/abCD12", f), r2 = await resolveAmapLink("https://surl.amap.com/twoHop", f);
+  ok("amap: ลิงก์สั้น -> [ลองจิจูด, ละติจูด] ชื่อ ที่อยู่", r && r.ll.join() === "104.076543,30.654321" && r.name === "测试店" && r.addr === "测试路1号" && r2 && r2.ll.join() === r.ll.join());
+  seen.length = 0; let none = true; for (const k of ["evil01", "evil02", "local1", "port01", "noPos1", "loop01", "zero01", "gone01"]) if (await resolveAmapLink("https://surl.amap.com/" + k, f)) none = false;
+  ok("amap: ส่งต่อออกนอก amap.com / ไม่มีพิกัด / วนไม่จบ = ไม่รับ", none && seen.every(u => /^https:\/\/(surl|wb)\.amap\.com\//.test(u)) && seen.length <= 14);
+  seen.length = 0; for (const u of ["https://evil.com/abCD12", "http://169.254.169.254/latest", "https://surl.amap.com@evil.com/abCD", "https://surl.amap.com:81/abCD12", "https://surl.amap.com/../x?u=1", "file:///etc/passwd", ""]) await resolveAmapLink(u, f);
+  ok("amap: ที่อยู่อื่นไม่ถูกเรียกเลย", seen.length === 0);
+  const m2 = async (u, o) => String(u).includes("/auth/v1/user") ? mock(u, o) : f(u), ask = (tok, amap) => handleRequest(new Request("https://f/ai-worker", { method: "POST", headers: tok ? { authorization: "Bearer " + tok } : {}, body: JSON.stringify({ amap }) }), env, m2);
+  const g = await ask("good", "https://surl.amap.com/abCD12"); ok("amap: ล็อกอินแล้วได้พิกัด", g.status === 200 && (await g.json()).ll.join() === "104.076543,30.654321");
+  seen.length = 0; ok("amap: ไม่ล็อกอิน = 401 และไม่เปิดลิงก์", (await ask("", "https://surl.amap.com/abCD12")).status === 401 && seen.length === 0); ok("amap: อ่านไม่ได้ = 422", (await ask("good", "https://surl.amap.com/noPos1")).status === 422);
+  const pl = normalizeResult("clip", { city: "chengdu", places: [{ zh: "测试店", en: "", tag: "eat", known: "", sure: true, as: "", near: "测试广场".repeat(30) }, { zh: "乙店", tag: "eat" }] }).result.places;
+  ok("v164: near ถูกส่งต่อและตัดความยาว ไม่มี = ว่าง", pl[0].near.length === 60 && pl[1].near === "");
+}
 console.log(bad ? `${bad} ล้มเหลว` : "ai-worker ผ่านทุกข้อ"); process.exit(bad ? 1 : 0);

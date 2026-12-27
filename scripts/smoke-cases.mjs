@@ -152,7 +152,7 @@ export const cases = [
     photonSearch=async q=>{ask.push(q);return down?webFail():[{name:q,zh:q,ll:[104.09,30.65]}]};nominatimSearch=async()=>down?webFail():[];
     try{
       const P=S.days[0].points;P.push({tag:"eat",name:"测试小火锅",zh:"测试小火锅"});rsvSave([R({id:"t",type:"ticket",title:"秘密剧场演出",date:"2099-01-01"})]);show("days");renderDays();clearTimeout(PIN_T);
-      await pinRun();const a=!P[0].ll&&Object.keys(pinMiss()).length===0;down=false;placeForm();const r=pinRun();await w(700);const held=!P[0].ll;document.getElementById("dlg").close();await r;const b=pinKind(S.days[0].points.find(p=>p.zh==="测试小火锅"))==="name",priv=!ask.some(q=>/秘密/.test(q));
+      await pinRun();const a=!P[0].ll&&Object.keys(pinMiss()).length===0;down=false;placeForm();const r=pinRun();await w(700);const held=!P[0].ll;document.getElementById("dlg").close();await r;const b=pinKind(S.days[0].points.find(p=>p.zh==="测试小火锅"))==="shop"&&/คนละสาขา/.test(document.querySelector("#v-days").innerText),priv=!ask.some(q=>/秘密/.test(q));
       S.days[1].points.push({tag:"eat",name:"第二家小店",zh:"第二家小店"});activeTrip().shared={id:"s",role:"viewer",version:1};const n=ask.length;clearTimeout(PIN_T);await pinRun();const v=ask.length===n&&!S.days[1].points[0].ll;delete activeTrip().shared;
       return a&&held&&b&&priv&&v||[a,held,b,priv,v,ask]
     }finally{photonSearch=ph;nominatimSearch=no;delete activeTrip().shared;localStorage.removeItem(PIN_MISS_KEY)}}],
@@ -173,6 +173,22 @@ export const cases = [
     const [x,y]=aiqPlaces(J("chengdu",o({zh:"今今测试小火锅",en:"Jinjin Hotpot",near:"新建广场"}),o({zh:"新建广场",en:"Xinjian Square"})));PICKS.set("k",x);PICKS.set("k2",y);cur=0;addPlaceToDay(x,0);addPlaceToDay(y,0);S.days[0].points.push({tag:"see",name:"新建广场 · Xinjian Square",zh:"新建广场",en:"Xinjian Square",desc:""});save();show("days");S.days[0].points.forEach(p=>OPEN_CARDS.add(S.days[0].id+"|"+p.zh+"|stop"));renderDays();
     const t=[...document.querySelectorAll("#v-days .stop .body")].map(e=>[(e.innerText.match(/Xinjian Square/g)||[]).length,(e.querySelector(".stop-head").innerText.match(/新建广场/g)||[]).length]),p=S.days[0].points;
     return far&&here&&pinKind(p.find(q=>q.zh==="今今测试小火锅"))==="area"&&p.find(q=>q.zh==="今今测试小火锅").near==="新建广场"&&t.filter(z=>z.join()==="1,1").length===2||[far,here,b,p,t]}],
+  ["v164 ไม่ปักผิดที่: แบรนด์หลายสาขา ชื่อทั่วไป · ร้านชื่อตรงแต่คนละย่านใช้ย่าน · ร้านบอกว่าอาจคนละสาขา", async()=>{
+    const f={};for(const c of ["chengdu","shanghai"])f[c]=await loadFood(c);const L=(z,c="chengdu",n)=>{const r=pinLocal(z,c,f[c],n);return r?r.by+(r.at?":"+r.at:""):"-"};
+    const none=["万达广场","星巴克","海底捞火锅","夜市","火锅","成都","没有这家店某某"].map(z=>L(z)).join(),y=pinLocal("城隍庙小吃","shanghai",f.shanghai);
+    return none==="-,-,-,-,-,-,-"&&L("海底捞火锅(春熙路店)")==="area:春熙路"&&L("钟水饺")==="shop"&&L("成都动物园")==="name"&&L("人民公园")==="known"&&y.by==="area"&&km(y.ll,GEO.wgs2gcj(CITIES.shanghai.center))<3||[none,L("海底捞火锅(春熙路店)"),L("钟水饺"),L("成都动物园"),L("人民公园"),y]}],
+  ["v164 หมุดตรงกับ Amap: วางลิงก์แชร์ (เต็ม/สั้น) · ลิงก์คนละที่ถามก่อน · เซิร์ฟเวอร์ยังไม่เปิดใช้/ไม่ล็อกอินบอกตรงๆ", async()=>{
+    fresh();const ph=photonSearch,no=nominatimSearch,tk=aiqToken,ft=window.fetch,w=n=>new Promise(r=>setTimeout(r,n)),q=s=>document.querySelector(s),sent=[];photonSearch=async()=>[];nominatimSearch=async()=>[];let res=[200,{ok:true,ll:[104.076543,30.654321],name:"测试小火锅(测试路店)",addr:"x"}];
+    window.fetch=async(u,o)=>{if(!/ai-worker/.test(u))return ft(u,o);sent.push(JSON.parse(o.body));return new Response(JSON.stringify(res[1]),{status:res[0]})};aiqToken=async()=>"t";
+    try{
+      S.days[0].points.push({tag:"eat",name:"测试小火锅",zh:"测试小火锅"});save();show("days");cur=0;renderDays();clearTimeout(PIN_T);const p=()=>S.days[0].points[0],paste=async t=>{pinDialog(0);await w(30);q("#pin-url").value=t;q("[data-pinpaste]").click();await w(60)},msg=()=>(q("#pin-msg")||{}).textContent;
+      const o=[];o.push(parsePos("https://wb.amap.com/?p=B0TEST,30.654321,104.076543,%E5%BA%97&src=x").join()==="104.076543,30.654321",parsePos("http://wb.amap.com/?p=B0TEST%2C30.654321%2C104.076543%2Cx").join()==="104.076543,30.654321",parsePos("https://surl.amap.com/abCD12")===null,parsePos("https://www.google.com/maps/@30.65,104.07,17z").join()==="104.07,30.65");
+      await paste("【高德地图】测试小火锅 https://surl.amap.com/abCD12 ");o.push(p().ll&&p().ll.join()==="104.076543,30.654321"&&!pinKind(p())&&sent[0].amap==="https://surl.amap.com/abCD12"&&Object.keys(sent[0]).length===1&&!q("#dlg").open&&/to=104\.076543,30\.654321/.test(q("#v-days .btn.go").href));
+      delete p().ll;res=[200,{ok:true,ll:[104.01,30.61],name:"别的地方",addr:""}];await paste("https://surl.amap.com/abCD99");const asked=/别的地方/.test(q("#dlg").innerText)&&!p().ll;q("#ay-n").click();await w(30);o.push(asked&&!p().ll);
+      res=[400,{error:"bad_job_id"}];await paste("https://surl.amap.com/abCD12");o.push(/ยังไม่เปิดใช้/.test(msg())&&!p().ll);res=[422,{error:"no_position"}];await paste("https://surl.amap.com/abCD12");o.push(/อ่านลิงก์นี้ไม่ได้/.test(msg()));aiqToken=async()=>{throw{code:"sign_in"}};await paste("https://surl.amap.com/abCD12");o.push(/เข้าสู่ระบบ/.test(msg()));const n=sent.length;await paste("https://example.com/x");o.push(/อ่านลิงก์นี้ไม่ได้/.test(msg())&&sent.length===n);
+      await paste("https://wb.amap.com/?p=B0TEST,30.654321,104.076543,%E6%B5%8B%E8%AF%95%E5%B0%8F%E7%81%AB%E9%94%85");o.push(!!p().ll&&sent.length===n);
+      return o.every(Boolean)||o
+    }finally{photonSearch=ph;nominatimSearch=no;aiqToken=tk;window.fetch=ft;if(q("#dlg").open)q("#dlg").close();localStorage.removeItem(PIN_MISS_KEY)}}],
   ["v164 ทริปร่วม: หมุดที่คนปักเองชนะหมุดที่แอปหาให้ · ต่างคนต่างหาได้ไม่นับว่าแก้ชนกัน", ()=>{
     const B={tag:"see",name:"新建广场",zh:"新建广场"},a=ll=>({...B,ll,llAuto:[...ll,"area","新建广场"]}),m={...B,ll:[104.1,30.6]},M=(l,r,w)=>{let h=0;const v=stMergeObj(l,r,B,w,[],()=>h++);return[v,h]};
     const r=[M(a([104,30]),m,true),M(m,a([104,30]),false)],s=M(a([104,30]),a([104.01,30]),true);

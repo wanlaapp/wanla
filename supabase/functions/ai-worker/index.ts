@@ -226,6 +226,52 @@ export async function resolveTikTokLink(
   return fallback;
 }
 
+/* ----- ลิงก์แชร์จาก Amap (ผู้ใช้วางเอง) -> พิกัด GCJ-02 ของจุดนั้น · v164 -----
+   ลิงก์สั้น surl.amap.com ส่งต่อไป wb.amap.com/?p=POIID,lat,lng,ชื่อ,ที่อยู่ · อ่านจาก Location เท่านั้น ไม่โหลดหน้าเว็บ ไม่เรียก API ของ Amap ไม่เก็บลิงก์ */
+const AMAP_SHORT_RE = /^\/[A-Za-z0-9_-]{4,40}$/;
+const AMAP_HOST_RE = /^(?:[a-z0-9-]+\.)?amap\.com$/i;
+const AMAP_MAX_HOPS = 4;
+const AMAP_TIMEOUT_MS = 4_000;
+
+export function parseAmapUrl(u: URL): { ll: [number, number]; name: string; addr: string } | null {
+  if (!AMAP_HOST_RE.test(u.hostname)) return null;
+  const ok = (lng: number, lat: number): [number, number] | null =>
+    Number.isFinite(lng) && Number.isFinite(lat) && lng > 70 && lng < 140 && lat > 0 && lat < 56 ? [lng, lat] : null;
+  const q = u.searchParams;
+  const p = (q.get("p") || "").split(",");
+  if (p.length >= 3) { const ll = ok(Number(p[2]), Number(p[1])); if (ll && p[1] && p[2]) return { ll, name: str(p[3], 80), addr: str(p[4], 120) }; }
+  const g = (q.get("q") || "").split(",");
+  if (g.length >= 2) { const ll = ok(Number(g[1]), Number(g[0])); if (ll) return { ll, name: str(g[2], 80), addr: "" }; }
+  const s = (q.get("position") || "").split(",");
+  if (s.length >= 2) { const ll = ok(Number(s[0]), Number(s[1])); if (ll) return { ll, name: str(q.get("name"), 80), addr: "" }; }
+  return null;
+}
+
+export async function resolveAmapLink(rawUrl: string, fetchImpl: typeof fetch = fetch): Promise<{ ll: [number, number]; name: string; addr: string } | null> {
+  let cur: URL;
+  try { cur = new URL(rawUrl); } catch { return null; }
+  if (cur.hostname.toLowerCase() !== "surl.amap.com" || !AMAP_SHORT_RE.test(cur.pathname) || cur.username || cur.password || cur.port) return null;
+  cur = new URL(`https://surl.amap.com${cur.pathname}`);
+  try {
+    for (let hop = 0; hop < AMAP_MAX_HOPS; hop++) {
+      const res = await fetchImpl(cur.toString(), { method: "GET", redirect: "manual", signal: AbortSignal.timeout(AMAP_TIMEOUT_MS) });
+      await res.body?.cancel().catch(() => {});
+      const loc = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+      if (!loc) return null;
+      const next = new URL(loc, cur);
+      // ทุกทอดต้องอยู่ใน *.amap.com และเป็นพอร์ตปกติเท่านั้น (กัน SSRF)
+      if (!/^https?:$/.test(next.protocol) || !AMAP_HOST_RE.test(next.hostname) || next.port || next.username || next.password) return null;
+      const hit = parseAmapUrl(next);
+      if (hit) return hit;
+      next.protocol = "https:";
+      cur = next;
+    }
+  } catch {
+    // หมดเวลา/เน็ตล่ม/ลิงก์พัง
+  }
+  return null;
+}
+
 const TIKTOK_CAPTION_HOST_RE = /^(?:www\.|m\.)?tiktok\.com$/i;
 const TIKTOK_CAPTION_TIMEOUT_MS = 6_000;
 const TIKTOK_CAPTION_MAX_BYTES = 1_572_864; // 1.5 MB
@@ -1243,11 +1289,15 @@ export async function handleRequest(
   }
 
   // 2. Parse & validate job_id
-  let payload: { job_id?: unknown; retry_stale?: unknown };
+  let payload: { job_id?: unknown; retry_stale?: unknown; amap?: unknown };
   try {
-    payload = await req.json() as { job_id?: unknown; retry_stale?: unknown };
+    payload = await req.json() as { job_id?: unknown; retry_stale?: unknown; amap?: unknown };
   } catch {
     return jsonResponse({ error: "bad_json" }, 400, cors);
+  }
+  if (payload && typeof payload.amap === "string") {
+    const hit = payload.amap.length <= 300 ? await resolveAmapLink(payload.amap, fetchImpl) : null;
+    return hit ? jsonResponse({ ok: true, ...hit }, 200, cors) : jsonResponse({ error: "no_position" }, 422, cors);
   }
   const jobId = typeof payload.job_id === "string" ? payload.job_id.trim() : "";
   if (!UUID_RE.test(jobId)) {

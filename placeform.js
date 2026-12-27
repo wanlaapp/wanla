@@ -5,10 +5,12 @@ let pickCb = null;
    - ลิงก์ Amap (position=lng,lat) และพิกัด "lng,lat" ใช้ตรงๆ
    - ลิงก์ Google Maps ในจีนใช้ระบบพิกัดเดียวกับ Amap (ทดสอบแล้ว) จึงใช้ตรงๆ เช่นกัน */
 function parsePos(text) {
-  const t = String(text || "").trim(); if (!t) return null;
+  const t = String(text || "").trim().replace(/%2C/gi, ","); if (!t) return null;
   const ok = (lng, lat) => lng > 70 && lng < 140 && lat > 0 && lat < 56 ? [lng, lat] : null;
   let m;
   if ((m = t.match(/position=(-?\d+\.?\d*),(-?\d+\.?\d*)/))) return ok(+m[1], +m[2]);
+  if ((m = t.match(/amap\.com\/[^\s]*[?&]p=[A-Za-z0-9]*,(\d+\.\d+),(\d+\.\d+)/))) return ok(+m[2], +m[1]);   // v164: ลิงก์แชร์เต็มของ Amap = p=รหัส,ละติจูด,ลองจิจูด,ชื่อ
+  if ((m = t.match(/amap\.com\/[^\s]*[?&](?:to|dest|daddr)=(\d+\.\d+),(\d+\.\d+)/))) return ok(+m[1], +m[2]);
   if ((m = t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/))) return ok(+m[2], +m[1]);
   if ((m = t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/))) return ok(+m[2], +m[1]);
   if ((m = t.match(/[?&](?:q|query|ll|center)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/))) return ok(+m[2], +m[1]);
@@ -97,7 +99,8 @@ function placeForm(idx, draft) {
     if (!f.name && !f.zh) return toast("ใส่ชื่อสถานที่");
     const name = f.name || f.zh, zh = f.zh || f.name;
     let ll = null;
-    if (f.raw.trim()) { ll = parsePos(f.raw); if (!ll) return toast("อ่านตำแหน่งไม่ออก วางพิกัดแบบ ลองจิจูด,ละติจูด หรือลิงก์เต็ม"); }
+    if (f.raw.trim()) { ll = parsePos(f.raw); if (!ll && amapShort(f.raw)) { const r = await amapRead(f.raw); if (r.err) return toast(r.err); ll = r.ll; }
+      if (!ll) return toast("อ่านตำแหน่งไม่ออก วางพิกัดแบบ ลองจิจูด,ละติจูด หรือลิงก์เต็ม"); }
     const auto = editing && pinKind(base), kept = !!ll && f.raw.trim() === fmtLL(base.ll);
     if (auto && kept && zh !== base.zh) ll = null;   // v164: หมุดนี้แอปหามาจากชื่อเก่า เปลี่ยนชื่อแล้วต้องหาใหม่
     const p = editing ? base : {};
