@@ -60,37 +60,38 @@ begin
 end; $$;
 revoke all on function public._pp_take(int) from public, anon, authenticated;
 
--- หาหมุดของหลายที่ในเมืองเดียว (ไม่เกิน 60 ชื่อต่อครั้ง)
--- 1) ตัวเองเคยปัก = ได้ของตัวเองเป๊ะๆ ไม่เฉลี่ยกับใคร ใครแจ้งผิดก็ไม่หาย
--- 2) ของคนอื่น = กลุ่มที่คนปักตรงกันมากสุดในรัศมี 200 ม. (เสมอกัน = ปักล่าสุด)
+-- หาหมุดของหลายที่ในเมืองเดียว (ไม่เกิน 60 ชื่อต่อครั้ง) · p_lng/p_lat = ใจกลางเมือง หมุดที่ไกลเกิน 150 กม. ไม่นับ (กันคนใส่พิกัดเมืองอื่นมาบังหมุดดี)
+-- 1) ตัวเองเคยปัก = ได้ของตัวเองเป๊ะๆ ใครแจ้งผิดก็ไม่หาย
+-- 2) ของคนอื่น = กลุ่มที่คนปักตรงกันมากสุดในรัศมี 120 ม. ใช้พิกัดของคนที่ปักก่อนในกลุ่ม ไม่เฉลี่ย (คนปักทีหลังดึงหมุดให้เลื่อนไม่ได้) · จำนวนเท่ากัน = กลุ่มที่ปักล่าสุด
 --    ซ่อนเมื่อมีคนแจ้งผิดอย่างน้อย 2 คน และไม่น้อยกว่าคนที่ปัก · คนที่แจ้งผิดเองไม่ได้หมุดนั้นอีก
 --    n ที่ส่งกลับ = คนปัก ลบคนแจ้งผิด (ต่ำสุด 1) · มีอีกจุดที่คนปักเท่ากันหรือมากกว่า = 1 (ยังไม่ถือว่ายืนยัน)
-create or replace function public.pp_find(p_city text, p_keys text[]) returns table (key text, lng double precision, lat double precision, n int, mine boolean)
+drop function if exists public.pp_find(text, text[]);
+create or replace function public.pp_find(p_city text, p_keys text[], p_lng double precision, p_lat double precision) returns table (key text, lng double precision, lat double precision, n int, mine boolean)
 language sql stable security definer set search_path = '' as $$
   with k as (select distinct u.key from unnest(p_keys) with ordinality as u(key, i) where u.i <= 60),
-  p as (select x.* from public.place_pins x join k on k.key = x.key where x.city = p_city and auth.uid() is not null),
+  p as (select x.* from public.place_pins x join k on k.key = x.key where x.city = p_city and auth.uid() is not null and public._pp_m(x.lng, x.lat, p_lng, p_lat) <= 150000),
   own as (select x.key, x.lng, x.lat from p x where x.user_id = auth.uid()),
   g as (
-    select a.key, a.user_id, a.updated_at, avg(b.lng) as lng, avg(b.lat) as lat, count(*)::int as n
-    from p a join p b on b.key = a.key and public._pp_m(a.lng, a.lat, b.lng, b.lat) <= 200
+    select a.key, a.user_id, a.updated_at, a.lng, a.lat, count(*)::int as n, max(b.updated_at) as fresh
+    from p a join p b on b.key = a.key and public._pp_m(a.lng, a.lat, b.lng, b.lat) <= 120
     where not exists (select 1 from own o where o.key = a.key)
-    group by a.key, a.user_id, a.updated_at
+    group by a.key, a.user_id, a.updated_at, a.lng, a.lat
   ),
   s as (
     select g.*,
-      (select count(*)::int from public.place_pin_flags f where f.city = p_city and f.key = g.key and public._pp_m(f.lng, f.lat, g.lng, g.lat) <= 200) as bad,
-      exists (select 1 from public.place_pin_flags f where f.city = p_city and f.key = g.key and f.user_id = auth.uid() and public._pp_m(f.lng, f.lat, g.lng, g.lat) <= 200) as no,
-      exists (select 1 from g r where r.key = g.key and r.n >= g.n and public._pp_m(r.lng, r.lat, g.lng, g.lat) > 200) as rival
+      (select count(*)::int from public.place_pin_flags f where f.city = p_city and f.key = g.key and public._pp_m(f.lng, f.lat, g.lng, g.lat) <= 120) as bad,
+      exists (select 1 from public.place_pin_flags f where f.city = p_city and f.key = g.key and f.user_id = auth.uid() and public._pp_m(f.lng, f.lat, g.lng, g.lat) <= 120) as no,
+      exists (select 1 from g r where r.key = g.key and r.n >= g.n and public._pp_m(r.lng, r.lat, g.lng, g.lat) > 240) as rival
     from g
   ),
   best as (
     select distinct on (s.key) s.key, s.lng, s.lat, case when s.rival then 1 else greatest(1, s.n - s.bad) end as n
     from s where not s.no and not (s.bad >= 2 and s.bad >= s.n)
-    order by s.key, s.n desc, s.updated_at desc
+    order by s.key, s.n desc, s.fresh desc, s.updated_at asc
   )
   select o.key, o.lng, o.lat, 1, true from own o
   union all
-  select b.key, round(b.lng::numeric, 6)::double precision, round(b.lat::numeric, 6)::double precision, b.n, false from best b;
+  select b.key, b.lng, b.lat, b.n, false from best b;
 $$;
 
 -- ปักหมุด / ย้ายหมุดของตัวเอง / ยืนยันหมุดที่คนอื่นปัก (= ปักที่จุดเดียวกัน)
@@ -103,7 +104,7 @@ begin
   insert into public.place_pins as t (user_id, city, key, zh, lng, lat, updated_at)
   values (me, p_city, p_key, p_zh, round(p_lng::numeric, 6)::double precision, round(p_lat::numeric, 6)::double precision, now())
   on conflict (user_id, city, key) do update set zh = excluded.zh, lng = excluded.lng, lat = excluded.lat, updated_at = now();
-  delete from public.place_pin_flags f where f.user_id = me and f.city = p_city and f.key = p_key and public._pp_m(f.lng, f.lat, p_lng, p_lat) <= 200;
+  delete from public.place_pin_flags f where f.user_id = me and f.city = p_city and f.key = p_key and public._pp_m(f.lng, f.lat, p_lng, p_lat) <= 120;
 end; $$;
 
 -- ถอนหมุดของตัวเอง
@@ -123,11 +124,11 @@ begin
   perform public._pp_take(200);
   insert into public.place_pin_flags (user_id, city, key, lng, lat, updated_at) values (me, p_city, p_key, p_lng, p_lat, now())
   on conflict (user_id, city, key) do update set lng = excluded.lng, lat = excluded.lat, updated_at = now();
-  delete from public.place_pins x where x.user_id = me and x.city = p_city and x.key = p_key and public._pp_m(x.lng, x.lat, p_lng, p_lat) <= 200;
+  delete from public.place_pins x where x.user_id = me and x.city = p_city and x.key = p_key and public._pp_m(x.lng, x.lat, p_lng, p_lat) <= 120;
 end; $$;
 
-revoke all on function public.pp_find(text, text[]), public.pp_put(text, text, text, double precision, double precision), public.pp_drop(text, text), public.pp_flag(text, text, double precision, double precision) from public, anon;
-grant execute on function public.pp_find(text, text[]), public.pp_put(text, text, text, double precision, double precision), public.pp_drop(text, text), public.pp_flag(text, text, double precision, double precision) to authenticated;
+revoke all on function public.pp_find(text, text[], double precision, double precision), public.pp_put(text, text, text, double precision, double precision), public.pp_drop(text, text), public.pp_flag(text, text, double precision, double precision) from public, anon;
+grant execute on function public.pp_find(text, text[], double precision, double precision), public.pp_put(text, text, text, double precision, double precision), public.pp_drop(text, text), public.pp_flag(text, text, double precision, double precision) to authenticated;
 
 -- ลบบัญชี = หมุดและเสียงของคนนั้นหายตาม (cascade)
 -- ข้อจำกัด: คนเดียวที่สมัครหลายบัญชียังดันหมุดของตัวเองขึ้นได้ (แอปจึงบอกจำนวนคนเสมอ และหมุดที่มีจุดแย้งกันไม่ใช้พาไปโดยตรง)
