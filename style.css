@@ -1708,7 +1708,7 @@ input[type=date].fld::-webkit-date-and-time-value,input[type=time].fld::-webkit-
 .who{padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--fg);font-size:13px;overflow-wrap:anywhere}
 /* v152: ช่องเลือกและปุ่มเลื่อนลำดับแตะได้อย่างน้อย 44px */
 .sg-city,.fd-near select{min-height:44px}
-.edit-row [data-mv],.edit-row [data-del]{min-width:44px;min-height:44px}
+.edit-row [data-mv],.edit-row [data-del],.edit-row [data-mday]{min-width:44px;min-height:44px}
 .st-mem .btn.sm{min-width:44px;min-height:44px}
 /* v164: หมุดที่แอปหาให้ · แถบบนการ์ดกดได้ทั้งแถบ · หมุดโดยประมาณบนแผนที่เป็นขอบประ */
 .pin-note{display:block;width:100%;min-height:44px;text-align:left;font-family:inherit;color:var(--fg);cursor:pointer}
@@ -1719,3 +1719,11 @@ input[type=date].fld::-webkit-date-and-time-value,input[type=time].fld::-webkit-
 #pin-res .sg-row{flex-wrap:wrap}#pin-res .sg-row .acts{margin:0;flex-wrap:nowrap}#pin-res .btn.sm{min-height:44px}
 .sh-edit+.sh-edit{margin-top:8px}
 .pin-sh{display:flex;align-items:center;gap:10px;min-height:44px;font-size:var(--f15,15px);line-height:1.4}.pin-sh input{flex:none;width:22px;height:22px;accent-color:var(--accent)}
+/* v165: ย้ายสถานที่ไปวันอื่น · แถวเลือกวัน/ตำแหน่ง และแถบ "ไปดู / เลิกทำ" เหนือปุ่ม + */
+.mvd-l{display:grid;gap:8px}
+.mvd-r{display:grid;gap:2px;width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--edge);border-left:4px solid var(--c);border-radius:var(--rb);background:var(--surface);color:var(--fg);font:inherit;font-size:var(--f15,15px);line-height:1.4;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.mvd-r b{font-weight:600}.mvd-s{color:var(--muted);font-size:var(--f15,15px)}.mvd-s:empty{display:none}
+.mvd-r.on{background:var(--accent-2);border-color:var(--accent)}.mvd-r.on .mvd-s{color:var(--fg)}.mvd-g{font-weight:600}
+.mvd-p{margin:0 0 12px;font-size:var(--f15,15px)}
+.sh-edit{min-height:44px}
+.mvbar{top:auto;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 26px + var(--h52,52px))}.mvbar button{min-height:44px}.mvb-a{display:flex;flex:none;gap:8px}

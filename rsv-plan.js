@@ -53,13 +53,15 @@ function rpHotelPoint(it) {
   return { kind: "hotel", name: it.nameTh && it.nameTh !== main ? main + " (" + it.nameTh + ")" : main, zh, desc: [it.time ? "เช็กอิน " + it.time : "", it.endTime ? "เช็กเอาต์ " + it.endTime : "", it.address].filter(Boolean).join(" · "), rsv: it.id };
 }
 const RP_HO_LL = new Map();
+/* v165: หมุดที่จำไว้ใช้ต่อได้เฉพาะโรงแรมเดิม (ชื่อใดชื่อหนึ่งยังตรง) · เปลี่ยนใบเป็นอีกโรงแรม = หมุดเก่าไม่ตามไป */
+const rpHoNames = p => [p.zh, p.name, String(p.name || "").replace(/ \([^()]*[ก-๙][^()]*\)$/, "")].filter(Boolean);
+function rpHoLL(it, pt) { const l = RP_HO_LL.get(it.id), n = [...rpHoNames(pt), it.title]; return l && (!l.nm || l.nm.some(x => n.includes(x))) ? l.slice() : null; }
 function rpHotelOff(id) {   // เอาที่พักของการจองนี้ออกจากทุกคืน (จำตำแหน่งที่ผู้ใช้ปักไว้)
-  S.days.forEach(d => ["start", "end"].forEach(k => { const p = d[k]; if (p && p.kind === "hotel" && p.rsv === id) { if (p.ll) RP_HO_LL.set(id, p.ll); delete d[k]; } }));
-  return RP_HO_LL.get(id) || null;
+  S.days.forEach(d => ["start", "end"].forEach(k => { const p = d[k]; if (p && p.kind === "hotel" && p.rsv === id) { if (p.ll) RP_HO_LL.set(id, Object.assign(p.ll.slice(), { nm: rpHoNames(p) })); delete d[k]; } }));
 }
 function rpHotel(it) {
-  let ll = rpHotelOff(it.id); const hit = new Set();
-  const pt = rpHotelPoint(it), same = p => p && p.kind === "hotel" && (p.zh === pt.zh || p.name === pt.name || p.name === it.title), free = p => !p || p.kind !== "hotel" || !p.rsv || rpOrphan(p);   // ที่พักของการจองอื่นไม่ถูกทับ · ที่พักที่ใส่ลอยๆ ไว้ ยึดตามการจอง
+  rpHotelOff(it.id); const hit = new Set();
+  const pt = rpHotelPoint(it); let ll = rpHoLL(it, pt); const same = p => p && p.kind === "hotel" && (p.zh === pt.zh || p.name === pt.name || p.name === it.title), free = p => !p || p.kind !== "hotel" || !p.rsv || rpOrphan(p);   // ที่พักของการจองอื่นไม่ถูกทับ · ที่พักที่ใส่ลอยๆ ไว้ ยึดตามการจอง
   if (rpOn(it) && it.date) {
     /* ที่พักชื่อเดียวกันที่ใส่ลอยๆ ไว้คืนอื่น (รุ่นเก่าใส่ให้ทุกวัน) = เอาออก วันพักยึดตามการจอง */
     S.days.forEach((d, i) => ["start", "end"].forEach(k => { if (d[k] && same(d[k]) && free(d[k])) { if (!ll && d[k].ll) ll = d[k].ll; hit.add(i + k); d[k] = null; } }));
@@ -76,7 +78,7 @@ function rpHotel(it) {
 /* คืนที่ว่างลงเพราะที่พักอื่นถูกยกเลิก/ย่น: ใส่ที่พักที่จองทับช่วงนั้นอยู่แทน · เฉพาะช่องที่เพิ่งว่าง ไม่แตะที่ผู้ใช้เอาออกเอง */
 function rpHotelFill(it, freed) {
   if (!rpOn(it) || !it.date) return 0;
-  const out = it.endDate && it.endDate > it.date ? it.endDate : "", pt = rpHotelPoint(it), own = S.days.flatMap(d => [d.start, d.end]).find(p => p && p.rsv === it.id && p.ll), ll = own ? own.ll : RP_HO_LL.get(it.id); let n = 0;
+  const out = it.endDate && it.endDate > it.date ? it.endDate : "", pt = rpHotelPoint(it), own = S.days.flatMap(d => [d.start, d.end]).find(p => p && p.rsv === it.id && p.ll), ll = own ? own.ll : rpHoLL(it, pt); let n = 0;
   S.days.forEach((d, i) => { const iso = tripISO(i), put = k => { if (d[k] || !freed.has(i + k)) return; d[k] = Object.assign({}, pt); if (ll) d[k].ll = ll.slice(); n++; };
     if (iso >= it.date && (out ? iso < out : iso === it.date)) put("end");
     if (iso > it.date && (out ? iso <= out : rpNext(it.date) === iso)) put("start"); });
@@ -286,7 +288,7 @@ function rpResort() {
       if (booked(p)) { const t = toMin(p.at); if (t < air) return true; bk = Math.max(bk, t); return false; }
       const w = rpAirWin(p); if (!w) return false; const x = w.i ?? w.o; if (x != null && x < bk) return true; air = Math.max(air, w.o ?? w.i ?? -1); return false; }); };
     if (!d.points || !d.points.some(p => p.kind === "air")) return;
-    const join = () => { for (let i = 0; i + 1 < d.points.length; i++) { const a = d.points[i], b = d.points[i + 1]; if (a.kind === "air" && b.kind === "air" && a.code === b.code && a.leg && !b.leg && Array.isArray(a.syn) && Array.isArray(b.syn)) { b.syn.forEach(x => { if (!a.syn.includes(x)) a.syn.push(x); }); d.points.splice(i + 1, 1); } } };
+    const join = () => rpJoin(d);
     join();
     /* เที่ยวบินในวันเดียวกันถูกใส่สลับลำดับ (ขากลับก่อนขาไป) = วางใหม่ตามเวลาออก */
     let dp = -1; const outs = p => p.kind === "air" ? new Set(S.flights.filter(f => flMine(p, f) && f.from === p.code).map(f => f.to)).size : 0;   // จุดเดียวออกสองทาง = ขาหลังไปเกาะสนามบินผิดรอบ
@@ -296,6 +298,8 @@ function rpResort() {
     const l = d.points.filter(booked).sort((a, b) => toMin(a.at) - toMin(b.at)); d.points = d.points.filter(p => !booked(p)); join(); l.forEach(p => rpInsert(di, p));
   });
 }
+/* ไม่มีอะไรคั่นช่วงต่อเครื่องแล้ว = รวม "ถึง" กับ "ออก" กลับเป็นจุดเดียว */
+function rpJoin(d) { let n = 0; for (let i = 0; i + 1 < d.points.length; i++) { const a = d.points[i], b = d.points[i + 1]; if (a.kind === "air" && b.kind === "air" && a.code === b.code && a.leg && !b.leg && Array.isArray(a.syn) && Array.isArray(b.syn)) { b.syn.forEach(x => { if (!a.syn.includes(x)) a.syn.push(x); }); d.points.splice(i + 1, 1); n++; } } if (n) rpAirDesc(); }
 /* แยกจุดสนามบินที่ใช้ร่วมกัน (ลงแล้วออกต่อ) เป็น "ถึง" กับ "ออก" เพื่อแทรกของตรงกลาง */
 function rpSplit(day, i) {
   const q = day.points[i], c = Object.assign({}, q, { syn: S.flights.filter(f => flMine(q, f) && f.from === q.code).map(f => f.id) }); if (!c.syn.length) return;

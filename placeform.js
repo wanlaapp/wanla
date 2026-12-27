@@ -93,7 +93,7 @@ function placeForm(idx, draft) {
     pickCb = ll => { pickCb = null; $("#pickbar").classList.add("hide"); placeForm(idx, Object.assign(d, { ll })); };
   };
   const del = $("#f-del");
-  if (del) del.onclick = () => confirmDlg("ลบ \"" + base.name + "\" ออกจากแผนวันนี้?", () => { day.points.splice(idx, 1); save(); renderDays(); });
+  if (del) del.onclick = () => confirmDlg("ลบ \"" + base.name + "\" ออกจากแผนวันนี้?", () => { day.points.splice(idx, 1); if (typeof rpJoin === "function") rpJoin(day); save(); renderDays(); });
   $("#f-ok").onclick = async () => {
     const f = read();
     if (!f.name && !f.zh) return toast("ใส่ชื่อสถานที่");

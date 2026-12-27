@@ -25,6 +25,7 @@ function stApply(t, merged, crewWas, mixed, dated) {   // mixed = เครื�
   const sh = t.shared, days0 = stClone(t.data.days || []), lm = new Map((t.data.days || []).map(d => [d.id, d])), start0 = t.start;
   const days = stRestorePub(t.data.days, merged.days.map(md => { const x = stClone(md); stReinjectHotels(lm.get(md.id), x); return x; }));
   t.data.days = days.map(x => { const o = lm.get(x.id); if (!o) return x; Object.keys(o).forEach(k => { delete o[k]; }); return Object.assign(o, x); });   // v157: วันเดิมคือก้อนเดิม ใครถือวันนี้ไว้อยู่ยังแก้ถูกตัว
+  stMoveTicks(t.data, days0, t.data.days, true);
   ST_META.forEach(k => { if (merged.meta && merged.meta[k] !== undefined) t[k] = stClone(merged.meta[k]); });
   Object.values(ST_CAT_FIELD).forEach(f => { if (merged[f] !== undefined) t.data[f] = stClone(merged[f]); });
   const crew0 = crewWas || sh.crew; if (merged.crew) sh.crew = stClone(merged.crew); else delete sh.crew;

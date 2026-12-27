@@ -22,7 +22,7 @@ function dayTimeline(day, di) {
       else { const e = legEstimate(prev, p); if (e) t += e.min; }
     }
     if (p.kind === "air") {
-      const f = depFlight(p), d = f ? toMin(f.dep) : null;
+      const f = p.leg === "flight" && i < seq.length - 1 && seq[i + 1].leg !== "flight" ? null : depFlight(p), d = f ? toMin(f.dep) : null;
       if (i === 0 || airGap(seq[i - 1], p)) { if (d != null) t = d; r.dep = t; if (f) r.fdep = f.dep; }   // จุดแรก หรือสนามบินแยกที่ไม่ได้ต่อจากเที่ยวก่อน = เริ่มนับที่เวลาเครื่องออก
       else {
         r.arr = r.noArr ? null : t;   // ไม่ได้ใส่เวลาถึง = ไม่แสดง (ไม่เอาเวลาเริ่มวันมาเป็นเวลาเครื่องลง)

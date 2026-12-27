@@ -79,9 +79,9 @@ function dayAddPoint(day, item) {
 
 function sequence(day) {
   const s = [], e = dayEnds(day);
-  if (e.start) s.push(Object.assign({}, e.start, { leg: undefined, legText: undefined }));
+  if (e.start) s.push(Object.assign({}, e.start, { leg: undefined, legText: undefined, _ho: "start" }));   // _ho = ช่องที่พักของวัน (ปุ่มปักหมุดที่พักใช้)
   day.points.forEach((p, idx) => s.push(Object.assign({ kind: "stop" }, p, { _pi: idx })));   // _pi = ลำดับจริงใน day.points (การ์ดสนามบินใช้เอาออก/เปลี่ยน)
-  if (e.end) s.push(Object.assign({}, e.end));
+  if (e.end) s.push(Object.assign({}, e.end, { _ho: "end" }));
   let n = 0; s.forEach(p => { if (p.kind === "stop") p.no = ++n; });
   return s;
 }
@@ -264,13 +264,13 @@ function stopHTML(p, prev, i, total, isExtra) {
   const dk = S.days[cur].id + "|" + p.zh, isDone = k === "stop" && S.done && S.done[dk];
   let ed = "";
   if (editing && !isExtra && k === "stop") {
-    ed = `<div class="edit-row"><button class="btn sm" data-mv="-1" data-i="${i}" ${i === 0 ? "disabled" : ""}>↑</button><button class="btn sm" data-mv="1" data-i="${i}" ${i === total - 1 ? "disabled" : ""}>↓</button><button class="btn sm ghost" data-del="${i}">ลบ</button></div>`;
+    ed = `<div class="edit-row"><button class="btn sm" data-mv="-1" data-i="${i}" ${i === 0 ? "disabled" : ""}>↑</button><button class="btn sm" data-mv="1" data-i="${i}" ${i === total - 1 ? "disabled" : ""}>↓</button>${S.days.length > 1 && typeof mvdOpen === "function" ? `<button class="btn sm" data-mday="${i}">ย้ายวัน</button>` : ""}<button class="btn sm ghost" data-del="${i}">ลบ</button></div>`;
   }
   if (isExtra) ed = `<div class="edit-row"><button class="btn sm primary" data-addx="${i}">+ เพิ่มเข้าแผนวันนี้</button></div>`;
   const bdg = k === "stop" ? `<button class="badge ${isDone ? "done" : ""}" data-done="${esc(dk)}" aria-label="ไปแล้ว" aria-pressed="${!!isDone}">${isDone ? "✓" : badge}</button>` : `<span class="badge ${cls}">${badge}</span>`;
   const drag = k === "stop" && !isExtra && total > 1 ? `<span class="drag" aria-hidden="true" title="ลากเพื่อสลับลำดับ">⠿</span>` : "";
   const { head, sub, rest, en, shown } = cardNames(p);
-  return `<li class="stop ${isDone ? "is-done" : ""}${open ? " is-open" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="stop-head"><div class="head-l"><button class="top-row name-tog" type="button" data-opencard="${esc(openKey)}" aria-expanded="${open}"><span class="name">${esc(String(p.name).split(" · ")[0])}</span>${tag}<span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button>${sub ? `<div class="cn">${esc(sub)}</div>` : ""}${open ? farBadgeHTML(p, prev) : ""}</div>${isExtra || typeof timeMiniHTML !== "function" ? "" : timeMiniHTML(p, p._t, i)}${acts ? `<div class="acts">${acts}</div>` : ""}</div>${open ? "" : farBadgeHTML(p, prev)}${k === "stop" && !isExtra ? pinNoteHTML(p, i, open) : ""}${typeof seasonHTML === "function" ? seasonHTML(p, cur, S.days[cur].id) : ""}${p.ptNote ? `<div class="pt-note">📸 ${esc(p.ptNote)}</div>` : ""}${open ? `<div class="stop-more">${isExtra ? "" : timeChipHTML(p, p._t, i)}${rest && !shown(rest, head, sub) ? `<div class="en">${esc(rest)}</div>` : ""}${en && !shown(en, head, sub, rest) ? `<div class="en">${esc(en)}</div>` : ""}${(d => d ? `<p class="desc">${esc(d)}</p>` : "")(k === "air" ? airDesc(p.desc) : p.desc)}${typeof promoHTML === "function" ? promoHTML(p) : ""}${metro}${more ? `<div class="more">${more}</div>` : ""}</div>` : ""}${ed}</div></li>`;
+  return `<li class="stop ${isDone ? "is-done" : ""}${open ? " is-open" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="stop-head"><div class="head-l"><button class="top-row name-tog" type="button" data-opencard="${esc(openKey)}" aria-expanded="${open}"><span class="name">${esc(String(p.name).split(" · ")[0])}</span>${tag}<span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button>${sub ? `<div class="cn">${esc(sub)}</div>` : ""}${open ? farBadgeHTML(p, prev) : ""}</div>${isExtra || typeof timeMiniHTML !== "function" ? "" : timeMiniHTML(p, p._t, i)}${acts ? `<div class="acts">${acts}</div>` : ""}</div>${open ? "" : farBadgeHTML(p, prev)}${k === "stop" && !isExtra ? pinNoteHTML(p, i, open) : k === "hotel" && p._ho && typeof hoNoteHTML === "function" ? hoNoteHTML(p) : ""}${typeof seasonHTML === "function" ? seasonHTML(p, cur, S.days[cur].id) : ""}${p.ptNote ? `<div class="pt-note">📸 ${esc(p.ptNote)}</div>` : ""}${open ? `<div class="stop-more">${isExtra ? "" : timeChipHTML(p, p._t, i)}${rest && !shown(rest, head, sub) ? `<div class="en">${esc(rest)}</div>` : ""}${en && !shown(en, head, sub, rest) ? `<div class="en">${esc(en)}</div>` : ""}${(d => d ? `<p class="desc">${esc(d)}</p>` : "")(k === "air" ? airDesc(p.desc) : p.desc)}${typeof promoHTML === "function" ? promoHTML(p) : ""}${metro}${more ? `<div class="more">${more}</div>` : ""}</div>` : ""}${ed}</div></li>`;
 }
 /* คำอธิบายการ์ดสนามบิน: ตัดวลีเวลา (ออก/ถึง/ต่อเครื่อง HH:MM) ที่ซ้ำกับป้ายเวลาของการ์ดอยู่แล้ว เหลือแต่ข้อความอื่น เช่น ขามา/ขากลับ */
 const airDesc = d => String(d || "").split(" · ").filter(x => x && !/^(?:ออก|ถึง|ต่อเครื่อง) \d{1,2}:\d{2}$/.test(x.trim())).join(" · ");
@@ -306,7 +306,7 @@ function openSheet(idx) {
   if (k !== "air" && enName(p)) B("lang", "🔤", "คัดลอก<br>ชื่ออังกฤษ", `data-copy="${esc(enName(p))}"`);
   const grp = (t, items) => items.length ? `<div class="sh-g"><div class="sh-gh">${t}</div><div class="sh-grid">${items.join("")}</div></div>` : "";
   const airG = k === "air" && !isExtra && typeof airMenuHTML === "function" ? airMenuHTML(p) : "";
-  const edit = k === "stop" && !isExtra ? `<button class="sh-item sh-edit" data-edit="${i}"><i>✏️</i>แก้ไขสถานที่นี้</button>${typeof pinPriv === "function" && (p.kind || "stop") === "stop" ? `<button class="sh-item sh-edit" data-pin="${i}"><i>📍</i>${jp ? "แก้หมุดบนแผนที่" : "แก้หมุด / ให้ตรงกับ Amap"}</button>` : ""}` : "";
+  const edit = k === "stop" && !isExtra ? `<button class="sh-item sh-edit" data-edit="${i}"><i>✏️</i>แก้ไขสถานที่นี้</button>${typeof pinPriv === "function" && (p.kind || "stop") === "stop" ? `<button class="sh-item sh-edit" data-pin="${i}"><i>📍</i>${jp ? "แก้หมุดบนแผนที่" : "แก้หมุด / ให้ตรงกับ Amap"}</button>` : ""}${S.days.length > 1 && typeof mvdOpen === "function" ? `<button class="sh-item sh-edit" data-mday="${i}"><i>📅</i>ย้ายไปวันอื่น</button>` : ""}` : k === "hotel" && p._ho && !isExtra && typeof hoNoteHTML === "function" ? `<button class="sh-item sh-edit" data-hpin="${p._ho}"><i>📍</i>${p.ll ? "แก้หมุดที่พัก" : "ปักหมุดที่พัก"}</button>` : "";
   sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(k === "air" ? p.zh : cardNames(p).sub || p.zh)}</div>${airG}${grp("🧭 ไปที่นี่" + (from ? ` <small>จาก${esc(from)}</small>` : ""), G.nav)}${grp("ℹ️ ข้อมูล & รีวิว", G.info)}${typeof sxHTML === "function" ? sxHTML(p.zh, !jp) : ""}${!jp && typeof cnBookHTML === "function" ? cnBookHTML(p) : ""}${grp(jp ? "🗣️ ภาษาญี่ปุ่น" : "🗣️ ภาษาจีน", G.lang)}${edit}<p class="sh-note">⭐ = สำหรับสมาชิก${jp ? "" : " · Google Maps ต้องมี eSIM/VPN · 小红书 ต้องมีแอป/ล็อกอิน"}</p>`);
 }
 /* ปุ่ม "← ย้อนกลับ" ในหน้าต่างของสถานที่: ปกติปิดกลับหน้าแผน ถ้าเปิดต่อจากเมนู ⋯ ให้กลับไปเมนูนั้น */
@@ -786,7 +786,7 @@ function endDrag() {
   const { from, to, stops } = DRAG; DRAG = null; document.body.classList.remove("is-dragging");
   if (to !== from) {   // from/to = ลำดับในการ์ดสถานที่ · สนามบินที่คั่นอยู่ไม่ขยับ
     const pts = S.days[cur].points, all = stops.map(s => pts[+s.dataset.pi]), p = all[from], rest = all.filter(x => x !== p), ref = rest[to];
-    pts.splice(pts.indexOf(p), 1); pts.splice(ref ? pts.indexOf(ref) : pts.indexOf(rest[rest.length - 1]) + 1, 0, p); save(); haptic(); toast("สลับลำดับแล้ว"); }
+    pts.splice(pts.indexOf(p), 1); pts.splice(ref ? pts.indexOf(ref) : pts.indexOf(rest[rest.length - 1]) + 1, 0, p); if (typeof rpJoin === "function") rpJoin(S.days[cur]); save(); haptic(); toast("สลับลำดับแล้ว"); }
   const y = scrollY; renderDays(); scrollTo(0, y);
 }
 document.addEventListener("pointerup", endDrag);
@@ -841,8 +841,8 @@ document.addEventListener("click", e => {
   if (t.dataset.pg) return showPhrase(fillPhrase(phrasesNow()[+t.dataset.pg].items[+t.dataset.pi], langPlace));
   if (t.dataset.go) { cur = +t.dataset.go; renderChips(); renderDays(); show("days"); return; }
   if (t.dataset.mv) { const i = +t.dataset.i, by = +t.dataset.mv, a = S.days[cur].points; let j = i + by; if (j < 0 || j >= a.length) return; if (a[j].kind === "air") while (a[j + by] && a[j + by].kind === "air") j += by;   // ข้ามสนามบินทั้งชุด ไม่แทรกกลางเที่ยวบิน
-    const [p] = a.splice(i, 1); a.splice(j, 0, p); save(); renderDays(); return; }
-  if (t.dataset.del) { const a = S.days[cur].points, i = +t.dataset.del; confirmDlg("ลบ \"" + a[i].name + "\" ออกจากแผนวันนี้?", () => { if (typeof flAirOff === "function") flAirOff(a[i]); a.splice(i, 1); save(); renderDays(); }); return; }
+    const [p] = a.splice(i, 1); a.splice(j, 0, p); if (typeof rpJoin === "function") rpJoin(S.days[cur]); save(); renderDays(); return; }
+  if (t.dataset.del) { const a = S.days[cur].points, i = +t.dataset.del; confirmDlg("ลบ \"" + a[i].name + "\" ออกจากแผนวันนี้?", () => { if (typeof flAirOff === "function") flAirOff(a[i]); a.splice(i, 1); if (typeof rpJoin === "function") rpJoin(S.days[cur]); save(); renderDays(); }); return; }
   if (t.dataset.addx) {   // แทรกต่อจากจุดที่ใกล้ที่สุดในวัน (ไม่ต่อท้ายเสมอ กันเส้นทางวิ่งกลับไปกลับมา)
     const day = S.days[cur], x = day.extra.splice(+t.dataset.addx, 1)[0]; delete x.kind;
     let at = day.points.length;

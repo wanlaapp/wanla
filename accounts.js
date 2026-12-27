@@ -188,7 +188,7 @@ function cloudMerge(base, loc, cl) {
    
     const t = {}, b1 = b || {}; new Set([...Object.keys(c), ...Object.keys(l)]).forEach(k => { t[k] = three(l[k], c[k], b1[k]); }); t.data = {};
     const ld = l.data || {}, cd = c.data || {}, bd = b1.data || {}; new Set([...Object.keys(cd), ...Object.keys(ld)]).forEach(k => { t.data[k] = cloudMix(ld[k], cd[k], bd[k]); });
-    t.data.days = stMerge({ meta: {}, days: bd.days || [] }, { meta: {}, days: ld.days || [] }, { meta: {}, days: cd.days || [] }, { role: "owner", localAt: 2, remoteAt: 1, point: typeof rpMergeIds === "function" ? rpMergeIds : null, apart: typeof rpApart === "function" ? rpApart : null, left: typeof rpLeft === "function" ? rpLeft : null }).merged.days; if (/^\d{4}-\d\d-\d\d$/.test(t.start || "")) stRenumber(t.data.days, t.start, dayLabels); return t;
+    t.data.days = stMerge({ meta: {}, days: bd.days || [] }, { meta: {}, days: ld.days || [] }, { meta: {}, days: cd.days || [] }, { role: "owner", localAt: 2, remoteAt: 1, point: typeof rpMergeIds === "function" ? rpMergeIds : null, apart: typeof rpApart === "function" ? rpApart : null, left: typeof rpLeft === "function" ? rpLeft : null }).merged.days; stMoveTicks(t.data, bd.days, t.data.days); if (/^\d{4}-\d\d-\d\d$/.test(t.start || "")) stRenumber(t.data.days, t.start, dayLabels); return t;
   }).filter(Boolean);
   return JSON.parse(JSON.stringify(out));
 }

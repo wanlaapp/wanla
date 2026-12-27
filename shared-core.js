@@ -20,7 +20,7 @@ const stHasSy = d => JSON.stringify(d || {}).includes('"sy":1');
 const stShareOf = s => { const o = {}; ST_CATS.forEach(k => { o[k] = !!(s && s[k]); }); return o; };
 
 /* โรงแรมในวัน = จุด kind:"hotel" ใน start / end / after */
-const stIsHotel = p => !!p && p.kind === "hotel";
+const stIsHotel = p => !!p && p.kind === "hotel", stHoSame = (a, b) => (a.zh || a.name) === (b.zh || b.name);
 function stStripHotels(day) {
   const d = stClone(day);
   if (stIsHotel(d.start)) delete d.start;
@@ -176,8 +176,13 @@ function stMergeList(l, r, b, localWins, hit, o) {
   two.forEach(([k, y]) => { let at = ids.indexOf(k); if ((y.at || "") > (out.get(k).at || "")) at++; out.set(k + "+", y); ids.splice(at, 0, k + "+"); });
   return ids.map(k => out.get(k));
 }
+/* เครื่องหมาย "ไปแล้ว" (วัน|ชื่อ) ตามที่ที่ย้ายวันไป · days0 = ก่อนรวม · own = เครื่องหมายเป็นของเครื่องนี้คนเดียว (ทริปร่วม): เครื่องหมายค้างในวันใหม่ของการ์ดที่ลบไปนานแล้ว ไม่นับ */
+function stMoveTicks(data, days0, days, own) {
+  stMoves({ days: days0 }, { days }).forEach(m => [data.done, data.autoSeen].forEach(t => { const a = m.from + "|" + m.b.zh, b = m.to + "|" + m.b.zh; if (!t) return; if (own) delete t[b]; if (t[a] === undefined) return; if (t[b] === undefined) t[b] = t[a]; delete t[a]; }));
+}
 function stMergeDay(l, r, b, localWins, o) {
-  let clash = false; const quiet = (o && o.quiet) || [], hit = k => { if (!quiet.includes(k)) clash = true; }, day = stMergeObj(l, r, b, localWins, ST_DAY_LISTS, hit);
+  let clash = false; const quiet = (o && o.quiet) || [], hit = k => { if (!quiet.includes(k)) clash = true; }, ho = ["start", "end"].filter(k => stIsHotel(l[k]) && stIsHotel(r[k]) && stHoSame(l[k], r[k])), day = stMergeObj(l, r, b, localWins, ST_DAY_LISTS.concat(ho), hit);
+  ho.forEach(k => { day[k] = stSameP(l[k], r[k]) ? l[k] : stMergeObj(l[k], r[k], b && stIsHotel(b[k]) && stHoSame(l[k], b[k]) ? b[k] : null, localWins, [], hit); });   // v165: ที่พักเดียวกัน เครื่องหนึ่งปักหมุด อีกเครื่องแก้เวลาในใบ = ได้ทั้งสองอย่าง
   ST_DAY_LISTS.forEach(k => { if (l[k] || r[k]) day[k] = stMergeList(l[k], r[k], b && b[k], localWins, hit, o); });
   return { day, clash };
 }
@@ -190,9 +195,30 @@ function stRenumber(days, start, label) {   // เลขวันและวั
   days.forEach((d, i) => { d.no = String(i + 1); Object.assign(d, label(start, i)); if (/^วันที่ \d+$/.test(d.title || "")) d.title = "วันที่ " + d.no; });
   return days;
 }
+/* v165: ย้ายสถานที่ไปวันอื่น = หายจากวันเดิม + โผล่ในวันใหม่ · อีกเครื่องแก้ใบเดิม (หรือแอปเพิ่งปักหมุดให้) หรือย้ายไปอีกวันพร้อมกัน เดิมเหลือสองใบคนละวัน
+   → เหลือใบเดียวในวันที่ย้ายไป พร้อมสิ่งที่อีกฝั่งแก้ · นับเฉพาะที่ที่มีใบเดียวทั้งทริป ไม่รวมตั๋ว/สนามบิน/ที่พัก */
+function stMoves(base, side) {
+  const cnt = days => { const m = new Map(); (days || []).forEach(d => (d.points || []).forEach(p => { if (!p || (p.kind || "stop") !== "stop" || p.bkId || p.pk || p.pub) return; const k = stPtKey(p), x = m.get(k); if (x) x.n++; else m.set(k, { n: 1, day: d.id, p }); })); return m; };
+  const b = cnt(base.days), s = cnt(side.days), out = new Map(); s.forEach((x, k) => { const y = b.get(k); if (y && y.n === 1 && x.n === 1 && y.day !== x.day) out.set(k, { from: y.day, to: x.day, b: y.p }); }); return out;
+}
+function stFollow(base, loc, rem, localWins) {
+  const ml = stMoves(base, loc), mr = stMoves(base, rem); if (!ml.size && !mr.size) return [loc, rem];
+  const L = Object.assign({}, loc, { days: stClone(loc.days || []) }), R = Object.assign({}, rem, { days: stClone(rem.days || []) });
+  const at = (side, id, k) => { const d = side.days.find(x => x.id === id), i = d ? (d.points || []).findIndex(p => stPtKey(p) === k) : -1; return i < 0 ? null : { a: d.points, i, p: d.points[i] }; };
+  const has = (side, id) => side.days.some(d => d.id === id), gone = [];
+  new Set([...ml.keys(), ...mr.keys()]).forEach(k => {
+    const l = ml.get(k), r = mr.get(k); if (l && r && l.to === r.to) return;
+    const mine = l && (!r || localWins), mv = mine ? l : r, w = at(mine ? L : R, mv.to, k), x = at(mine ? R : L, l && r ? (mine ? r : l).to : mv.from, k); if (!w || !x) return;
+    w.a[w.i] = stMergeObj(mine ? w.p : x.p, mine ? x.p : w.p, mv.b, localWins, [], () => { });
+    if (l && r) x.a.splice(x.i, 1); else { x.a[x.i] = stClone(mv.b); if (!has(mine ? L : R, mv.from)) gone.push([mine ? R : L, mv.from, k]); }   // เท่ากับฐาน = การเอาออกของฝั่งที่ย้ายมีผล
+  });
+  /* ฝั่งที่ย้ายลบวันเดิมทิ้งด้วย แต่อีกฝั่งแก้วันนั้นไว้ (วันจะกลับมาทั้งวัน): ใบที่ย้ายไปแล้วไม่กลับมาด้วย */
+  const kept = new Map(); gone.forEach(([side, id, k]) => { const d = side.days.find(x => x.id === id), b = (base.days || []).find(x => x.id === id), key = (side === L ? "L" : "R") + id; if (!kept.has(key)) kept.set(key, !stSameP(stDayBare(d), stDayBare(b))); if (kept.get(key)) d.points = d.points.filter(p => stPtKey(p) !== k); });
+  return [L, R];
+}
 function stMerge(base, loc, rem, o) {
   o = o || {}; base = base || { days: [], meta: {} };
-  const lat = +o.localAt || 0, rat = +o.remoteAt || 0, localWins = lat >= rat;
+  const lat = +o.localAt || 0, rat = +o.remoteAt || 0, localWins = lat >= rat, loc0 = loc, rem0 = rem; [loc, rem] = stFollow(base, loc, rem, localWins);
   const idx = a => new Map((a || []).map(d => [d.id, d]));
   const B = idx(base.days), L = idx(loc.days), R = idx(rem.days);
   const out = new Map(), conflicts = [];
@@ -246,8 +272,8 @@ function stMerge(base, loc, rem, o) {
     if (v) cr[k] = stClone(v);
   });
   if (Object.keys(cr).length) merged.crew = cr;
-  const needPush = o.role !== "viewer" && !stSameP(merged, rem);
-  return { merged, conflicts, needPush, changedLocal: !stSameP(merged, loc) };
+  const needPush = o.role !== "viewer" && !stSameP(merged, rem0);
+  return { merged, conflicts, needPush, changedLocal: !stSameP(merged, loc0) };
 }
 
 /* ลิงก์เชิญ: รหัสสุ่ม 20 ตัวอักษร (ไม่มี 0/O/1/I สับสน) · randomBytes ส่งเข้ามาเพื่อให้ทดสอบได้ */
