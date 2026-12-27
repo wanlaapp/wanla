@@ -116,7 +116,7 @@ function placeForm(idx, draft) {
     if (!editing) { const d = Object.assign({}, f, { ll: ll || null }); delete d.raw; if (!(await askFarOk(day, p.ll))) return placeForm(idx, d); }   // ไม่ยืนยัน = กลับไปฟอร์มเดิม ข้อมูลที่พิมพ์ไม่หาย
     if (!editing) dayAddPoint(day, p);
     save(); $("#dlg").close(); renderDays();
-    if (!editing && !p.ll) toast(pinWant(p) && pinRefs(day, dayCity(cur)).length ? "เพิ่มแล้ว แอปจะหาตำแหน่งให้จากชื่อ" : "เพิ่มแล้ว (ยังไม่มีพิกัด จึงไม่ขึ้นบนแผนที่)");
+    if (!editing && !p.ll) toast(pinWant(p) && pinRefs(day, pinDay(cur)).length ? "เพิ่มแล้ว แอปจะหาตำแหน่งให้จากชื่อ" : "เพิ่มแล้ว (ยังไม่มีพิกัด จึงไม่ขึ้นบนแผนที่)");
   };
 }
 const addPlaceDialog = () => placeForm(null);

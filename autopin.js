@@ -106,8 +106,8 @@ const pinPriv = p => !!(p.rsv || p.bkId || p.pub || p.pk);
 /* ชื่อที่ดูเป็นเรื่องส่วนตัว (เบอร์โทร เลขห้อง/ตึก บ้าน/ชื่อคนรู้จัก โน้ตไทย) = ไม่ส่งออกจากเครื่องเลย ไม่ว่าค้นหมุดหรือแบ่งหมุด */
 const PIN_KIN = "我|咱|朋友|同事|同学|亲戚|邻居|客户|先生|小姐|太太|师傅|老师|医生|经理|爸|妈|父|母|娘|爷|奶|姥|外公|外婆|婆婆|公公|岳|叔|伯|舅|姑|姨|哥|姐|弟|妹|老公|老婆|男友|女友|儿子|女儿|孩子";
 const PIN_PRIV = new RegExp(["[\\u0e00-\\u0e7f@]", "(?:\\d[\\s\\-–_./()（）+]*){5}", "(?:[零一二三四五六七八九〇幺]\\s*){7}",
-  "[\\d一二三四五六七八九十]\\s*(?:栋|幢|单元|室|户|弄)", "[\\d一二三四五六七八九十]\\s*(?:号楼|层)|[\\d一二三四五六七八九十]楼$|\\d\\s*房|房间|#\\s*\\d{3,}|[)\\u3400-\\u9fff]\\s*[-–—]\\s*\\d{3,}", "[零一二三四五六七八九〇]{3,}\\s*(?:房|号)", "[\\u3400-\\u9fff)]\\s*[a-z]?\\d{3,5}\\s*(?:号|房|室)?\\s*[)]?$", "[(]\\s*(?:room|rm\\.?|房间?号?)?\\s*[a-z]?\\d{3,5}\\s*[)]", "(?:^|[^a-z])(?:room|rm|apt|apartment|pin|code|tel)(?![a-z])|wi-?fi|password|passcode|whatsapp|line\\s*id", "单元", "(?:座|楼|号|附)\\s*\\d{2,}", "号附", "\\d\\s*[-–—]\\s*\\d{1,4}(?:$|\\D)", "(?:酒店|宾馆|民宿|公寓|客栈|旅馆|旅舍)\\s*\\d{3,4}(?!\\d)", "小区.*\\d",
-  "微信|加微|weixin|wechat|\\bvx\\b|\\bqq\\b|电话|手机|密码|门锁|快递", "房东|女士|司机|导游|对接人|联系人|订的|租的|出租[屋房]|宿舍|住所|住处|住址|寓所|地址|我的|我们", "家(?:里|中|楼上|楼下|门口|附近|对面|旁|隔壁|小区|地下|车库|阳台|院子)|的家(?!常|乡|宴|具|居|园)",
+  "[\\d一二三四五六七八九十]\\s*(?:栋|幢|单元|室|户|弄)", "[\\d一二三四五六七八九十]\\s*(?:号楼|层)|[\\d一二三四五六七八九十]楼$|\\d\\s*房|房间|#\\s*\\d{3,}|[)\\u3400-\\u9fff]\\s*[-–—]\\s*\\d{3,}", "[零一二三四五六七八九〇]{3,}\\s*(?:房|号)", "[\\u3400-\\u9fff)]\\s*[a-z]?\\d{3,5}\\s*(?:号|房|室)?\\s*[)]?$", "[(]\\s*(?:room|rm\\.?|房间?号?)?\\s*[a-z]?\\d{3,5}\\s*[)]", "(?:^|[^a-z])(?:room|rm|apt|apartment|pin|code|tel)(?![a-z])|wi-?fi|password|passcode|whatsapp|line\\s*id", "单元", "(?:座|楼|号|附)\\s*\\d{2,}", "号附", "^[a-z]?(?:\\d{3,4}|[零一二三四五六七八九〇]{3,4})\\s*[\\u3400-\\u9fff].*(?:酒店|宾馆|民宿|公寓|客栈|旅馆|旅舍|饭店)", "\\d\\s*[-–—]\\s*\\d{1,4}(?:$|\\D)", "(?:酒店|宾馆|民宿|公寓|客栈|旅馆|旅舍)\\s*\\d{3,4}(?!\\d)", "小区.*\\d",
+  "微信|加微|weixin|wechat|\\bvx\\b|\\bqq\\b|电话|手机|密码|门锁|快递", "房东|女士|司机|导游|对接人|联系人|订的|租的|出租[屋房]|宿舍|住所|住处|住址|寓所|地址|我的|我们", "家(?:门|前|后|里|中|楼上|楼下|门口|附近|对面|旁|隔壁|小区|地下|车库|阳台|院子)|的家(?!常|乡|宴|具|居|园)",
   "(?:" + PIN_KIN + ")(?:的|们)*(?:家(?!常|乡|宴|具|居)|老?房子|房间|屋|公寓|住)", "的(?:老?房子|房间|公寓|住处|家$)", "^.{1,3}(?:先生|小姐|太太|师傅|老师|医生|经理|总)$", "^(?:小|老|阿)?[一-龥](?:哥|姐|叔|姨|伯)$"].join("|"), "i");
 const PIN_WAIPO = /^外婆家(?:[(（]?[^里中楼附对旁隔小的]*店[)）]?)?$/;   // ร้านอาหารชื่อดัง ไม่ใช่บ้านยาย
 /* ชื่อที่มีในข้อมูลสถานที่ของแอปอยู่แล้ว (公园1903, 成都339) = ที่สาธารณะ แม้หน้าตาเหมือนเลขห้อง */
@@ -118,7 +118,7 @@ function pinOwn(z) {
 }
 const pinSafe = zh => { const z = trad2simp(String(zh || "").normalize("NFKC")).trim(); if (pinOwn(String(zh || "").trim())) return /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]{2}/.test(z); return /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]{2}/.test(z) && (PIN_WAIPO.test(z) || (!PIN_PRIV.test(z) && !(/家$/.test(z) && !/^(?:宜家|全家|如家)$|(?:之|酒|人|厨|农|皇|专|商|百|名|大赢|艺术|画|作)家$/.test(z)))); };
 /* ไม่ใช่เรื่องส่วนตัวชัดๆ แต่ก็ไม่ชัดว่าสาธารณะ: ที่อยู่มีเลขที่ โน้ตหลายคำ โรงเรียนลูก ที่ทำงาน หมู่บ้าน */
-const PIN_VAGUE = new RegExp("我|咱|朋友|同事|同学|客户|住的|开的|做的|(?:先生|小姐|太太|老师|医生)的|\\d\\s*号(?!门|线|码头|航站楼|院|店|仓|公路|桥|馆|公园|坑)|[\\u3400-\\u9fff]\\s+[^\\s(（]|公司|单位|办公|工作室|幼儿园|小学|中学|墓地|医院|诊所|门诊|化疗|体检|产检|(?:花园|小区|家园|嘉园|名邸|新村|华庭|雅居|公寓|苑)$|^(?:" + PIN_KIN + ")(?!.*(?:店|馆|粉|面|鱼|虾|锅|串|菜|饭|饺|烧烤|蹄花|肉|鸡|鸭|汤|茶|咖啡|坊|味道|抄手)$)");
+const PIN_VAGUE = new RegExp("[一二三四五六七八九十百]\\s*号(?!门|线|码头|航站楼|院|店|仓|公路|桥|馆|公园|坑)|上班|下班|집$|우리|엄마|아빠|친구|の家|実家|自宅|我|咱|朋友|同事|同学|客户|住的|开的|做的|(?:先生|小姐|太太|老师|医生)的|\\d\\s*号(?!门|线|码头|航站楼|院|店|仓|公路|桥|馆|公园|坑)|[\\u3400-\\u9fff]\\s+[^\\s(（]|公司|单位|办公|工作室|幼儿园|小学|中学|墓地|医院|诊所|门诊|化疗|体检|产检|(?:花园|小区|家园|嘉园|名邸|新村|华庭|雅居|公寓|苑)$|^(?:" + PIN_KIN + ")(?!.*(?:店|馆|粉|面|鱼|虾|锅|串|菜|饭|饺|烧烤|蹄花|肉|鸡|鸭|汤|茶|咖啡|坊|味道|抄手)$)");
 /* หน้าตาชื่อร้าน/ที่เที่ยวปกติ: (798/M50/OPPO) + จีนล้วน + (สาขา) · มีเลขหรืออังกฤษแทรกตรงอื่น = อาจเป็นเลขห้อง/โน้ต ให้กดค้นเอง */
 const PIN_NEAT = /^(?!.*\d{5})(?!.*(?:楼上|楼下|旁边|隔壁)$)(?:[a-z0-9%&'\-.]{1,12} ?)?[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af·・]+(?:\s?[(][\u3400-\u9fff·]{1,14}(?:店|馆|广场|城|场|楼)[)])?$/i;
 /* ชื่อที่เห็นชัดว่าเป็นสถานที่สาธารณะ (มีคำว่า ร้าน วัด ถนน พิพิธภัณฑ์ ...) = ค้น/แบ่งให้เองได้ · ชื่อที่พิมพ์เองแล้วดูไม่ออก = ต้องกดค้นเอง */
@@ -126,8 +126,13 @@ const PIN_PUB = /店|馆|院|寺|庙|庵|观|宫|殿|塔|园|山|峰|岭|湖|河
 const pinPublic = (zh, clip) => pinSafe(zh) && (!!clip || pinOwn(String(zh).trim()) || (z => PIN_NEAT.test(z) && PIN_PUB.test(z) && (PIN_WAIPO.test(z) || !PIN_VAGUE.test(z)))(trad2simp(String(zh).normalize("NFKC")).trim()));   // clip = ชื่อที่อ่านมาจากคลิปสาธารณะ
 const pinWant = p => !!p && (p.kind || "stop") === "stop" && !p.ll && !p.noPin && !pinPriv(p) && pinPublic(p.zh, p.clip);
 const pinTrip = () => { const t = typeof hasTrips === "function" && hasTrips() ? activeTrip() : null; return t && !(t.shared && t.shared.role === "viewer") ? t : null; };
+/* เมืองของวันสำหรับหาหมุด: วันที่ตั้งเป็น "เมืองอื่น" ห้ามใช้เมืองหลักของทริปแทน (Zhongshan Park ที่ชิงเต่าเคยไปโดนสถานีชื่อเดียวกันที่เซี่ยงไฮ้) · ทริป "เมืองอื่น" ดูจากจุดที่คนปักไว้ในวันนั้น ไม่นับสนามบิน */
+function pinDay(di) {
+  const d = S.days[di], t = activeTrip(); if (d && d.city) return CITIES[d.city] ? d.city : "other"; if (t.city && t.city !== "other") return t.city;
+  return guessCity({ days: [{ points: d ? [d.start, ...d.points, d.end].filter(p => p && p.ll && p.kind !== "air" && !pinKind(p)) : [] }] }) || "other";
+}
 /* เมืองที่ใช้หา: เมืองของคลิปมาก่อนเมืองของวัน */
-const pinWhere = (p, di) => p.cty || dayCity(di);
+const pinWhere = (p, di) => p.cty || pinDay(di);
 /* จุดเทียบว่าอยู่แถวนี้จริง: ใจกลางเมืองของวัน + จุดที่มีหมุดแล้วของวันนั้น */
 function pinRefs(day, city, cty) {
   if (cty && cty !== city) return pinCity(cty) ? [GEO.fromWgs(CITIES[cty].center, countryOfCity(cty))] : [];
@@ -143,7 +148,7 @@ function pinMissAdd(k) {
 function pinTodo() {
   const m = new Map(); S.days.forEach((d, di) => d.points.forEach(p => {
     if (!pinWant(p)) return; const city = pinWhere(p, di), k = pinKey(city, p.zh);
-    if (!m.has(k)) m.set(k, { k, zh: p.zh, tag: p.tag, city, near: p.near || "", refs: pinRefs(d, dayCity(di), city) });
+    if (!m.has(k)) m.set(k, { k, zh: p.zh, tag: p.tag, city, near: p.near || "", refs: pinRefs(d, pinDay(di), city) });
   }));
   return [...m.values()];
 }
@@ -178,7 +183,7 @@ async function pinRun() {
   const t = pinTrip(); if (!t) return;
   if (PIN_BUSY) { PIN_AGAIN = true; return; }   // เพิ่ม/เปลี่ยนชื่อ/สลับทริประหว่างค้น = ทำต่อให้เมื่อรอบนี้จบ
   if (typeof ppFlush === "function") ppFlush();   // หมุดที่ปักตอนไม่มีเน็ต ส่งเมื่อเปิดแอป/เน็ตกลับมา แม้ไม่มีอะไรต้องหา
-  let list = pinTodo(), more = false; const soft = typeof ppOn === "function" && ppOn() ? pinSoftTodo() : []; const book = typeof stnWant === "function" && S.days.some(d => d.points.some(stnWant)); if (!list.length && !soft.length && !book) return;
+  let list = pinTodo(), more = false; const soft = typeof ppOn === "function" && ppOn() ? pinSoftTodo() : []; const book = typeof stnWant === "function" && S.days.some((d, di) => d.points.some(p => stnWant(p, di))); if (!list.length && !soft.length && !book) return;
   PIN_BUSY = true; PIN_AGAIN = false; let done = 0, rough = 0;
   const put = async found => { const n = await pinWhenIdle(() => pinApply(t.id, found)); done += n[0]; rough += n[1]; };
   try {
@@ -259,14 +264,14 @@ function pinNoteHTML(p, i, open) {
   if (!p.ll) { const k = pinKey(pinWhere(p, cur), p.zh), s = pinMissText(k); return `<button type="button" class="pt-note noll pin-note" data-pin="${i}" data-pink="${esc(k)}" data-pint="${esc(s)}">${s}</button>`; }
   if (kd === "area") return `<button type="button" class="pt-note pin-note" data-pin="${i}">📍 <span>หมุดโดยประมาณ แถว</span> ${esc(p.llAuto[3] || p.zh)} · <span>แตะเพื่อตรวจ</span></button>`;
   if (kd === "stn2") return open ? `<button type="button" class="pt-note pin-note" data-pin="${i}">📍 ${esc(p.llAuto[3])}</button>` : "";
-  if (kd === "stn") return `<button type="button" class="pt-note pin-note" data-pin="${i}">📍 ${esc(p.llAuto[3])}${(e => e ? ` (${esc(e)})` : "")(stnEn(p, dayCity(cur)))} · <span>หมุดอยู่กลางสถานี แตะเพื่อตรวจ</span></button>`;
+  if (kd === "stn") return `<button type="button" class="pt-note pin-note" data-pin="${i}">📍 ${esc(p.llAuto[3])}${(e => e ? ` (${esc(e)})` : "")(stnEn(p, pinDay(cur)))} · <span>หมุดอยู่กลางสถานี แตะเพื่อตรวจ</span></button>`;
   if (kd === "crowd") return `<button type="button" class="pt-note pin-note" data-pin="${i}">📍 <span>${+p.llAuto[3] > 1 ? `มีคนปักไว้ ${+p.llAuto[3]} คน อาจเป็นคนละสาขา` : "มีคนปักไว้ 1 คน ยังไม่มีคนยืนยัน"}</span> · <span>แตะเพื่อตรวจ</span></button>`;
   if (kd === "crowd2") return open ? `<button type="button" class="pt-note pin-note" data-pin="${i}">📍 ${`ผู้ใช้ ${+p.llAuto[3] || 2} คนปักตรงกัน`}</button>` : "";
   if (kd === "shop") return `<button type="button" class="pt-note pin-note" data-pin="${i}">📍 <span>ปักจากชื่อร้าน อาจเป็นคนละสาขา</span> · <span>แตะเพื่อตรวจ</span></button>`;
   return open ? `<button type="button" class="pt-note pin-note" data-pin="${i}">📍 <span>แอปปักให้จากชื่อ</span> · <span>แตะเพื่อตรวจ</span></button>` : "";
 }
 const pinWhyHTML = (p, kd) => kd === "area" ? (near => near === p.zh ? `<span>ปักตามสถานีหรือร้านที่มีชื่อนี้ อาจห่างจากที่จริงได้ 1 กม. หรือมากกว่า</span>` : `<span>ไม่เจอชื่อนี้ในแผนที่ จึงปักไว้แถว</span> ${esc(near)} <span>อาจห่างจากที่จริงได้ 1 กม. หรือมากกว่า</span>`)(p.llAuto[3] || p.zh)
-  : /^stn/.test(kd) ? `<span>อ่านจากใบจองได้เป็น</span> <b>${esc(p.llAuto[3])}</b>${(e => e ? ` (${esc(e)})` : "")(stnEn(p, dayCity(cur)))} <span>หมุดอยู่กลางสถานี ไม่ใช่ตัวทางออก กด “พาไปเลย” จะให้ Amap ค้นทางออกนี้ · เทียบกับใบจองก่อนวันเดินทาง</span>`
+  : /^stn/.test(kd) ? `<span>อ่านจากใบจองได้เป็น</span> <b>${esc(p.llAuto[3])}</b>${(e => e ? ` (${esc(e)})` : "")(stnEn(p, pinDay(cur)))} <span>หมุดอยู่กลางสถานี ไม่ใช่ตัวทางออก กด “พาไปเลย” จะให้ Amap ค้นทางออกนี้ · เทียบกับใบจองก่อนวันเดินทาง</span>`
   : kd === "shop" ? "ปักจากร้านชื่อเดียวกันในแผนที่ ถ้าร้านนี้มีหลายสาขา ตรวจว่าใช่สาขาที่จะไป"
   : kd === "crowd" && +p.llAuto[3] > 1 ? `<span>ผู้ใช้ ${+p.llAuto[3]} คนปักไว้ที่จุดนี้ ร้านอาจมีหลายสาขา ตรวจว่าใช่สาขาที่จะไป</span>`
   : kd === "crowd" ? "<span>ผู้ใช้คนหนึ่งปักไว้ตรงนี้ ยังไม่มีคนยืนยัน ถ้าถูกกดยืนยัน คนถัดไปจะได้ไม่ต้องตรวจอีก</span>"
@@ -276,7 +281,7 @@ let PIN_SEQ = 0, PIN_DLG = null;
 function pinDialog(i) {
   const day = S.days[cur], p = day && day.points[i]; if (!p) return;
   if (!pinTrip()) return toast("ทริปนี้ดูอย่างเดียว แก้หมุดไม่ได้");
-  const priv = pinPriv(p), kd = pinKind(p), city = pinWhere(p, cur), refs = pinRefs(day, dayCity(cur), city), my = ++PIN_SEQ, nav = navName(placeCountry(p)), dl = $("#dlg");
+  const priv = pinPriv(p), kd = pinKind(p), city = pinWhere(p, cur), refs = pinRefs(day, pinDay(cur), city), my = ++PIN_SEQ, nav = navName(placeCountry(p)), dl = $("#dlg");
   const canPick = !!BM.get("day") && !!document.getElementById("v-days").querySelector(".bmap");
   const left = pinLeft().length, stn = priv && typeof stnFind === "function" ? stnFind(stnRaw(p) || p.zh, city) : null, bookZh = pinZh(p);
   dlg(`<h3 style="margin-top:0">📍 ตำแหน่งบนแผนที่</h3>${left > 1 ? `<p class="mut" style="margin:0 0 6px;font-size:15px">วันนี้ยังต้องตรวจหมุด ${left} ที่</p>` : ""}<p style="margin:0 0 10px;font-size:15px"><b>${esc(String(p.name).split(" · ")[0])}</b>${!String(p.name).includes(p.zh) ? ` <span class="mut">${esc(p.zh)}</span>` : ""}</p>

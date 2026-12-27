@@ -270,11 +270,24 @@ export const cases = [
   ["v164 ชื่อที่พิมพ์เองแล้วดูไม่ออกว่าเป็นที่สาธารณะไม่ถูกส่งไปค้นเอง ต้องกดค้น · ชื่อส่วนตัวไม่ส่งเลย · ชื่อจากคลิปค้นให้", async()=>{
     fresh();const ph=photonSearch,no=nominatimSearch,w=n=>new Promise(r=>setTimeout(r,n)),out=[],o=[],q=s=>document.querySelector(s);photonSearch=async z=>{out.push(z);return[]};nominatimSearch=async z=>{out.push(z);return[]};PIN_DOWN=0;PIN_LATER.clear();localStorage.removeItem(PIN_MISS_KEY);
     try{
-      const priv=["锦绣测试3栋2单元501室","张三家楼下","姥姥家附近","陈小姐住址","王姐１３８１２３４５６７８","微信ceshi88","张师傅 138-1234-5678","李姐家","岳母家","测试花园12号楼804","王哥 一三八一二三四五六七八","妹妹租的房子","A座1203室","锦测宾馆1208房","如测酒店 1512","测试花园3-502","测试路12号5楼502","国测广场B座1806","房东李女士 锦测花园","门锁密码8842 测试花园","一三八 〇〇一三 八〇〇〇 王哥","张测的公寓","测试花满庭5栋1单元","川测假日酒店（1608）","川测假日酒店 (Room 1608)","城测维也纳酒店(锦江店)1208","锦测民宿(PIN 8842)","锦測民宿(門鎖密碼8842)","小测的家(锦江区)","亚测酒店三零二房","丽测公寓A1502","测试长岛八号楼","老测家地下车库","茶馆(wifi: test2024)"],pub=["今今转转自助小火锅","外婆家","小米之家","奶奶的家常菜","老家肉饼","李家大院","杨家坪步行街","1933老场坊","太古里","张师傅牛肉面"];
-      o.push(!priv.filter(z=>pinSafe(z)).length||priv.filter(z=>pinSafe(z)),!pub.filter(z=>!pinPublic(z)).length||pub.filter(z=>!pinPublic(z)),!pinPublic("蜀测侠")&&pinPublic("蜀测侠",1)&&!["测试路12号","我公司楼下","女儿幼儿园","爷爷墓地","锦测花园","华测医院化疗室","泰国朋友阿Nok住的酒店","我妈做的菜馆"].some(z=>pinPublic(z))&&["公园1903","成都339","全聚德","% Arabica","龙抄手"].filter(z=>/[一-龥]{2}/.test(z)).every(z=>pinPublic(z)||z==="成都339"));
+      const priv=["锦绣测试3栋2单元501室","张三家楼下","姥姥家附近","陈小姐住址","王姐１３８１２３４５６７８","微信ceshi88","张师傅 138-1234-5678","李姐家","岳母家","测试花园12号楼804","王哥 一三八一二三四五六七八","妹妹租的房子","A座1203室","锦测宾馆1208房","如测酒店 1512","测试花园3-502","测试路12号5楼502","国测广场B座1806","房东李女士 锦测花园","门锁密码8842 测试花园","一三八 〇〇一三 八〇〇〇 王哥","张测的公寓","测试花满庭5栋1单元","川测假日酒店（1608）","川测假日酒店 (Room 1608)","城测维也纳酒店(锦江店)1208","锦测民宿(PIN 8842)","锦測民宿(門鎖密碼8842)","小测的家(锦江区)","亚测酒店三零二房","丽测公寓A1502","测试长岛八号楼","老测家地下车库","茶馆(wifi: test2024)","1208 锦测宾馆","8012桔测酒店","B1503 亚测酒店","一二零八锦测宾馆","李测家门前的面馆"],pub=["今今转转自助小火锅","外婆家","小米之家","奶奶的家常菜","老家肉饼","李家大院","杨家坪步行街","1933老场坊","太古里","张师傅牛肉面"];
+      o.push(!priv.filter(z=>pinSafe(z)).length||priv.filter(z=>pinSafe(z)),!pub.filter(z=>!pinPublic(z)).length||pub.filter(z=>!pinPublic(z)),!pinPublic("蜀测侠")&&pinPublic("蜀测侠",1)&&!["测试路12号","我公司楼下","女儿幼儿园","爷爷墓地","锦测花园","华测医院化疗室","泰国朋友阿Nok住的酒店","我妈做的菜馆","玉测南路七十六号","李测上班的酒店","우리집"].some(z=>pinPublic(z))&&["公园1903","成都339","全聚德","% Arabica","龙抄手"].filter(z=>/[一-龥]{2}/.test(z)).every(z=>pinPublic(z)||z==="成都339"));
       S.days[0].points.push(...["张师傅 138-1234-5678","蜀测侠"].map(z=>({tag:"eat",name:z,zh:z})),{tag:"eat",name:"川测侠",zh:"川测侠",clip:1});save();show("days");cur=0;renderDays();clearTimeout(PIN_T);await pinRun();await w(50);const at=z=>S.days[0].points.findIndex(p=>p.zh===z);o.push(out.includes("川测侠")&&!out.some(z=>/138|蜀测/.test(z)));
       out.length=0;pinDialog(at("张师傅 138-1234-5678"));await w(80);o.push(!out.length&&!q("[data-pinfind]")&&/ข้อมูลส่วนตัว/.test(q("#pin-res").textContent));$("#dlg").close();
       pinDialog(at("蜀测侠"));await w(80);o.push(!out.length&&!!q("[data-pinfind]"));q("[data-pinfind]").click();await w(80);o.push(out.includes("蜀测侠"));$("#dlg").close();
       return o.every(x=>x===true)||[o,out]
     }finally{photonSearch=ph;nominatimSearch=no;if(q("#dlg").open)q("#dlg").close();fresh()}}],
+  ["v164 วันที่ตั้งเป็น \"เมืองอื่น\" ไม่ใช้เมืองหลักของทริปมาปัก · ย้ายใบจองไปวันของอีกเมือง หมุดหาใหม่ · หมุดที่คนปักเองอยู่ที่เดิม", async()=>{
+    fresh();const o=[],ph=photonSearch,no=nominatimSearch;photonSearch=async()=>[];nominatimSearch=async()=>[];
+    try{
+      for(const c of ["shanghai","beijing","chengdu","hangzhou"])await pinData(c);S.days[0].city="shanghai";S.days[1].city="other";S.days[2].city="hangzhou";S.days[3].city="beijing";save();
+      const c=()=>S.days.flatMap(d=>d.points).find(p=>p.rsv==="z"),set=async(f)=>{const b=Object.assign(rsvLoad()[0]||R({id:"z",type:"transfer",title:"Test Tour",time:"08:00"}),f);rsvSave([b]);show("days");clearTimeout(PIN_T);await pinRun();return c()};
+      let p=await set({date:"2099-01-02",pickup:"Zhongshan Park Station Exit B"});o.push(pinDay(1)==="other",!!p&&!p.ll);
+      S.days[1].points.push({tag:"see",name:"中山公园",zh:"中山公园"});clearTimeout(PIN_T);await pinRun();o.push(!S.days[1].points.find(x=>x.zh==="中山公园").ll);
+      p=await set({date:"2099-01-01"});o.push(!!p.llAuto&&p.llAuto[3]==="中山公园地铁站B口");
+      p=await set({date:"2099-01-03",pickup:"人民广场地铁站9号口"});const h=p.ll&&p.ll.join();p=await set({date:"2099-01-01"});o.push(!!p.ll&&p.ll.join()!==h&&km(p.ll,GEO.wgs2gcj(CITIES.shanghai.center))<20);
+      p=await set({date:"2099-01-02"});o.push(!!p&&!p.ll);
+      p=await set({date:"2099-01-01"});p.ll=[121.4,31.2];delete p.llAuto;p.llFor=stnKeyOf(p);save();p=await set({date:"2099-01-04"});o.push(p.ll.join()==="121.4,31.2");
+      return o.every(Boolean)||[o,p]
+    }finally{photonSearch=ph;nominatimSearch=no;fresh()}}],
 ];
