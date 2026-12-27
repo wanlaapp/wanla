@@ -77,6 +77,8 @@ ok("v143: legs ของที่ไม่ใช่เที่ยวบิน�
   const g = await ask("good", "https://surl.amap.com/abCD12"); ok("amap: ล็อกอินแล้วได้พิกัด", g.status === 200 && (await g.json()).ll.join() === "104.076543,30.654321");
   seen.length = 0; ok("amap: ไม่ล็อกอิน = 401 และไม่เปิดลิงก์", (await ask("", "https://surl.amap.com/abCD12")).status === 401 && seen.length === 0); ok("amap: อ่านไม่ได้ = 422", (await ask("good", "https://surl.amap.com/noPos1")).status === 422);
   const pl = normalizeResult("clip", { city: "chengdu", places: [{ zh: "测试店", en: "", tag: "eat", known: "", sure: true, as: "", near: "测试广场".repeat(30) }, { zh: "乙店", tag: "eat" }] }).result.places;
+  const bus = normalizeResult("ticket", { is_ticket: true, type: "bus", from: "ทางออก B สถานีทดสอบ", from_zh: "测试地铁站B口", to: "X", to_zh: "测试山", date: "2099-01-01" }).result, htl = normalizeResult("ticket", { is_ticket: true, type: "hotel", place_zh: "H", from_zh: "x", date: "2099-01-01" }).result;
+  ok("v164: ชื่อจีนของจุดขึ้นรถส่งต่อเฉพาะใบรถ · prompt สั่งเลือกจุดที่จอง", bus.from_zh === "测试地铁站B口" && bus.to_zh === "测试山" && htl.from_zh === "" && /PICK-UP POINT RULE/.test(src));
   ok("v164: near ถูกส่งต่อและตัดความยาว ไม่มี = ว่าง", pl[0].near.length === 60 && pl[1].near === "");
 }
 console.log(bad ? `${bad} ล้มเหลว` : "ai-worker ผ่านทุกข้อ"); process.exit(bad ? 1 : 0);

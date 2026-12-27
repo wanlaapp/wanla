@@ -124,6 +124,14 @@ for (const scheme of ["light", "dark"]) {
     await page.click("#ay-y", { timeout: 3000 }); await page.waitForTimeout(200);
     if (await page.evaluate(() => ALL.trips.some(t => t.id === "smoke-del") || rsvCountOf("smoke-del") > 0)) errors.push("ลบทริปที่มีรายการจองไม่สำเร็จ");
   } catch (e) { errors.push("ลบทริป: " + e.message.slice(0, 600)); }
+  // v164: เปิดแอปใหม่ขณะที่แผนมีสถานที่ยังไม่มีหมุด/หมุดยังไม่แน่ (เดิมสคริปต์พังก่อนวาด หน้าแผนว่างเปล่า ลองในหน้าที่โหลดแล้วไม่เจอ)
+  try {
+    const keep = await page.evaluate(() => { const k = JSON.stringify([...Array(localStorage.length)].map((_, i) => localStorage.key(i)).map(n => [n, localStorage.getItem(n)])); const d = blankData("2099-01-01", 2), P = (zh, x) => Object.assign({ tag: "see", name: zh, zh }, x); d.days[0].points = [P("新建广场"), P("ร้านไม่มีหมุด"), P("某某测试小店", { rsv: "r" }), P("测试一", { ll: [104.07, 30.65], llAuto: [104.07, 30.65, "area", "测试"] }), P("测试二", { ll: [104.08, 30.65], llAuto: [104.08, 30.65, "crowd", 1] })]; ALL.trips = [{ id: "smoke-pin", name: "SMOKE-PIN", start: "2099-01-01", city: "chengdu", data: d }]; ALL.active = "smoke-pin"; setActiveData(d); save(); return k; });
+    const n0 = errors.length; await page.reload({ waitUntil: "load" }); await page.waitForTimeout(2500);
+    const st = await page.evaluate(() => ({ cards: document.querySelectorAll("#v-days .list > .stop").length, notes: document.querySelectorAll("#v-days .pin-note").length, ph: typeof showPhrase }));
+    if (errors.length > n0 || st.cards < 5 || st.notes < 4) errors.push("เปิดแอปใหม่ที่มีสถานที่ยังไม่มีหมุด: " + JSON.stringify(st));
+    await page.evaluate(k => { localStorage.clear(); JSON.parse(k).forEach(([a, b]) => localStorage.setItem(a, b)); window.__cdReloading = true; }, keep); await page.reload({ waitUntil: "load" }); await page.waitForTimeout(1500); await page.evaluate(async () => { document.querySelectorAll("#lang-pick,#ob,#start").forEach(x => x.remove()); await loadFood("chengdu"); await loadFood("beijing"); });   // ข้อมูลร้านโหลดก่อน ข้อถัดไปจำลอง fetch
+  } catch (e) { errors.push("เปิดแอปใหม่ (หมุด): " + e.message.slice(0, 300)); }
   // v142: ส่ง 4 รูปในหน้าการจอง (เซิร์ฟเวอร์จำลอง รับงานค้าง ≤ 3 มีงานเก่าค้าง 1) อ่านครบ 4 · ที่พักใน wizard บอกสาเหตุจริง
   const ph = await page.evaluate(async () => {
     const o = {}, keep = { ACCT, sb, fetch: window.fetch, tok: acctToken, pw: CFG.paywall };

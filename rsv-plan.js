@@ -3,7 +3,8 @@
    ผูกกันด้วย rsv = id ของรายการจอง (สุ่ม ไม่มีความหมายในตัว) แตะเฉพาะของที่ผูกไว้ ไม่กวาดของที่ผู้ใช้ใส่เอง
    แผนรายวันซิงก์กับบัญชี/ทริปร่วมได้ จึงส่งไปแค่ ชื่อ วัน เวลา เส้นทาง · ห้ามใส่ รหัสจอง เบอร์โทร ราคา คนขับ เลขกรมธรรม์ โน้ต (ตรวจใน scripts/check-rsv-plan.mjs) */
 const rpOn = it => !!it && it.status !== "cancel";
-const rpZh = s => /[一-龥぀-ヿ]/.test(s || "") ? s : "";
+/* v164: ข้อความไทยปนจีน ("ทางออก E1 สถานีชุนซีลู่ (春熙路地铁站E1口)") ใช้เฉพาะชื่อจีน เอาไปค้นใน Amap/ให้คนขับดูได้ */
+const rpZh = s => { s = String(s || ""); if (!/[一-龥぀-ヿ]/.test(s)) return ""; return /[ก-๙]/.test(s) ? (s.match(/[一-龥぀-ヿ][一-龥぀-ヿA-Za-z0-9·]*/g) || [""]).sort((a, b) => b.length - a.length)[0] : s; };
 /* จุดที่ผูกกับการจองซึ่งไม่มีในเครื่องนี้ (แผนซิงก์มาจากอีกเครื่อง / ทริปสำเนา) = ไม่มีเจ้าของในเครื่องนี้ การจองที่ใส่ใหม่รับช่วงต่อได้ */
 /* v159: จุดเดียวมีเจ้าของได้หลายใบ (ทั้งคู่จองขบวน/ตั๋วเดียวกัน) · rsv = ใบแรก rsvCo = ใบอื่น · คนหนึ่งลบหรือย้ายใบของตัวเอง จุดยังอยู่ให้อีกคน */
 const rpIds = p => p && p.rsv ? [p.rsv].concat(Array.isArray(p.rsvCo) ? p.rsvCo.filter(x => typeof x === "string" && x !== p.rsv) : []) : [];
@@ -126,7 +127,7 @@ function rpNote(keep, p, skip) { const d = p && p.desc; if (!d || d === skip || 
 function rpCarry(to, from, a) {
   rpNote(to, from, a.desc); if (from.pub || rpIdOf(from) !== rpIdOf(to)) return;
   ["name", "zh"].forEach(f => { if (from[f] && from[f] !== a[f] && to[f] === a[f] && !(f === "name" && /^🚆 /.test(from.name))) to[f] = from[f]; });
-  ["en", "ll", "tag"].forEach(f => { if (from[f] !== undefined && (to[f] === undefined || f === "tag")) to[f] = JSON.parse(JSON.stringify(from[f])); });
+  ["en", "ll", "llAuto", "tag"].forEach(f => { if (from[f] !== undefined && (to[f] === undefined || f === "tag")) to[f] = JSON.parse(JSON.stringify(from[f])); });
   if (from.stay !== undefined && from.stay !== a.stay && (to.stay === undefined || to.stay === a.stay)) to.stay = from.stay;
   if (from.at && from.at !== from.bkAt && from.bkAt === a.at && to.at === to.bkAt) to.at = from.at;
 }

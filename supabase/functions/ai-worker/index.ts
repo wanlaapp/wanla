@@ -552,6 +552,8 @@ const TICKET_RESULT_SCHEMA = {
     end_time: { type: "STRING", description: "Arrival/end time in HH:MM (24h) or empty string" },
     from: { type: "STRING", description: "Origin IATA 3-letter airport code or station/pickup name, or empty string" },
     to: { type: "STRING", description: "Destination IATA 3-letter airport code or station/dropoff name, or empty string" },
+    from_zh: { type: "STRING", description: "Bus, shuttle, transfer and car bookings only: the boarding / pick-up point in Chinese (or the local script), including metro station and exit, e.g. 春熙路地铁站E1口. If the booking is shown in Thai or English, give the official Chinese name of that same place. Empty string if unsure." },
+    to_zh: { type: "STRING", description: "Bus, shuttle, transfer and car bookings only: the drop-off / return point in Chinese (or the local script). Empty string if unsure." },
     place_zh: { type: "STRING", description: "Hotel, attraction, transfer provider, or document name exactly as shown in the image, in ANY language (Chinese, English, or Thai). For hotel bookings this must be the hotel name whenever it is visible. Empty string only if no name is visible" },
     address_zh: { type: "STRING", description: "Address in local/original script, or empty string" },
     seat: { type: "STRING", description: "Seat/car/room number, or empty string" },
@@ -618,6 +620,7 @@ const PROMPT_TICKET =
   "CONNECTING FLIGHTS RULE: If the flight itinerary has multiple/connecting segments (ต่อเครื่อง / transit / layover), put EVERY segment in chronological order inside `legs` (up to 6 legs), each with ITS OWN flight number, origin, connection airport, departure time and arrival time. The arrival time of one leg and the departure time of the next leg at the connection airport are the most important values: look for them on every line, including small print, timelines, and layover rows (e.g. `转机`, `经停`, `Layover 2h 30m`). Never copy the overall journey times into a leg they do not belong to; if the connection airport or a time is truly not visible, use an empty string. For a round trip, list outbound legs first, then return legs. Use [] when it is not a flight. ALSO copy the first leg into top-level fields (`number`, `date`, `time`, `end_date`, `end_time`, `from`, `to`, `term_d`, `term_a`, `gate`, `seat`) for backward compatibility. " +
   "HOTEL NAMES: also fill `name_en`, `name_th`, `name_zh`. Never invent a different hotel or branch; leave `name_en`/`name_zh` empty when unsure. `name_th` may be a transliteration. " +
   "CAR RULE: rental cars and private charters are `car`; one-way airport/hotel pickups are `transfer`. `place_zh` = company, `from`/`to` = pickup/return place, `date`+`time` = pickup, `end_date`+`end_time` = return or end of charter, `car` = model/class/plate. " +
+  "PICK-UP POINT RULE: for buses, shuttles, transfers and cars, `from` is the boarding point this passenger booked, copied as shown including the metro station and exit (e.g. `ทางออก E1 สถานีรถไฟใต้ดินชุนซีลู่`), not just the city or route. When the page lists several boarding points and times, choose the one named in the booked option or matching the booked departure time. Put its official Chinese name in `from_zh` (e.g. 春熙路地铁站E1口) and the drop-off in `to_zh`; leave them empty when unsure. " +
   "INSURANCE RULE: travel insurance policies or certificates are `insurance`: `place_zh` = insurer, `number` = plan name, `ref` = policy/certificate number, `date`/`end_date` = coverage period, `hotline` = insurer's 24h emergency number, and `note_th`/`note_en` = main coverage limits (medical, trip delay, baggage). " +
   "VISA/eSIM RULE: `visa` and `esim`: `place_zh` = country/provider, `number` = plan (e.g. 10GB 7 days), `date`/`end_date` = validity. Never output visa or passport numbers. " +
   "CRITICAL PRIVACY RULE: NEVER include passenger/guest/driver names, national ID numbers, passport numbers, personal phone numbers, email addresses, or credit card numbers anywhere in any field or leg. Leave unreadable fields as empty strings; do not guess.";
@@ -763,6 +766,8 @@ export function normalizeResult(
       from: str(raw.from, 60) || (l0 ? l0.from : ""),
       to: str(raw.to, 60) || (l0 ? l0.to : ""),
       place_zh: scrubPII(str(raw.place_zh, 120)),
+      from_zh: ["bus", "ferry", "train", "transfer", "car"].includes(type) ? scrubPII(str(raw.from_zh, 80)) : "",
+      to_zh: ["bus", "ferry", "train", "transfer", "car"].includes(type) ? scrubPII(str(raw.to_zh, 80)) : "",
       address_zh: scrubPII(str(raw.address_zh, 160)),
       seat: scrubPII(str(raw.seat, 40)) || (l0 ? l0.seat : ""),
       ref: refClean,

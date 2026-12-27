@@ -1718,3 +1718,4 @@ input[type=date].fld::-webkit-date-and-time-value,input[type=time].fld::-webkit-
 .pin-acts .btn{min-height:44px;justify-content:center;text-align:center}
 #pin-res .sg-row{flex-wrap:wrap}#pin-res .sg-row .acts{margin:0;flex-wrap:nowrap}#pin-res .btn.sm{min-height:44px}
 .sh-edit+.sh-edit{margin-top:8px}
+.pin-sh{display:flex;align-items:center;gap:10px;min-height:44px;font-size:var(--f15,15px);line-height:1.4}.pin-sh input{flex:none;width:22px;height:22px;accent-color:var(--accent)}

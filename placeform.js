@@ -103,18 +103,19 @@ function placeForm(idx, draft) {
       if (!ll) return toast("อ่านตำแหน่งไม่ออก วางพิกัดแบบ ลองจิจูด,ละติจูด หรือลิงก์เต็ม"); }
     const auto = editing && pinKind(base), kept = !!ll && f.raw.trim() === fmtLL(base.ll);
     if (auto && kept && zh !== base.zh) ll = null;   // v164: หมุดนี้แอปหามาจากชื่อเก่า เปลี่ยนชื่อแล้วต้องหาใหม่
-    const p = editing ? base : {};
+    const p = editing ? base : {}, was = { zh: base.zh, ll: base.ll };
     const moved = editing && (zh !== base.zh || (ll && base.ll && (Math.abs(ll[0] - base.ll[0]) > 1e-6 || Math.abs(ll[1] - base.ll[1]) > 1e-6)) || (!!ll !== !!base.ll));
     Object.assign(p, { name, zh, tag: f.tag, desc: f.desc });
     if (f.en) p.en = f.en; else delete p.en;
-    if (editing && base.ll && !ll && !(auto && kept)) p.noPin = 1; else delete p.noPin;   // ลบพิกัดเอง = ไม่ต้องการหมุด แอปไม่ปักซ้ำ
+    if (ll || (editing && zh !== was.zh)) delete p.noPin; else if (was.ll && !(auto && kept)) p.noPin = 1;   // ลบพิกัดเอง = ไม่ต้องการหมุด แอปไม่ปักซ้ำ (แก้แค่โน้ตก็ยังไม่ปัก) · เปลี่ยนชื่อ = ที่ใหม่ หาให้อีกครั้ง
+    if (zh !== was.zh) { delete p.near; delete p.cty; }
     if (!(auto && kept && ll)) delete p.llAuto;
     if (ll) p.ll = ll; else delete p.ll;
-    if (moved) delete p.link;
+    if (moved) { delete p.link; if (editing && was.ll && typeof ppForget === "function") ppForget({ zh: was.zh }, pinWhere(p, cur)); }
     if (!editing) { const d = Object.assign({}, f, { ll: ll || null }); delete d.raw; if (!(await askFarOk(day, p.ll))) return placeForm(idx, d); }   // ไม่ยืนยัน = กลับไปฟอร์มเดิม ข้อมูลที่พิมพ์ไม่หาย
     if (!editing) dayAddPoint(day, p);
     save(); $("#dlg").close(); renderDays();
-    if (!editing && !p.ll) toast("เพิ่มแล้ว แอปจะหาตำแหน่งให้จากชื่อ");
+    if (!editing && !p.ll) toast(pinWant(p) && pinRefs(day, dayCity(cur)).length ? "เพิ่มแล้ว แอปจะหาตำแหน่งให้จากชื่อ" : "เพิ่มแล้ว (ยังไม่มีพิกัด จึงไม่ขึ้นบนแผนที่)");
   };
 }
 const addPlaceDialog = () => placeForm(null);

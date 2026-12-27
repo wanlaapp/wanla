@@ -14,7 +14,6 @@ function sunTimes(iso, lng, lat, tz) {
   return { rise: utc(720 - 4 * (lng + ha) - eq), set: utc(720 - 4 * (lng - ha) - eq) };
 }
 const mm2 = n => { n = Math.round(n); return String(Math.floor(n / 60) % 24).padStart(2, "0") + ":" + String(n % 60).padStart(2, "0"); };
-const dayCity = di => { const d = S.days[di]; return d && d.city && CITIES[d.city] ? d.city : cityOf(activeTrip()); };
 
 const AI_PREFS = [["photo", "📸 เน้นถ่ายรูปสวย"], ["crowd", "👥 เลี่ยงคนเยอะ"], ["walk", "🚶 เดินน้อย"], ["food", "🍜 เน้นของกิน"], ["kids", "🧒 มีเด็ก/ผู้สูงอายุ"]];
 const FILL_STYLES = [["food", "🍜 กิน"], ["cafe", "☕ คาเฟ่"], ["photo", "📸 ถ่ายรูป"], ["nature", "🌿 ธรรมชาติ"], ["culture", "🏯 วัฒนธรรม"], ["shop", "🛍️ ช้อป"], ["daytrip", "🚌 ทริปนอกเมือง"], ["thai", "🇹🇭 ฮิตในหมู่คนไทย"]];
@@ -531,6 +530,8 @@ function aiqDocKind(r) {
   if (/\be-?sim\b/i.test(t)) return "eSIM"; if (/\bvisa\b|วีซ่า|签证/i.test(t)) return "วีซ่า";
   return ty === "doc" ? "อื่นๆ" : "";
 }
+/* จุดขึ้น/ลงรถ: ข้อความบนใบจอง + ชื่อจีนที่ AI หาให้ */
+const aiqWithZh = (t, z) => !z || !/[一-龥぀-ヿ]/.test(z) || (t || "").includes(z) || /[一-龥぀-ヿ]/.test(t || "") ? t || z || "" : t ? t + " (" + z + ")" : z;
 const _aiqCleanAp = v => { const s = _aiqCleanStr(v, 60); return /^[A-Za-z]{3}$/.test(s) ? s.toUpperCase() : s; };
 /* ทุกขาบินในผลเดียว (legs[] ของ worker ใหม่ · ช่องรวมหลายขาของ worker เก่า · หมายเหตุ) fromTxt/toTxt = ข้อความเดิมเมื่อแปลงเป็นรหัสไม่ได้ */
 function aiqFlightRows(r) {
@@ -564,7 +565,7 @@ function aiqExtractBookingItems(r, expect) {
   if (ty === "flight" || (!ty && Array.isArray(r.legs) && r.legs.length)) return aiqExtractFlights(r);
   const pl0 = aiqPlace(r.place_zh), num = _aiqCleanStr(r.number, 40) || pl0.code, place = pl0.name, addr = _aiqCleanStr(r.address_zh, 160), ref = _aiqCleanStr(r.ref, 40), seat = _aiqCleanStr(r.seat, 40);
   const date = _aiqCleanDate(r.date), endDate = _aiqCleanDate(r.end_date), time = _aiqCleanTime(r.time), endTime = _aiqCleanTime(r.end_time);
-  const from = _aiqCleanAp(r.from), to = _aiqCleanAp(r.to), note = _aiqCleanStr(typeof LANG !== "undefined" && LANG === "en" && r.note_en ? r.note_en : r.note_th, 300);
+  const wz = (a, z) => aiqWithZh(_aiqCleanAp(a), _aiqCleanStr(z, 80)), from = wz(r.from, r.from_zh), to = wz(r.to, r.to_zh), note = _aiqCleanStr(typeof LANG !== "undefined" && LANG === "en" && r.note_en ? r.note_en : r.note_th, 300);
   const phone = _aiqCleanStr(r.hotline || r.phone, 40), kind = aiqDocKind(r), price = _aiqCleanStr(r.price, 60), freeCancel = _aiqCleanDate(r.free_cancel);
   if (!ty && !date && !num && !place && !ref) return [];
   if (aiqIsHotel(r, expect)) return [{ type: "hotel", name: aiqHotelName(r), nameEn: _aiqCleanStr(r.name_en, 120), nameTh: _aiqCleanStr(r.name_th, 120), zh: _aiqCleanStr(r.name_zh, 120) || (/[一-龥぀-ヿ]/.test(place) ? place : ""), cin: date, cout: endDate, tin: time, tout: endTime, addr, ref: ref || (aiqIsName(num) ? "" : num), room: seat, phone, price, freeCancel, note }];
@@ -685,7 +686,7 @@ function aiqJobsHTML(jobs) {
   return jobs.map(j => {
     const s = ST[j.status] || ["•", j.status], when = new Date(j.created_at), kind = JOB_KIND[j.kind || "clip"] || j.kind;
     const pl = j.status === "done" ? aiqPlaces(j) : [];
-    const res = j.status === "done" && j.kind === "menu" ? aiqMenuHTML(j) : j.status === "done" && j.kind === "ticket" ? aiqTicketHTML(j) : j.status === "done" ? (j.kind === "sign" ? aiqSignHTML(j) : aiqLinksHTML(j)) + (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? (pinKind(x) === "area" ? " · 📍 โดยประมาณ" : "") : " · เพิ่มแล้วแอปจะหาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("") : j.kind === "sign" ? "" : `<p class="mut" style="margin:4px 0 0;font-size:15px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:15px">${esc(JOB_ERR(j.error))}</p>` : "";
+    const res = j.status === "done" && j.kind === "menu" ? aiqMenuHTML(j) : j.status === "done" && j.kind === "ticket" ? aiqTicketHTML(j) : j.status === "done" ? (j.kind === "sign" ? aiqSignHTML(j) : aiqLinksHTML(j)) + (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? (pinKind(x) === "area" ? " · 📍 โดยประมาณ" : "") : (!x.city || CITIES[x.city] ? " · เพิ่มแล้วแอปจะหาตำแหน่งให้" : "")}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("") : j.kind === "sign" ? "" : `<p class="mut" style="margin:4px 0 0;font-size:15px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:15px">${esc(JOB_ERR(j.error))}</p>` : "";
     return `<div class="aiq-job"><div class="aiq-h"><span>${s[0]} ${kind} · ${s[1]}</span><span class="mut">${when.toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span><button class="aiq-del" data-aiqdel="${esc(j.id)}" aria-label="ลบงานนี้">✕</button></div>${res}</div>`;
   }).join("");
 }
@@ -859,7 +860,7 @@ addEventListener("load", () => {
    วิธีอ่านไปพร้อมดู: เห็นชื่อร้าน/ป้ายในคลิป → แคปหน้าจอ → กด "ส่งภาพแคป" ใต้คลิป → AI อ่านแล้วขึ้นสถานที่ใต้คลิปเลย */
 let TKV = null;   // { jobId, url, id, shots: [jobId ของภาพแคป] }
 const tkId = u => { const m = String(u || "").match(/\/video\/(\d{6,})/) || String(u || "").match(/\/player\/v1\/(\d{6,})/); return m ? m[1] : null; };
-const aiqPlaceRows = j => aiqPlaces(j).map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? (pinKind(x) === "area" ? " · 📍 โดยประมาณ" : "") : " · เพิ่มแล้วแอปจะหาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("");
+const aiqPlaceRows = j => aiqPlaces(j).map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? (pinKind(x) === "area" ? " · 📍 โดยประมาณ" : "") : (!x.city || CITIES[x.city] ? " · เพิ่มแล้วแอปจะหาตำแหน่งให้" : "")}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("");
 const tkvWait = t => `<div class="ai-wait"><span class="ai-spin" aria-hidden="true"></span><span>${t}</span></div>`;
 function tkViewer(url, jobId) {
   TKV = { jobId, url, id: tkId(url), shots: [] };
@@ -937,7 +938,8 @@ function bestSlot(day, ll) {
   }
   return bi;
 }
-const aiqPoint = p => Object.assign({ tag: p.tag || "see", name: p.name, zh: p.zh, en: p.en || "", desc: p.desc || "", ll: p.ll || undefined }, p.ll && p.llAuto ? { llAuto: p.llAuto.slice() } : null, p.near ? { near: p.near } : null);
+/* cty = เมืองของคลิปเมื่อยังไม่มีหมุด (คลิปปักกิ่งในทริปเฉิงตู ห้ามไปหาในเฉิงตู) */
+const aiqPoint = p => Object.assign({ tag: p.tag || "see", name: p.name, zh: p.zh, en: p.en || "", desc: p.desc || "", ll: p.ll || undefined }, p.ll && p.llAuto ? { llAuto: p.llAuto.slice() } : null, p.near ? { near: p.near } : null, !p.ll && p.city ? { cty: String(p.city).slice(0, 24) } : null);
 function addPlaceToDay(p, di) {
   const day = S.days[di]; if (!day) return;
   const i = bestSlot(day, p.ll);

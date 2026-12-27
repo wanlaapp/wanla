@@ -61,6 +61,7 @@ function guessCity(data) {
   return best;
 }
 const cityOf = t => t.city && t.city !== "other" ? t.city : guessCity(t.data) || "other";
+const dayCity = di => { const d = S.days[di]; return d && d.city && CITIES[d.city] ? d.city : cityOf(activeTrip()); };   // v164: ย้ายมาจาก members.js (การ์ดใช้ตั้งแต่วาดหน้าแรกตอนเปิดแอป)
 /* ทริปหลายเมือง: แต่ละวันมี city ของตัวเอง (วันที่เปิดอยู่เป็นตัวกำหนดแผนที่/ค้นหา/รถไฟฟ้า) ไม่มี = ใช้เมืองหลักของทริป */
 const tripCity = () => { try { const dd = S && S.days && S.days[cur]; if (dd && dd.city && CITIES[dd.city]) return dd.city; } catch (e) { } return cityOf(activeTrip()); };
 const CITY_LABEL = Object.assign(Object.fromEntries(Object.entries(CITIES).map(([k, c]) => [k, c.th + (c.hasMetro ? " (มีแผนที่ถนนและรถไฟฟ้า)" : mapReady(c) ? " (มีแผนที่ถนนออฟไลน์)" : " (แผนที่ออนไลน์)")])), { other: "เมืองอื่น (ใส่สถานที่ด้วยลิงก์/พิกัด)" });

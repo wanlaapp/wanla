@@ -211,7 +211,7 @@ function cmFormRead() {
 }
 function cmMyPlaces() {
   const seen = new Set(), out = [];
-  ALL.trips.forEach(t => (t.data.days || []).forEach(d => (d.points || []).forEach(p => { if (p && p.ll && (p.zh || p.name) && !seen.has(p.zh || p.name)) { seen.add(p.zh || p.name); out.push(p); } })));
+  ALL.trips.forEach(t => (t.data.days || []).forEach(d => (d.points || []).forEach(p => { if (p && p.ll && !pinSoft(p) && (p.zh || p.name) && !seen.has(p.zh || p.name)) { seen.add(p.zh || p.name); out.push(p); } })));
   return out.slice(0, 40);
 }
 function cmFormPaint() {

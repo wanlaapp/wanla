@@ -26,7 +26,7 @@ function rvaiMap(r, lang, expect) {
   if (!r || typeof r !== "object" || Array.isArray(r)) return null;
   const kind = aiqDocKind(r), type = aiqIsHotel(r, expect) ? "hotel" : kind ? "doc" : RVAI_TYPE[rvaiTxt(r.type, 20)] || "";
   const pl0 = aiqPlace(rvaiTxt(r.place_zh, 120)), num = rvaiTxt(r.number, 40) || pl0.code, place = pl0.name, addr = rvaiTxt(r.address_zh, 160), ref = rvaiTxt(r.ref, 40), seat = rvaiTxt(r.seat, 40);
-  const date = rvaiDate(r.date), endDate = rvaiDate(r.end_date), time = rvaiTime(r.time), endTime = rvaiTime(r.end_time), from = rvaiPlace(r.from), to = rvaiPlace(r.to);
+  const date = rvaiDate(r.date), endDate = rvaiDate(r.end_date), time = rvaiTime(r.time), endTime = rvaiTime(r.end_time), from = aiqWithZh(rvaiPlace(r.from), rvaiTxt(r.from_zh, 80)), to = aiqWithZh(rvaiPlace(r.to), rvaiTxt(r.to_zh, 80));
   const airline = rvaiTxt(r.airline, 60), bag = rvaiTxt(r.bag, 40), price = rvaiTxt(r.price, 60), freeCancel = rvaiDate(r.free_cancel), phone = rvaiTxt(r.hotline || r.phone, 40);
   const termD = rvaiTxt(r.term_d, 10), termA = rvaiTxt(r.term_a, 10), gate = rvaiTxt(r.gate, 12);
   if (!type && !date && !num && !place && !ref) return null;   // ไม่เห็นอะไรที่ใช้ได้เลย = ถือว่าอ่านไม่ได้

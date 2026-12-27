@@ -37,10 +37,16 @@ const TAG = { eat: "กิน", shop: "ช้อป", see: "เที่ยว",
 const TAGI = { eat: "🍜", shop: "🛍️", see: "⛩️", cafe: "☕" };
 /* v164: หมุดที่แอปปักให้เองจากชื่อ ("name" ชื่อตรงในแผนที่ · "area" แค่ย่านใกล้เคียง) · ยังไม่ยืนยัน = ปุ่มนำทางค้นจากชื่อเหมือนเดิม ไม่พาไปที่หมุดประมาณ */
 const pinKind = p => p && p.ll && Array.isArray(p.llAuto) && p.llAuto[0] === p.ll[0] && p.llAuto[1] === p.ll[1] ? p.llAuto[2] || "" : "";
-const pinBare = (p, only) => { const k = pinKind(p); return k && (!only || k === only) ? Object.assign({}, p, { ll: null }) : p; };
+const pinSure = p => !!p.ll && ["", "crowd2"].includes(pinKind(p));   // "stn2" = ยืนยันสถานีแล้ว แต่ให้ Amap ค้นทางออก แม่นกว่ากลางสถานี
+const pinZh = p => /^stn/.test(pinKind(p)) && p.llAuto[3] ? p.llAuto[3] : p.zh;   // จุดขึ้นรถที่ใบจองเขียนเป็นไทย = ใช้ชื่อสถานี+ทางออกภาษาจีน   // คนปักเอง ที่เที่ยวในแอป หรือผู้ใช้หลายคนปักตรงกัน = ใช้พิกัดนำทางได้
+const pinSoft = p => ["area", "shop", "crowd", "stn"].includes(pinKind(p));
+const pinBare = (p, only) => { const k = pinKind(p); return p.ll && !pinSure(p) && (!only || k === only) ? Object.assign({}, p, { ll: null, zh: pinZh(p) }) : p; };
+/* ส่งหมุดออกนอกแอป (เปิดทั้งวันใน Amap / แชร์วันนี้): หมุดที่ยังไม่แน่ต้องบอกในชื่อ ไม่ให้คนรับเข้าใจว่าตรง */
+const pinOut = l => l.map(p => pinKind(p) === "stn2" ? Object.assign({}, p, { zh: pinZh(p) }) : pinSoft(p) ? Object.assign({}, p, { zh: pinZh(p) + "(大概位置)" }) : p);
 const amapOpen = p => NAV.pin(pinBare(p), placeCountry(p));   // จีน = หมุด Amap (เหมือนเดิม) · ประเทศอื่น = Google Maps
-const googleOpen = p => p.ll && !pinKind(p) ? GEO.googleUrl(p.ll) : "https://www.google.com/maps/search/?api=1&query=" + enc(p.zh);
-const navMode = (a, b, mode) => NAV.route(a && pinBare(a, "area"), pinBare(b, "area"), mode, placeCountry(b));
+const googleOpen = p => pinSure(p) ? GEO.googleUrl(p.ll) : "https://www.google.com/maps/search/?api=1&query=" + enc(pinZh(p));
+const navPt = p => /^(?:area|stn)/.test(pinKind(p)) ? pinBare(p) : p;   // หมุดกลางสถานี/ย่าน ไม่ใช้เป็นจุดหมายจริง
+const navMode = (a, b, mode) => NAV.route(a && navPt(a), navPt(b), mode, placeCountry(b));
 
 /* สนามบินที่อยู่ไกลจากที่พัก/เมืองของวันเกิน 200 กม. = อีกฝั่งของเที่ยวบิน */
 function farAir(day, air, from) {
@@ -234,7 +240,7 @@ document.addEventListener("click", e => {
 /* v164: ชื่อหลัก · ชื่อจีน · ชื่ออังกฤษ อย่างละบรรทัด ไม่พิมพ์ซ้ำ (ชื่อหลักเป็นจีนอยู่แล้ว = บรรทัดรองเป็นอังกฤษ) */
 function cardNames(p) {
   const [head, ...rs] = String(p.name).split(" · "), rest = rs.join(" · "), en = p.kind === "air" ? "" : enOf(p), shown = (x, ...o) => o.some(y => y && String(y).trim().toLowerCase() === String(x).trim().toLowerCase());
-  return { head, rest, en, shown, sub: shown(p.zh || "", head) ? (rest || (shown(en, head) ? "" : en)) : p.zh };
+  return { head, rest, en, shown, sub: shown(p.zh || "", head) ? rest || (p.en && !shown(p.en, head) ? p.en : "") : p.zh };
 }
 function stopHTML(p, prev, i, total, isExtra) {
   const k = p.kind || "stop";
@@ -272,7 +278,7 @@ const airDesc = d => String(d || "").split(" · ").filter(x => x && !/^(?:ออ
 let SHEETS = [];
 /* วิธีเดินทางของช่วงที่จะไปถึงจุดนี้ (ที่ผู้ใช้เลือกหรืออัตโนมัติ) → โหมดของแอปนำทาง: ไกล/นอกเมือง = รถยนต์ ใกล้ = เดิน ที่เหลือ = ขนส่งสาธารณะ */
 const legNavMode = (prev, p) => { const from = prev && !prev.ll && p._pl ? p._pl : prev, e = from ? legEstimate(from, p) : null; return e && (e.mode === "car" || e.mode === "walk") ? e.mode : "bus"; };
-const goUrl = (p, prev) => p.ll && !pinKind(p) ? NAV.route(null, p, legNavMode(prev, p), placeCountry(p)) : amapOpen(p);
+const goUrl = (p, prev) => pinSure(p) ? NAV.route(null, p, legNavMode(prev, p), placeCountry(p)) : amapOpen(p);
 function openSheet(idx) {
   const s = SHEETS[idx]; if (!s) return; LAST_SHEET = idx;
   const { p, prev, i, k, isExtra } = s;
@@ -300,7 +306,7 @@ function openSheet(idx) {
   if (k !== "air" && enName(p)) B("lang", "🔤", "คัดลอก<br>ชื่ออังกฤษ", `data-copy="${esc(enName(p))}"`);
   const grp = (t, items) => items.length ? `<div class="sh-g"><div class="sh-gh">${t}</div><div class="sh-grid">${items.join("")}</div></div>` : "";
   const airG = k === "air" && !isExtra && typeof airMenuHTML === "function" ? airMenuHTML(p) : "";
-  const edit = k === "stop" && !isExtra ? `<button class="sh-item sh-edit" data-edit="${i}"><i>✏️</i>แก้ไขสถานที่นี้</button>${typeof pinPriv === "function" && !pinPriv(p) ? `<button class="sh-item sh-edit" data-pin="${i}"><i>📍</i>${jp ? "แก้หมุดบนแผนที่" : "แก้หมุด / ให้ตรงกับ Amap"}</button>` : ""}` : "";
+  const edit = k === "stop" && !isExtra ? `<button class="sh-item sh-edit" data-edit="${i}"><i>✏️</i>แก้ไขสถานที่นี้</button>${typeof pinPriv === "function" && (p.kind || "stop") === "stop" ? `<button class="sh-item sh-edit" data-pin="${i}"><i>📍</i>${jp ? "แก้หมุดบนแผนที่" : "แก้หมุด / ให้ตรงกับ Amap"}</button>` : ""}` : "";
   sheet(`<div class="sh-h">${esc(String(p.name).split(" · ")[0])}</div><div class="sh-s">${esc(k === "air" ? p.zh : cardNames(p).sub || p.zh)}</div>${airG}${grp("🧭 ไปที่นี่" + (from ? ` <small>จาก${esc(from)}</small>` : ""), G.nav)}${grp("ℹ️ ข้อมูล & รีวิว", G.info)}${typeof sxHTML === "function" ? sxHTML(p.zh, !jp) : ""}${!jp && typeof cnBookHTML === "function" ? cnBookHTML(p) : ""}${grp(jp ? "🗣️ ภาษาญี่ปุ่น" : "🗣️ ภาษาจีน", G.lang)}${edit}<p class="sh-note">⭐ = สำหรับสมาชิก${jp ? "" : " · Google Maps ต้องมี eSIM/VPN · 小红书 ต้องมีแอป/ล็อกอิน"}</p>`);
 }
 /* ปุ่ม "← ย้อนกลับ" ในหน้าต่างของสถานที่: ปกติปิดกลับหน้าแผน ถ้าเปิดต่อจากเมนู ⋯ ให้กลับไปเมนูนั้น */
@@ -421,7 +427,7 @@ function renderDays() {
   const TL = dayTimeline(day, cur); seq.forEach((p, i) => { p._t = TL[i]; });   // เวลาถึง/ออกของแต่ละจุด
   const withLl = seq.filter(p => p.ll);
   const dayCountry = tripCountry();
-  const allLink = withLl.length ? NAV.all(withLl, dayCountry) : "";
+  const allLink = withLl.length ? NAV.all(pinOut(withLl), dayCountry) : "";
   let items = "", lastLl = null;
   seq.forEach(p => { p._pl = lastLl; if (p.ll) lastLl = p; });   // จุดก่อนหน้าที่รู้พิกัด (จุดคั่นที่ไม่มีพิกัดใช้บอกระยะไม่ได้)
   seq.forEach((p, i) => {
@@ -519,7 +525,7 @@ function dayMapUpdate() {
     const m = o.map, day = S.days[cur], full = sequence(day), all = full.filter(p => p.ll), seq = daySeqMap(full).filter(p => p.ll);   // all = ลำดับเดียวกับชิปใต้แผนที่ (รวมสนามบิน)
     o.markers.forEach(x => x.remove()); o.markers = [];
     const add = (p, cls, txt, extra, pi) => {
-      const el = document.createElement("div"); el.className = "mk nmk " + cls + (pinKind(p) === "area" ? " approx" : ""); el.textContent = txt; el.style.setProperty("--c", day.c);
+      const el = document.createElement("div"); el.className = "mk nmk " + cls + (pinSoft(p) ? " approx" : ""); el.textContent = txt; el.style.setProperty("--c", day.c);
       if (extra) el.dataset.no = extra;
       if (pi !== undefined) el.dataset.pi = pi;
       if (p.kind === "stop" && S.done && S.done[day.id + "|" + p.zh]) el.classList.add("is-done");

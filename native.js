@@ -67,7 +67,7 @@ function autoPick(day, seq, pos) {
   let last = null, at = 0;
   stops.forEach(p => { const v = done[key(p)]; if (v && +v >= at) { last = p; at = +v; } });
   const from = last || (seq[0] && seq[0].kind !== "stop" ? seq[0] : null), dist = p => p && p.ll ? km(pos, GEO.gcj2wgs(p.ll)) : Infinity;
-  const [a, b] = stops.slice(last ? stops.indexOf(last) + 1 : 0).filter(p => p.ll && pinKind(p) !== "area" && !done[key(p)]);   // หมุดโดยประมาณ ไม่ใช้ติ๊กว่าถึงแล้ว
+  const [a, b] = stops.slice(last ? stops.indexOf(last) + 1 : 0).filter(p => p.ll && !["area", "stn", "stn2"].includes(pinKind(p)) && !done[key(p)]);   // หมุดโดยประมาณ ไม่ใช้ติ๊กว่าถึงแล้ว
   const skip = b && km(a.ll, b.ll) > AUTO_NEAR ? b : null;   // ข้ามจุดได้เฉพาะเมื่อสองจุดไม่ติดกัน
   return [a, skip].filter(p => p && !seen[key(p)] && dist(p) <= AUTO_NEAR && dist(p) < dist(from) * AUTO_CLOSER).sort((x, y) => dist(x) - dist(y))[0] || null;
 }
@@ -113,7 +113,7 @@ function dayShareText(di) {
     const n = tl(String(p.name).split(" · ")[0]), lab = p.kind === "stop" ? p.no + "." : p.kind === "hotel" ? "🏨" : "✈";
     lines.push(`${lab} ${t ? t + " " : ""}${n}${p.zh && p.zh !== n ? " · " + p.zh : ""}`);
   });
-  const ll = seq.filter(p => p.ll);
+  const ll = pinOut(seq.filter(p => p.ll));
   if (ll.length) { const c = tripCountry(); lines.push("", tl(c === "cn" ? "เปิดทั้งวันใน Amap" : "เปิดเส้นทางทั้งวันใน Google Maps") + ": " + (c === "cn" ? "https://uri.amap.com/marker?markers=" + ll.map(p => `${p.ll[0]},${p.ll[1]},${enc(p.zh)}`).join("|") + "&coordinate=gaode" : NAV.all(ll, c))); }
   return lines.join("\n");
 }
