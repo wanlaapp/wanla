@@ -1,0 +1,1118 @@
+[
+{
+"city": "chengdu",
+"zh": "玉林路",
+"en": "Yulin Road",
+"alt": [
+"玉林西路",
+"玉林南路"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "chengdu",
+"zh": "芳华街",
+"en": "Fanghua Street",
+"alt": [],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "chengdu",
+"zh": "MONDOLI（兰桂坊店）",
+"en": "MONDOLI (Lan Kwai Fong branch)",
+"alt": [
+"MONDOLI"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "灶咖",
+"en": "Zao Ka",
+"alt": [
+"灶咖咖啡"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "Goût&Co",
+"en": "Gout & Co",
+"alt": [
+"Gout&Co",
+"Goût & Co"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "常识咖啡",
+"en": "Common Sense Coffee",
+"alt": [
+"常识",
+"Common Sense Coffee"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "川纳万海",
+"en": "Ocean Coffee",
+"alt": [
+"川纳万海咖啡",
+"Ocean Coffee"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "陋屋",
+"en": "The Burrow",
+"alt": [
+"陋屋咖啡",
+"The Burrow"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "UID Cafe",
+"en": "UID Cafe",
+"alt": [
+"UID CAFE",
+"UID"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "WANDERLUST",
+"en": "Wanderlust Cafe",
+"alt": [
+"Wanderlust"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "牧心山下",
+"en": "Muxin Shanxia",
+"alt": [],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "Add Sugar",
+"en": "Add Sugar",
+"alt": [],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "% Arabica（宽窄巷子店）",
+"en": "% Arabica (Kuanzhai Alley branch)",
+"alt": [
+"% Arabica",
+"Arabica",
+"%Arabica"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "厘途 Little Travel",
+"en": "Little Travel",
+"alt": [
+"厘途",
+"Little Travel"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "山丁cafe",
+"en": "Shanding Cafe",
+"alt": [
+"山丁",
+"山丁咖啡"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "姚先生的咖啡店",
+"en": "Mr. Yao's Coffee Shop",
+"alt": [
+"姚先生咖啡"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "罚站咖啡",
+"en": "Fazhan Coffee",
+"alt": [],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "当归咖啡",
+"en": "Danggui Coffee",
+"alt": [],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "白胡子咖啡",
+"en": "Baihuzi Coffee",
+"alt": [],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "浮生咖啡",
+"en": "Fusheng Coffee",
+"alt": [],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "缝纫机咖啡",
+"en": "Fengrenji Coffee",
+"alt": [
+"缝纫机"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "锦屿·弥远",
+"en": "Jinyu Miyuan",
+"alt": [
+"锦屿弥远",
+"弥远"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "OldSpeak Factory",
+"en": "OldSpeak Factory",
+"alt": [
+"Oldspeak",
+"OldSpeak"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "每醒MachineCafe",
+"en": "Meixing MachineCafe",
+"alt": [
+"每醒",
+"每醒咖啡",
+"MachineCafe"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "半花小院",
+"en": "Banhua Courtyard",
+"alt": [
+"半花"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "宋song咖啡",
+"en": "Song Coffee",
+"alt": [
+"宋咖啡",
+"宋song"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "古原茶室",
+"en": "Guyuan Teahouse",
+"alt": [
+"古原"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "萬水浅山 Tea&Coffee",
+"en": "Wanshui Qianshan Tea & Coffee",
+"alt": [
+"万水浅山",
+"萬水浅山"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "TIENSTIENS将将",
+"en": "TIENSTIENS",
+"alt": [
+"TIENSTIENS",
+"将将"
+],
+"at": [
+104.06,
+30.66
+],
+"r": 40,
+"cafe": true
+},
+{
+"city": "chengdu",
+"zh": "长坪沟",
+"en": "Changping Valley",
+"alt": [
+"长坪沟景区"
+],
+"at": [
+102.9,
+31.05
+],
+"r": 45,
+"cafe": false
+},
+{
+"city": "chengdu",
+"zh": "双桥沟",
+"en": "Shuangqiao Valley",
+"alt": [
+"双桥沟景区"
+],
+"at": [
+102.78,
+31.1
+],
+"r": 45,
+"cafe": false
+},
+{
+"city": "chengdu",
+"zh": "猫鼻梁",
+"en": "Maobiliang Viewpoint",
+"alt": [
+"猫鼻梁观景台",
+"四姑娘山猫鼻梁"
+],
+"at": [
+102.88,
+30.95
+],
+"r": 45,
+"cafe": false
+},
+{
+"city": "beijing",
+"zh": "故宫角楼",
+"en": "Forbidden City Corner Tower",
+"alt": [
+"角楼",
+"故宫西北角楼",
+"故宫东北角楼"
+],
+"at": [
+116.397,
+39.909
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "beijing",
+"zh": "三里屯太古里",
+"en": "Sanlitun Taikoo Li",
+"alt": [
+"北京三里屯太古里",
+"三里屯太古里南区",
+"Taikoo Li Sanlitun"
+],
+"at": [
+116.397,
+39.909
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "beijing",
+"zh": "香山公园",
+"en": "Fragrant Hills Park",
+"alt": [
+"香山"
+],
+"at": [
+116.397,
+39.909
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "beijing",
+"zh": "北京大学",
+"en": "Peking University",
+"alt": [
+"北京大学燕园校区"
+],
+"at": [
+116.397,
+39.909
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "beijing",
+"zh": "清华大学",
+"en": "Tsinghua University",
+"alt": [],
+"at": [
+116.397,
+39.909
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "beijing",
+"zh": "中国尊",
+"en": "CITIC Tower China Zun",
+"alt": [
+"中信大厦",
+"CITIC Tower",
+"China Zun"
+],
+"at": [
+116.397,
+39.909
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "shanghai",
+"zh": "武康大楼",
+"en": "Wukang Building",
+"alt": [
+"诺曼底公寓"
+],
+"at": [
+121.473,
+31.232
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "shanghai",
+"zh": "乍浦路桥",
+"en": "Zhapu Road Bridge",
+"alt": [],
+"at": [
+121.473,
+31.232
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "shanghai",
+"zh": "和平饭店",
+"en": "Fairmont Peace Hotel",
+"alt": [
+"费尔蒙和平饭店",
+"上海和平饭店",
+"和平饭店北楼"
+],
+"at": [
+121.473,
+31.232
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "shanghai",
+"zh": "思南公馆",
+"en": "Sinan Mansions",
+"alt": [],
+"at": [
+121.473,
+31.232
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "shanghai",
+"zh": "安福路",
+"en": "Anfu Road",
+"alt": [],
+"at": [
+121.473,
+31.232
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "shanghai",
+"zh": "金茂大厦",
+"en": "Jin Mao Tower",
+"alt": [],
+"at": [
+121.473,
+31.232
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "chongqing",
+"zh": "鹅岭二厂文创公园",
+"en": "Eling Erchang Creative Park",
+"alt": [
+"鹅岭二厂",
+"鹅岭贰厂",
+"鹅岭贰厂文创公园"
+],
+"at": [
+106.55,
+29.56
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "chongqing",
+"zh": "黄桷坪涂鸦街",
+"en": "Huangjueping Graffiti Street",
+"alt": [
+"黄桷坪涂鸦艺术街",
+"涂鸦艺术街",
+"黄桷坪正街"
+],
+"at": [
+106.55,
+29.56
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "chongqing",
+"zh": "千厮门大桥",
+"en": "Qiansimen Bridge",
+"alt": [
+"千厮门嘉陵江大桥",
+"重庆千厮门嘉陵江大桥"
+],
+"at": [
+106.55,
+29.56
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "chongqing",
+"zh": "白象街",
+"en": "Baixiang Street",
+"alt": [],
+"at": [
+106.55,
+29.56
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "chongqing",
+"zh": "重庆大剧院",
+"en": "Chongqing Grand Theatre",
+"alt": [],
+"at": [
+106.55,
+29.56
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "chongqing",
+"zh": "武隆天生三桥",
+"en": "Wulong Three Natural Bridges",
+"alt": [
+"天生三桥",
+"天坑三硚",
+"天坑三桥",
+"天生三硚"
+],
+"at": [
+107.8,
+29.43
+],
+"r": 45,
+"cafe": false
+},
+{
+"city": "chongqing",
+"zh": "紫薇路",
+"en": "Ziwei Road",
+"alt": [],
+"at": [
+106.55,
+29.56
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "chongqing",
+"zh": "武隆喀斯特",
+"en": "Wulong Karst",
+"alt": [
+"武隆喀斯特旅游区",
+"重庆武隆喀斯特旅游区"
+],
+"at": [
+107.75,
+29.4
+],
+"r": 45,
+"cafe": false
+},
+{
+"city": "chongqing",
+"zh": "仙女山",
+"en": "Xiannüshan",
+"alt": [
+"仙女山国家森林公园",
+"武隆仙女山",
+"仙女山森林公园"
+],
+"at": [
+107.76,
+29.43
+],
+"r": 45,
+"cafe": false
+},
+{
+"city": "guangzhou",
+"zh": "广州圆大厦",
+"en": "Guangzhou Circle",
+"alt": [
+"广州圆",
+"广州圓大廈"
+],
+"at": [
+113.3,
+23.12
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "guangzhou",
+"zh": "海心沙",
+"en": "Haixinsha Island",
+"alt": [
+"海心沙亚运公园",
+"海心沙公园",
+"海心沙岛"
+],
+"at": [
+113.3,
+23.12
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "guangzhou",
+"zh": "二沙岛",
+"en": "Ersha Island",
+"alt": [],
+"at": [
+113.3,
+23.12
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "guangzhou",
+"zh": "猎德大桥",
+"en": "Liede Bridge",
+"alt": [],
+"at": [
+113.3,
+23.12
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "guangzhou",
+"zh": "广州大剧院",
+"en": "Guangzhou Opera House",
+"alt": [
+"广州歌剧院"
+],
+"at": [
+113.3,
+23.12
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "guangzhou",
+"zh": "小洲村",
+"en": "Xiaozhou Village",
+"alt": [
+"小洲",
+"小洲艺术村"
+],
+"at": [
+113.3,
+23.12
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "xian",
+"zh": "书院门",
+"en": "Shuyuanmen",
+"alt": [
+"书院门步行街",
+"书院门古文化街"
+],
+"at": [
+108.95,
+34.26
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "xian",
+"zh": "曲江池遗址公园",
+"en": "Qujiang Pool Ruins Park",
+"alt": [
+"曲江池",
+"西安曲江池遗址公园"
+],
+"at": [
+108.95,
+34.26
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "xian",
+"zh": "汉阳陵",
+"en": "Hanyangling Mausoleum",
+"alt": [
+"汉景帝阳陵",
+"汉阳陵博物馆",
+"阳陵"
+],
+"at": [
+108.95,
+34.26
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "xian",
+"zh": "华山",
+"en": "Mount Hua",
+"alt": [
+"华山风景名胜区",
+"西岳华山"
+],
+"at": [
+110.08,
+34.48
+],
+"r": 45,
+"cafe": false
+},
+{
+"city": "xian",
+"zh": "兴庆宫公园",
+"en": "Xingqing Palace Park",
+"alt": [
+"兴庆公园",
+"兴庆宫"
+],
+"at": [
+108.95,
+34.26
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "xian",
+"zh": "老菜场市井文化创意街区",
+"en": "Lao Cai Chang Creative Block",
+"alt": [
+"老菜场",
+"西安老菜场",
+"建国门老菜场",
+"建国门综合市场"
+],
+"at": [
+108.95,
+34.26
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "hangzhou",
+"zh": "西湖",
+"en": "West Lake",
+"alt": [
+"杭州西湖"
+],
+"at": [
+120.16,
+30.25
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "hangzhou",
+"zh": "小河直街",
+"en": "Xiaohe Street",
+"alt": [
+"小河直街历史文化街区",
+"小河直街历史街区"
+],
+"at": [
+120.16,
+30.25
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "hangzhou",
+"zh": "拱宸桥",
+"en": "Gongchen Bridge",
+"alt": [],
+"at": [
+120.16,
+30.25
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "hangzhou",
+"zh": "湘湖",
+"en": "Xianghu Lake",
+"alt": [
+"湘湖旅游度假区"
+],
+"at": [
+120.16,
+30.25
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "hangzhou",
+"zh": "太子湾公园",
+"en": "Taizi Bay Park",
+"alt": [
+"太子湾"
+],
+"at": [
+120.16,
+30.25
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "hangzhou",
+"zh": "胡雪岩故居",
+"en": "Hu Xueyan Residence",
+"alt": [
+"胡雪岩旧居"
+],
+"at": [
+120.16,
+30.25
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "hangzhou",
+"zh": "钱江新城城市阳台",
+"en": "Qianjiang New City Civic Balcony",
+"alt": [
+"城市阳台",
+"杭州城市阳台",
+"钱塘江城市阳台"
+],
+"at": [
+120.16,
+30.25
+],
+"r": 40,
+"cafe": false
+},
+{
+"city": "chengdu",
+"zh": "文殊院",
+"en": "Wenshu Monastery",
+"alt": [],
+"at": [
+104.07,
+30.67
+],
+"r": 40,
+"cafe": false,
+"ctl": 1
+},
+{
+"city": "beijing",
+"zh": "天坛",
+"en": "Temple of Heaven",
+"alt": [],
+"at": [
+116.4,
+39.88
+],
+"r": 40,
+"cafe": false,
+"ctl": 1
+},
+{
+"city": "shanghai",
+"zh": "外滩",
+"en": "The Bund",
+"alt": [],
+"at": [
+121.49,
+31.24
+],
+"r": 40,
+"cafe": false,
+"ctl": 1
+},
+{
+"city": "guangzhou",
+"zh": "广州塔",
+"en": "Canton Tower",
+"alt": [],
+"at": [
+113.32,
+23.1
+],
+"r": 40,
+"cafe": false,
+"ctl": 1
+},
+{
+"city": "xian",
+"zh": "大雁塔",
+"en": "Giant Wild Goose Pagoda",
+"alt": [],
+"at": [
+108.96,
+34.22
+],
+"r": 40,
+"cafe": false,
+"ctl": 1
+},
+{
+"city": "chongqing",
+"zh": "洪崖洞",
+"en": "Hongya Cave",
+"alt": [],
+"at": [
+106.58,
+29.56
+],
+"r": 40,
+"cafe": false,
+"ctl": 1
+},
+{
+"city": "hangzhou",
+"zh": "灵隐寺",
+"en": "Lingyin Temple",
+"alt": [],
+"at": [
+120.1,
+30.24
+],
+"r": 40,
+"cafe": false,
+"ctl": 1
+}
+]

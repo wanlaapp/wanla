@@ -1,0 +1,26 @@
+# หาพิกัดของที่เที่ยวแนะนำที่ยังไม่มีตำแหน่ง จากข้อมูลเปิด (Wikidata, OpenStreetMap, Overture Maps)
+# รายงานอย่างเดียว: อ่าน repo ได้ เขียนไม่ได้ · ผลอยู่ใน log กับ Artifacts > coords · รันเมื่อแก้สคริปต์หรือรายชื่อบนสาขาทดสอบเท่านั้น
+name: Place coords
+on:
+  push:
+    branches: [feat/photo-booking-transit]
+    paths: ["tools/fetch_coords.py", "tools/coords-in.json", ".github/workflows/place-coords.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: place-coords
+  cancel-in-progress: true
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install --quiet duckdb
+      - run: python3 -u tools/fetch_coords.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coords
+          path: coords-out.json
