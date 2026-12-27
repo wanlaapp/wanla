@@ -147,12 +147,13 @@ const stPtKey = p => !p ? "" : p.pk ? "pk|" + p.pk : p.bkId ? "bk|" + p.bkId + "
   p.kind === "air" ? "air|" + (p.code || "") + "|" + (p.leg || "") + "|" + (p.legText ? stRouteOnly(p.legText) : "") : (p.kind || "stop") + "|" + (p.zh || p.name || "") + (stTrain(p) ? "|" + stTrain(p) : "");
 /* รวมทีละช่องของสิ่งเดียวกัน: แก้ฝั่งเดียวใช้ฝั่งนั้น แก้ช่องเดียวกันทั้งคู่ใช้ฝั่งที่แก้ทีหลัง (hit = บอกว่ามีของที่ถูกแทนที่) */
 function stMergeObj(l, r, b, localWins, skip, hit) {
-  const o = {}, B = b || {};
+  const o = {}, B = b || {}, au = p => !!p.ll && Array.isArray(p.llAuto) && p.llAuto[0] === p.ll[0] && p.llAuto[1] === p.ll[1];
   new Set([...Object.keys(l), ...Object.keys(r)]).forEach(k => {
     if (skip.includes(k)) return; let v;
-    if (k === "sy") v = l[k] || r[k]; else if (stSameP(l[k], r[k])) v = l[k]; else if (b && stSameP(l[k], B[k])) v = r[k]; else if (b && stSameP(r[k], B[k])) v = l[k];
+    if (k === "ll" && au(l) !== au(r) && l.ll && r.ll && !stSameP(l.ll, r.ll)) v = au(l) ? r.ll : l.ll;   // v164: หมุดที่คนปักเอง ชนะหมุดที่แอปหาให้จากชื่อ
+    else if (k === "sy") v = l[k] || r[k]; else if (stSameP(l[k], r[k])) v = l[k]; else if (b && stSameP(l[k], B[k])) v = r[k]; else if (b && stSameP(r[k], B[k])) v = l[k];
     else if (k === "title" && (ST_TITLE_AUTO.test(l[k] || "") || ST_TITLE_AUTO.test(r[k] || ""))) v = [localWins ? l[k] : r[k], localWins ? r[k] : l[k]].sort((x, y) => (/^✈/.test(x || "") ? 1 : ST_TITLE_AUTO.test(x || "") ? 2 : 0) - (/^✈/.test(y || "") ? 1 : ST_TITLE_AUTO.test(y || "") ? 2 : 0))[0];   // ชื่อวันที่แอปตั้งเอง แพ้ชื่อที่คนตั้ง
-    else { v = localWins ? l[k] : r[k]; if (v === undefined && !b) v = l[k] === undefined ? r[k] : l[k]; else if (!ST_DAY_AUTO.includes(k) && !(l.kind === "air" && (k === "desc" || k === "legText"))) hit(k); }
+    else { v = localWins ? l[k] : r[k]; if (v === undefined && !b) v = l[k] === undefined ? r[k] : l[k]; else if (!ST_DAY_AUTO.includes(k) && !(l.kind === "air" && (k === "desc" || k === "legText")) && k !== "llAuto" && !(k === "ll" && au(l) && au(r))) hit(k); }
     if (v !== undefined) o[k] = v;
   });
   return o;

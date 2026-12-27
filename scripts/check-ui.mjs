@@ -265,7 +265,8 @@ ok("timeline: แถวย่อที่ไม่มีพิกัดยัง
   ok("auto: มี autoPick ใน native.js", !!src);
   const num = k => +new RegExp(k + " = ([\\d.]+)").exec(nv)[1];
   const g = { S: {}, AUTO_NEAR: num("AUTO_NEAR"), AUTO_CLOSER: num("AUTO_CLOSER"), GEO: { gcj2wgs: x => x }, km: (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * 111 };
-  vm.createContext(g); vm.runInContext(src[0] + "; this.autoPick = autoPick;", g);
+  const pk = /const pinKind = [^\n]+/.exec(read("app.js"));   // v164: autoPick ใช้ pinKind ของ app.js
+  vm.createContext(g); vm.runInContext(pk[0] + "\n" + src[0] + "; this.autoPick = autoPick;", g);
   const day = { id: "d" }, st = (zh, x) => ({ kind: "stop", zh, ll: [x, 0] }), hotel = { kind: "hotel", zh: "H", ll: [0, 0] };
   const seq = [hotel, st("1", 0.001), st("2", 0.01), st("3", 0.02)], at = (x, done, seen) => { g.S = { done: done || {}, autoSeen: seen || {} }; const p = g.autoPick(day, seq, [x, 0]); return p ? p.zh : ""; };
   ok("auto: อยู่ที่พักข้างจุด 1 ยังไม่ติ๊ก · เดินถึงจุด 1 จึงติ๊ก", at(0) === "" && at(0.001) === "1");
@@ -273,6 +274,8 @@ ok("timeline: แถวย่อที่ไม่มีพิกัดยัง
   ok("auto: ข้ามได้ 1 จุด ข้าม 2 จุดไม่ติ๊ก", at(0.02, { "d|1": 1 }) === "3" && at(0.02) === "");
   const near = [hotel, st("a", 0.02), st("b", 0.02065)], nx = x => { g.S = { done: { "d|a": 1 }, autoSeen: {} }; const p = g.autoPick(day, near, [x, 0]); return p ? p.zh : ""; };
   ok("auto: สองจุดห่าง 72 ม. ยืนจุดแรกหรือครึ่งทางไม่ติ๊กจุดสอง · ถึงแล้วจึงติ๊ก", nx(0.02) === "" && nx(0.02035) === "" && nx(0.02065) === "b");
+  { g.S = { done: {}, autoSeen: {} }; const ap = by => (g.autoPick(day, [hotel, Object.assign(st("p", 0.03), { llAuto: [0.03, 0, by] })], [0.03, 0]) || {}).zh || "";
+    ok("auto: หมุดโดยประมาณ (ย่านใกล้เคียง) ไม่ติ๊กว่าถึงแล้ว · หมุดชื่อตรงติ๊กได้", ap("area") === "" && ap("name") === "p"); }
   ok("auto: จุดที่เคยติ๊กให้แล้วถูกยกเลิก ไม่ติ๊กซ้ำ", at(0.001, {}, { "d|1": 1 }) === "");
   ok("auto: ปิดเป็นค่าเริ่มต้น · ไม่ใช่วันเดินทางไม่ขอตำแหน่ง · แอปถูกซ่อนไม่ทำงาน", /getItem\(AUTO_KEY\) === "1"/.test(nv) && /if \(!autoOn\(\) \|\| autoBusy \|\| document\.hidden \|\| editing \|\| autoDay\(\) < 0\) return;/.test(nv));
 }

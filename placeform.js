@@ -58,7 +58,7 @@ function placeForm(idx, draft) {
         if (parsed.ll) item.ll = parsed.ll;
         if (!(await askFarOk(day, item.ll))) return;
         dayAddPoint(day, item); save(); renderDays(); renderHero();
-        toast(parsed.ll ? "เพิ่ม " + q + " พร้อมพิกัดแล้ว" : "เพิ่ม " + q + " แล้ว (" + navName(tripCountry()) + " จะหาตำแหน่งตอนกดนำทาง)");
+        toast(parsed.ll ? "เพิ่ม " + q + " พร้อมพิกัดแล้ว" : "เพิ่ม " + q + " แล้ว");
         fq.value = ""; upd();
       };
     } }
@@ -98,16 +98,20 @@ function placeForm(idx, draft) {
     const name = f.name || f.zh, zh = f.zh || f.name;
     let ll = null;
     if (f.raw.trim()) { ll = parsePos(f.raw); if (!ll) return toast("อ่านตำแหน่งไม่ออก วางพิกัดแบบ ลองจิจูด,ละติจูด หรือลิงก์เต็ม"); }
+    const auto = editing && pinKind(base), kept = !!ll && f.raw.trim() === fmtLL(base.ll);
+    if (auto && kept && zh !== base.zh) ll = null;   // v164: หมุดนี้แอปหามาจากชื่อเก่า เปลี่ยนชื่อแล้วต้องหาใหม่
     const p = editing ? base : {};
     const moved = editing && (zh !== base.zh || (ll && base.ll && (Math.abs(ll[0] - base.ll[0]) > 1e-6 || Math.abs(ll[1] - base.ll[1]) > 1e-6)) || (!!ll !== !!base.ll));
     Object.assign(p, { name, zh, tag: f.tag, desc: f.desc });
     if (f.en) p.en = f.en; else delete p.en;
+    if (editing && base.ll && !ll && !(auto && kept)) p.noPin = 1; else delete p.noPin;   // ลบพิกัดเอง = ไม่ต้องการหมุด แอปไม่ปักซ้ำ
+    if (!(auto && kept && ll)) delete p.llAuto;
     if (ll) p.ll = ll; else delete p.ll;
     if (moved) delete p.link;
     if (!editing) { const d = Object.assign({}, f, { ll: ll || null }); delete d.raw; if (!(await askFarOk(day, p.ll))) return placeForm(idx, d); }   // ไม่ยืนยัน = กลับไปฟอร์มเดิม ข้อมูลที่พิมพ์ไม่หาย
     if (!editing) dayAddPoint(day, p);
     save(); $("#dlg").close(); renderDays();
-    if (!editing && !p.ll) toast("เพิ่มแล้ว (ยังไม่มีพิกัด จึงไม่ขึ้นบนแผนที่)");
+    if (!editing && !p.ll) toast("เพิ่มแล้ว แอปจะหาตำแหน่งให้จากชื่อ");
   };
 }
 const addPlaceDialog = () => placeForm(null);

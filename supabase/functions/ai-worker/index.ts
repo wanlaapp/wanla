@@ -428,6 +428,7 @@ const PLACE_SCHEMA = {
     known: { type: "STRING", description: "Canonical local name if well-known landmark, else empty string" },
     sure: { type: "BOOLEAN", description: "true if confident this is a real specific place" },
     as: { type: "STRING", description: "Original snippet from input (max 60 chars)" },
+    near: { type: "STRING", description: "Where it is, in local script, ONLY if shown or said in the input: branch, mall, metro station, street or landmark next to it (max 60 chars). Empty string if not stated; never guess." },
   },
   required: ["zh", "en", "tag", "known", "sure", "as"],
 };
@@ -548,14 +549,14 @@ const PROMPT_TEXT =
   "You are a travel assistant for Thai travelers visiting abroad (China, Japan, and other countries). " +
   "Extract every specific tourist attraction, restaurant, cafe, market, or shopping place mentioned in the review text or TikTok caption (including pure Thai descriptions and Thai transliterations such as 'ภูเขาหิมะหลงโถวซาน' -> 龙头山, 'วัดต้าฉือ' -> 大慈寺, 'ถนนคนเดินไท่กู๋หลี่' -> 成都远洋太古里, 'ชุนซีลู่' -> 春熙路, 'แพนด้ายักษ์ปีนตึก IFS' -> 成都IFS国际金融中心). " +
   "Identify the main city (lowercase English slug like chengdu, chongqing, shanghai, beijing, tokyo, sendai, osaka, kyoto, etc., or empty if unclear) and its local-script name (cityZh). " +
-  "For each place, set `zh` to its official local-script name (Chinese, Japanese, etc. — never empty), `en` to its English/Thai display name, `tag` to see|eat|shop|cafe, `known` to canonical local name if famous, `sure` to false if ambiguous, and `as` to the original mention snippet from the input (<=60 chars). Return at most 30 places. Do not invent places.";
+  "For each place, set `zh` to its official local-script name (Chinese, Japanese, etc. — never empty), `en` to its English/Thai display name, `tag` to see|eat|shop|cafe, `known` to canonical local name if famous, `sure` to false if ambiguous, `as` to the original mention snippet from the input (<=60 chars), and `near` to the branch, mall, metro station, street or landmark the input says it is at or next to (local script, empty if not stated, never guess). Return at most 30 places. Do not invent places.";
 
 const PROMPT_CLIP =
   "You are a travel assistant for Thai travelers visiting abroad (China, Japan, and other countries). " +
   "Watch and listen to this travel video clip (visual signs, subtitles, and spoken audio). " +
   "Extract every specific tourist attraction, restaurant, cafe, or shopping place shown or mentioned. " +
   "Identify the main city (lowercase English slug e.g. chengdu, tokyo, sendai) and local-script name (cityZh). " +
-  "For each place, set `zh` to its official local-script name (never empty), `en` to English/Thai name, `tag` to see|eat|shop|cafe, `known` to canonical local name, `sure` to false if uncertain, and `as` to the subtitle/speech snippet (<=60 chars). Return at most 30 places.";
+  "For each place, set `zh` to its official local-script name (never empty), `en` to English/Thai name, `tag` to see|eat|shop|cafe, `known` to canonical local name, `sure` to false if uncertain, `as` to the subtitle/speech snippet (<=60 chars), and `near` to the branch, mall, metro station, street, address or landmark that the clip shows or says it is at or next to (local script, empty if not shown, never guess). Return at most 30 places.";
 
 const PROMPT_MENU =
   "You are a travel assistant for Thai travelers. Inspect this photo. " +
@@ -604,6 +605,7 @@ function normalizePlaces(raw: unknown): Array<Record<string, unknown>> {
       known: str(o.known, 120),
       sure: o.sure !== false,
       as: str(o.as, 60),
+      near: str(o.near, 60),
     });
     if (out.length >= 30) break;
   }

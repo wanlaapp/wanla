@@ -67,7 +67,7 @@ function autoPick(day, seq, pos) {
   let last = null, at = 0;
   stops.forEach(p => { const v = done[key(p)]; if (v && +v >= at) { last = p; at = +v; } });
   const from = last || (seq[0] && seq[0].kind !== "stop" ? seq[0] : null), dist = p => p && p.ll ? km(pos, GEO.gcj2wgs(p.ll)) : Infinity;
-  const [a, b] = stops.slice(last ? stops.indexOf(last) + 1 : 0).filter(p => p.ll && !done[key(p)]);
+  const [a, b] = stops.slice(last ? stops.indexOf(last) + 1 : 0).filter(p => p.ll && pinKind(p) !== "area" && !done[key(p)]);   // หมุดโดยประมาณ ไม่ใช้ติ๊กว่าถึงแล้ว
   const skip = b && km(a.ll, b.ll) > AUTO_NEAR ? b : null;   // ข้ามจุดได้เฉพาะเมื่อสองจุดไม่ติดกัน
   return [a, skip].filter(p => p && !seen[key(p)] && dist(p) <= AUTO_NEAR && dist(p) < dist(from) * AUTO_CLOSER).sort((x, y) => dist(x) - dist(y))[0] || null;
 }

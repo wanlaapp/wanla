@@ -664,14 +664,20 @@ function aiqPhotoSummary(res) {
   return [`อ่านได้ ${total - er.length}/${total} รูป`, `ไม่สำเร็จ ${er.length} รูป (${[...by].map(([t, ns]) => `รูปที่ ${ns.join(", ")}: ${t}`).join(" / ")})`, skip].filter(Boolean).join(" · ");
 }
 /* หาสถานที่ที่แอปรู้จักจากชื่อจีน (ใช้ข้อมูลและพิกัดของแอป) */
-function knownSpot(zh) {
+/* v164: ดูเมืองก่อน (เดิมหยิบเมืองแรกที่ชื่อตรง 人民公园 ของเมืองอื่นได้หมุดที่เฉิงตู) · เมืองนั้นไม่มี = รับที่อยู่ไม่ไกลเมือง · ไม่รู้เมือง = รับเฉพาะชื่อที่มีเมืองเดียว */
+function knownSpot(zh, city) {
   if (!zh) return null;
-  for (const c of Object.keys(SUGGEST)) { const s = SUGGEST[c].find(x => x.zh === zh); if (s) return { tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc || "", ll: suggestLL(s), city: c }; }
-  return findPlacesInText(zh).find(s => s.zh === zh) || null;
+  const hits = [];
+  Object.keys(SUGGEST).forEach(c => { const s = SUGGEST[c].find(x => x.zh === zh); if (s) hits.push({ tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc || "", ll: suggestLL(s), city: c }); });
+  if (zh.length >= 3 && typeof POI !== "undefined") Object.keys(POI).forEach(c => { if (hits.some(h => h.city === c)) return; const l = POI[c].filter(r => r[2] === zh), r = l[0], ll = r && pinOne(l.map(q => GEO.fromWgs([q[0], q[1]], countryOfCity(c)))); if (ll) hits.push({ tag: "see", name: r[4] || r[3] || r[2], zh, en: r[3] || "", desc: "", ll, city: c }); });
+  if (CITIES[city]) { const at = GEO.fromWgs(CITIES[city].center, countryOfCity(city)); return hits.find(h => h.city === city) || hits.filter(h => h.ll && km(h.ll, at) <= 300).sort((a, b) => km(a.ll, at) - km(b.ll, at))[0] || null; }
+  return new Set(hits.map(h => h.city)).size === 1 ? hits[0] : null;
 }
 const aiqPlaces = j => ((j.result && j.result.places) || []).filter((x, i, all) => x && x.zh && all.findIndex(y => y && y.zh === x.zh) === i).slice(0, 30).map(x => {
-  const k = knownSpot(x.known) || knownSpot(x.zh);
-  return { tag: k ? k.tag : ["see", "eat", "shop", "cafe"].includes(x.tag) ? x.tag : "see", name: k ? k.name : x.zh + (x.en ? " · " + x.en : ""), zh: k ? k.zh : x.zh, en: k ? k.en : x.en || "", desc: k ? k.desc : "", ll: k ? k.ll : null, city: (k && k.city) || (j.result && j.result.city) || "", sure: !!k || x.sure !== false, as: String(x.as || "").slice(0, 60) };
+  const jc = (j.result && j.result.city) || "", c = CITIES[jc] ? jc : jc ? "" : pinCity(tripCity()), k = knownSpot(x.known, c || jc) || knownSpot(x.zh, c || jc), near = String(x.near || "").slice(0, 60);
+  if (c) loadFood(c).then(f => pinIndex(c, f));   // ข้อมูลร้านพร้อมแล้ว ปุ่มแนะนำวันรอบถัดไปใช้ระยะจริงได้
+  const r = k ? null : pinLocal(x.zh, c, null, near), pt = {}; if (r) pinSet(pt, r);   // v164: ไม่อยู่ในรายการแนะนำ = หาหมุดจากชื่อ/ย่านในข้อมูลของแอปก่อน ที่เหลือแอปหาต่อหลังเพิ่มเข้าแผน
+  return { tag: k ? k.tag : ["see", "eat", "shop", "cafe"].includes(x.tag) ? x.tag : "see", name: k ? k.name : x.en || x.zh, zh: k ? k.zh : x.zh, en: k ? k.en : x.en || "", desc: k ? k.desc : "", ll: k ? k.ll : pt.ll || null, llAuto: pt.llAuto, near: k ? "" : near, city: (k && k.city) || (j.result && j.result.city) || "", sure: !!k || x.sure !== false, as: String(x.as || "").slice(0, 60) };
 });
 function aiqJobsHTML(jobs) {
   if (!jobs.length) return `<p class="mut" style="font-size:15px;margin:6px 0 0">ยังไม่มีงานที่ส่ง</p>`;
@@ -679,7 +685,7 @@ function aiqJobsHTML(jobs) {
   return jobs.map(j => {
     const s = ST[j.status] || ["•", j.status], when = new Date(j.created_at), kind = JOB_KIND[j.kind || "clip"] || j.kind;
     const pl = j.status === "done" ? aiqPlaces(j) : [];
-    const res = j.status === "done" && j.kind === "menu" ? aiqMenuHTML(j) : j.status === "done" && j.kind === "ticket" ? aiqTicketHTML(j) : j.status === "done" ? (j.kind === "sign" ? aiqSignHTML(j) : aiqLinksHTML(j)) + (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("") : j.kind === "sign" ? "" : `<p class="mut" style="margin:4px 0 0;font-size:15px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:15px">${esc(JOB_ERR(j.error))}</p>` : "";
+    const res = j.status === "done" && j.kind === "menu" ? aiqMenuHTML(j) : j.status === "done" && j.kind === "ticket" ? aiqTicketHTML(j) : j.status === "done" ? (j.kind === "sign" ? aiqSignHTML(j) : aiqLinksHTML(j)) + (pl.length ? pl.map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? (x.llAuto ? " · 📍 โดยประมาณ" : "") : " · เพิ่มแล้วแอปจะหาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("") : j.kind === "sign" ? "" : `<p class="mut" style="margin:4px 0 0;font-size:15px">ไม่พบชื่อสถานที่</p>`) : j.status === "error" ? `<p class="mut" style="margin:4px 0 0;font-size:15px">${esc(JOB_ERR(j.error))}</p>` : "";
     return `<div class="aiq-job"><div class="aiq-h"><span>${s[0]} ${kind} · ${s[1]}</span><span class="mut">${when.toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span><button class="aiq-del" data-aiqdel="${esc(j.id)}" aria-label="ลบงานนี้">✕</button></div>${res}</div>`;
   }).join("");
 }
@@ -714,7 +720,7 @@ document.addEventListener("click", async e => {
   const a = e.target.closest && e.target.closest("[data-aiqadd]");
   if (a) {
     const [id, i] = a.dataset.aiqadd.split("|"), j = (AIQ_JOBS || []).find(x => x.id === id), x = j && aiqPlaces(j)[+i]; if (!x) return;
-    S.days[cur].points.push({ tag: x.tag, name: x.name, zh: x.zh, en: x.en, desc: x.desc, ll: x.ll || undefined });
+    S.days[cur].points.push(aiqPoint(x));
     save(); renderDays(); renderHero(); a.disabled = true; a.textContent = "✓ เพิ่มแล้ว"; toast("เพิ่ม " + aiName(x) + " แล้ว");
     return;
   }
@@ -853,7 +859,7 @@ addEventListener("load", () => {
    วิธีอ่านไปพร้อมดู: เห็นชื่อร้าน/ป้ายในคลิป → แคปหน้าจอ → กด "ส่งภาพแคป" ใต้คลิป → AI อ่านแล้วขึ้นสถานที่ใต้คลิปเลย */
 let TKV = null;   // { jobId, url, id, shots: [jobId ของภาพแคป] }
 const tkId = u => { const m = String(u || "").match(/\/video\/(\d{6,})/) || String(u || "").match(/\/player\/v1\/(\d{6,})/); return m ? m[1] : null; };
-const aiqPlaceRows = j => aiqPlaces(j).map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? "" : " · Amap หาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("");
+const aiqPlaceRows = j => aiqPlaces(j).map((x, i) => `<div class="aiq-pl"><span><b>${TAGI[x.tag] || ""} ${esc(aiName(x))}</b> <span class="mut">${esc(x.zh !== aiName(x) ? x.zh : x.en)}${x.ll ? (x.llAuto ? " · 📍 โดยประมาณ" : "") : " · เพิ่มแล้วแอปจะหาตำแหน่งให้"}</span>${x.sure ? "" : `<br><span class="aiq-warn">⚠️ ตรวจชื่อก่อนเพิ่ม${x.as ? ` (จากคำว่า "${esc(x.as)}")` : ""}</span>`}</span>${addDayHTML(x, j.id + "|" + i)}</div>`).join("");
 const tkvWait = t => `<div class="ai-wait"><span class="ai-spin" aria-hidden="true"></span><span>${t}</span></div>`;
 function tkViewer(url, jobId) {
   TKV = { jobId, url, id: tkId(url), shots: [] };
@@ -931,10 +937,11 @@ function bestSlot(day, ll) {
   }
   return bi;
 }
+const aiqPoint = p => Object.assign({ tag: p.tag || "see", name: p.name, zh: p.zh, en: p.en || "", desc: p.desc || "", ll: p.ll || undefined }, p.ll && p.llAuto ? { llAuto: p.llAuto.slice() } : null, p.near ? { near: p.near } : null);
 function addPlaceToDay(p, di) {
   const day = S.days[di]; if (!day) return;
   const i = bestSlot(day, p.ll);
-  day.points.splice(i, 0, { tag: p.tag || "see", name: p.name, zh: p.zh, en: p.en || "", desc: p.desc || "", ll: p.ll || undefined });
+  day.points.splice(i, 0, aiqPoint(p));
   save(); renderDays(); renderHero();
   toast(`เพิ่ม ${aiName(p)} ไว้ DAY ${day.no} ลำดับที่ ${day.points.slice(0, i + 1).filter(x => !x.kind || x.kind === "stop").length}`);
 }

@@ -35,9 +35,12 @@ const farBadgeHTML = (p, prev) => { if ((p.kind || "stop") !== "stop" || !p.ll |
 const fmtKm = d => d < 1 ? "~" + Math.max(10, Math.round(d * 100) * 10) + " ม." : "~" + (d < 10 ? d.toFixed(1) : Math.round(d)) + " กม.";
 const TAG = { eat: "กิน", shop: "ช้อป", see: "เที่ยว", cafe: "คาเฟ่" };
 const TAGI = { eat: "🍜", shop: "🛍️", see: "⛩️", cafe: "☕" };
-const amapOpen = p => NAV.pin(p, placeCountry(p));   // จีน = หมุด Amap (เหมือนเดิม) · ประเทศอื่น = Google Maps
-const googleOpen = p => p.ll ? GEO.googleUrl(p.ll) : "https://www.google.com/maps/search/?api=1&query=" + enc(p.zh);
-const navMode = (a, b, mode) => NAV.route(a, b, mode, placeCountry(b));
+/* v164: หมุดที่แอปปักให้เองจากชื่อ ("name" ชื่อตรงในแผนที่ · "area" แค่ย่านใกล้เคียง) · ยังไม่ยืนยัน = ปุ่มนำทางค้นจากชื่อเหมือนเดิม ไม่พาไปที่หมุดประมาณ */
+const pinKind = p => p && p.ll && Array.isArray(p.llAuto) && p.llAuto[0] === p.ll[0] && p.llAuto[1] === p.ll[1] ? p.llAuto[2] || "" : "";
+const pinBare = (p, only) => { const k = pinKind(p); return k && (!only || k === only) ? Object.assign({}, p, { ll: null }) : p; };
+const amapOpen = p => NAV.pin(pinBare(p), placeCountry(p));   // จีน = หมุด Amap (เหมือนเดิม) · ประเทศอื่น = Google Maps
+const googleOpen = p => p.ll && !pinKind(p) ? GEO.googleUrl(p.ll) : "https://www.google.com/maps/search/?api=1&query=" + enc(p.zh);
+const navMode = (a, b, mode) => NAV.route(a && pinBare(a, "area"), pinBare(b, "area"), mode, placeCountry(b));
 
 /* สนามบินที่อยู่ไกลจากที่พัก/เมืองของวันเกิน 200 กม. = อีกฝั่งของเที่ยวบิน */
 function farAir(day, air, from) {
@@ -228,6 +231,11 @@ document.addEventListener("click", e => {
   const k = b.dataset.opencard; if (OPEN_CARDS.has(k)) OPEN_CARDS.delete(k); else OPEN_CARDS.add(k);
   const y = scrollY; renderDays(); scrollTo(0, y);
 });
+/* v164: ชื่อหลัก · ชื่อจีน · ชื่ออังกฤษ อย่างละบรรทัด ไม่พิมพ์ซ้ำ (ชื่อหลักเป็นจีนอยู่แล้ว = บรรทัดรองเป็นอังกฤษ) */
+function cardNames(p) {
+  const [head, ...rs] = String(p.name).split(" · "), rest = rs.join(" · "), en = p.kind === "air" ? "" : enOf(p), shown = (x, ...o) => o.some(y => y && String(y).trim().toLowerCase() === String(x).trim().toLowerCase());
+  return { head, rest, en, shown, sub: shown(p.zh || "", head) ? (rest || (shown(en, head) ? "" : en)) : p.zh };
+}
 function stopHTML(p, prev, i, total, isExtra) {
   const k = p.kind || "stop";
   const badge = k === "hotel" ? "H" : k === "air" ? esc(p.code) : k === "extra" ? "+" : p.no;
@@ -255,7 +263,8 @@ function stopHTML(p, prev, i, total, isExtra) {
   if (isExtra) ed = `<div class="edit-row"><button class="btn sm primary" data-addx="${i}">+ เพิ่มเข้าแผนวันนี้</button></div>`;
   const bdg = k === "stop" ? `<button class="badge ${isDone ? "done" : ""}" data-done="${esc(dk)}" aria-label="ไปแล้ว" aria-pressed="${!!isDone}">${isDone ? "✓" : badge}</button>` : `<span class="badge ${cls}">${badge}</span>`;
   const drag = k === "stop" && !isExtra && total > 1 ? `<span class="drag" aria-hidden="true" title="ลากเพื่อสลับลำดับ">⠿</span>` : "";
-  return `<li class="stop ${isDone ? "is-done" : ""}${open ? " is-open" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="stop-head"><div class="head-l"><button class="top-row name-tog" type="button" data-opencard="${esc(openKey)}" aria-expanded="${open}"><span class="name">${esc(String(p.name).split(" · ")[0])}</span>${tag}<span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button><div class="cn">${esc(p.zh)}</div>${open ? farBadgeHTML(p, prev) : ""}</div>${isExtra || typeof timeMiniHTML !== "function" ? "" : timeMiniHTML(p, p._t, i)}${acts ? `<div class="acts">${acts}</div>` : ""}</div>${open ? "" : farBadgeHTML(p, prev)}${k === "stop" && !p.ll ? `<div class="pt-note noll">⚠ ยังไม่มีตำแหน่ง จุดนี้จึงไม่ขึ้นแผนที่และไม่ติ๊กให้เอง แตะ ⋯ เพื่อแก้ไข</div>` : ""}${typeof seasonHTML === "function" ? seasonHTML(p, cur, S.days[cur].id) : ""}${p.ptNote ? `<div class="pt-note">📸 ${esc(p.ptNote)}</div>` : ""}${open ? `<div class="stop-more">${isExtra ? "" : timeChipHTML(p, p._t, i)}${String(p.name).includes(" · ") ? `<div class="en">${esc(String(p.name).split(" · ").slice(1).join(" · "))}</div>` : ""}${(e => e && e !== String(p.name).split(" · ")[0] && e !== p.zh ? `<div class="en">${esc(e)}</div>` : "")(k === "air" ? "" : enOf(p))}${(d => d ? `<p class="desc">${esc(d)}</p>` : "")(k === "air" ? airDesc(p.desc) : p.desc)}${typeof promoHTML === "function" ? promoHTML(p) : ""}${metro}${more ? `<div class="more">${more}</div>` : ""}</div>` : ""}${ed}</div></li>`;
+  const { head, sub, rest, en, shown } = cardNames(p);
+  return `<li class="stop ${isDone ? "is-done" : ""}${open ? " is-open" : ""}" id="${k === "stop" ? "stop-" + p.no : ""}" ${drag ? `data-pi="${i}"` : ""} style="--c:${S.days[cur].c}">${drag}${bdg}<div class="body"><div class="stop-head"><div class="head-l"><button class="top-row name-tog" type="button" data-opencard="${esc(openKey)}" aria-expanded="${open}"><span class="name">${esc(String(p.name).split(" · ")[0])}</span>${tag}<span class="tog-i" aria-hidden="true">${open ? "▴" : "▾"}</span></button>${sub ? `<div class="cn">${esc(sub)}</div>` : ""}${open ? farBadgeHTML(p, prev) : ""}</div>${isExtra || typeof timeMiniHTML !== "function" ? "" : timeMiniHTML(p, p._t, i)}${acts ? `<div class="acts">${acts}</div>` : ""}</div>${open ? "" : farBadgeHTML(p, prev)}${k === "stop" && !isExtra ? pinNoteHTML(p, i, open) : ""}${typeof seasonHTML === "function" ? seasonHTML(p, cur, S.days[cur].id) : ""}${p.ptNote ? `<div class="pt-note">📸 ${esc(p.ptNote)}</div>` : ""}${open ? `<div class="stop-more">${isExtra ? "" : timeChipHTML(p, p._t, i)}${rest && !shown(rest, head, sub) ? `<div class="en">${esc(rest)}</div>` : ""}${en && !shown(en, head, sub, rest) ? `<div class="en">${esc(en)}</div>` : ""}${(d => d ? `<p class="desc">${esc(d)}</p>` : "")(k === "air" ? airDesc(p.desc) : p.desc)}${typeof promoHTML === "function" ? promoHTML(p) : ""}${metro}${more ? `<div class="more">${more}</div>` : ""}</div>` : ""}${ed}</div></li>`;
 }
 /* คำอธิบายการ์ดสนามบิน: ตัดวลีเวลา (ออก/ถึง/ต่อเครื่อง HH:MM) ที่ซ้ำกับป้ายเวลาของการ์ดอยู่แล้ว เหลือแต่ข้อความอื่น เช่น ขามา/ขากลับ */
 const airDesc = d => String(d || "").split(" · ").filter(x => x && !/^(?:ออก|ถึง|ต่อเครื่อง) \d{1,2}:\d{2}$/.test(x.trim())).join(" · ");
@@ -263,7 +272,7 @@ const airDesc = d => String(d || "").split(" · ").filter(x => x && !/^(?:ออ
 let SHEETS = [];
 /* วิธีเดินทางของช่วงที่จะไปถึงจุดนี้ (ที่ผู้ใช้เลือกหรืออัตโนมัติ) → โหมดของแอปนำทาง: ไกล/นอกเมือง = รถยนต์ ใกล้ = เดิน ที่เหลือ = ขนส่งสาธารณะ */
 const legNavMode = (prev, p) => { const from = prev && !prev.ll && p._pl ? p._pl : prev, e = from ? legEstimate(from, p) : null; return e && (e.mode === "car" || e.mode === "walk") ? e.mode : "bus"; };
-const goUrl = (p, prev) => p.ll ? NAV.route(null, p, legNavMode(prev, p), placeCountry(p)) : amapOpen(p);
+const goUrl = (p, prev) => p.ll && !pinKind(p) ? NAV.route(null, p, legNavMode(prev, p), placeCountry(p)) : amapOpen(p);
 function openSheet(idx) {
   const s = SHEETS[idx]; if (!s) return; LAST_SHEET = idx;
   const { p, prev, i, k, isExtra } = s;
@@ -393,7 +402,7 @@ function nextStopHTML(seq, day) {
   const prev = seq[seq.indexOf(nx) - 1] || null, e = prev ? legEstimate(prev, nx) : null;
   const tm = nx._t ? (nx._t.arr != null ? nx._t.arr : nx._t.dep) : null;
   return `<div class="nx"><div class="nx-k"><span>จุดต่อไป</span><b>${stops.length - left.length + 1}/${stops.length}</b></div>
-    <div class="nx-r"><span class="tl-n" style="--c:${day.c}">${nx.no}</span><div class="nx-b"><div class="nx-n">${esc(String(nx.name).split(" · ")[0])}</div><div class="cn">${esc(nx.zh)}</div></div></div>
+    <div class="nx-r"><span class="tl-n" style="--c:${day.c}">${nx.no}</span><div class="nx-b"><div class="nx-n">${esc(String(nx.name).split(" · ")[0])}</div>${(s => s ? `<div class="cn">${esc(s)}</div>` : "")(cardNames(nx).sub)}</div></div>
     <div class="nx-m">${tm != null ? `<b class="nx-t">${hhmm(tm)}</b>` : ""}${e ? `<span>เดินทาง</span> <b>${fmtMin(e.min)}</b>` : ""}</div>
     <a class="btn primary nx-go" href="${esc(goUrl(nx, prev))}" target="_blank" rel="noopener">พาไปเลย</a>
     ${auto}</div>`;
@@ -474,6 +483,7 @@ function renderDays() {
   if (cityMap || cityDead) refreshOfflineBars();
   const di = cur;
   loadWeather(() => { const b = document.getElementById("wx-box"); if (b && cur === di) b.innerHTML = wxPill(di); wxChipsSync(); }); wxChipsSync();   // แผนของวันเปลี่ยน (เช่น เพิ่มจุดบนเขา) อุณหภูมิบนปุ่มวันต้องตาม
+  pinKick();   // v164: สถานที่ที่ยังไม่มีหมุด แอปหาให้เอง
 }
 function wxChipsSync() { const g = S.days.map((_, i) => wxIcon(i)).join("|"); if (g !== wxChipsSig) { wxChipsSig = g; const c = $("#chips"), x = c.scrollLeft, had = !!c.firstChild; renderChips(); if (had) c.scrollLeft = x; } }
 let WEBMAP_DEAD = false, wxChipsSig = "";   // แผนที่ออนไลน์โหลดไม่ได้ในรอบนี้ (ไม่มีเน็ต/ถูกบล็อก) ลองใหม่เมื่อกลับมาออนไลน์
@@ -509,7 +519,7 @@ function dayMapUpdate() {
     const m = o.map, day = S.days[cur], full = sequence(day), all = full.filter(p => p.ll), seq = daySeqMap(full).filter(p => p.ll);   // all = ลำดับเดียวกับชิปใต้แผนที่ (รวมสนามบิน)
     o.markers.forEach(x => x.remove()); o.markers = [];
     const add = (p, cls, txt, extra, pi) => {
-      const el = document.createElement("div"); el.className = "mk nmk " + cls; el.textContent = txt; el.style.setProperty("--c", day.c);
+      const el = document.createElement("div"); el.className = "mk nmk " + cls + (pinKind(p) === "area" ? " approx" : ""); el.textContent = txt; el.style.setProperty("--c", day.c);
       if (extra) el.dataset.no = extra;
       if (pi !== undefined) el.dataset.pi = pi;
       if (p.kind === "stop" && S.done && S.done[day.id + "|" + p.zh]) el.classList.add("is-done");
