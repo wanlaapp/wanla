@@ -283,7 +283,7 @@ function pinDialog(i) {
   if (!pinTrip()) return toast("ทริปนี้ดูอย่างเดียว แก้หมุดไม่ได้");
   const priv = pinPriv(p), kd = pinKind(p), city = pinWhere(p, cur), refs = pinRefs(day, pinDay(cur), city), my = ++PIN_SEQ, nav = navName(placeCountry(p)), dl = $("#dlg");
   const canPick = !!BM.get("day") && !!document.getElementById("v-days").querySelector(".bmap");
-  const left = pinLeft().length, stn = priv && typeof stnFind === "function" ? stnFind(stnRaw(p) || p.zh, city) : null, bookZh = pinZh(p);
+  const left = pinLeft().length, stn = priv && typeof stnFind === "function" ? stnPicks(p, city) : null, bookZh = pinZh(p);
   dlg(`<h3 style="margin-top:0">📍 ตำแหน่งบนแผนที่</h3>${left > 1 ? `<p class="mut" style="margin:0 0 6px;font-size:15px">วันนี้ยังต้องตรวจหมุด ${left} ที่</p>` : ""}<p style="margin:0 0 10px;font-size:15px"><b>${esc(String(p.name).split(" · ")[0])}</b>${!String(p.name).includes(p.zh) ? ` <span class="mut">${esc(p.zh)}</span>` : ""}</p>
     ${kd ? `<p class="mut" style="margin:0 0 8px;font-size:15px">${pinWhyHTML(p, kd)}${/^stn|crowd2/.test(kd) ? "" : ` <span>ระหว่างนี้ปุ่ม “พาไปเลย” ยังค้นจากชื่อ ไม่ใช้หมุดนี้</span>`}</p>
     <div class="pin-acts two">${kd === "stn2" ? "" : `<button class="btn primary" type="button" data-pinok="1" style="--c:var(--accent)">✓ หมุดถูกแล้ว</button>`}<a class="btn" href="${esc(markerUrl(p.ll, bookZh))}" target="_blank" rel="noopener">ดูหมุดใน ${nav}</a><button class="btn" type="button" data-pinoff="1">${/^crowd/.test(kd) ? "✗ หมุดผิด" : "เอาหมุดออก"}</button></div>` : ""}

@@ -261,7 +261,7 @@ export const cases = [
       p=await set({pickup:"ล็อบบี้โรงแรมทดสอบ ใกล้สถานีชุนซีลู่ (春熙路地铁站)"});o.push(!!p&&!p.ll);
       p=await set({pickup:"Chengdu",title:"Test Day Tour - 07:30 - Exit C, Kuanzhai Alley Metro Station"});o.push(!!p&&!!p.llAuto&&p.llAuto[3]==="宽窄巷子地铁站C口");
       p=await set({pickup:"ทางออก E 春熙路地铁站"});const a=p&&p.llAuto&&p.llAuto[3];p=await set({pickup:"ทางออก C 春熙路地铁站"});o.push(a==="春熙路地铁站E口",!!p.llAuto&&p.llAuto[3]==="春熙路地铁站C口",!JSON.stringify(S.days).includes("ทางออก C 春熙路")||String(p.name).includes("ทางออก C"));
-      p=await set({pickup:"ทางออก C 春熙路地铁站 หรือ โรงแรมทดสอบ"});o.push(!p.ll);p=await set({pickup:"Chengdu",note:"Meet at Exit C, Tianfu Square Metro Station"});const t1=p.llAuto&&p.llAuto[3];p=await set({pickup:"Chengdu",note:"Meet at the hotel lobby"});o.push(t1==="天府广场地铁站C口",!p.ll);for(const from of ["桂林","桂林站","Guilin Station","茶店子"]){rsvSave([]);p=await set({title:"T1",from,to:"成都东"},"rail");o.push(!!p&&!p.ll)}rsvSave([]);p=await set({title:"G1",from:"成都东站",to:"重庆北"},"rail");o.push(!!p&&!!p.ll);rsvSave([]);p=await set({title:"Bus",from:"ทางออก E สถานีรถไฟใต้ดินชุนซีลู่",to:"X"},"rail");o.push(!!p&&!!p.llAuto&&p.llAuto[3]==="春熙路地铁站E口");
+      p=await set({pickup:"ทางออก C 春熙路地铁站 หรือ โรงแรมทดสอบ"});o.push(!p.ll);p=await set({pickup:"Chengdu",note:"Meet at Exit C, Tianfu Square Metro Station"});const t1=p.llAuto&&p.llAuto[3];p=await set({pickup:"Chengdu",note:"Meet at the hotel lobby"});o.push(t1==="天府广场地铁站C口",!p.ll);rsvSave([]);p=await set({title:"T1",from:"茶店子客运站",to:"X"},"rail");o.push(!!p&&!!p.llAuto&&/茶店子客运站/.test(p.llAuto[3]));for(const from of ["桂林","桂林站","Guilin Station","茶店子"]){rsvSave([]);p=await set({title:"T1",from,to:"成都东"},"rail");o.push(!!p&&!p.ll)}rsvSave([]);p=await set({title:"G1",from:"成都东站",to:"重庆北"},"rail");o.push(!!p&&!!p.ll);rsvSave([]);p=await set({title:"Bus",from:"ทางออก E สถานีรถไฟใต้ดินชุนซีลู่",to:"X"},"rail");o.push(!!p&&!!p.llAuto&&p.llAuto[3]==="春熙路地铁站E口");
       rsvSave([]);p=await set({title:"Chengdu West Village Food Tour"},"ticket");o.push(!!p&&!p.ll);
       /* เครื่องที่สองซิงก์แผนมาแต่ไม่มีใบจอง: เห็นแค่ชื่อจีนช่วงเดียว ห้ามเอามาปักเอง */
       rsvSave([]);p=await set({pickup:"06:30 ทางออก B 天府广场地铁站 / 07:00 ทางออก A 茶店子客运站地铁站"});const no1=!!p&&!p.ll;localStorage.removeItem(acctKey("cd-rsv-v1"));clearTimeout(PIN_T);await pinRun();o.push(no1,!!c()&&!c().ll);
@@ -302,4 +302,16 @@ export const cases = [
       p=await set({date:"2099-01-02",pickup:"Chaoyangmen Station Exit A, Xi'an"});o.push(!!p.ll);p=await set({date:"2099-01-03",pickup:"Chaoyangmen Station Exit A"});o.push(!!p.ll);p=await set({date:"2099-01-02",pickup:"สถานีต้าเยี่ยนถ่า ทางออก B"});o.push(!!p.ll);
       return o.every(Boolean)||[o,p]
     }finally{photonSearch=ph;nominatimSearch=no;if(q("#dlg").open)q("#dlg").close();fresh()}}],
+  ["v164 ใบจองที่ลิสต์จุดรับหลายจุดตามเวลา: ใช้จุดที่ตรงกับเวลาออก · ชื่อแพ็กเกจบอกทางออกไว้ = ใช้อันนั้น · ไม่ตรงเวลาไหนเลย = ให้เลือก", async()=>{
+    fresh();const o=[],q=s=>document.querySelector(s),w=n=>new Promise(r=>setTimeout(r,n));await pinData("chengdu");
+    try{
+      const c=()=>S.days.flatMap(d=>d.points).find(p=>p.rsv==="z"),at=p=>p&&p.llAuto?p.llAuto[3]:"",set=async(f,ty="transfer")=>{rsvSave([R(Object.assign({id:"z",type:ty,title:"รถร่วมทดสอบ",date:"2099-01-02",time:"16:30"},f))]);show("days");cur=1;renderDays();clearTimeout(PIN_T);await pinRun();return c()};
+      const N="07:20-07:30(ทางออก E1 สถานีรถไฟใต้ดินชุนซีลู่||ร้านทดสอบ||ตลาดทดสอบ)\n07:50-08:00(ทางออก B สถานีหนิวหวังเมี่ยว)\n16:20-16:30(ทางออก C สถานีรถไฟใต้ดินควานจ่ายเซี่ยงจื่อ)\n09:20-09:30(ที่จอดรถทดสอบ)",T="รถร่วมทดสอบ เฉิงตู - ภูเขาทดสอบ - ขาไป: เฉิงตู - ภูเขาทดสอบ - รถทดสอบ (9 ที่นั่ง) - ออกเดินทาง 16:30 - ทางออก C สถานีรถไฟใต้ดินควานจ่ายเซี่ยงจื่อ x 2 หน่วย",K="宽窄巷子地铁站C口";
+      o.push(at(await set({pickup:"เฉิงตู",note:N}))===K,at(await set({pickup:"",time:"07:30",note:N}))==="春熙路地铁站E1口",at(await set({pickup:"เฉิงตู",title:T,note:N}))===K,at(await set({pickup:"",title:T}))===K);
+      rsvSave([]);o.push(at(await set({from:"เฉิงตู",title:T,note:N},"rail"))===K);rsvSave([]);o.push(at(await set({title:T,note:N},"ticket"))===K);rsvSave([]);
+      let p=await set({pickup:"เฉิงตู",time:"10:00",note:N});o.push(!!p&&!p.ll);pinDialog(S.days[1].points.indexOf(p));await w(30);o.push(document.querySelectorAll("[data-pinuse]").length===3);q("#dlg").close();
+      p=await set({pickup:"เฉิงตู",title:T,note:"Meet at Exit C, Tianfu Square Metro Station"});o.push(!p.ll);
+      p=await set({pickup:"โรงแรมทดสอบ",title:T});o.push(!p.ll);p=await set({pickup:"",time:"07:30",note:N});const a=at(p);p=await set({pickup:"",time:"16:25",note:N});o.push(a==="春熙路地铁站E1口",at(p)===K);
+      return o.every(Boolean)||[o,p]
+    }finally{if(q("#dlg").open)q("#dlg").close();fresh()}}],
 ];
