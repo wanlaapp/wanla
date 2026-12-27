@@ -234,7 +234,7 @@ function stnTimes(x) {
 /* โน้ตที่ลิสต์จุดรับตามเวลา → [{ a, b, x: ข้อความของจุดนั้น }] · จับคู่เวลากับสถานที่ในบรรทัดเดียวกันเท่านั้น (เวลาอยู่หน้าหรือหลังก็ได้) · บรรทัดที่จับคู่ไม่ได้ a = null */
 function stnSlots(note) {
   const out = [], cut = (x, t) => (x.slice(0, t.i) + " " + x.slice(t.e)).trim(), one = x => { const l = stnTimes(x); out.push(l.length === 1 ? { a: l[0].a, b: l[0].b, x: cut(x, l[0]) } : { a: null, x }); };
-  String(note || "").normalize("NFKC").split(/[\n;]+/).map(x => x.replace(/^\s*(?:[-•·*●▪◦]+|[①-⑳]|\d{1,2}[.)、]\s*(?=\D|\d{1,2}[:.]\d{2}))\s*/, "").trim()).filter(Boolean).forEach(x => {
+  String(note || "").replace(/[①-⑳⑴-⒇]/g, "\n").normalize("NFKC").split(/[\n;]+/).map(x => x.replace(/^\s*(?:[-•·*●▪◦]+|\d{1,2}[.)、]\s*(?=\D|\d{1,2}[:.]\d{2}))\s*/, "").trim()).filter(Boolean).forEach(x => {
     const l = stnTimes(x); if (l.length < 2) return one(x);
     const cm = x.split(/[,、|\/•]+/).map(y => y.trim()).filter(Boolean); if (cm.length === l.length && cm.every(y => stnTimes(y).length === 1)) return cm.forEach(one);
     const lead = !x.slice(0, l[0].i).replace(/[\s(:：-]/g, ""), tail = !x.slice(l[l.length - 1].e).replace(/[\s).,-]/g, "");
@@ -242,6 +242,10 @@ function stnSlots(note) {
   });
   return out;
 }
+/* โน้ตบอกว่าจุดนัดถูกย้าย/ยกเลิก ("集合地点改为..." / "จุดนี้ยกเลิก") = ห้ามปักเอง · "ยกเลิกฟรีก่อน 24 ชม." เป็นเงื่อนไขปกติ ไม่นับ */
+const STN_MOVED = /ยกเลิก|ย้าย|เปลี่ยน|取消|改(?:为|到|在|至|成)|变更|cancel|\bmoved?\b|\bchang|relocat|no longer|instead/i, STN_SPOT = /จุด|นัด|ขึ้นรถ|ขึ้นที่|รับที่|สถานที่|สถานี|ทางออก|集合|上车|接|地点|出口|[a-z0-9]口|meet|pick.?up|point|location|station|\bexit\b/i, STN_FREE = /ฟรี|ชั่วโมง|ชม\.?|คืนเงิน|ค่าธรรมเนียม|\bfree\b|hours?\b|refund|\bfee\b|免费|小时|退款|退改/i;
+const STN_HOTEL = /(?:hotel|โรงแรม|ที่พัก|酒店|宾馆).*(?:pick|meet|รับ|นัด|接|集合)|(?:pick|meet|รับ|นัด|接|集合).*(?:hotel|โรงแรม|ที่พัก|酒店|宾馆)/i;   // โน้ตว่ารับที่โรงแรม = ชื่อแพ็กเกจที่บอกสถานีอาจไม่ใช่จุดรับจริง
+const stnMoved = it => [it.title, it.note].some(x => String(x || "").split(/[\n;；。]+/).some(l => STN_MOVED.test(l) && STN_SPOT.test(l) && !STN_FREE.test(l)));
 /* จุดขึ้นรถจากชื่อแพ็กเกจ/โน้ตในใบจอง → { hit, exit } · hit null = พูดถึงสถานีแต่ไม่ชัด · null = ไม่ได้พูดถึง
    โน้ตที่มีหลายจุด = ใช้จุดที่ตรงกับเวลาออกบนใบเท่านั้น · มีจุดเดียวแต่เวลาไม่เข้ากับเวลาออก (ขากลับ 17:30) = ไม่ใช้ */
 function stnBook(it, city) {
@@ -252,6 +256,7 @@ function stnBook(it, city) {
   if (st.length === 1) { const s = st[0], back = all.slice(0, all.indexOf(s) + 1).some(x => STN_OFF.test(x.x.replace(/ขนส่ง|รับ\s*-?\s*ส่ง/g, " "))); if (!back && s.a !== null && (at === null || (at >= s.a - 15 && at <= (s.b === undefined ? s.a : s.b) + 90))) n = pick(s); else if (!back && s.a === null && !stnTimes(s.x).length) n = stnFind(it.note, city, true); }
   else if (st.length > 1 && at !== null) { const l = st.filter(s => s.a !== null && at >= s.a && at <= (s.b === undefined ? s.a : s.b)); if (l.length === 1 && st.every(s => s.a !== null) && !all.slice(0, all.indexOf(l[0]) + 1).some(x => STN_OFF.test(x.x.replace(/ขนส่ง|รับ\s*-?\s*ส่ง/g, " ")))) n = pick(l[0]); }
   if (!n.list.length) n = { ...n, list };
+  if ((t.list.length || list.length) && (stnMoved(it) || STN_HOTEL.test(String(it.note || "")) || /返程|回程|ขากลับ|เที่ยวกลับ|\breturn\b/i.test(String(it.title || "")))) return { hit: null };   // ตั๋วขากลับ สถานีที่บอกคือที่ลง
   if (t.hit) return list.length && !(n.hit ? n.hit === t.hit : list.some(x => x.s === t.hit)) ? { hit: null } : { hit: t.hit, exit: t.exit, title: true };
   if (t.list.length) return { hit: null }; return n.hit ? { hit: n.hit, exit: n.exit } : list.length ? { hit: null } : null;
 }
@@ -276,7 +281,7 @@ function stnPin(p, city, food, alt) {
   const r = stnFind(rz || raw, city);
   /* ตั๋วรถไฟ/รถบัสจาก "桂林" ในวันที่อยู่เฉิงตู = เมืองกุ้ยหลิน ไม่ใช่สถานีใต้ดิน 桂林: ต้องเป็นสถานีรถไฟของเมืองนี้ หรือบอกทางออก/รถไฟใต้ดินไว้ */
   if (rail && r.hit && !(rz && rz.startsWith((CITIES[city] || {}).zh || "~")) && !(r.exit && STN_REAL.test(raw)) && !(r.hit.bus && STN_BUS.test(raw)) && !/ใต้ดิน|รถไฟฟ้า|地铁|轻轨|metro|subway/i.test(raw)) return null;
-  if (r.hit && !rz && both(raw, r.hit.z)) return null;
+  if (r.hit && !rz && (both(raw, r.hit.z) || stnMoved(it))) return null;
   if (r.hit) return { ll: pinRound(r.hit.ll), by: "stn", at: rz || stnLabel(r.hit, r.exit) };
   if (rz && rz.startsWith((CITIES[city] || {}).zh || "~")) { const x = STN_RAILAS[rz] && stnIndex(city).find(s => s.z === STN_RAILAS[rz]), l = x ? { ll: pinRound(x.ll), by: "stn", at: rz } : loc(rz); if (l && l.by !== "area" && l.by !== "shop") return l; if (rail) return null; } else if (rail && !r.list.length && stnLeft(raw, city)) return null;
   /* จุดรับกำกวม (茶店子 / 茶店子客运站) แต่ชื่อแพ็กเกจบอกชัดว่าเป็นอันไหน */

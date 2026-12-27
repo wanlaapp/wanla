@@ -104,7 +104,7 @@ function placeForm(idx, draft) {
     const auto = editing && pinKind(base), kept = !!ll && f.raw.trim() === fmtLL(base.ll);
     /* เปลี่ยนชื่อสถานที่แต่พิกัดยังเป็นของที่เก่าที่แอปใส่ให้ หรือที่ใหม่แอปรู้จักและอยู่คนละจุด = หาหมุดใหม่ (人民公园 → 青城山 เคยนำทางไปที่เดิม 55 กม.) · หมุดที่คนปักเองกับชื่อที่แอปไม่รู้จัก = แก้คำผิด คงหมุดไว้ */
     if (editing && kept && !auto && !base.rsvPart && zh !== base.zh && /[一-龥぀-ヿ가-힣]{2}/.test(base.zh) && typeof pinLocal === "function") {
-      const c = pinWhere(base, cur), fd = pinCity(c) ? await pinData(c) : [], near = l => !!l && !!l.ll && km(l.ll, base.ll) < .05, k = knownSpot(base.zh, pinCity(c)), n = pinLocal(zh, c, fd), old = near(k) || near(pinLocal(base.zh, c, fd));
+      const c = pinWhere(base, cur), fd = pinCity(c) ? await pinData(c) : [], near = l => !!l && !!l.ll && km(l.ll, base.ll) < .003, k = knownSpot(base.zh, pinCity(c)), n = pinLocal(zh, c, fd), old = near(k) || near(pinLocal(base.zh, c, fd));
       const far = !old && n && /^(?:known|name)$/.test(n.by) ? km(n.ll, base.ll) : 0;
       /* หมุดเดิมคนปักเอง แต่แอปรู้จักที่ชื่อใหม่และอยู่ห่างไป = ถามก่อน ไม่ย้ายเอง */
       if (old || (far > .3 && (await askYes(`หมุดเดิมอยู่ห่างจาก “${zh}” ที่แอปรู้จัก ${fmtKm(far)} ย้ายหมุดไปที่นั่นไหม?`, "ย้ายหมุด", "ใช้หมุดเดิม")))) ll = null;
