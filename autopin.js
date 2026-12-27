@@ -103,8 +103,14 @@ async function pinWeb(zh, city, refs, near, tag) {
 /* ---------- ปักให้สถานที่ในแผนที่ยังไม่มีหมุด ---------- */
 /* เฉพาะสถานที่ชื่อจีน/ญี่ปุ่น/เกาหลีที่ผู้ใช้เพิ่มเอง · การ์ดจากใบจองไม่ค้นเอง (ชื่อในใบจองไม่ส่งออกนอกเครื่องโดยไม่ได้สั่ง) */
 const pinPriv = p => !!(p.rsv || p.bkId || p.pub || p.pk);
-const pinPublic = zh => /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]{2}/.test(zh || "") && !/[\u0e00-\u0e7f@]|(?:\d[\s\-–.()（）+]*){5}|家里|公寓|宿舍|住所|住处|寓所|(?:我|朋友|同事|亲戚|爸|妈|奶奶|老|的)家/.test(zh) && !(/家$/.test(zh) && !/^外婆家$|(?:宜|农|人|全|名|大|酒|世|皇|专|百|商)家$/.test(zh));   // มีไทย/เบอร์โทร (คั่นด้วยขีดก็ด้วย)/บ้านคนรู้จัก = โน้ตส่วนตัว ไม่ส่งออกไปไหน
-const pinWant = p => !!p && (p.kind || "stop") === "stop" && !p.ll && !p.noPin && !pinPriv(p) && pinPublic(p.zh);
+/* ชื่อที่ดูเป็นเรื่องส่วนตัว (เบอร์โทร ห้องเลขที่ บ้าน/ชื่อคนรู้จัก โน้ตไทย) = ไม่ส่งออกจากเครื่องเลย ไม่ว่าค้นหมุดหรือแบ่งหมุด */
+const PIN_KIN = "我|咱|朋友|同事|同学|亲戚|邻居|房东|客户|司机|导游|对接人|联系人|先生|女士|小姐|太太|师傅|老师|经理|爸|妈|父|母|爷|奶|姥|外公|外婆|婆婆|公公|叔|伯|舅|姑|姨|哥|姐|弟|妹|老公|老婆|男友|女友";
+const PIN_PRIV = new RegExp("[\\u0e00-\\u0e7f@]|(?:\\d[\\s\\-–_./()（）+]*){5}|[零一二三四五六七八九〇幺]{7}|\\d\\s*(?:栋|幢|单元|号楼|室|座\\d)|单元|小区.*\\d|微信|weixin|wechat|\\bvx\\b|\\bqq\\b|电话|手机|宿舍|住所|住处|住址|寓所|地址|家(?:里|中|楼上|楼下|门口|附近|对面|旁|隔壁|小区)|(?:" + PIN_KIN + ")(?:的|们)*(?:家(?!常|乡|宴|具|居)|房子|房间|屋|公寓|住)|^.{1,3}(?:先生|女士|小姐|太太|师傅|老师|经理)$|^(?:小|老|阿)?[一-龥](?:哥|姐|叔|姨|伯)$|租的", "i");
+const pinSafe = zh => { const z = String(zh || "").normalize("NFKC").trim(); return /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]{2}/.test(z) && !(PIN_PRIV.test(z) && !/^外婆家[(（][^)）]*店[)）]$/.test(z) && z !== "外婆家") && !(/家$/.test(z) && !/^(?:宜家|外婆家|全家|如家)$|(?:之|酒|人|厨|农|皇|专|商|百|名|大赢|艺术|画|作)家$/.test(z)); };
+/* ชื่อที่เห็นชัดว่าเป็นสถานที่สาธารณะ (มีคำว่า ร้าน วัด ถนน พิพิธภัณฑ์ ...) = ค้น/แบ่งให้เองได้ · ชื่อที่พิมพ์เองแล้วดูไม่ออก = ต้องกดค้นเอง */
+const PIN_PUB = /店|馆|院|寺|庙|庵|观|宫|殿|塔|园|山|峰|岭|湖|河|江|海|岛|湾|溪|沟|谷|峡|瀑|泉|洞|桥|路|街|巷|胡同|弄堂|里弄|广场|中心|大厦|大楼|商场|商城|市场|集市|夜市|早市|超市|便利|百货|古镇|古城|小镇|水镇|老街|城墙|景区|度假|公园|乐园|动物|植物|熊猫|门$|机场|码头|车站|酒店|宾馆|客栈|民宿|饭|餐|食|火锅|涮|烧烤|烤|炸|面|粉|米线|饺|包子|馄饨|抄手|汤|粥|鸡|鸭|鱼|虾|蟹|牛|羊|肉|兔|豆|菜|茶|咖啡|珈琲|酒吧|酒馆|串|小吃|美食|蛋糕|甜品|冰|书|剧|戏|影|艺术|文创|文化|创意|展|博物|美术|遗址|故居|旧址|陵|墓|祠|教堂|楼|阁|亭|台|堂|府|坊|轩|斋|记$|庄|寨|碉|草原|森林|沙滩|滑雪|温泉|大学|体育|宜家|外婆家|全家|神社|御苑|城$|村$|站$|里$|堤$|滩$|碑$|酒家|之家|商圈|仓库|记忆|锅|凉皮|春饼|肺片|泡馍|泡饃|石刻|[\u3040-\u30ff\uac00-\ud7af]/;
+const pinPublic = (zh, clip) => pinSafe(zh) && (!!clip || PIN_PUB.test(String(zh).normalize("NFKC")));   // clip = ชื่อที่อ่านมาจากคลิปสาธารณะ
+const pinWant = p => !!p && (p.kind || "stop") === "stop" && !p.ll && !p.noPin && !pinPriv(p) && pinPublic(p.zh, p.clip);
 const pinTrip = () => { const t = typeof hasTrips === "function" && hasTrips() ? activeTrip() : null; return t && !(t.shared && t.shared.role === "viewer") ? t : null; };
 /* เมืองที่ใช้หา: เมืองของคลิปมาก่อนเมืองของวัน */
 const pinWhere = (p, di) => p.cty || dayCity(di);
@@ -151,7 +157,7 @@ const pinWhenIdle = fn => new Promise(res => { const go = () => res(fn()); if (u
 function pinKick() { clearTimeout(PIN_T); PIN_T = setTimeout(pinRun, 600); }
 /* หมุดที่ยังไม่แน่ (ย่าน/ร้านชื่อตรง/คนเดียวปัก): เช็กหมุดกลางเผื่อมีคนปักหรือยืนยันแล้ว */
 function pinSoftTodo() {
-  const m = new Map(); S.days.forEach((d, di) => d.points.forEach(p => { if (!pinSoft(p) || pinPriv(p) || !pinPublic(p.zh)) return; const city = pinWhere(p, di), k = pinKey(city, p.zh); m.set(k, { k, zh: p.zh, tag: p.tag, city }); }));
+  const m = new Map(); S.days.forEach((d, di) => d.points.forEach(p => { if (!pinSoft(p) || pinPriv(p) || !pinPublic(p.zh, p.clip)) return; const city = pinWhere(p, di), k = pinKey(city, p.zh); m.set(k, { k, zh: p.zh, tag: p.tag, city }); }));
   return [...m.values()];
 }
 async function pinRun() {
@@ -268,10 +274,10 @@ function pinDialog(i) {
       <p class="mut">แตะที่นั้นใน Amap → แชร์ (分享) → คัดลอกลิงก์ (复制链接) แล้วกลับมาที่นี่</p>
       <div class="pin-in"><input class="fld" id="pin-url" placeholder="2. วางลิงก์ Amap ที่นี่" autocomplete="off" autocapitalize="off" enterkeyhint="done"><button class="btn" type="button" data-pinpaste="1">📋 วาง</button></div>
       <p class="mut" id="pin-msg" role="status"></p></div>` : ""}
-    <div class="pin-acts">${canPick ? `<button class="btn" type="button" data-pinmap="1">🗺️ แตะปักบนแผนที่เอง</button>${typeof ppCan === "function" && ppCan(p, city) ? `<label class="pin-sh"><input type="checkbox" id="pin-share"${ppShare() ? " checked" : ""}><span>แบ่งหมุดนี้ให้คนอื่นใช้ต่อ (ส่งแค่ชื่อที่กับพิกัด ไม่บอกว่าใครปัก)</span></label>` : typeof ppOn === "function" && ppOn() && pinChain(p.zh) ? `<p class="mut" style="margin:0;font-size:15px">ร้านนี้มีหลายสาขา ใส่ชื่อสาขาในวงเล็บท้ายชื่อจีน แล้วจะแบ่งหมุดให้คนอื่นได้</p>` : ""}` : ""}${placeCountry(p) === "cn" ? "" : `<a class="btn" href="${esc(amapNear(p.zh, refs[0] || null))}" target="_blank" rel="noopener">🔎 ดูใน ${nav} ว่าอยู่ตรงไหน</a>`}<button class="btn" type="button" data-pinform="1">✏️ แก้ชื่อ / วางพิกัด</button></div>`);
-  const put = (ll, msg, shared) => { if (!shared && typeof ppForget === "function") ppForget(p, city); p.ll = pinRound(ll); delete p.llAuto; delete p.noPin; delete p.link; if (priv) p.llFor = p.zh; save(); dl.close(); const y = window.scrollY; renderDays(); renderHero(); window.scrollTo(0, y); toast(msg || "ปักหมุดแล้ว"); };
+    <div class="pin-acts">${canPick ? `<button class="btn" type="button" data-pinmap="1">🗺️ แตะปักบนแผนที่เอง</button>${typeof ppCan === "function" && ppCan(p, city) ? `<label class="pin-sh"><input type="checkbox" id="pin-share"${ppShare() && pinPublic(p.zh, p.clip) ? " checked" : ""}><span>แบ่งหมุดนี้ให้คนอื่นใช้ต่อ (ส่งแค่ชื่อที่กับพิกัด ไม่บอกว่าใครปัก)</span></label>` : typeof ppOn === "function" && ppOn() && pinChain(p.zh) ? `<p class="mut" style="margin:0;font-size:15px">ร้านนี้มีหลายสาขา ใส่ชื่อสาขาในวงเล็บท้ายชื่อจีน แล้วจะแบ่งหมุดให้คนอื่นได้</p>` : ""}` : ""}${placeCountry(p) === "cn" ? "" : `<a class="btn" href="${esc(amapNear(p.zh, refs[0] || null))}" target="_blank" rel="noopener">🔎 ดูใน ${nav} ว่าอยู่ตรงไหน</a>`}<button class="btn" type="button" data-pinform="1">✏️ แก้ชื่อ / วางพิกัด</button></div>`);
+  const put = (ll, msg, shared) => { if (!shared && typeof ppForget === "function") ppForget(p, city); p.ll = pinRound(ll); delete p.llAuto; delete p.noPin; delete p.link; if (priv) p.llFor = stnKeyOf(p); save(); dl.close(); const y = window.scrollY; renderDays(); renderHero(); window.scrollTo(0, y); toast(msg || "ปักหมุดแล้ว"); };
   /* เลือก/ยืนยันสถานีของใบจอง: เก็บชื่อสถานี+ทางออกภาษาจีนไว้ใช้นำทางต่อ (ใบจองมักเป็นภาษาไทย) */
-  const putStn = x => { p.ll = pinRound(x.ll); p.llAuto = [p.ll[0], p.ll[1], "stn2", x.name, p.zh]; delete p.noPin; delete p.llFor; dl.close(); pinRedraw(); toast("ปักหมุดแล้ว"); };
+  const putStn = x => { p.ll = pinRound(x.ll); p.llAuto = [p.ll[0], p.ll[1], "stn2", x.name, stnKeyOf(p)]; delete p.noPin; delete p.llFor; dl.close(); pinRedraw(); toast("ปักหมุดแล้ว"); };
   PIN_DLG = { i, p, put, putStn, city, kd, list: [] };
   const draw = (l, fail) => {
     const box = document.getElementById("pin-res"); if (!box || my !== PIN_SEQ) return; PIN_DLG.list = l;
@@ -282,22 +288,27 @@ function pinDialog(i) {
     const c0 = refs[0], l = (stn ? stn.list : []).map(({ s, exit }) => ({ name: stnLabel(s, exit), zh: "", sub: s.e, ll: s.ll, d: c0 ? km(c0, s.ll) : null }));
     draw(kd ? l.filter(x => km(x.ll, p.ll) > .05) : l); return;
   }
-  (async () => {
+  const find = async go => {
     const an = { ll: refs[0] || null }, out = [], add = x => { if (!x || !x.ll || (refs.length && !refs.some(r => km(r, x.ll) <= WEB_FAR_KM)) || out.some(y => km(y.ll, x.ll) < .05)) return; out.push(Object.assign({}, x, { d: refs[0] ? km(refs[0], x.ll) : null })); };
     const loc = pinLocal(p.zh, city, pinCity(city) ? await pinData(city) : [], p.near); if (loc && !p.ll) add({ name: loc.at || p.name, zh: loc.at || p.zh, sub: loc.by === "area" ? "ย่านใกล้เคียง (โดยประมาณ)" : "", ll: loc.ll });
     if (out.length) draw(out);
+    /* ชื่อที่ดูไม่ออกว่าเป็นที่สาธารณะ = ไม่ส่งไปค้นเอง ต้องกดค้น · ชื่อส่วนตัว = ไม่ค้นออนไลน์เลย */
+    if (!go && !pinPublic(p.zh, p.clip)) { const ok = pinSafe(p.zh); draw(out); const box = document.getElementById("pin-res"); if (box && my === PIN_SEQ) { if (!out.length) box.innerHTML = ""; box.insertAdjacentHTML("beforeend", ok ? `<div class="pin-acts"><button class="btn" type="button" data-pinfind="1">🔎 ค้นชื่อนี้ออนไลน์</button><p class="mut" style="margin:0;font-size:15px">กดแล้วแอปจะส่งชื่อนี้ไปค้นที่ OpenStreetMap</p></div>` : `<p class="mut" style="margin:6px 2px;font-size:15px">ชื่อนี้ดูเป็นข้อมูลส่วนตัว แอปไม่ส่งไปค้นออนไลน์ ปักเองด้านล่างได้</p>`); } return; }
     const words = [p.zh].concat(pinWords(p.zh, city, p.near).filter(w => w !== p.zh).slice(0, 1)); let fail = navigator.onLine === false;
     if (!fail) for (const w of words) { const [a, b] = await Promise.all([photonSearch(w, an, false), nominatimSearch(w, an, city, false)]); if (my !== PIN_SEQ) return; fail = !!(a.fail && b.fail); [...a, ...b].forEach(add); if (out.length >= 4) break; }
     draw(out.slice(0, 6), fail);
-  })().catch(() => draw([], true));
+  };
+  PIN_DLG.find = () => { document.getElementById("pin-res").innerHTML = `<p class="mut" style="margin:6px 2px">⏳ กำลังหาตัวเลือก…</p>`; find(true).catch(() => draw([], true)); };
+  find(false).catch(() => draw([], true));
 }
 document.addEventListener("click", e => {
-  const b = e.target.closest && e.target.closest("[data-pin],[data-pingo],[data-pinpaste],[data-pinuse],[data-pinok],[data-pinoff],[data-pinmap],[data-pinform]"); if (!b) return;
+  const b = e.target.closest && e.target.closest("[data-pinfind],[data-pin],[data-pingo],[data-pinpaste],[data-pinuse],[data-pinok],[data-pinoff],[data-pinmap],[data-pinform]"); if (!b) return;
   if (b.dataset.pin !== undefined) {   // เปิดจากเมนู ⋯ = ปุ่มย้อนกลับพากลับไปเมนูนั้น
     if (b.closest("dialog.sheet") && LAST_SHEET >= 0) { const li = LAST_SHEET; DLG_NEXT = () => openSheet(li); }
     return pinDialog(+b.dataset.pin);
   }
   const g = PIN_DLG, dl = $("#dlg"); if (!g || !document.getElementById("pin-res")) return;
+  if (b.dataset.pinfind) return g.find && g.find();
   if (b.dataset.pingo) { g.went = 1; return; }
   if (b.dataset.pinpaste) {   // ปุ่มวาง: อ่านคลิปบอร์ดให้เลย (iPhone จะถาม "วาง" หนึ่งครั้ง) · อ่านไม่ได้ = ใช้ข้อความในช่อง
     const el = document.getElementById("pin-url"), v = el.value.trim(); if (v) return void pinPaste(v);
@@ -308,8 +319,8 @@ document.addEventListener("click", e => {
   if (b.dataset.pinok && g.kd === "stn") return g.putStn({ ll: g.p.ll, name: g.p.llAuto[3] });
   if (b.dataset.pinok) { const ll = g.p.ll.slice(); const cr = /^crowd/.test(g.kd); g.put(ll, "", cr); if (cr) ppSend("pp_put", g.p, g.city, ll).then(r => { if (r === "sent") toast("ยืนยันแล้ว ขอบคุณ คนถัดไปใช้หมุดนี้ได้เลย"); }); return; }
   if (b.dataset.pinform) return placeForm(g.i);
-  if (b.dataset.pinoff) { if (/^crowd/.test(g.kd)) ppSend("pp_flag", g.p, g.city, g.p.ll); else if (typeof ppForget === "function") ppForget(g.p, g.city); delete g.p.ll; delete g.p.llAuto; g.p.noPin = 1; if (pinPriv(g.p)) g.p.llFor = g.p.zh; save(); dl.close(); const y = window.scrollY; renderDays(); renderHero(); window.scrollTo(0, y); return toast("เอาหมุดออกแล้ว แอปจะไม่ปักให้เองอีก"); }
-  const box = document.getElementById("pin-share"), share = !!box && box.checked; if (box) ppShareSet(share);
+  if (b.dataset.pinoff) { if (/^crowd/.test(g.kd)) ppSend("pp_flag", g.p, g.city, g.p.ll); else if (typeof ppForget === "function") ppForget(g.p, g.city); delete g.p.ll; delete g.p.llAuto; g.p.noPin = 1; if (pinPriv(g.p)) g.p.llFor = stnKeyOf(g.p); save(); dl.close(); const y = window.scrollY; renderDays(); renderHero(); window.scrollTo(0, y); return toast("เอาหมุดออกแล้ว แอปจะไม่ปักให้เองอีก"); }
+  const box = document.getElementById("pin-share"), share = !!box && box.checked; if (box && box.checked !== box.defaultChecked) ppShareSet(share);
   dl.close(); $("#pickbar").classList.remove("hide"); const mp = BM.get("day"); mp.el.scrollIntoView({ block: "center", behavior: "smooth" });
   if (g.p.ll && mp.map) mp.map.easeTo({ center: GEO.toWgs(g.p.ll, countryOfLL(g.p.ll)), zoom: Math.max(mp.map.getZoom(), 15) });
   pickCb = ll => {

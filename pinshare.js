@@ -6,7 +6,7 @@ const PP_ASK_MS = 6e5, PP_OUT_KEY = "cd-pin-out-v1", PP_SHARE_KEY = "cd-pin-shar
 let PP_OFF = false;
 const ppOn = () => !!CFG.placePinsOn && !PP_OFF && cloudOn() && typeof ACCT !== "undefined" && !!ACCT && !ACCT.demo;
 /* กุญแจจับคู่ชื่อ: ตัดช่องว่าง/วงเล็บ/ตัวเต็ม-ตัวย่อ และชื่อเมืองนำหน้า · "" = ชื่อกว้างไปหรือเป็นแบรนด์หลายสาขา ใช้ร่วมกันไม่ได้ */
-function ppKey(city, zh) { if (!pinCity(city) || !pinPublic(zh) || pinWide(zh)) return ""; const n = pinNames(zh, city), k = n[n.length - 1] || ""; return k.length >= 2 && k.length <= 60 ? k : ""; }
+function ppKey(city, zh) { if (!pinCity(city) || !pinSafe(zh) || pinWide(zh)) return ""; const n = pinNames(zh, city), k = n[n.length - 1] || ""; return k.length >= 2 && k.length <= 60 ? k : ""; }
 const ppCan = (p, city) => ppOn() && !pinPriv(p) && !!ppKey(city, p.zh);
 const ppShare = () => { try { return localStorage.getItem(PP_SHARE_KEY) !== "0"; } catch (e) { return true; } };
 const ppShareSet = on => { try { localStorage.setItem(PP_SHARE_KEY, on ? "1" : "0"); } catch (e) { } };

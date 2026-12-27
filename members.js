@@ -678,7 +678,7 @@ const aiqPlaces = j => ((j.result && j.result.places) || []).filter((x, i, all) 
   const jc = (j.result && j.result.city) || "", c = CITIES[jc] ? jc : jc ? "" : pinCity(tripCity()), k = knownSpot(x.known, c || jc) || knownSpot(x.zh, c || jc), near = String(x.near || "").slice(0, 60);
   if (c) pinData(c).then(f => pinIndex(c, f));   // ข้อมูลร้านพร้อมแล้ว ปุ่มแนะนำวันรอบถัดไปใช้ระยะจริงได้
   const eat = !!k && pinShopTag(k.tag), r = eat ? (k.ll && !pinChain(k.zh) ? { ll: pinRound(k.ll), by: "shop", at: "" } : pinLocal(x.zh, c, null, near)) : k ? null : pinLocal(x.zh, c, null, near), pt = {}; if (r) pinSet(pt, r);   // v164: ไม่อยู่ในรายการแนะนำ = หาหมุดจากชื่อ/ย่านในข้อมูลของแอปก่อน ที่เหลือแอปหาต่อหลังเพิ่มเข้าแผน
-  return { tag: k ? k.tag : ["see", "eat", "shop", "cafe"].includes(x.tag) ? x.tag : "see", name: k ? k.name : x.en || x.zh, zh: k ? k.zh : x.zh, en: k ? k.en : x.en || "", desc: k ? k.desc : "", ll: k && !eat ? k.ll : pt.ll || null, llAuto: pt.llAuto, near: k ? "" : near, city: (k && k.city) || (j.result && j.result.city) || "", sure: !!k || x.sure !== false, as: String(x.as || "").slice(0, 60) };
+  return { tag: k ? k.tag : ["see", "eat", "shop", "cafe"].includes(x.tag) ? x.tag : "see", name: k ? k.name : x.en || x.zh, zh: k ? k.zh : x.zh, en: k ? k.en : x.en || "", desc: k ? k.desc : "", ll: k && !eat ? k.ll : pt.ll || null, llAuto: pt.llAuto, near: k ? "" : near, clip: (j.kind || "clip") === "clip" ? 1 : 0, city: (k && k.city) || (j.result && j.result.city) || "", sure: !!k || x.sure !== false, as: String(x.as || "").slice(0, 60) };
 });
 function aiqJobsHTML(jobs) {
   if (!jobs.length) return `<p class="mut" style="font-size:15px;margin:6px 0 0">ยังไม่มีงานที่ส่ง</p>`;
@@ -939,7 +939,7 @@ function bestSlot(day, ll) {
   return bi;
 }
 /* cty = เมืองของคลิปเมื่อยังไม่มีหมุด (คลิปปักกิ่งในทริปเฉิงตู ห้ามไปหาในเฉิงตู) */
-const aiqPoint = p => Object.assign({ tag: p.tag || "see", name: p.name, zh: p.zh, en: p.en || "", desc: p.desc || "", ll: p.ll || undefined }, p.ll && p.llAuto ? { llAuto: p.llAuto.slice() } : null, p.near ? { near: p.near } : null, !p.ll && p.city ? { cty: String(p.city).slice(0, 24) } : null);
+const aiqPoint = p => Object.assign({ tag: p.tag || "see", name: p.name, zh: p.zh, en: p.en || "", desc: p.desc || "", ll: p.ll || undefined }, p.ll && p.llAuto ? { llAuto: p.llAuto.slice() } : null, p.near ? { near: p.near } : null, p.clip ? { clip: 1 } : null, !p.ll && p.city ? { cty: String(p.city).slice(0, 24) } : null);
 function addPlaceToDay(p, di) {
   const day = S.days[di]; if (!day) return;
   const i = bestSlot(day, p.ll);

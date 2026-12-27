@@ -108,10 +108,10 @@ function placeForm(idx, draft) {
     Object.assign(p, { name, zh, tag: f.tag, desc: f.desc });
     if (f.en) p.en = f.en; else delete p.en;
     if (ll || (editing && zh !== was.zh)) delete p.noPin; else if (was.ll && !(auto && kept)) p.noPin = 1;   // ลบพิกัดเอง = ไม่ต้องการหมุด แอปไม่ปักซ้ำ (แก้แค่โน้ตก็ยังไม่ปัก) · เปลี่ยนชื่อ = ที่ใหม่ หาให้อีกครั้ง
-    if (zh !== was.zh) { delete p.near; delete p.cty; }
+    if (zh !== was.zh) { delete p.near; delete p.cty; delete p.clip; }
     if (!(auto && kept && ll)) delete p.llAuto;
     if (ll) p.ll = ll; else delete p.ll;
-    if (p.rsvPart) { if ((ll && !pinKind(p)) || p.noPin) p.llFor = zh; else delete p.llFor; }   // หมุดที่ปักเองบนการ์ดใบจอง ผูกกับจุดขึ้นรถนี้
+    if (p.rsvPart) { if ((ll && !pinKind(p)) || p.noPin) p.llFor = typeof stnKeyOf === "function" ? stnKeyOf(p) : zh; else delete p.llFor; }   // หมุดที่ปักเองบนการ์ดใบจอง ผูกกับจุดขึ้นรถนี้
     if (moved) { delete p.link; if (editing && was.ll && typeof ppForget === "function") ppForget({ zh: was.zh }, pinWhere(p, cur)); }
     if (!editing) { const d = Object.assign({}, f, { ll: ll || null }); delete d.raw; if (!(await askFarOk(day, p.ll))) return placeForm(idx, d); }   // ไม่ยืนยัน = กลับไปฟอร์มเดิม ข้อมูลที่พิมพ์ไม่หาย
     if (!editing) dayAddPoint(day, p);

@@ -2152,5 +2152,8 @@ Object.assign(LANG_EN, {
   "แผนที่ OpenStreetMap ยังไม่มีที่นี่ (ร้านเล็กหรือเพิ่งเปิดมักไม่มี) ปักเองด้านล่างได้": "OpenStreetMap doesn't have this place yet (small or new shops often aren't there). You can pin it yourself below",
   "เพิ่มแล้ว แอปจะหาตำแหน่งให้จากชื่อ": "Added. The app will find the location from its name",
   "📍 โดยประมาณ": "📍 approximate",
-  "เพิ่มแล้วแอปจะหาตำแหน่งให้": "the app finds the location after you add it"
+  "เพิ่มแล้วแอปจะหาตำแหน่งให้": "the app finds the location after you add it",
+  "🔎 ค้นชื่อนี้ออนไลน์": "🔎 Search this name online",
+  "กดแล้วแอปจะส่งชื่อนี้ไปค้นที่ OpenStreetMap": "Tapping this sends the name to OpenStreetMap to search",
+  "ชื่อนี้ดูเป็นข้อมูลส่วนตัว แอปไม่ส่งไปค้นออนไลน์ ปักเองด้านล่างได้": "This name looks private, so the app won't search for it online. You can pin it yourself below."
 });
