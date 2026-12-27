@@ -39,7 +39,7 @@
 
 ยังไม่รัน = แอปข้ามฟีเจอร์นี้เอง · ปิดในแอปได้ที่ `placePinsOn: false` ใน `config.js`
 
-1. SQL Editor > วางไฟล์ `place-pins.sql` > Run (รันซ้ำได้ ไม่ลบข้อมูล) สร้างตาราง `place_pins`, `place_pin_flags` และฟังก์ชัน `pp_find` / `pp_put` / `pp_drop` / `pp_flag`
+1. SQL Editor > วางไฟล์ `place-pins.sql` > Run (รันซ้ำได้ ไม่ลบข้อมูล) สร้างตาราง `place_pins`, `place_pin_flags`, `place_pin_usage` และฟังก์ชัน `pp_find` / `pp_put` / `pp_drop` / `pp_flag`
 2. เก็บแค่เมือง ชื่อท้องถิ่น พิกัด และรหัสบัญชีไว้นับคน · ไม่มีใครอ่านตารางตรงๆ ได้ แอปได้เฉพาะพิกัดกับจำนวนคน
-3. จำกัด ปัก 150 ครั้ง/วัน/คน · แจ้งหมุดผิด 100 ครั้ง/วัน/คน · ลบบัญชี = หมุดหายตาม
+3. จำกัด ปัก+แจ้งผิดรวม 200 ครั้ง/วัน/คน · ลบบัญชี = หมุดหายตาม
 4. ลบหมุดที่ผิด (ผู้ดูแล): `delete from public.place_pins where city = 'chengdu' and key = '<ชื่อ>';`

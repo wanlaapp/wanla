@@ -38,32 +38,65 @@ function stnExit(t) {
   const m = /ทางออก(?:ที่|หมายเลข)?\s*([A-Za-z]\d{0,2}|\d{1,2}[A-Za-z]?)(?![A-Za-z])/.exec(t) || /\bexit\s*(?:no\.?\s*)?([A-Za-z]\d{0,2}|\d{1,2}[A-Za-z]?)(?![A-Za-z])/i.exec(t) || /([A-Za-z]\d{0,2}|\d{1,2}[A-Za-z]?)\s*(?:号)?(?:出站口|出入口|出口|口)/.exec(t);
   return m ? m[1].toUpperCase() : "";
 }
-/* ข้อความจุดขึ้นรถ → { list: สถานีที่ตรง (มากสุด 4), exit, hit: สถานีเดียวที่มั่นใจ หรือ null } */
+/* ชื่ออังกฤษ → ชุดคำสำหรับเทียบ "ทั้งชื่อ" (North/South/Temple ห้ามตัดทิ้ง: Wuhou Temple ≠ Wuhou Avenue) */
+const STN_FILL = /^(?:metro|subway|mrt|station|stop|line|line\d+|\d+|of|at|the|near|in|from|to|transfer|pick|up|pickup|meet|meeting|point|china|city)$/;
+function stnTokens(t, city) {
+  const cen = String((typeof CITY_EN !== "undefined" && CITY_EN[city]) || "").toLowerCase().replace(/[^a-z]/g, "");
+  return [...new Set(String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f'’]/g, "").replace(/\bexit\s*(?:no\.?\s*)?[a-z]?\d{0,2}[a-z]?\b/g, " ")
+    .replace(/ทางออก(?:ที่|หมายเลข)?\s*[a-z0-9]{0,3}(?![a-z])/g, " ").replace(/สถานีขนส่ง|สถานีรถ(?:บัส|โดยสาร)/g, " busterm ").replace(/\b(?:(?:long[- ]distance )?(?:bus|coach)(?: passenger)?(?: transport)? (?:terminal|station)(?: station)?|passenger (?:transport )?(?:terminal|station))\b/g, " busterm ").replace(/\b(?:railway|train) station\b/g, " railstn ")
+    .replace(/\brd\b/g, "road").replace(/\bave\b/g, "avenue").replace(/\bsq\b/g, "square").split(/[^a-z0-9]+/).filter(w => w && !STN_FILL.test(w) && w !== cen))].sort();
+}
+/* แบ่งเป็นช่วง: จุดขึ้นรถหลายจุดในข้อความเดียว ต้องไม่เอาสถานีหนึ่งไปจับกับทางออกของอีกสถานี */
+const STN_SPLIT = /[\/／|;；\n，,、→➜()（）]|->|\s(?:และ|หรือ|or|and|then)\s/i;
+function stnChunk(t, city) {   // → [{ s, sure }] ทุกสถานีที่พบในช่วงนี้
+  const ix = stnIndex(city), out = [], add = (s, sure, how) => { if (!out.some(x => x.s === s)) out.push({ s, sure, how }); };
+  if (/[一-龥]/.test(t)) {   // จีน: ชื่อต้องตามด้วย 地铁/站/ทางออก หรือจบข้อความ (莲花南路店 ไม่ใช่สถานี 莲花) · ชื่อยาวชนะชื่อสั้นที่ซ้อนอยู่
+    const n = trad2simp(t).toLowerCase().replace(/\s+/g, ""), used = [];
+    ix.map(x => ({ x, z: trad2simp(x.z).toLowerCase() })).sort((a, b) => b.z.length - a.z.length).forEach(({ x, z }) => { for (let at = n.indexOf(z); at >= 0; at = n.indexOf(z, at + 1)) { const end = at + z.length; if (used.some(u => at < u[1] && end > u[0])) continue; if (!(/站$/.test(z) || /^(?:$|地铁|轻轨|站|[a-z]?\d{0,2}号?(?:出站|出入|出)?口|上车|下车|集合)/.test(n.slice(end)))) continue; used.push([at, end]); add(x, true, "zh"); } });
+    return out;
+  }
+  if (/[ก-ฮ]/.test(t)) {   // ไทย: เทียบเสียงทั้งช่วง ไม่ใช่แค่บางส่วนของชื่อที่ยาวกว่า
+    t.replace(/ทางออก(?:ที่|หมายเลข)?\s*[A-Za-z0-9]{0,3}(?![A-Za-z])/g, " ").split(/[·–—\-\s]+/).forEach(w => {
+      const q = thaiKey(w.replace(/สถานีรถไฟ(?:ใต้ดิน|ฟ้า)?|รถไฟ(?:ใต้ดิน|ฟ้า)|สถานีขนส่ง(?:ผู้โดยสาร)?|สถานีรถ(?:บัส|โดยสาร|ประจำทาง)|สถานี|เมโทร|^ถนน/g, "")); if (q.length < 4) return;
+      const l = ix.map(x => ({ s: x, q: x.k && x.k.th.length >= 4 ? Math.max(stnNear(x.k.th, q), x.k.th2 ? stnNear(x.k.th2, q) : 0) : 0 })).filter(x => x.q > 0), top = Math.max(0, ...l.map(x => x.q));
+      l.filter(x => x.q === top).forEach(x => add(x.s, Number.isInteger(top) || top > 7, "th"));   // สะกดเพี้ยนในชื่อสั้น = แค่ตัวเลือก ไม่ปักเอง
+    });
+    if (out.length) return out;
+  }
+  if (/[a-z]{4}/i.test(t)) {   // อังกฤษ: ต้องตรงทั้งชื่อ · ตรงแค่บางส่วน = แค่ตัวเลือก
+    const k = stnTokens(t, city), key = k.join(" "); if (!k.length) return out;
+    ix.forEach(x => { if (x.tk === undefined) x.tk = stnTokens(x.e, city).join(" "); if (x.tk && x.tk === key) add(x, true, "en"); });
+    if (!out.length) { const core = k.filter(w => w.length >= 5 && !/^(?:busterm|railstn|north|south|east|west|road|street|avenue|square|bridge|temple|university|airport|station)$/.test(w)); if (core.length) ix.filter(x => core.every(w => x.tk.split(" ").includes(w))).slice(0, 4).forEach(x => add(x, false, "en")); }
+  }
+  return out;
+}
+/* ข้อความจุดขึ้นรถ → { list: ตัวเลือก [{ s, exit }] (มากสุด 5), hit: สถานีเดียวที่มั่นใจ หรือ null, exit } */
 function stnFind(text, city) {
-  const t = String(text || ""), out = { list: [], exit: stnExit(t), hit: null }; if (!t || !STN_WORD.test(t)) return out;
-  const ix = stnIndex(city); let l = [], full = /[一-龥]/.test(t);
-  if (full) {   // จีน: ชื่อสถานีต้องตามด้วย 地铁/站/ทางออก หรือจบข้อความ (莲花南路店 ไม่ใช่สถานี 莲花)
-    const n = trad2simp(t).toLowerCase().replace(/\s+/g, "");
-    l = ix.map(x => { const z = trad2simp(x.z).toLowerCase(); let at = n.indexOf(z), ok = false; while (at >= 0 && !ok) { ok = /站$/.test(z) || /^(?:$|地铁|轻轨|站|[(（,，;；·|]|[a-z]?\d{0,2}号?(?:出站|出入|出)?口)/.test(n.slice(at + z.length)); at = n.indexOf(z, at + 1); } return { s: x, q: ok ? z.length : 0 }; }).filter(x => x.q >= 2);
-    const top = Math.max(0, ...l.map(x => x.q)); l = l.filter(x => x.q === top);
+  const t = String(text || ""), out = { list: [], exit: "", hit: null }; if (!t || !STN_WORD.test(t)) return out;
+  const parts = t.split(STN_SPLIT).map(x => x && x.trim()).filter(Boolean).map(x => ({ x, l: stnChunk(x, city), exit: stnExit(x), on: /ขึ้นรถ|จุดรับ|จุดนัด|上车|集合|pick.?up|board|meet/i.test(x), off: /ลงรถ|จุดส่ง|下车|drop/i.test(x) }));
+  let f = parts.flatMap(p => p.l.map(x => Object.assign({ exit: p.exit, on: p.on, off: p.off, many: p.l.length > 1 }, x)));
+  if (!f.length) return out;
+  if (f.some(x => x.off) && f.some(x => !x.off)) f = f.filter(x => !x.off);   // บอกชัดว่าจุดลงรถ = ไม่ใช่จุดขึ้น
+  if (f.some(x => x.on) && f.some(x => !x.on)) f = f.filter(x => x.on);
+  const seen = []; f.forEach(x => { const y = seen.find(z => z.s === x.s || (z.s.z === x.s.z && km(z.s.ll, x.s.ll) < .4)); if (!y) seen.push(x); else { if (!y.exit) y.exit = x.exit; y.sure = y.sure || x.sure; } });
+  const exits = [...new Set(parts.map(p => p.exit).filter(Boolean))], only = exits.length === 1 ? exits[0] : "";
+  const twin = (a, b) => a !== b && km(a.ll, b.ll) > .4 && (!!a.k && !!b.k && a.k.py === b.k.py);   // ชื่อพ้อง 茶店子 / 茶店子客运站 (ห่างกัน 2 กม.)
+  const bare = x => String(x.tk || "").split(" ").filter(w => !/^(?:busterm|railstn)$/.test(w)).join(" "), ix = stnIndex(city);
+  let pick = null;
+  const zh = seen.filter(x => x.how === "zh"), rest = seen.filter(x => x.how !== "zh");
+  if (zh.length) { if (zh.length === 1 && rest.every(x => twin(x.s, zh[0].s) || !x.sure)) pick = zh[0]; }   // มีชื่อจีนกำกับ = ยึดชื่อจีน เว้นแต่ข้อความส่วนอื่นพูดถึงสถานีอื่นด้วย
+  else if (seen.every(x => x.sure)) {
+    /* ใบจองบอกว่าสถานีขนส่ง = อันที่เป็นสถานีขนส่ง · ไม่บอกแต่มีชื่อพ้อง หรือบอกแต่สถานีที่เจอไม่ใช่สถานีขนส่ง = ไม่เดา ให้ผู้ใช้เลือก */
+    const tw = ix.filter(s => !seen.some(x => x.s === s) && seen.some(x => x.how === "en" ? x.s.tk !== s.tk && bare(x.s) === bare(s) && km(x.s.ll, s.ll) > .4 : twin(x.s, s)));
+    tw.forEach(s => seen.push({ s, sure: true, exit: "", how: "tw" }));
+    const same = seen.every(x => x === seen[0] || twin(x.s, seen[0].s) || bare(x.s) === bare(seen[0].s) && !!bare(x.s)), bus = seen.filter(x => x.s.bus);
+    if (STN_BUS.test(t)) { if (same && bus.length === 1) pick = bus[0]; } else if (seen.length === 1) pick = seen[0];
   }
-  if (!l.length && /[ก-ฮ]/.test(t)) {   // ไทย: เทียบเสียงทั้งช่วงข้อความ ไม่ใช่แค่บางส่วนของชื่อที่ยาวกว่า
-    full = false; const seg = t.replace(/ทางออก(?:ที่|หมายเลข)?\s*[A-Za-z0-9]{0,3}(?![A-Za-z])/g, " ").split(/[|,，、()（）\/·–—\-\s]+/)
-      .map(x => thaiKey(x.replace(/สถานีรถไฟ(?:ใต้ดิน|ฟ้า)?|รถไฟ(?:ใต้ดิน|ฟ้า)|สถานีขนส่ง(?:ผู้โดยสาร)?|สถานีรถ(?:บัส|โดยสาร|ประจำทาง)|สถานี|เมโทร|^ถนน/g, ""))).filter(x => x.length >= 4);
-    l = ix.map(x => ({ s: x, q: x.k && x.k.th.length >= 4 ? Math.max(0, ...seg.map(q => Math.max(stnNear(x.k.th, q), x.k.th2 ? stnNear(x.k.th2, q) : 0))) : 0 })).filter(x => x.q > 0);
-  }
-  if (!l.length && /[a-z]{4}/i.test(t)) { const raw = t.toLowerCase().replace(/[^a-z]/g, ""); l = ix.map(s => ({ s, q: s.e.toLowerCase().replace(/\b(?:metro |subway )?station\b/g, "").replace(/[^a-z]/g, "") })).filter(x => x.q.length >= 7 && raw.includes(x.q)).map(x => ({ s: x.s, q: x.q.length })); full = full || l.length > 0; }
-  if (!l.length && /[a-z]{4}/i.test(t)) { const n = t.toLowerCase().replace(PY_WORDS, " ").replace(/[^a-z]/g, ""); l = ix.filter(s => s.k && s.k.py.length >= 5 && n.includes(s.k.py)).map(s => ({ s, q: s.k.py.length })); }
-  if (!l.length) return out;
-  const sure = full || l.some(x => Number.isInteger(x.q)) || l.some(x => x.q > 7);   // สะกดเพี้ยนในชื่อสั้น = แค่ตัวเลือก ไม่ปักเอง
-  const top = Math.max(...l.map(x => x.q)); let best = l.filter(x => x.q >= top - .5).map(x => x.s);
-  out.list = [...best, ...l.map(x => x.s).filter(s => !best.includes(s))].slice(0, 4);
-  /* ชื่อพ้องกัน เช่น 茶店子 กับ 茶店子客运站 (ห่างกัน 2 กม.): ใบจองบอกว่าสถานีขนส่ง = เลือกอันนั้น ไม่บอก = ไม่เดา ให้ผู้ใช้เลือก */
-  if (best.length > 1) { const b = best.filter(s => s.bus === STN_BUS.test(t)); if (STN_BUS.test(t) && b.length) best = b; }
-  if (!sure) return out;
-  if (full || best.length > 1) { const ok = best.every(s => km(s.ll, best[0].ll) < .4); out.hit = ok ? best[0] : null; } else out.hit = best[0];
-  /* ใบจองไม่ได้เขียนคำว่าขนส่ง แต่มีสถานีขนส่งชื่อเดียวกันอยู่ไกลออกไป = ยังไม่แน่ */
-  if (out.hit && !full) { const tw = ix.filter(s => s !== out.hit && s.k && out.hit.k && s.k.py === out.hit.k.py && km(s.ll, out.hit.ll) > .4); if (tw.length) { tw.forEach(s => { if (!out.list.includes(s)) out.list.push(s); }); if (!(STN_BUS.test(t) && out.hit.bus)) out.hit = null; } }
+  /* ทางออก: ผูกกับสถานีในช่วงข้อความเดียวกัน · ทั้งข้อความมีทางออกเดียวและพูดถึงที่เดียว (รวมชื่อพ้อง) = ของที่นั่น */
+  const fam = seen.every(x => x === seen[0] || twin(x.s, seen[0].s) || x.how === "tw");
+  seen.forEach(x => { if (fam || x === pick && seen.filter(y => y.sure && y !== x && !twin(y.s, x.s)).length === 0) x.exit = x.exit || only; else if (x.many) x.exit = ""; });
+  if (pick) { out.hit = pick.s; out.exit = pick.exit || ""; seen.sort((a, b) => (b === pick) - (a === pick)); }
+  out.list = seen.slice(0, 5).map(x => ({ s: x.s, exit: x.exit || "" }));
   return out;
 }
 /* คะแนนความเหมือนของเสียง: ตรงทั้งชื่อ = ความยาว · เพี้ยน 1–2 เสียงในชื่อยาว = หักคะแนน · ไม่พอ = 0 (เคยเทียบแค่บางช่วง 宽窄巷子 เลยไปโดน 沈阳路) */
@@ -77,17 +110,23 @@ function stnNear(k, q0) {
   }
   return best;
 }
+/* ชื่ออังกฤษของสถานีที่ปักไว้ ให้คนอ่านจีนไม่ออกเทียบกับใบจองได้ */
+const stnEn = (p, city) => { const s = stnIndex(city).find(x => { const l = pinRound(x.ll); return p.ll && l[0] === p.ll[0] && l[1] === p.ll[1]; }); return s ? s.e : ""; };
 const stnLabel = (s, exit) => s.z + "地铁站" + (exit ? exit + "口" : "");
-/* การ์ดจากใบจอง (รถ รถไฟ ตั๋ว) ที่ยังไม่มีหมุด หรือจุดขึ้นรถบนใบเพิ่งเปลี่ยน */
-const stnWant = p => !!p && !!p.rsvPart && !!p.rsv && (p.kind || "stop") === "stop" && !p.noPin && !!p.zh && p.zh !== p.pub && (!p.ll || !!pinKind(p) && p.llAuto[4] !== undefined && p.llAuto[4] !== p.zh);
+/* การ์ดจากใบจอง (รถ รถไฟ ตั๋ว) ที่ยังไม่มีหมุด หรือจุดขึ้นรถบนใบเพิ่งเปลี่ยน · llFor = ข้อความบนใบตอนที่ผู้ใช้ปักเอง/เอาหมุดออก (เปลี่ยนจุดขึ้นรถแล้ว หมุดเก่าใช้ไม่ได้) */
+const stnCard = p => !!p && !!p.rsvPart && !!p.rsv && (p.kind || "stop") === "stop" && !!p.zh && p.zh !== p.pub;
+const stnOld = p => { const f = pinKind(p) ? p.llAuto[4] : p.llFor; return f !== undefined && f !== p.zh; };
+const stnWant = p => stnCard(p) && (stnOld(p) || (!p.ll && !p.noPin));
 /* ปักจุดขึ้นรถในเครื่องทันที → จำนวนที่ปัก */
 async function stnRun(tid) {
+  let mark = 0; S.days.forEach(d => d.points.forEach(p => { if (stnCard(p) && (p.ll || p.noPin) && !pinKind(p) && p.llFor === undefined) { p.llFor = p.zh; mark++; } })); if (mark) save();   // หมุดที่ปักไว้ก่อนหน้านี้: จำจุดขึ้นรถปัจจุบันไว้เทียบ
   const l = []; S.days.forEach((d, di) => d.points.forEach(p => { if (stnWant(p)) l.push({ p, city: dayCity(di) }); })); if (!l.length) return 0;
   const foods = {}; for (const c of new Set(l.map(x => x.city))) if (pinCity(c)) foods[c] = await pinData(c);
   return pinWhenIdle(() => {
     const t = pinTrip(); if (!t || t.id !== tid) return 0; let n = 0, ch = 0;
     S.days.forEach((d, di) => d.points.forEach(p => {
       if (!stnWant(p)) return; const r = stnPin(p, dayCity(di), foods[dayCity(di)]);
+      delete p.noPin; delete p.llFor;
       if (r) { p.ll = r.ll.slice(); p.llAuto = [r.ll[0], r.ll[1], r.by, r.at || "", p.zh]; n++; } else if (p.ll) { delete p.ll; delete p.llAuto; ch++; }   // จุดขึ้นรถเปลี่ยนแล้วหาที่ใหม่ไม่เจอ = เอาหมุดเก่าออก ไม่ให้พาไปผิดที่
     }));
     if (n || ch) pinRedraw(); return n;
@@ -102,7 +141,7 @@ function stnPin(p, city, food) {
   /* ช่องจุดรับเป็นแค่ชื่อเมือง แต่ชื่อแพ็กเกจ/โน้ตในใบจองบอกทางออกสถานีไว้ (อ่านจากใบในเครื่อง) · เจอหลายสถานี = ไม่เดา */
   if (p.rsvPart === "a") {
     const it = rsvLoad().find(x => rpIds(p).includes(x.id)), hits = [];
-    if (it && (it.type === "transfer" || it.type === "rail")) [it.title, it.note].forEach(tx => String(tx || "").split(/(?=ทางออก|\bexit\b)/i).forEach(x => { if (!/^ทางออก|^exit\b/i.test(x) && !/[A-Za-z0-9]口|出口/.test(x)) return; const h = stnFind(x.slice(0, 80), city); if (h.hit || h.list.length) hits.push(h); }));
+    if (it && (it.type === "transfer" || it.type === "rail")) [it.title, it.note].forEach(tx => String(tx || "").split(/(?=ทางออก|\bexit\b)/i).forEach(x => { if (!/^ทางออก|^exit\b/i.test(x) && !/[A-Za-z0-9]口|出口/.test(x)) return; const h = stnFind(x.slice(0, 80), city); if (h.list.length) hits.push(h); }));
     if (hits.length && hits.every(h => h.hit && h.hit === hits[0].hit)) return { ll: pinRound(hits[0].hit.ll), by: "stn", at: stnLabel(hits[0].hit, hits[0].exit) };
     if (hits.length) return null;
   }

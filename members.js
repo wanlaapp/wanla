@@ -667,7 +667,7 @@ function aiqPhotoSummary(res) {
 /* หาสถานที่ที่แอปรู้จักจากชื่อจีน (ใช้ข้อมูลและพิกัดของแอป) */
 /* v164: ดูเมืองก่อน (เดิมหยิบเมืองแรกที่ชื่อตรง 人民公园 ของเมืองอื่นได้หมุดที่เฉิงตู) · เมืองนั้นไม่มี = รับที่อยู่ไม่ไกลเมือง · ไม่รู้เมือง = รับเฉพาะชื่อที่มีเมืองเดียว */
 function knownSpot(zh, city) {
-  if (!zh) return null;
+  if (!zh || PIN_GENERIC.test(normName(zh))) return null;
   const hits = [];
   Object.keys(SUGGEST).forEach(c => { const s = SUGGEST[c].find(x => x.zh === zh); if (s) hits.push({ tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc || "", ll: suggestLL(s), city: c }); });
   if (zh.length >= 3 && typeof POI !== "undefined") Object.keys(POI).forEach(c => { if (hits.some(h => h.city === c)) return; const l = POI[c].filter(r => r[2] === zh), r = l[0], ll = r && pinOne(l.map(q => GEO.fromWgs([q[0], q[1]], countryOfCity(c)))); if (ll) hits.push({ tag: "see", name: r[4] || r[3] || r[2], zh, en: r[3] || "", desc: "", ll, city: c }); });

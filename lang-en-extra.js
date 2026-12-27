@@ -2102,6 +2102,7 @@ Object.assign(LANG_EN, {
   "อ่านจากใบจองได้เป็น": "Read from your booking as",
   "หมุดอยู่กลางสถานี ไม่ใช่ตัวทางออก กด “พาไปเลย” จะให้ Amap ค้นทางออกนี้ · เทียบกับใบจองก่อนวันเดินทาง": "The pin is at the middle of the station, not at the exit itself. “Go” asks Amap to find this exit. Check it against your booking before you travel.",
   "อ่านจุดนัดจากใบจองไม่ออก ปักเองด้านล่างได้ (ชื่อในใบจองไม่ถูกส่งไปค้นออนไลน์)": "Couldn't work out the meeting point from the booking. You can pin it below (names from bookings are never sent to online search)",
+  "ปักแล้ว จะแบ่งให้คนอื่นเมื่อต่อเซิร์ฟเวอร์ได้": "Pinned. It will be shared when the server can be reached",
   "✗ หมุดผิด": "✗ Wrong pin",
   "ยืนยันแล้ว ขอบคุณ คนถัดไปใช้หมุดนี้ได้เลย": "Confirmed, thank you. The next person can use this pin",
   "แบ่งหมุดนี้ให้คนอื่นใช้ต่อ (ส่งแค่ชื่อที่กับพิกัด ไม่บอกว่าใครปัก)": "Share this pin with others (only the place name and coordinates, never who pinned it)",

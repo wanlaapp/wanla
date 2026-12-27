@@ -37,16 +37,17 @@ const ppQueueSet = l => { try { if (l.length) localStorage.setItem(acctKey(PP_OU
 let PP_SENDING = false;
 async function ppFlush() {
   if (PP_SENDING || !ppOn() || navigator.onLine === false) return; PP_SENDING = true;
-  try { for (let l = ppQueue(); l.length; l = ppQueue()) { const x = l[0]; try { await ppRpc(x.fn, x.body); } catch (e) { if (e && (e.net || PP_OFF || e.status === 401 || !e.status)) break; } ppQueueSet(ppQueue().slice(1)); } }   // เซิร์ฟเวอร์ไม่รับ (ค่าผิด/เกินโควตา) = ทิ้งรายการนั้น ไม่วนส่ง
+  try { for (let l = ppQueue(); l.length; l = ppQueue()) { const x = l[0]; try { await ppRpc(x.fn, x.body); } catch (e) { if (!e || e.net || PP_OFF || !e.status || e.status === 401 || e.status === 408 || e.status === 429 || e.status >= 500) break; } ppQueueSet(ppQueue().slice(1)); } }   // เซิร์ฟเวอร์ไม่รับ (ค่าผิด/เกินโควตา) = ทิ้งรายการนั้น ไม่วนส่ง
   finally { PP_SENDING = false; }
 }
 /* ที่ที่เครื่องนี้เคยแบ่งหมุดไว้: ย้ายไปใช้หมุดแบบอื่น (ลิงก์ Amap/พิกัด/เอาออก) = ถอนหมุดเดิมที่แบ่งไว้ ไม่ให้คนอื่นได้หมุดเก่าที่ผิด */
 const PP_MINE_KEY = "cd-pin-mine-v1", ppMine = () => { try { const l = JSON.parse(localStorage.getItem(acctKey(PP_MINE_KEY)) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
 const ppMineSet = (k, on) => { const l = ppMine().filter(x => x !== k); if (on) l.push(k); try { localStorage.setItem(acctKey(PP_MINE_KEY), JSON.stringify(l.slice(-500))); } catch (e) { } };
 const ppForget = (p, city) => { if (ppMine().includes(city + "|" + ppKey(city, p.zh))) ppSend("pp_drop", p, city); };
-function ppSend(fn, p, city, ll) {
-  if (!ppCan(p, city)) return false;
+/* → "sent" ส่งถึงแล้ว · "later" เก็บไว้ส่งเมื่อต่อได้ · "" ใช้ไม่ได้ (ยังไม่เปิดบนเซิร์ฟเวอร์/ชื่อใช้ร่วมไม่ได้) */
+async function ppSend(fn, p, city, ll) {
+  if (!ppCan(p, city)) return "";
   const key = ppKey(city, p.zh), body = { p_city: city, p_key: key }; if (fn === "pp_put") body.p_zh = String(p.zh).slice(0, 80); if (ll) { body.p_lng = ll[0]; body.p_lat = ll[1]; }
   ppMineSet(city + "|" + key, fn === "pp_put");
-  const l = ppQueue().filter(x => !(x.body.p_city === city && x.body.p_key === key)); l.push({ fn, body }); ppQueueSet(l); PP_ASKED.delete(pinKey(city, p.zh)); ppFlush(); return true;
+  const l = ppQueue().filter(x => !(x.body.p_city === city && x.body.p_key === key)); l.push({ fn, body }); ppQueueSet(l); PP_ASKED.delete(pinKey(city, p.zh)); await ppFlush(); return PP_OFF ? "" : ppQueue().some(x => x.body.p_city === city && x.body.p_key === key) ? "later" : "sent";
 }

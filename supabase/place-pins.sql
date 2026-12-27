@@ -14,9 +14,8 @@ create table if not exists public.place_pins (
   primary key (user_id, city, key)
 );
 create index if not exists place_pins_find on public.place_pins (city, key);
-create index if not exists place_pins_day on public.place_pins (user_id, updated_at);
 
--- "หมุดผิด": คนละ 1 เสียงต่อสถานที่ หักลบกับจำนวนคนที่ปักตรงนั้น
+-- "หมุดผิด": คนละ 1 เสียงต่อสถานที่ (กติกาการนับอยู่ที่ pp_find)
 create table if not exists public.place_pin_flags (
   user_id uuid not null references auth.users(id) on delete cascade,
   city text not null check (city ~ '^[a-z][a-z0-9_-]{1,23}$'),
@@ -40,23 +39,58 @@ language sql immutable set search_path = '' as $$
 $$;
 revoke all on function public._pp_m(double precision, double precision, double precision, double precision) from public, anon, authenticated;
 
--- หาหมุดของหลายที่ในเมืองเดียว: กลุ่มที่คนปักตรงกันมากสุดในรัศมี 200 ม. (หักเสียง "หมุดผิด") · เสมอกัน = ใช้อันที่ปักล่าสุด
+-- นับการใช้ต่อวัน (นับทุกครั้งที่เรียก ไม่ใช่จำนวนแถวที่เหลือ จึงปักแล้วถอนวนไม่ได้ · เพิ่มทีละแถวแบบล็อก เรียกพร้อมกันก็ไม่หลุด)
+create table if not exists public.place_pin_usage (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null default current_date,
+  n int not null default 0,
+  primary key (user_id, day)
+);
+alter table public.place_pin_usage enable row level security;
+revoke all on public.place_pin_usage from public, anon, authenticated;
+create or replace function public._pp_take(p_max int) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid(); c int;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  insert into public.place_pin_usage as u (user_id, day, n) values (me, current_date, 1)
+  on conflict (user_id, day) do update set n = u.n + 1 returning n into c;
+  if c > p_max then raise exception 'too_many_pins'; end if;
+  delete from public.place_pin_usage x where x.user_id = me and x.day < current_date - 7;
+end; $$;
+revoke all on function public._pp_take(int) from public, anon, authenticated;
+
+-- หาหมุดของหลายที่ในเมืองเดียว (ไม่เกิน 60 ชื่อต่อครั้ง)
+-- 1) ตัวเองเคยปัก = ได้ของตัวเองเป๊ะๆ ไม่เฉลี่ยกับใคร ใครแจ้งผิดก็ไม่หาย
+-- 2) ของคนอื่น = กลุ่มที่คนปักตรงกันมากสุดในรัศมี 200 ม. (เสมอกัน = ปักล่าสุด)
+--    ซ่อนเมื่อมีคนแจ้งผิดอย่างน้อย 2 คน และไม่น้อยกว่าคนที่ปัก · คนที่แจ้งผิดเองไม่ได้หมุดนั้นอีก
+--    n ที่ส่งกลับ = คนปัก ลบคนแจ้งผิด (ต่ำสุด 1) · มีอีกจุดที่คนปักเท่ากันหรือมากกว่า = 1 (ยังไม่ถือว่ายืนยัน)
 create or replace function public.pp_find(p_city text, p_keys text[]) returns table (key text, lng double precision, lat double precision, n int, mine boolean)
 language sql stable security definer set search_path = '' as $$
-  with k as (select distinct u.key from unnest(p_keys[1:60]) as u(key)),
-  p as (select x.* from public.place_pins x join k on k.key = x.key where x.city = p_city),
+  with k as (select distinct u.key from unnest(p_keys) with ordinality as u(key, i) where u.i <= 60),
+  p as (select x.* from public.place_pins x join k on k.key = x.key where x.city = p_city and auth.uid() is not null),
+  own as (select x.key, x.lng, x.lat from p x where x.user_id = auth.uid()),
   g as (
-    select a.key, a.user_id, a.updated_at, avg(b.lng) as lng, avg(b.lat) as lat, count(*)::int as n, bool_or(b.user_id = auth.uid()) as mine
+    select a.key, a.user_id, a.updated_at, avg(b.lng) as lng, avg(b.lat) as lat, count(*)::int as n
     from p a join p b on b.key = a.key and public._pp_m(a.lng, a.lat, b.lng, b.lat) <= 200
+    where not exists (select 1 from own o where o.key = a.key)
     group by a.key, a.user_id, a.updated_at
   ),
   s as (
-    select g.*, g.n - (select count(*)::int from public.place_pin_flags f where f.city = p_city and f.key = g.key and public._pp_m(f.lng, f.lat, g.lng, g.lat) <= 200) as ok
+    select g.*,
+      (select count(*)::int from public.place_pin_flags f where f.city = p_city and f.key = g.key and public._pp_m(f.lng, f.lat, g.lng, g.lat) <= 200) as bad,
+      exists (select 1 from public.place_pin_flags f where f.city = p_city and f.key = g.key and f.user_id = auth.uid() and public._pp_m(f.lng, f.lat, g.lng, g.lat) <= 200) as no,
+      exists (select 1 from g r where r.key = g.key and r.n >= g.n and public._pp_m(r.lng, r.lat, g.lng, g.lat) > 200) as rival
     from g
+  ),
+  best as (
+    select distinct on (s.key) s.key, s.lng, s.lat, case when s.rival then 1 else greatest(1, s.n - s.bad) end as n
+    from s where not s.no and not (s.bad >= 2 and s.bad >= s.n)
+    order by s.key, s.n desc, s.updated_at desc
   )
-  select distinct on (s.key) s.key, round(s.lng::numeric, 6)::double precision, round(s.lat::numeric, 6)::double precision, s.ok, s.mine
-  from s where s.ok > 0 and auth.uid() is not null
-  order by s.key, s.mine desc, s.ok desc, s.updated_at desc;
+  select o.key, o.lng, o.lat, 1, true from own o
+  union all
+  select b.key, round(b.lng::numeric, 6)::double precision, round(b.lat::numeric, 6)::double precision, b.n, false from best b;
 $$;
 
 -- ปักหมุด / ย้ายหมุดของตัวเอง / ยืนยันหมุดที่คนอื่นปัก (= ปักที่จุดเดียวกัน)
@@ -65,7 +99,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'not signed in'; end if;
-  if (select count(*) from public.place_pins x where x.user_id = me and x.updated_at > now() - interval '1 day') >= 150 then raise exception 'too_many_pins'; end if;
+  perform public._pp_take(200);
   insert into public.place_pins as t (user_id, city, key, zh, lng, lat, updated_at)
   values (me, p_city, p_key, p_zh, round(p_lng::numeric, 6)::double precision, round(p_lat::numeric, 6)::double precision, now())
   on conflict (user_id, city, key) do update set zh = excluded.zh, lng = excluded.lng, lat = excluded.lat, updated_at = now();
@@ -86,7 +120,7 @@ language plpgsql security definer set search_path = '' as $$
 declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'not signed in'; end if;
-  if (select count(*) from public.place_pin_flags x where x.user_id = me and x.updated_at > now() - interval '1 day') >= 100 then raise exception 'too_many_flags'; end if;
+  perform public._pp_take(200);
   insert into public.place_pin_flags (user_id, city, key, lng, lat, updated_at) values (me, p_city, p_key, p_lng, p_lat, now())
   on conflict (user_id, city, key) do update set lng = excluded.lng, lat = excluded.lat, updated_at = now();
   delete from public.place_pins x where x.user_id = me and x.city = p_city and x.key = p_key and public._pp_m(x.lng, x.lat, p_lng, p_lat) <= 200;
@@ -96,4 +130,5 @@ revoke all on function public.pp_find(text, text[]), public.pp_put(text, text, t
 grant execute on function public.pp_find(text, text[]), public.pp_put(text, text, text, double precision, double precision), public.pp_drop(text, text), public.pp_flag(text, text, double precision, double precision) to authenticated;
 
 -- ลบบัญชี = หมุดและเสียงของคนนั้นหายตาม (cascade)
+-- ข้อจำกัด: คนเดียวที่สมัครหลายบัญชียังดันหมุดของตัวเองขึ้นได้ (แอปจึงบอกจำนวนคนเสมอ และหมุดที่มีจุดแย้งกันไม่ใช้พาไปโดยตรง)
 -- ผู้ดูแลลบหมุดที่ผิด: delete from public.place_pins where city = 'chengdu' and key = '<ชื่อ>';

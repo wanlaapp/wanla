@@ -127,13 +127,13 @@ function rpNote(keep, p, skip) { const d = p && p.desc; if (!d || d === skip || 
 function rpCarry(to, from, a) {
   rpNote(to, from, a.desc); if (from.pub || rpIdOf(from) !== rpIdOf(to)) return;
   ["name", "zh"].forEach(f => { if (from[f] && from[f] !== a[f] && to[f] === a[f] && !(f === "name" && /^🚆 /.test(from.name))) to[f] = from[f]; });
-  ["en", "ll", "llAuto", "tag"].forEach(f => { if (from[f] !== undefined && (to[f] === undefined || f === "tag")) to[f] = JSON.parse(JSON.stringify(from[f])); });
+  ["en", "ll", "llAuto", "llFor", "tag"].forEach(f => { if (from[f] !== undefined && (to[f] === undefined || f === "tag")) to[f] = JSON.parse(JSON.stringify(from[f])); });
   if (from.stay !== undefined && from.stay !== a.stay && (to.stay === undefined || to.stay === a.stay)) to.stay = from.stay;
   if (from.at && from.at !== from.bkAt && from.bkAt === a.at && to.at === to.bkAt) to.at = from.at;
 }
 /* ตั๋วที่ผูกกับสถานที่ของผู้ใช้ ต้องไปวันอื่น: คืนสถานที่ แล้วแยกตั๋วเป็นการ์ดของมันเอง */
 function rpLoose(p) {
-  const q = { tag: p.tag, name: p.name, zh: p.zh, rsvPart: p.rsvPart, bkOn: p.bkOn, bkAt: p.bkAt || "" }; if (p.bkIn) q.bkId = p.bkIn; if (p.bkAt) q.at = p.bkAt; ["en", "ll"].forEach(k => { if (p[k] !== undefined) q[k] = JSON.parse(JSON.stringify(p[k])); }); rpSetIds(q, rpIds(p));
+  const q = { tag: p.tag, name: p.name, zh: p.zh, rsvPart: p.rsvPart, bkOn: p.bkOn, bkAt: p.bkAt || "" }; if (p.bkIn) q.bkId = p.bkIn; if (p.bkAt) q.at = p.bkAt; ["en", "ll", "llAuto", "llFor"].forEach(k => { if (p[k] !== undefined) q[k] = JSON.parse(JSON.stringify(p[k])); }); rpSetIds(q, rpIds(p));
   rpFree(p); return q;
 }
 function rpFree(p) { if (typeof p.rsvOwn === "string") p.at = p.rsvOwn; else delete p.at; RP_BK.forEach(k => { delete p[k]; }); }
@@ -150,7 +150,7 @@ const RP_KEEP = {
 /* ถอนใบหนึ่งออกจากจุด: ยังมีเจ้าของคนอื่น = จุดอยู่ · เป็นสถานที่ที่ผู้ใช้ใส่ไว้ก่อน = คืนสภาพเดิม · นอกนั้นเอาออก */
 const rpAutoLite = a => a ? { name: a.name, zh: a.zh, desc: a.desc, stay: a.stay, at: a.at } : null;
 function rpDrop(day, p, id, a) {
-  if (p.ll) RP_HO_LL.set(id + p.rsvPart, { zh: p.zh, ll: p.ll });   // จำหมุดไว้ เผื่อเปลี่ยนใจหลังยกเลิก
+  if (p.ll) RP_HO_LL.set(id + p.rsvPart, { zh: p.zh, ll: p.ll, by: p.llAuto, f: p.llFor });   // จำหมุดไว้ เผื่อเปลี่ยนใจหลังยกเลิก
   const left = rpIds(p).filter(x => x !== id); if (left.length) return rpSetIds(p, left);
   if (p.rsvOwn) return rpFree(p);
   RP_KEEP.set(id, p, a); const i = day.points.indexOf(p); if (i >= 0) day.points.splice(i, 1);
@@ -166,7 +166,7 @@ function rpDayGone(day) { (day.points || []).filter(p => p.rsvPart && p.bkOn).fo
 function rpStopHand(b, a, after) {   // ใบที่ถือจุดไว้ถูกลบ/ยกเลิก/ย้าย: ส่งจุดเดิมให้ใบของอีกคน (ลำดับและหมุดที่ผู้ใช้จัดไว้อยู่ครบ)
   if (!RP_STOP_T.includes(b.type) || !rpHasStop(b.id) || (a && rpOn(a) && rpStopKey(a) === rpStopKey(b))) return;
   const t = after.find(r => r.id !== b.id && rpOn(r) && rpStopKey(r) === rpStopKey(b) && !rpHasStop(r.id)); if (!t) return;
-  S.days.forEach(d => (d.points || []).forEach(p => { if (p.rsvPart && rpIds(p).includes(b.id)) { if (p.ll) RP_HO_LL.set(b.id + p.rsvPart, { zh: p.zh, ll: p.ll }); rpSetIds(p, rpIds(p).map(x => x === b.id ? t.id : x)); if (p.pk) p.pk = t.id + p.rsvPart; } }));
+  S.days.forEach(d => (d.points || []).forEach(p => { if (p.rsvPart && rpIds(p).includes(b.id)) { if (p.ll) RP_HO_LL.set(b.id + p.rsvPart, { zh: p.zh, ll: p.ll, by: p.llAuto, f: p.llFor }); rpSetIds(p, rpIds(p).map(x => x === b.id ? t.id : x)); if (p.pk) p.pk = t.id + p.rsvPart; } }));
 }
 
 /* ---------- เที่ยวบิน ---------- */
@@ -366,7 +366,7 @@ function rpStopSync(it, old) {
     if (p) fill(p, true);
     else {
       p = fill({ tag: a.k ? a.k.tag : "see", name: a.name, zh: a.zh, desc: a.desc, rsv: it.id, rsvPart: part }, true); if (a.at) p.at = a.at; if (a.stay != null) p.stay = a.stay;
-      const m = RP_HO_LL.get(it.id + part); if (a.k && a.k.ll) p.ll = a.k.ll; else if (m && m.zh === p.zh) p.ll = m.ll.slice();
+      const m = RP_HO_LL.get(it.id + part); if (a.k && a.k.ll) p.ll = a.k.ll; else if (m && m.zh === p.zh) { p.ll = m.ll.slice(); if (m.by) p.llAuto = m.by.slice(); if (m.f) p.llFor = m.f; }   // หมุดโดยประมาณ ย้ายวันแล้วยังเป็นโดยประมาณ
     }
     RP_KEEP.delete(it.id + part); rpInsert(di, p);
   });

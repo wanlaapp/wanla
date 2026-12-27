@@ -111,6 +111,7 @@ function placeForm(idx, draft) {
     if (zh !== was.zh) { delete p.near; delete p.cty; }
     if (!(auto && kept && ll)) delete p.llAuto;
     if (ll) p.ll = ll; else delete p.ll;
+    if (p.rsvPart) { if ((ll && !pinKind(p)) || p.noPin) p.llFor = zh; else delete p.llFor; }   // หมุดที่ปักเองบนการ์ดใบจอง ผูกกับจุดขึ้นรถนี้
     if (moved) { delete p.link; if (editing && was.ll && typeof ppForget === "function") ppForget({ zh: was.zh }, pinWhere(p, cur)); }
     if (!editing) { const d = Object.assign({}, f, { ll: ll || null }); delete d.raw; if (!(await askFarOk(day, p.ll))) return placeForm(idx, d); }   // ไม่ยืนยัน = กลับไปฟอร์มเดิม ข้อมูลที่พิมพ์ไม่หาย
     if (!editing) dayAddPoint(day, p);
