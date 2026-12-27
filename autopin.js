@@ -106,15 +106,24 @@ const pinPriv = p => !!(p.rsv || p.bkId || p.pub || p.pk);
 /* ชื่อที่ดูเป็นเรื่องส่วนตัว (เบอร์โทร เลขห้อง/ตึก บ้าน/ชื่อคนรู้จัก โน้ตไทย) = ไม่ส่งออกจากเครื่องเลย ไม่ว่าค้นหมุดหรือแบ่งหมุด */
 const PIN_KIN = "我|咱|朋友|同事|同学|亲戚|邻居|客户|先生|小姐|太太|师傅|老师|医生|经理|爸|妈|父|母|娘|爷|奶|姥|外公|外婆|婆婆|公公|岳|叔|伯|舅|姑|姨|哥|姐|弟|妹|老公|老婆|男友|女友|儿子|女儿|孩子";
 const PIN_PRIV = new RegExp(["[\\u0e00-\\u0e7f@]", "(?:\\d[\\s\\-–_./()（）+]*){5}", "(?:[零一二三四五六七八九〇幺]\\s*){7}",
-  "[\\d一二三四五六七八九十]\\s*(?:栋|幢|单元|室|户|弄)", "\\d\\s*(?:号楼|房)", "单元", "(?:座|楼|号|附)\\s*\\d{2,}", "号附", "\\d\\s*[-–—]\\s*\\d{1,4}(?:$|\\D)", "(?:酒店|宾馆|民宿|公寓|客栈|旅馆|旅舍)\\s*\\d{3,4}(?!\\d)", "小区.*\\d",
-  "微信|加微|weixin|wechat|\\bvx\\b|\\bqq\\b|电话|手机|密码|门锁|快递", "房东|女士|司机|导游|对接人|联系人|订的|租的|出租[屋房]|宿舍|住所|住处|住址|寓所|地址|我的|我们", "家(?:里|中|楼上|楼下|门口|附近|对面|旁|隔壁|小区)",
+  "[\\d一二三四五六七八九十]\\s*(?:栋|幢|单元|室|户|弄)", "[\\d一二三四五六七八九十]\\s*(?:号楼|层)|[\\d一二三四五六七八九十]楼$|\\d\\s*房|房间|#\\s*\\d{3,}|[)\\u3400-\\u9fff]\\s*[-–—]\\s*\\d{3,}", "[零一二三四五六七八九〇]{3,}\\s*(?:房|号)", "[\\u3400-\\u9fff)]\\s*[a-z]?\\d{3,5}\\s*(?:号|房|室)?\\s*[)]?$", "[(]\\s*(?:room|rm\\.?|房间?号?)?\\s*[a-z]?\\d{3,5}\\s*[)]", "(?:^|[^a-z])(?:room|rm|apt|apartment|pin|code|tel)(?![a-z])|wi-?fi|password|passcode|whatsapp|line\\s*id", "单元", "(?:座|楼|号|附)\\s*\\d{2,}", "号附", "\\d\\s*[-–—]\\s*\\d{1,4}(?:$|\\D)", "(?:酒店|宾馆|民宿|公寓|客栈|旅馆|旅舍)\\s*\\d{3,4}(?!\\d)", "小区.*\\d",
+  "微信|加微|weixin|wechat|\\bvx\\b|\\bqq\\b|电话|手机|密码|门锁|快递", "房东|女士|司机|导游|对接人|联系人|订的|租的|出租[屋房]|宿舍|住所|住处|住址|寓所|地址|我的|我们", "家(?:里|中|楼上|楼下|门口|附近|对面|旁|隔壁|小区|地下|车库|阳台|院子)|的家(?!常|乡|宴|具|居|园)",
   "(?:" + PIN_KIN + ")(?:的|们)*(?:家(?!常|乡|宴|具|居)|老?房子|房间|屋|公寓|住)", "的(?:老?房子|房间|公寓|住处|家$)", "^.{1,3}(?:先生|小姐|太太|师傅|老师|医生|经理|总)$", "^(?:小|老|阿)?[一-龥](?:哥|姐|叔|姨|伯)$"].join("|"), "i");
 const PIN_WAIPO = /^外婆家(?:[(（]?[^里中楼附对旁隔小的]*店[)）]?)?$/;   // ร้านอาหารชื่อดัง ไม่ใช่บ้านยาย
-const pinSafe = zh => { const z = String(zh || "").normalize("NFKC").trim(); return /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]{2}/.test(z) && (PIN_WAIPO.test(z) || (!PIN_PRIV.test(z) && !(/家$/.test(z) && !/^(?:宜家|全家|如家)$|(?:之|酒|人|厨|农|皇|专|商|百|名|大赢|艺术|画|作)家$/.test(z)))); };
+/* ชื่อที่มีในข้อมูลสถานที่ของแอปอยู่แล้ว (公园1903, 成都339) = ที่สาธารณะ แม้หน้าตาเหมือนเลขห้อง */
+let PIN_OWN = null;
+function pinOwn(z) {
+  if (!PIN_OWN) { PIN_OWN = new Set(); if (typeof SUGGEST !== "undefined") Object.values(SUGGEST).forEach(l => l.forEach(x => PIN_OWN.add(x.zh))); if (typeof POI !== "undefined") Object.values(POI).forEach(l => l.forEach(x => { if (!/^(?:\d|原)|号$|宿舍/.test(x[2])) PIN_OWN.add(x[2]); })); }
+  return PIN_OWN.has(z);
+}
+const pinSafe = zh => { const z = trad2simp(String(zh || "").normalize("NFKC")).trim(); if (pinOwn(String(zh || "").trim())) return /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]{2}/.test(z); return /[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]{2}/.test(z) && (PIN_WAIPO.test(z) || (!PIN_PRIV.test(z) && !(/家$/.test(z) && !/^(?:宜家|全家|如家)$|(?:之|酒|人|厨|农|皇|专|商|百|名|大赢|艺术|画|作)家$/.test(z)))); };
 /* ไม่ใช่เรื่องส่วนตัวชัดๆ แต่ก็ไม่ชัดว่าสาธารณะ: ที่อยู่มีเลขที่ โน้ตหลายคำ โรงเรียนลูก ที่ทำงาน หมู่บ้าน */
-const PIN_VAGUE = new RegExp("\\d\\s*号(?!门|线|码头|航站楼|院|店|仓|公路|桥|馆|公园|坑)|[\\u3400-\\u9fff]\\s+[^\\s(（]|公司|单位|办公|工作室|幼儿园|小学|中学|墓地|(?:花园|小区|家园|嘉园|名邸|新村|华庭|雅居|公寓|苑)$|^(?:" + PIN_KIN + ")(?!.*(?:店|馆|粉|面|鱼|虾|锅|串|菜|饭|饺|烧烤|蹄花|肉|鸡|鸭|汤|茶|咖啡|坊|味道|抄手)$)");
+const PIN_VAGUE = new RegExp("我|咱|朋友|同事|同学|客户|住的|开的|做的|(?:先生|小姐|太太|老师|医生)的|\\d\\s*号(?!门|线|码头|航站楼|院|店|仓|公路|桥|馆|公园|坑)|[\\u3400-\\u9fff]\\s+[^\\s(（]|公司|单位|办公|工作室|幼儿园|小学|中学|墓地|医院|诊所|门诊|化疗|体检|产检|(?:花园|小区|家园|嘉园|名邸|新村|华庭|雅居|公寓|苑)$|^(?:" + PIN_KIN + ")(?!.*(?:店|馆|粉|面|鱼|虾|锅|串|菜|饭|饺|烧烤|蹄花|肉|鸡|鸭|汤|茶|咖啡|坊|味道|抄手)$)");
+/* หน้าตาชื่อร้าน/ที่เที่ยวปกติ: (798/M50/OPPO) + จีนล้วน + (สาขา) · มีเลขหรืออังกฤษแทรกตรงอื่น = อาจเป็นเลขห้อง/โน้ต ให้กดค้นเอง */
+const PIN_NEAT = /^(?!.*\d{5})(?!.*(?:楼上|楼下|旁边|隔壁)$)(?:[a-z0-9%&'\-.]{1,12} ?)?[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af·・]+(?:\s?[(][\u3400-\u9fff·]{1,14}(?:店|馆|广场|城|场|楼)[)])?$/i;
+/* ชื่อที่เห็นชัดว่าเป็นสถานที่สาธารณะ (มีคำว่า ร้าน วัด ถนน พิพิธภัณฑ์ ...) = ค้น/แบ่งให้เองได้ · ชื่อที่พิมพ์เองแล้วดูไม่ออก = ต้องกดค้นเอง */
 const PIN_PUB = /店|馆|院|寺|庙|庵|观|宫|殿|塔|园|山|峰|岭|湖|河|江|海|岛|湾|溪|沟|谷|峡|瀑|泉|洞|桥|路|街|巷|胡同|弄堂|里弄|广场|中心|大厦|大楼|商场|商城|市场|集市|夜市|早市|超市|便利|百货|古镇|古城|小镇|水镇|老街|城墙|景区|度假|公园|乐园|动物|植物|熊猫|门$|机场|码头|车站|酒店|宾馆|客栈|民宿|饭|餐|食|火锅|涮|烧烤|烤|炸|面|粉|米线|饺|包子|馄饨|抄手|汤|粥|鸡|鸭|鱼|虾|蟹|牛|羊|肉|兔|豆|菜|茶|咖啡|珈琲|酒吧|酒馆|串|小吃|美食|蛋糕|甜品|冰|书|剧|戏|影|艺术|文创|文化|创意|展|博物|美术|遗址|故居|旧址|陵|墓|祠|教堂|楼|阁|亭|台|堂|府|坊|轩|斋|记$|庄|寨|碉|草原|森林|沙滩|滑雪|温泉|大学|体育|宜家|外婆家|全家|神社|御苑|城$|村$|站$|里$|堤$|滩$|碑$|酒家|之家|商圈|仓库|记忆|锅|凉皮|春饼|肺片|泡馍|泡饃|石刻|兵马俑|上下九|蹄花|[\u3040-\u30ff\uac00-\ud7af]/;
-const pinPublic = (zh, clip) => pinSafe(zh) && (!!clip || (PIN_PUB.test(String(zh).normalize("NFKC")) && (PIN_WAIPO.test(zh) || !PIN_VAGUE.test(String(zh).normalize("NFKC").trim()))));   // clip = ชื่อที่อ่านมาจากคลิปสาธารณะ
+const pinPublic = (zh, clip) => pinSafe(zh) && (!!clip || pinOwn(String(zh).trim()) || (z => PIN_NEAT.test(z) && PIN_PUB.test(z) && (PIN_WAIPO.test(z) || !PIN_VAGUE.test(z)))(trad2simp(String(zh).normalize("NFKC")).trim()));   // clip = ชื่อที่อ่านมาจากคลิปสาธารณะ
 const pinWant = p => !!p && (p.kind || "stop") === "stop" && !p.ll && !p.noPin && !pinPriv(p) && pinPublic(p.zh, p.clip);
 const pinTrip = () => { const t = typeof hasTrips === "function" && hasTrips() ? activeTrip() : null; return t && !(t.shared && t.shared.role === "viewer") ? t : null; };
 /* เมืองที่ใช้หา: เมืองของคลิปมาก่อนเมืองของวัน */
@@ -269,7 +278,7 @@ function pinDialog(i) {
   if (!pinTrip()) return toast("ทริปนี้ดูอย่างเดียว แก้หมุดไม่ได้");
   const priv = pinPriv(p), kd = pinKind(p), city = pinWhere(p, cur), refs = pinRefs(day, dayCity(cur), city), my = ++PIN_SEQ, nav = navName(placeCountry(p)), dl = $("#dlg");
   const canPick = !!BM.get("day") && !!document.getElementById("v-days").querySelector(".bmap");
-  const left = pinLeft().length, stn = priv && typeof stnFind === "function" ? stnFind(p.zh, city) : null, bookZh = pinZh(p);
+  const left = pinLeft().length, stn = priv && typeof stnFind === "function" ? stnFind(stnRaw(p) || p.zh, city) : null, bookZh = pinZh(p);
   dlg(`<h3 style="margin-top:0">📍 ตำแหน่งบนแผนที่</h3>${left > 1 ? `<p class="mut" style="margin:0 0 6px;font-size:15px">วันนี้ยังต้องตรวจหมุด ${left} ที่</p>` : ""}<p style="margin:0 0 10px;font-size:15px"><b>${esc(String(p.name).split(" · ")[0])}</b>${!String(p.name).includes(p.zh) ? ` <span class="mut">${esc(p.zh)}</span>` : ""}</p>
     ${kd ? `<p class="mut" style="margin:0 0 8px;font-size:15px">${pinWhyHTML(p, kd)}${/^stn|crowd2/.test(kd) ? "" : ` <span>ระหว่างนี้ปุ่ม “พาไปเลย” ยังค้นจากชื่อ ไม่ใช้หมุดนี้</span>`}</p>
     <div class="pin-acts two">${kd === "stn2" ? "" : `<button class="btn primary" type="button" data-pinok="1" style="--c:var(--accent)">✓ หมุดถูกแล้ว</button>`}<a class="btn" href="${esc(markerUrl(p.ll, bookZh))}" target="_blank" rel="noopener">ดูหมุดใน ${nav}</a><button class="btn" type="button" data-pinoff="1">${/^crowd/.test(kd) ? "✗ หมุดผิด" : "เอาหมุดออก"}</button></div>` : ""}
