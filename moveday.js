@@ -96,7 +96,7 @@ async function mvdDo(di, at) {
   mvdMark(from, to, p); from.points.splice(i, 1); const n0 = from.points.length; rpJoin(from);   // เคยคั่นช่วงต่อเครื่องอยู่ = รวมจุดสนามบินกลับเป็นจุดเดียว
   MVD_CUT.forEach(k => { delete p[k]; }); if (redo) { delete p.ll; delete p.llAuto; }
   if (at == null) dayAddPoint(to, p); else { if (to.points[at] && to.points[at].leg === "flight") rpSplit(to, at - 1); to.points.splice(Math.min(at, to.points.length), 0, p); }
-  MVD_UNDO = { trip: t.id, from: from.id, to: to.id, i, p, j: to.points.indexOf(p), n: to.points.filter(q => mvdSame(q, p) && !pinPriv(q)).length, sig: stStable(p), cut: from.points.length < n0, prev: from.points[i - 1] || null, next: from.points[i] || null, was, redo, pre, post: mvdTicks(from.id, to.id, p.zh) };
+  MVD_UNDO = { trip: t.id, from: from.id, to: to.id, i, p, j: to.points.indexOf(p), n: to.points.filter(q => mvdSame(q, p) && !pinPriv(q)).length, sig: stStable(p), cut: from.points.length < n0, rest: from.points.slice(), was, redo, pre, post: mvdTicks(from.id, to.id, p.zh) };
   MVD = null; if ($("#dlg").open) $("#dlg").close(); mvdPaint(); mvdBar(to); mvdHold(true); if (!p.ll) pinKick();
 }
 function mvdPaint() { save(); haptic(); const y = window.scrollY; renderChips(); renderDays(); renderHero(); window.scrollTo(0, y); }
@@ -115,16 +115,18 @@ function mvdFind(u) {
 }
 /* ย้ายกลับ: ใช้ใบปัจจุบัน (ที่แก้หลังย้ายไม่หาย) แล้วคืนเฉพาะที่การย้ายตัดออก · เครื่องหมายไปแล้วกลับเหมือนก่อนย้าย เว้นแต่เพิ่งแตะเอง */
 function mvdBack(u, x) {
-  const q = x.to.points[x.j], zh = q.zh, live = mvdTicks(u.from, u.to, u.was.zh), same = zh === u.was.zh && JSON.stringify(live) === JSON.stringify(u.post);
+  const q = x.to.points[x.j], zh = q.zh, tk = mvdTicks(u.from, u.to, u.was.zh), same = zh === u.was.zh && JSON.stringify(tk) === JSON.stringify(u.post);
   if (!same) mvdMark(x.to, x.from, q);
   x.to.points.splice(x.j, 1); rpJoin(x.to); MVD_CUT.forEach(k => { if (q[k] === undefined && u.was[k] !== undefined) q[k] = u.was[k]; });
   if (u.redo && !q.llMe) ["ll", "llAuto"].forEach(k => { if (u.was[k]) q[k] = u.was[k]; else delete q[k]; });
   if (same) [S.done, S.autoSeen].forEach((m, n) => { if (m) [u.from, u.to].forEach((id, c) => { const v = u.pre[n][c]; if (v === undefined) delete m[id + "|" + zh]; else m[id + "|" + zh] = v; }); });
   /* กลับไปต่อจากใบเดิมที่อยู่ก่อนหน้า (วันเดิมอาจมีของเพิ่ม/ลด/สลับไปแล้ว) · เคยคั่นช่วงต่อเครื่อง = แยกจุดสนามบินใบนั้นอีกครั้ง · ไม่แทรกกลางเที่ยวบิน */
-  const l = x.from.points, key = (y, near) => { let k = -1; if (y) l.forEach((z, n) => { if (stPtKey(z) === stPtKey(y) && (k < 0 || Math.abs(n - near) < Math.abs(k - near))) k = n; }); return k; };
-  let k = l.indexOf(u.prev), n = k < 0 ? l.indexOf(u.next) : -1; if (k < 0 && n < 0 && u.prev) { k = key(u.prev, u.i - 1); if (k < 0) n = key(u.next, u.i); }   // ใบก่อนหน้าตัวจริง → ใบถัดไปตัวจริง → ชื่อเดียวกันที่ใกล้สุด
-  let at = !u.prev ? 0 : k >= 0 ? k + 1 : n >= 0 ? n : Math.min(u.i, l.length);
-  if (u.cut && k >= 0) { if (l[k].leg === "flight") rpSplit(x.from, k); else at = k; }   // ขาลงถูกลบไปแล้ว = ก่อนขึ้นเครื่องที่สนามบินนั้น
+  const l = x.from.points, live = l.some(y => u.rest.includes(y)), cnt = (a, y) => a.filter(z => stPtKey(z) === stPtKey(y)).length;
+  /* ใบเดิมตัวจริง · แผนถูกแทนด้วยชุดที่ซิงก์มา = เทียบชื่อ เอาใบที่ใกล้ตำแหน่งเดิม (ชื่อซ้ำที่หายไปบางใบ = ไม่รู้ว่าใบไหน ข้ามไปใช้ใบถัดออกไป) */
+  const where = (y, n) => { if (live || !y) return l.indexOf(y); if (cnt(u.rest, y) !== cnt(l, y)) return -1; let k = -1; l.forEach((z, i) => { if (stPtKey(z) === stPtKey(y) && (k < 0 || Math.abs(i - n) < Math.abs(k - n))) k = i; }); return k; };
+  let k = -1, n = -1; for (let i = u.i - 1; i >= 0 && k < 0; i--) k = where(u.rest[i], i); if (k < 0) for (let i = u.i; i < u.rest.length && n < 0; i++) n = where(u.rest[i], i);
+  let at = k >= 0 ? k + 1 : n >= 0 ? n : Math.min(u.i, l.length);
+  if (u.cut && k >= 0 && l[k].kind === "air") { if (l[k].leg === "flight") rpSplit(x.from, k); else at = k; }   // ขาลงถูกลบไปแล้ว = ก่อนขึ้นเครื่องที่สนามบินนั้น
   while (l[at] && l[at].leg === "flight") at++;
   l.splice(at, 0, q);
 }
@@ -134,7 +136,7 @@ function mvdSee(day, pi) {
   el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1400);
 }
 /* แตะเบิ้ล: ครั้งที่สองไม่โดนอะไรในหน้าที่เพิ่งโผล่ (ดักก่อนถึงปุ่ม เพราะหน้ายืนยันฟังที่ตัวปุ่มเอง) · เพิ่งย้ายเสร็จ = ไม่โดนทั้งแถบ "เลิกทำ" และการ์ดข้างหลัง */
-document.addEventListener("click", e => { const t = Date.now() - MVD_AT; if (t >= 0 && t < 350 && (MVD_ALL || (e.target.closest && e.target.closest("#dlg")))) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+["mousedown", "click"].forEach(ev => document.addEventListener(ev, e => { const t = Date.now() - MVD_AT; if (t >= 0 && t < 350 && (MVD_ALL || (e.target.closest && e.target.closest("#dlg")))) { e.stopImmediatePropagation(); e.preventDefault(); } }, true));   // mousedown = ช่องพิมพ์ข้างหลังไม่ถูกโฟกัส
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-mday],[data-mvday],[data-mvat],[data-mvsee],[data-mvundo],[data-mvrsv]"); if (!b) return;
   if (b.dataset.mday !== undefined) { const li = b.closest("dialog.sheet") && LAST_SHEET >= 0 ? LAST_SHEET : -1; return mvdOpen(+b.dataset.mday, li >= 0 ? () => openSheet(li) : null); }

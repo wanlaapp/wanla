@@ -21,7 +21,7 @@ cnPhoto("chengdu", [
   [1,"金沙遗址","",0,0,"","%E9%87%91%E6%B2%99%E9%81%97%E5%9D%80_Jinsha_Site_2018.jpg","xiquinhosilva","CC BY 2.0"],
   [1,"武侯祠","",0,0,"","%E6%88%90%E9%83%BD%E7%9A%84%E6%AD%A6%E4%BE%AF%E7%A5%A0.jpg","螺钉","CC BY-SA 4.0"],
   [1,"辛亥秋保路死事纪念碑","",0,0,"","20250519_%E8%BE%9B%E4%BA%A5%E7%A7%8B%E4%BF%9D%E8%B7%AF%E6%AD%BB%E4%BA%8B%E7%B4%80%E5%BF%B5%E7%A2%91.jpg","Yumeto","CC BY-SA 4.0"],
-  [1,"青羊宫;","",0,0,"","Qingyang_Palace.jpg","","CC BY-SA 3.0"],
+  [1,"青羊宫","",0,0,"","Qingyang_Palace.jpg","","CC BY-SA 3.0"],
   [1,"永陵","",0,0,"","WangJian%27s-Tomb-b.jpg","AlexHe34","CC BY-SA 3.0"],
   [1,"天府熊猫塔","",0,0,"","Aerial_view_of_Chengdu.jpg","Erwyn van der Meer","CC BY-SA 2.0"],
   [1,"金沙遗址博物馆","",0,0,"","%E9%87%91%E6%B2%99%E9%81%97%E5%9D%80%E5%8D%9A%E7%89%A9%E9%A6%86_Jinsha_Site_Museum_5.jpg","xiquinhosilva","CC BY 2.0"],

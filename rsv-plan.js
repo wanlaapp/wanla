@@ -341,7 +341,11 @@ function rpStopSync(it, old) {
     const id = a.w.pub ? "" : rpCore(it), fit = p => rpAtOf(p) === a.at || !rpAtOf(p) || !a.at, is = p => rpIdOf(p) ? rpIdOf(p) === id : !!id && (p.name === a.name || p.name === a.w.name) && stTrain(p) === stTrain(a.w);
     /* ใส่ค่าจากใบลงการ์ด เฉพาะช่องที่ยังเป็นค่าที่แอปใส่ไว้ */
     const fill = (p, own) => {
-      if (!p.rsvOwn) ["name", "zh", "desc"].forEach(f => { if (p[f] === undefined || p[f] === was[f]) p[f] = a[f]; });
+      const z0 = p.zh; if (!p.rsvOwn) ["name", "zh", "desc"].forEach(f => { if (p[f] === undefined || p[f] === was[f]) p[f] = a[f]; });
+      if (z0 && p.zh !== z0) {   // v166: เปลี่ยนชื่อที่บนใบ หมุดกับชื่ออังกฤษของที่เก่าที่แอปใส่ให้ไม่ตามไป (หมุดที่คนปัก llMe ไม่แตะ)
+        const k = knownSpot(z0), same = pinAlias(z0, p.zh, tripCity()); if (k && !same && p.en && p.en === k.en) delete p.en;
+        if (k && k.ll && !same && p.ll && !p.llMe && !p.llAuto && km(k.ll, p.ll) < .003) { delete p.llFor; if (a.k && a.k.ll) p.ll = a.k.ll.slice(); else delete p.ll; }
+      }
       if (rpAtOf(p) !== a.at && own) { if (a.at) p.at = a.at; else delete p.at; }
       if (!p.rsvOwn && p.stay !== undefined && p.stay === was.stay && a.stay != null) p.stay = a.stay;   // ไม่มี stay = ผู้ใช้เลือกค่าเริ่มต้น
       if (!own) return p; p.bkAt = a.at; if (p.rsvOwn) { if (id) p.bkIn = id; p.bkOn = a.w.date; return p; }

@@ -10,7 +10,7 @@ const PIN_SHARE_ZOOM = 14, PIN_R = 1.2, PIN_FAR = 40, PIN_MISS_KEY = "cd-pin-mis
 const PIN_GENERIC = /^(?:博物馆|博物院|美术馆|科技馆|图书馆|体育馆|体育场|体育中心|动物园|植物园|火车站|高铁站|地铁站|客运站|汽车站|步行街|商业街|美食街|小吃街|美食城|美食广场|购物中心|购物广场|商场|市场|夜市|早市|超市|便利店|古镇|古城|老街|大街|大剧院|剧院|中心广场|文化广场|市民广场|市民中心|市中心|公园|广场|大学|医院|酒店|宾馆|民宿|餐厅|饭店|火锅|火锅店|咖啡|咖啡馆|咖啡店|奶茶店|观景台|观景平台|牌坊|游乐园|游乐场|水族馆|展览馆|展览中心|会展中心|艺术中心|游泳馆|文化宫|少年宫|食堂|西餐厅|中餐厅|快餐|快餐店|荷花池|文化馆|海洋馆|花鸟市场|天主教堂|基督教堂|教堂广场|\d+号门|城门|码头|亭子|凉亭|石桥|栈道|步道|瀑布|沙滩|售票处|游客服务中心|文化中心|活动中心|体育公园|湿地公园|东门|西门|南门|北门|东站|西站|南站|北站|菜市场|农贸市场|水果店|书店|药店|茶馆|茶楼|酒吧|酒吧街|面馆|小面|牛肉面|米线|冒菜|串串|串串香|麻辣烫|烧烤|烤肉|烤鸭|烤鱼|饺子馆|包子铺|早餐店|小吃店|自助餐|自助火锅|川菜馆|私房菜|家常菜|大排档|理发店|教堂|清真寺|派出所|幼儿园|小学|中学|停车场|游客中心|入口|出口|旗舰店|总店|分店)$/;
 /* แบรนด์หลายสาขา: ชื่อแบรนด์เปล่าๆ บอกไม่ได้ว่าสาขาไหน (มีวงเล็บสาขา = ใช้ย่านของสาขาได้) */
 const PIN_CHAIN = /^(?:来福士|来福士广场|印象城|环球港|银座|大悦春风里|万达|万达广场|万达茂|万达影城|银泰|银泰城|银泰百货|凯德|凯德广场|吾悦广场|龙湖天街|天街|万科广场|奥特莱斯|奥莱|沃尔玛|家乐福|永辉超市|大润发|盒马|盒马鲜生|山姆会员店|红旗连锁|全家|全家便利店|罗森|711|7eleven|屈臣氏|名创优品|优衣库|星巴克|starbucks|瑞幸|瑞幸咖啡|luckincoffee|魏家凉皮|袁记串串香|钢管厂五区小郡肝串串香|伊藤洋华堂|麦当劳|肯德基|kfc|必胜客|汉堡王|德克士|华莱士|海底捞|海底捞火锅|小龙坎|小龙坎火锅|小龙坎老火锅|大龙燚|大龙燚火锅|蜀大侠|呷哺呷哺|喜茶|奈雪的茶|蜜雪冰城|霸王茶姬|茶百道|书亦烧仙草|古茗|沪上阿姨|茶颜悦色|coco|一点点|绝味鸭脖|周黑鸭|老乡鸡|西贝|西贝莜面村|外婆家|点都德|陶陶居|太二酸菜鱼|兰州拉面|沙县小吃|黄焖鸡米饭|全季酒店|汉庭酒店|如家酒店|亚朵酒店|ローソン|ファミリーマート|セブンイレブン|スターバックス|マクドナルド|すき家|吉野家|松屋)$/i;
-const PIN_TAIL = /(?:夜市|早市|美食街|小吃街|小吃|美食|美食城|美食广场|步行街|商业街|商圈|购物中心|购物广场|商场|广场|附近|周边|旁边|对面|门口|店)$/;
+const PIN_TAIL = /(?:夜市|早市|美食街|小吃街|酒吧街|老街|灯光秀|小吃|美食|美食城|美食广场|步行街|商业街|商圈|购物中心|购物广场|商场|广场|附近|周边|旁边|对面|门口|店)$/;
 /* ชื่อเขต/อำเภอ/เมือง กว้างหลายกิโลเมตร ไม่ใช่ย่านที่ปักได้ */
 const pinWide = z => /(?:区|县|市|省|州|镇|乡|街道|新城)$/.test(z) && !/(?:景区|园区|度假区|小区|社区|街区|保护区|生活区|商务区|古镇|小镇|超市|夜市|早市|集市|花市|菜市|鱼市|城市)$/.test(z);
 const PIN_ST = /(?:地铁|轻轨)?站$/;
@@ -39,13 +39,14 @@ const pinBranch = s => { const m = /[(（]([^()（）]{2,24})[)）]\s*$/.exec(St
 function pinIndex(city, food) {
   let ix = PIN_IX[city]; const co = countryOfCity(city), put = (m, z, ll) => pinNames(z, city).forEach(n => { if (!m.has(n)) m.set(n, []); m.get(n).push(ll); });
   if (!ix) {
-    ix = PIN_IX[city] = { poi: new Map(), st: new Map(), food: null, br: new Map() };
+    ix = PIN_IX[city] = { poi: new Map(), st: new Map(), food: null, br: new Map(), base: new Map() };
     ((typeof POI !== "undefined" && POI[city]) || []).forEach(r => put(ix.poi, r[2], GEO.fromWgs([r[0], r[1]], co)));
     const mt = typeof METRO_DATA !== "undefined" && METRO_DATA[city]; if (mt && mt.stations) Object.values(mt.stations).forEach(s => { if (s && s.z && s.p) put(ix.st, s.z, GEO.fromWgs(s.p, co)); });
   }
   if (!ix.food && Array.isArray(food) && food.length) {
     ix.food = new Map();
-    food.forEach(r => { const ll = GEO.fromWgs([r[0] / 1e5, r[1] / 1e5], co), b = pinBranch(r[2]); put(ix.food, r[2], ll); if (b) put(ix.br, b, ll); });
+    food.forEach(r => { const ll = GEO.fromWgs([r[0] / 1e5, r[1] / 1e5], co), b = pinBranch(r[2]); put(ix.food, r[2], ll); if (b) { put(ix.br, b, ll); put(ix.base, r[2].replace(/[(（][^()（）]*[)）]\s*$/, ""), ll); } });
+    (SUGGEST[city] || []).forEach(s => { const ll = pinBranch(s.zh) && suggestLL(s); if (ll) put(ix.base, s.zh.replace(/[(（][^()（）]*[)）]\s*$/, ""), ll); });   // v166: ชื่อร้านไม่บอกสาขา แต่ในข้อมูลมีสาขาเดียว
   }
   return ix;
 }
@@ -62,12 +63,16 @@ const pinShopTag = t => t === "eat" || t === "cafe";
 /* หาในเครื่อง → { ll, by, at } หรือ null · by: "known" = ที่เที่ยวในแอป (แม่นเท่ากับเพิ่มจากแอปเอง) · "name" = ชื่อตรงในแผนที่ · "shop" = ร้านชื่อตรง อาจเป็นคนละสาขา · "area" = แค่ย่าน */
 function pinLocal(zh, city, food, near) {
   if (!zh || !pinCity(city)) return null;
+  const nk = () => { const z = pinNick(zh, city), r = z && z !== zh ? pinLocal(z, city, food) : null; return r && r.by !== "area" ? Object.assign(r, { zh: z }) : null; };
+  if (!PIN_CJK.test(zh)) return nk() || pinForeign(zh, city);
   const ix = pinIndex(city, food), sg = SUGGEST[city] || [], get = (m, z) => { for (const n of pinNames(z, city)) { const l = m && m.get(n); if (l) return l; } return null; };
   const stn = z => pinOne(get(ix.st, z)) || (PIN_ST.test(z) ? pinOne(get(ix.st, z.replace(PIN_ST, ""))) : null);
   const known = z => { if (pinChain(z) || PIN_GENERIC.test(normName(z))) return null; const ns = pinNames(z, city), eq = sg.filter(x => x.zh === z), l = (eq.length ? eq : sg.filter(x => pinNames(x.zh, city).some(n => ns.includes(n)))).filter(x => suggestLL(x)), ll = pinOne(l.map(suggestLL)); return ll ? { ll, by: l.some(x => pinShopTag(x.tag)) ? "shop" : "known" } : null; };
   const out = (ll, by, at) => ll ? { ll: pinRound(ll), by, at: at || "" } : null, k0 = known(zh);
+  const full = z => { const k = known(z); return k ? out(k.ll, k.by) : out(pinOne(get(ix.poi, z)), "name") || out(normName(z).length >= 3 ? pinOne(get(ix.food, z)) : null, "shop"); };
   const exact = k0 ? out(k0.ll, k0.by) : out(pinOne(get(ix.poi, zh)), "name") || (PIN_ST.test(zh) ? out(stn(zh), "name") : null);
   if (exact) return exact;
+  const nick = nk(); if (nick) return nick;
   if (PIN_ST.test(zh)) return null;   // สถานีรถไฟที่ไม่มีในข้อมูล ห้ามเดาจากชื่อที่ขึ้นต้นคล้ายกัน (北京南站 ≠ 北京南海子)
   let area = null;
   for (const w of pinWords(zh, city, near)) {
@@ -76,7 +81,7 @@ function pinLocal(zh, city, food, near) {
     if (ll) { area = out(ll, "area", w); break; }
   }
   /* ร้านชื่อตรงกันแต่อยู่คนละย่านกับที่ชื่อบอก (城隍庙小吃 ที่ห่างจาก 城隍庙 14 กม.) = คนละร้าน ใช้ย่าน */
-  const shop = normName(zh).length >= 3 ? out(pinOne(get(ix.food, zh)), "shop") : null; return shop && !(area && km(shop.ll, area.ll) > PIN_R * 2.5) ? shop : area;
+  const shop = normName(zh).length >= 3 ? out(pinOne(get(ix.food, zh)), "shop") : null; return shop && !(area && km(shop.ll, area.ll) > PIN_R * 2.5) ? shop : (area && PIN_SAME_TAIL.test(zh) ? null : area) || pinLoose(zh, city, ix, full, stn) || area;
 }
 /* หาออนไลน์ → { ll, by, at } / null (หาแล้วไม่มี) / { fail, all } (บริการล่ม ยังสรุปไม่ได้ว่าไม่มี · all = ล่มทุกแหล่ง) */
 async function pinWeb(zh, city, refs, near, tag) {
@@ -124,7 +129,8 @@ const PIN_NEAT = /^(?!.*\d{5})(?!.*(?:楼上|楼下|旁边|隔壁)$)(?:[a-z0-9%&
 /* ชื่อที่เห็นชัดว่าเป็นสถานที่สาธารณะ (มีคำว่า ร้าน วัด ถนน พิพิธภัณฑ์ ...) = ค้น/แบ่งให้เองได้ · ชื่อที่พิมพ์เองแล้วดูไม่ออก = ต้องกดค้นเอง */
 const PIN_PUB = /店|馆|院|寺|庙|庵|观|宫|殿|塔|园|山|峰|岭|湖|河|江|海|岛|湾|溪|沟|谷|峡|瀑|泉|洞|桥|路|街|巷|胡同|弄堂|里弄|广场|中心|大厦|大楼|商场|商城|市场|集市|夜市|早市|超市|便利|百货|古镇|古城|小镇|水镇|老街|城墙|景区|度假|公园|乐园|动物|植物|熊猫|门$|机场|码头|车站|酒店|宾馆|客栈|民宿|饭|餐|食|火锅|涮|烧烤|烤|炸|面|粉|米线|饺|包子|馄饨|抄手|汤|粥|鸡|鸭|鱼|虾|蟹|牛|羊|肉|兔|豆|菜|茶|咖啡|珈琲|酒吧|酒馆|串|小吃|美食|蛋糕|甜品|冰|书|剧|戏|影|艺术|文创|文化|创意|展|博物|美术|遗址|故居|旧址|陵|墓|祠|教堂|楼|阁|亭|台|堂|府|坊|轩|斋|记$|庄|寨|碉|草原|森林|沙滩|滑雪|温泉|大学|体育|宜家|外婆家|全家|神社|御苑|城$|村$|站$|里$|堤$|滩$|碑$|酒家|之家|商圈|仓库|记忆|锅|凉皮|春饼|肺片|泡馍|泡饃|石刻|兵马俑|上下九|蹄花|[\u3040-\u30ff\uac00-\ud7af]/;
 const pinPublic = (zh, clip) => pinSafe(zh) && (!!clip || pinOwn(String(zh).trim()) || (z => PIN_NEAT.test(z) && PIN_PUB.test(z) && (PIN_WAIPO.test(z) || !PIN_VAGUE.test(z)))(trad2simp(String(zh).normalize("NFKC")).trim()));   // clip = ชื่อที่อ่านมาจากคลิปสาธารณะ
-const pinWant = p => !!p && (p.kind || "stop") === "stop" && !p.ll && !p.noPin && !pinPriv(p) && pinPublic(p.zh, p.clip);
+const pinWeb1 = p => pinPublic(p.zh, p.clip);   // ชื่อที่ส่งไปค้นนอกเครื่องได้
+const pinWant = p => !!p && (p.kind || "stop") === "stop" && !p.ll && !p.noPin && !pinPriv(p) && !!p.zh && (pinWeb1(p) || !PIN_CJK.test(p.zh));   // ชื่อไทย/อังกฤษหาในเครื่องอย่างเดียว ไม่ส่งออก (v166)
 const pinTrip = () => { const t = typeof hasTrips === "function" && hasTrips() ? activeTrip() : null; return t && !(t.shared && t.shared.role === "viewer") ? t : null; };
 /* เมืองของวันสำหรับหาหมุด: วันที่ตั้งเป็น "เมืองอื่น" ห้ามใช้เมืองหลักของทริปแทน (Zhongshan Park ที่ชิงเต่าเคยไปโดนสถานีชื่อเดียวกันที่เซี่ยงไฮ้) · ไม่รู้เมือง ดูจากจุดที่คนปักไว้ในวันนั้น ไม่นับสนามบิน */
 function pinDay(di) {
@@ -148,7 +154,7 @@ function pinMissAdd(k) {
 function pinTodo() {
   const m = new Map(); S.days.forEach((d, di) => d.points.forEach(p => {
     if (!pinWant(p)) return; const city = pinWhere(p, di), k = pinKey(city, p.zh);
-    if (!m.has(k)) m.set(k, { k, zh: p.zh, tag: p.tag, city, near: p.near || "", refs: pinRefs(d, pinDay(di), city) });
+    if (!m.has(k)) m.set(k, { k, zh: p.zh, tag: p.tag, city, near: p.near || "", pub: pinWeb1(p), refs: pinRefs(d, pinDay(di), city) });
   }));
   return [...m.values()];
 }
@@ -159,7 +165,7 @@ function pinApply(tid, found) {
   let n = 0, rough = 0, up = 0; S.days.forEach((d, di) => d.points.forEach(p => {
     const want = pinWant(p), r = (want || pinSoft(p) && !pinPriv(p)) && found.get(pinKey(pinWhere(p, di), p.zh)); if (!r) return;
     if (!want) { if (!/^(?:crowd|known)/.test(r.by) || r.by === pinKind(p) && r.ll.join() === p.ll.join()) return; pinSet(p, r); up++; return; }   // หมุดเดิมที่ยังไม่แน่ เปลี่ยนได้เฉพาะเมื่อหมุดกลางดีกว่า
-    pinSet(p, r); n++; if (pinSoft(p)) rough++;
+    pinSet(p, r); if (r.by !== "area" && r.zh) pinFillZh(p, d, r.zh, r.en); n++; if (pinSoft(p)) rough++;
   }));
   if (!n && !up) return [0, 0];
   pinRedraw(); return [n, rough];
@@ -191,9 +197,9 @@ async function pinRun() {
     const foods = {}; await Promise.all([...new Set(list.map(x => x.city))].filter(pinCity).map(async c => { foods[c] = await pinData(c); }));
     const found = new Map(); list.forEach(x => { const r = pinLocal(x.zh, x.city, foods[x.city], x.near); if (r) found.set(x.k, r); });
     if (found.size) await put(found);
-    if (typeof ppFind === "function") { const cr = await ppFind(list.filter(x => (found.get(x.k) || {}).by !== "known").concat(soft)); if (cr.size) { cr.forEach((r, k) => found.set(k, r)); await put(cr); } }
+    if (typeof ppFind === "function") { const cr = await ppFind(list.filter(x => x.pub && (found.get(x.k) || {}).by !== "known").concat(soft)); if (cr.size) { cr.forEach((r, k) => found.set(k, r)); await put(cr); } }
     const miss = pinMiss(), now = Date.now();
-    list = list.filter(x => !found.has(x.k) && x.refs.length && !(now - miss[x.k] < PIN_MISS_MS) && !(PIN_LATER.get(x.k) > now) && !pinWide(x.zh));   // ชื่อเขตทั้งเขต ไม่ใช่จุดที่ปักได้
+    list = list.filter(x => x.pub && !found.has(x.k) && x.refs.length && !(now - miss[x.k] < PIN_MISS_MS) && !(PIN_LATER.get(x.k) > now) && !pinWide(x.zh));   // ชื่อเขตทั้งเขต ไม่ใช่จุดที่ปักได้
     more = list.length > PIN_RUN_MAX; list = list.slice(0, PIN_RUN_MAX);
     if (list.length && navigator.onLine !== false && now >= PIN_DOWN) {
       list.forEach(x => PIN_STATE.set(x.k, "run")); pinPaint();
@@ -323,6 +329,8 @@ function pinDialog(i, slot) {   // slot = "start"|"end": หมุดของ�
   const find = async go => {
     const an = { ll: refs[0] || null }, out = [], add = x => { if (!x || !x.ll || (refs.length && !refs.some(r => km(r, x.ll) <= WEB_FAR_KM)) || out.some(y => km(y.ll, x.ll) < .05)) return; out.push(Object.assign({}, x, { d: refs[0] ? km(refs[0], x.ll) : null })); };
     const loc = pinLocal(p.zh, city, pinCity(city) ? await pinData(city) : [], p.near); if (loc && !p.ll) add({ name: loc.at || p.name, zh: loc.at || p.zh, sub: loc.by === "area" ? "ย่านใกล้เคียง (โดยประมาณ)" : "", ll: loc.ll });
+    /* v166: ตัวเลือกจากข้อมูลในแอป (ค้นในเครื่อง) เช่นร้านที่มีหลายสาขา หรือชื่อไทยที่ใกล้เคียง */
+    if (!ho && typeof findPlaces === "function") { const l = await findPlaces(p.zh || p.name, an).catch(() => null); if (my !== PIN_SEQ) return; ((l && !l.word && l.list) || []).filter(x => x.ll && !(p.ll && km(x.ll, p.ll) < .05)).slice(0, 5).forEach(x => add({ name: String(x.disp || x.name).split(" · ")[0], zh: x.zh, en: x.en, sub: "", ll: x.ll })); }
     if (out.length) draw(out);
     /* ชื่อที่ดูไม่ออกว่าเป็นที่สาธารณะ = ไม่ส่งไปค้นเอง ต้องกดค้น · ชื่อส่วนตัว = ไม่ค้นออนไลน์เลย */
     if (!go && (ho || !pinPublic(p.zh, p.clip))) { const ok = pinSafe(p.zh); draw(out); const box = document.getElementById("pin-res"); if (box && my === PIN_SEQ) { if (!out.length) box.innerHTML = ""; box.insertAdjacentHTML("beforeend", ok ? `<div class="pin-acts"><button class="btn" type="button" data-pinfind="1">🔎 ค้นชื่อนี้ออนไลน์</button><p class="mut" style="margin:0;font-size:15px">กดแล้วแอปจะส่งชื่อนี้ไปค้นที่ OpenStreetMap</p></div>` : `<p class="mut" style="margin:6px 2px;font-size:15px">${ho && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(p.zh || "") ? placeCountry(p) === "cn" ? "ที่พักนี้ยังไม่มีชื่อจีน จึงค้นตำแหน่งให้ไม่ได้ ปักเองด้านล่างได้" : "ที่พักนี้ยังไม่มีชื่อภาษาท้องถิ่น จึงค้นตำแหน่งให้ไม่ได้ ปักเองด้านล่างได้" : "ชื่อนี้ดูเป็นข้อมูลส่วนตัว แอปไม่ส่งไปค้นออนไลน์ ปักเองด้านล่างได้"}</p>`); } return; }
@@ -347,9 +355,9 @@ document.addEventListener("click", e => {
     const no = () => { document.getElementById("pin-msg") && (document.getElementById("pin-msg").textContent = tl("แตะค้างในช่องแล้วเลือก “วาง”")); el.focus(); };
     try { navigator.clipboard.readText().then(t => { if (!t.trim()) return no(); el.value = t; pinPaste(t); }, no); } catch (e) { no(); } return;
   }
-  if (b.dataset.pinuse !== undefined) { const x = g.list[+b.dataset.pinuse]; if (!x) return; if (!g.slot && pinPriv(g.p)) return g.putStn(x); return g.put(x.ll); }
+  if (b.dataset.pinuse !== undefined) { const x = g.list[+b.dataset.pinuse]; if (!x) return; if (!g.slot && pinPriv(g.p)) return g.putStn(x); if (!g.slot) pinFillZh(g.p, S.days[cur], x.zh, x.en); return g.put(x.ll); }
   if (b.dataset.pinok && g.kd === "stn") return g.putStn({ ll: g.p.ll, name: g.p.llAuto[3] });
-  if (b.dataset.pinok) { const ll = g.p.ll.slice(); const cr = /^crowd/.test(g.kd); g.put(ll, "", cr); if (cr) ppSend("pp_put", g.p, g.city, ll).then(r => { if (r === "sent") toast("ยืนยันแล้ว ขอบคุณ คนถัดไปใช้หมุดนี้ได้เลย"); }); return; }
+  if (b.dataset.pinok) { const ll = g.p.ll.slice(); if (!g.slot && !PIN_CJK.test(g.p.zh || "")) { const k = pinForeign(g.p.zh, g.city); if (k && km(k.ll, ll) < .003) pinFillZh(g.p, S.days[cur], k.zh, k.en); } const cr = /^crowd/.test(g.kd); g.put(ll, "", cr); if (cr) ppSend("pp_put", g.p, g.city, ll).then(r => { if (r === "sent") toast("ยืนยันแล้ว ขอบคุณ คนถัดไปใช้หมุดนี้ได้เลย"); }); return; }
   if (b.dataset.pinform) return placeForm(g.i);
   if (b.dataset.pinoff && g.slot) { hoPinSet(cur, g.slot, null); dl.close(); pinRedraw(); return toast("เอาหมุดที่พักออกแล้ว"); }
   if (b.dataset.pinoff) { if (/^crowd/.test(g.kd)) ppSend("pp_flag", g.p, g.city, g.p.ll); else if (typeof ppForget === "function") ppForget(g.p, g.city); delete g.p.ll; delete g.p.llAuto; delete g.p.llMe; g.p.noPin = 1; if (pinPriv(g.p)) g.p.llFor = stnKeyOf(g.p); save(); dl.close(); const y = window.scrollY; renderDays(); renderHero(); window.scrollTo(0, y); return toast("เอาหมุดออกแล้ว แอปจะไม่ปักให้เองอีก"); }
