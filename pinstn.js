@@ -95,7 +95,9 @@ async function stnRun(tid) {
 }
 /* การ์ดจากใบจองที่ยังไม่มีหมุด → หมุด (ในเครื่องเท่านั้น) */
 function stnPin(p, city, food) {
-  const r = stnFind(p.zh, city); if (r.hit) return { ll: pinRound(r.hit.ll), by: "stn", at: stnLabel(r.hit, r.exit) };
+  /* ตั๋วรถไฟ "北京南站" = สถานีรถไฟ ไม่ใช่สถานีใต้ดินชื่อเดียวกัน: ให้ค้นด้วยชื่อสถานีรถไฟ */
+  const rail = /^🚆/.test(p.name || "") && /^[一-龥]{2,8}$/.test(p.zh || ""), rz = rail ? p.zh.replace(/站$/, "") + "站" : "";
+  const r = stnFind(rz || p.zh, city); if (r.hit) return { ll: pinRound(r.hit.ll), by: "stn", at: rz || stnLabel(r.hit, r.exit) };
   if (r.list.length) return null;
   /* ช่องจุดรับเป็นแค่ชื่อเมือง แต่ชื่อแพ็กเกจ/โน้ตในใบจองบอกทางออกสถานีไว้ (อ่านจากใบในเครื่อง) · เจอหลายสถานี = ไม่เดา */
   if (p.rsvPart === "a") {
@@ -107,6 +109,6 @@ function stnPin(p, city, food) {
   /* สถานีรถไฟความเร็วสูง: "成都东" / "เฉิงตูตะวันออก" / "Chengdu East" → 成都东站 */
   const c = CITIES[city] || {}, t = String(p.zh || ""), dir = c.th && (t.includes(c.th) || (c.en || (typeof CITY_EN !== "undefined" && CITY_EN[city]) || "-").toLowerCase().split(" ").every(w => t.toLowerCase().includes(w))) && ((/ตะวันออก|\beast|dong\b/i.test(t) && "东") || (/ตะวันตก|\bwest|xi\b/i.test(t) && "西") || (/ใต้|\bsouth|nan\b/i.test(t) && "南") || (/เหนือ|\bnorth|bei\b/i.test(t) && "北"));
   let zh = dir && !/ใต้ดิน/.test(t) ? c.zh + dir + "站" : /[一-龥぀-ヿ]/.test(t) ? t : ""; if (!zh) return null;
-  if (/^🚆/.test(p.name || "") && /^[一-龥]{2,8}$/.test(zh) && !/站$/.test(zh)) zh += "站";
+  if (rz && !dir) zh = rz;
   const l = pinLocal(zh, city, food); return l ? { ll: l.ll, by: l.by === "known" ? "name" : l.by, at: l.at } : null;
 }
