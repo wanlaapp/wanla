@@ -86,21 +86,19 @@ def overture():
     ls = http("https://overturemaps-us-west-2.s3.amazonaws.com/?list-type=2&prefix=release/&delimiter=/")
     rel = sorted(re.findall(r"<Prefix>release/([^<]+)/</Prefix>", ls))[-1]; print("Overture", rel, flush=True)
     con = duckdb.connect(); con.execute("INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2';")
-    groups = {}
-    for i, p in enumerate(P): groups.setdefault(tuple(p["at"]), []).append(i)
-    for at, ix in groups.items():
-        dy, dx = 0.36, 0.42
-        def run(k):
-            return con.execute(f"""SELECT id, names.primary, categories.primary, confidence, (bbox.xmin+bbox.xmax)/2, (bbox.ymin+bbox.ymax)/2, list_transform(sources, s -> s.dataset), addresses[1].freeform
-              FROM read_parquet('s3://overturemaps-us-west-2/release/{rel}/theme=places/type=place/*', hive_partitioning=1)
-              WHERE bbox.xmin BETWEEN {at[0]-dx} AND {at[0]+dx} AND bbox.ymin BETWEEN {at[1]-dy} AND {at[1]+dy}""").fetchall()
-        rows = tries("overture " + P[ix[0]]["city"], run, 2, 15) or []
-        print("Overture", P[ix[0]]["city"], at, len(rows), "แห่ง", flush=True)
-        idx = [(norm(r[1]), r) for r in rows if r[1]]
-        for i in ix:
-            w = [x for x in {norm(x) for x in names(P[i]) + [P[i]["en"]]} if len(x) >= 2]
-            got = [(n, r) for n, r in idx if n in w] or [(n, r) for n, r in idx if any(len(x) >= 3 and x in n for x in w)]
-            for n, r in sorted(got, key=lambda z: -(z[1][3] or 0))[:6]: add(i, "ov", r[1], [r[4], r[5]], f"{r[2]} {r[3]:.2f} {'/'.join(sorted(set(r[6] or [])))}", (r[7] or "")[:40])
+    src = f"read_parquet('s3://overturemaps-us-west-2/release/{rel}/theme=places/type=place/*', hive_partitioning=1)"
+    cols = {r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {src} LIMIT 0").fetchall()}; print("คอลัมน์", sorted(cols), flush=True)
+    cat = "categories.primary" if "categories" in cols else "basic_category" if "basic_category" in cols else "taxonomy.primary" if "taxonomy" in cols else "''"   # ชื่อคอลัมน์หมวดเปลี่ยนตามรุ่น
+    ats = sorted({tuple(p["at"]) for p in P}); dy, dx = 0.36, 0.42
+    box = " OR ".join(f"(bbox.xmin BETWEEN {a[0]-dx} AND {a[0]+dx} AND bbox.ymin BETWEEN {a[1]-dy} AND {a[1]+dy})" for a in ats)
+    rows = tries("overture", lambda k: con.execute(f"""SELECT id, names.primary, {cat}, confidence, (bbox.xmin+bbox.xmax)/2, (bbox.ymin+bbox.ymax)/2, list_transform(sources, s -> s.dataset), addresses[1].freeform
+      FROM {src} WHERE bbox.xmin BETWEEN 102 AND 122 AND bbox.ymin BETWEEN 22 AND 41 AND ({box})""").fetchall(), 2, 10) or []
+    print("Overture", len(rows), "แห่งในกรอบ", flush=True)
+    idx = [(norm(r[1]), r) for r in rows if r[1]]
+    for i, p in enumerate(P):
+        w = [x for x in {norm(x) for x in names(p) + [p["en"]]} if len(x) >= 2]; near = [z for z in idx if km((z[1][4], z[1][5]), p["at"]) <= p["r"]]
+        got = [z for z in near if z[0] in w] or [z for z in near if any(len(x) >= 3 and x in z[0] for x in w)]
+        for n, r in sorted(got, key=lambda z: -(z[1][3] or 0))[:6]: add(i, "ov", r[1], [r[4], r[5]], f"{r[2]} {r[3] or 0:.2f} {'/'.join(sorted(set(r[6] or [])))}", (r[7] or "")[:40])
 
 for f in (wikidata, overpass, nominatim, overture):
     try: f()
