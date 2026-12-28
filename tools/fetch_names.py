@@ -60,7 +60,7 @@ def overpass():
 
 def nominatim():
     for i, p in enumerate(P):
-        if any(h[0] != "nom" and h[2] < 200 for h in ev[i]): continue
+        if not D.get("recheck") and any(h[0] != "nom" and h[2] < 200 for h in ev[i]): continue
         x, y = C[p[0]]
         r = tries("nominatim", lambda k: json.loads(http("https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode({"q": p[1], "format": "jsonv2", "limit": 4, "countrycodes": "cn", "viewbox": f"{x-1.2},{y+1},{x+1.2},{y-1}", "bounded": 1, "accept-language": "zh"}), timeout=30)), 2, 10)
         if r is None: return
