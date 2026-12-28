@@ -93,6 +93,39 @@ def nominatim():
         for e in r: add(i, "nom", e.get("name") or e.get("display_name", ""), [float(e["lon"]), float(e["lat"])], f"{e.get('category')}={e.get('type')}", f"{e.get('osm_type', '?')[0]}{e.get('osm_id')}")
         time.sleep(1.5)
 
+# 2.5) ที่อยู่ (ถนน + เลขที่) สำหรับร้านที่ไม่มีชื่อในแผนที่: เลขที่ตรง/ใกล้สุดบนถนนเดียวกัน · รายงานเป็น "ad" (ตรงเลข) "ad~" (เลขใกล้) "st" (กลางถนน)
+AD = re.compile(r"^(.*?(?:路|街|巷|子|大道|段))(\d+)?")
+def adkey(p):
+    m = AD.match(p.get("ad") or ""); return (m[1], int(m[2]) if m and m[2] else 0) if m else (p.get("ad") or "", 0)
+def adhits(i, num, l, src):
+    if not l: return
+    ex = [x for x in l if num and x[0] == num]
+    for x in ex[:4]: hits[i].append({"s": src + ":ad", "n": x[2][:30], "w": x[1], "m": "ad", "k": f"เลข {x[0]}", "id": x[3], "d": round(km(x[1], P[i]["at"]), 1)})
+    if num and not ex:
+        for x in sorted(l, key=lambda x: (abs(x[0] - num) if x[0] else 999))[:4]:
+            if x[0]: hits[i].append({"s": src + ":ad~", "n": x[2][:30], "w": x[1], "m": "ad~", "k": f"เลข {x[0]} (หา {num})", "id": x[3], "d": round(km(x[1], P[i]["at"]), 1)})
+def address():
+    st = {}
+    for i, p in enumerate(P):
+        if p.get("ad"): st.setdefault(adkey(p)[0], []).append(i)
+    ks = list(st); a = P[0]["at"]; box = f"({a[1]-.3},{a[0]-.35},{a[1]+.3},{a[0]+.35})"
+    for j in range(0, len(ks), 12):
+        part = ks[j:j + 12]; body = "".join(f'nwr["addr:street"={json.dumps(k, ensure_ascii=False)}]{box};way["highway"]["name"={json.dumps(k, ensure_ascii=False)}]{box};' for k in part)
+        r = tries("address", lambda k: json.loads(http(("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")[k % 2], {"data": f"[out:json][timeout:120];({body});out center tags 3000;"}, 150)), 4, 20)
+        for k in part:
+            num, way = [], []
+            for e in (r or {"elements": []})["elements"]:
+                c, t = e.get("center", e), e.get("tags", {})
+                if "lat" not in c: continue
+                ll = [round(c["lon"], 6), round(c["lat"], 6)]
+                if t.get("addr:street") == k:
+                    m = re.search(r"\d+", t.get("addr:housenumber", "")); num.append((int(m[0]) if m else 0, ll, t.get("name", ""), f"{e['type'][0]}{e['id']}"))
+                elif t.get("name") == k: way.append(ll)
+            for i in st[k]:
+                adhits(i, adkey(P[i])[1], num, "osm")
+                if way: hits[i].append({"s": "st", "n": k, "w": [round(sum(x[q] for x in way) / len(way), 6) for q in (0, 1)], "m": "st", "k": f"ถนน {len(way)} ช่วง กระจาย {max(km(x, y) for x in way for y in way):.2f} กม.", "id": "", "d": 0})
+        time.sleep(6)
+
 # 3) Overture Maps places: ร้านและที่เที่ยวที่ OSM ไม่มี
 def overture():
     import duckdb
@@ -109,16 +142,24 @@ def overture():
     print("Overture", len(rows), "แห่งในกรอบ", flush=True)
     idx = [(norm(r[1]), r) for r in rows if r[1]]
     for i, p in enumerate(P):
+        if not p.get("ad"): continue
+        k, num = adkey(p); l = []
+        for r in rows:
+            f = r[7] or ""; q = f.find(k)
+            if q < 0 or (q and f[q - 1] in "东西南北中正新老上下大小"): continue
+            m = re.match(r"\s*(\d+)\s*号?", f[q + len(k):]); l.append((int(m[1]) if m else 0, [round(r[4], 6), round(r[5], 6)], r[1] or "", f[:40]))
+        adhits(i, num, l, "ov")
+    for i, p in enumerate(P):
         w = [x for x in {norm(x) for x in names(p) + [p["en"]]} if len(x) >= 2]; near = [z for z in idx if km((z[1][4], z[1][5]), p["at"]) <= p["r"]]
         if p.get("rx"): got = [z for z in near if re.search(p["rx"], z[1][1])]
         else: got = [z for z in near if z[0] in w] or [z for z in near if any(len(x) >= 3 and x in z[0] for x in w)]
         for n, r in sorted(got, key=lambda z: -(z[1][3] or 0))[:25 if p.get("rx") else 6]: add(i, "ov", r[1], [r[4], r[5]], f"{r[2]} {r[3] or 0:.2f} {'/'.join(sorted(set(r[6] or [])))}", (r[7] or "")[:40])
 
-for f in ((regex, overture) if any(p.get("rx") for p in P) else (wikidata, overpass, nominatim, overture)):
+for f in ((regex, overture) if any(p.get("rx") for p in P) else (wikidata, overpass, address, nominatim, overture)):
     try: f()
     except Exception as e: status[f.__name__] = f"error {type(e).__name__}: {str(e)[:160]}"; print(f.__name__, e, file=sys.stderr, flush=True)
 
-rank = {"exact": 0, "alt": 1, "part": 2, "other": 3}
+rank = {"exact": 0, "alt": 1, "ad": 2, "part": 3, "ad~": 4, "st": 5, "other": 6}
 out = []
 for i, p in enumerate(P):
     seen, l = set(), []
@@ -128,7 +169,7 @@ for i, p in enumerate(P):
     out.append({"city": p["city"], "zh": p["zh"], "ctl": p.get("ctl", 0), "hits": l[:40 if p.get("rx") else 12]})
 json.dump({"status": status, "fetched": time.strftime("%Y-%m-%d"), "places": out}, open("coords-out.json", "w", encoding="utf-8"), ensure_ascii=False)
 print("สถานะ", json.dumps(status, ensure_ascii=False))
-rows = [json.dumps([o["zh"], [[h["s"], h["n"], h["w"], h["m"], h["k"], h["id"]] for h in o["hits"][:22 if any(p.get("rx") for p in P) else 7]]], ensure_ascii=False, separators=(",", ":")) for o in out]
+rows = [json.dumps([o["zh"], [[h["s"], h["n"], h["w"], h["m"], h["k"], h["id"]] for h in o["hits"][:22 if any(p.get("rx") for p in P) else 14]]], ensure_ascii=False, separators=(",", ":")) for o in out]
 print("เจออย่างน้อยหนึ่งแหล่ง", sum(1 for o in out if o["hits"] and not o["ctl"]), "/", sum(1 for o in out if not o["ctl"]))
 for r in rows: print("ROW", r)
 # สำเนาเป็นหมายเหตุของรอบนี้ (อ่านผ่าน API ได้แม้เปิดไฟล์ผลไม่ได้)
