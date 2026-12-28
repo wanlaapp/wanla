@@ -102,10 +102,10 @@ def overture():
     src = f"read_parquet('s3://overturemaps-us-west-2/release/{rel}/theme=places/type=place/*', hive_partitioning=1)"
     cols = {r[0] for r in con.execute(f"DESCRIBE SELECT * FROM {src} LIMIT 0").fetchall()}; print("คอลัมน์", sorted(cols), flush=True)
     cat = "categories.primary" if "categories" in cols else "basic_category" if "basic_category" in cols else "taxonomy.primary" if "taxonomy" in cols else "''"   # ชื่อคอลัมน์หมวดเปลี่ยนตามรุ่น
-    ats = sorted({tuple(p["at"]) for p in P}); dy, dx = 0.36, 0.42
+    rx = any(p.get("rx") for p in P); ats = sorted({tuple(p["at"]) for p in P}); dy, dx = (.05, .06) if rx else (.36, .42)   # รอบ rx ค้นแค่ใกล้จุดเดิม
     box = " OR ".join(f"(bbox.xmin BETWEEN {a[0]-dx} AND {a[0]+dx} AND bbox.ymin BETWEEN {a[1]-dy} AND {a[1]+dy})" for a in ats)
     rows = tries("overture", lambda k: con.execute(f"""SELECT id, names.primary, {cat}, confidence, (bbox.xmin+bbox.xmax)/2, (bbox.ymin+bbox.ymax)/2, [x.dataset for x in sources], addresses[1].freeform
-      FROM {src} WHERE bbox.xmin BETWEEN 102 AND 122 AND bbox.ymin BETWEEN 22 AND 41 AND ({box})""").fetchall(), 2, 10) or []
+      FROM {src} WHERE bbox.xmin BETWEEN 97 AND 146 AND bbox.ymin BETWEEN 21 AND 47 AND ({box})""").fetchall(), 2, 10) or []
     print("Overture", len(rows), "แห่งในกรอบ", flush=True)
     idx = [(norm(r[1]), r) for r in rows if r[1]]
     for i, p in enumerate(P):
@@ -128,7 +128,7 @@ for i, p in enumerate(P):
     out.append({"city": p["city"], "zh": p["zh"], "ctl": p.get("ctl", 0), "hits": l[:40 if p.get("rx") else 12]})
 json.dump({"status": status, "fetched": time.strftime("%Y-%m-%d"), "places": out}, open("coords-out.json", "w", encoding="utf-8"), ensure_ascii=False)
 print("สถานะ", json.dumps(status, ensure_ascii=False))
-rows = [json.dumps([o["zh"], [[h["s"], h["n"], h["w"], h["m"], h["k"], h["id"]] for h in o["hits"][:30 if len(out) < 30 else 7]]], ensure_ascii=False, separators=(",", ":")) for o in out]
+rows = [json.dumps([o["zh"], [[h["s"], h["n"], h["w"], h["m"], h["k"], h["id"]] for h in o["hits"][:22 if any(p.get("rx") for p in P) else 7]]], ensure_ascii=False, separators=(",", ":")) for o in out]
 print("เจออย่างน้อยหนึ่งแหล่ง", sum(1 for o in out if o["hits"] and not o["ctl"]), "/", sum(1 for o in out if not o["ctl"]))
 for r in rows: print("ROW", r)
 # สำเนาเป็นหมายเหตุของรอบนี้ (อ่านผ่าน API ได้แม้เปิดไฟล์ผลไม่ได้)
