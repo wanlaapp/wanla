@@ -46,9 +46,9 @@ def overpass():
     for i, p in enumerate(P): by[p[0]].append(i)
     for c, ix in by.items():
         x, y = C[c]; box = f"({y-1.5:.2f},{x-1.8:.2f},{y+1.5:.2f},{x+1.8:.2f})"
-        for j in range(0, len(ix), 40):
-            part = ix[j:j + 40]; body = "".join(f'nwr["name"={json.dumps(P[i][1], ensure_ascii=False)}]{box};' for i in part)
-            r = tries("overpass", lambda k: json.loads(http(("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")[k % 2], {"data": f"[out:json][timeout:120];({body});out center tags 3000;"}, 150)))
+        for j in range(0, len(ix), 25):
+            part = ix[j:j + 25]; body = "".join(f'nwr["name"={json.dumps(P[i][1], ensure_ascii=False)}]{box};' for i in part)
+            r = tries("overpass", lambda k: json.loads(http(("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter")[k % 2], {"data": f"[out:json][timeout:120];({body});out center tags 3000;"}, 150)), 5, 20)
             nz = defaultdict(list)
             for i in part: nz[P[i][1]].append(i)
             for e in (r or {"elements": []})["elements"]:
@@ -60,7 +60,7 @@ def overpass():
 
 def nominatim():
     for i, p in enumerate(P):
-        if ev[i]: continue
+        if any(h[0] != "nom" and h[2] < 200 for h in ev[i]): continue
         x, y = C[p[0]]
         r = tries("nominatim", lambda k: json.loads(http("https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode({"q": p[1], "format": "jsonv2", "limit": 4, "countrycodes": "cn", "viewbox": f"{x-1.2},{y+1},{x+1.2},{y-1}", "bounded": 1, "accept-language": "zh"}), timeout=30)), 2, 10)
         if r is None: return
