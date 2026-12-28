@@ -5,7 +5,8 @@ const POI_KIND = {
   zoo: ["🐼", "สวนสัตว์", "see"], theme_park: ["🎢", "สวนสนุก", "see"], aquarium: ["🐠", "อควาเรียม", "see"],
   temple: ["🛕", "วัด", "see"], taoist: ["⛩️", "ศาลเจ้าเต๋า", "see"], church: ["⛪", "โบสถ์", "see"], mosque: ["🕌", "มัสยิด", "see"],
   confucian: ["🏯", "ศาลขงจื๊อ", "see"], worship: ["🛕", "ศาสนสถาน", "see"], mall: ["🛍️", "ห้าง", "shop"], market: ["🧺", "ตลาด", "shop"],
-  park: ["🌳", "สวน", "see"], street: ["🚶", "ถนนคนเดิน", "shop"], historic: ["🏯", "โบราณสถาน", "see"], attraction: ["📍", "ที่เที่ยว", "see"]
+  park: ["🌳", "สวน", "see"], street: ["🚶", "ถนนคนเดิน", "shop"], historic: ["🏯", "โบราณสถาน", "see"], attraction: ["📍", "ที่เที่ยว", "see"],
+  place: ["📌", "ย่าน/ถนน/สถานี", "see"]   // poi-more.js: ใช้หาจากชื่ออย่างเดียว ไม่ขึ้นในรายการใกล้เคียง
 };
 /* ลิงก์ดูรีวิว (ค้นด้วยชื่อจีน เปิดเว็บ/แอปของเขาเอง ไม่ได้ดึงข้อมูลมาเก็บ) */
 const tripcomUrl = zh => "https://www.trip.com/global-search/searchlist/search?keyword=" + encodeURIComponent(zh);
@@ -66,7 +67,7 @@ function nearbyList(ll, R, ints, food) {
     if (d <= R && d > .03) out.push({ star: true, name: s.name, disp: spDisp(s), zh: s.zh, en: s.en, sub: s.desc, tag: s.tag, icon: typeof cnIcon === "function" ? cnIcon(s) : TAGI[s.tag], day: s.day, ll: p, d, sc: 8, desc: s.desc, angle: nbAngle(s.zh) });
   });
   (typeof POI !== "undefined" && POI[city] || []).forEach(r => {
-    if (seen.has(r[2])) return;
+    if (seen.has(r[2]) || r[5] === "place") return;
     const p = GEO.fromWgs([r[0], r[1]], countryOfCity(city)), d = km(ll, p); if (d > R || d < .03) return;
     const kd = POI_KIND[r[5]] || POI_KIND.attraction, en = r[3] || r[7] || "", main = r[4] || en || r[2];
     out.push({ name: main, disp: LANG === "en" ? en || r[2] : main, zh: r[2], en, sub: kd[1], tag: kd[2], icon: kd[0], ll: p, d, sc: r[6], desc: kd[1], kind: r[5], angle: nbAngle(r[2]) });

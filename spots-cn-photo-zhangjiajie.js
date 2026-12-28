@@ -8,7 +8,7 @@ cnPhoto("zhangjiajie", [
   [0,"天门翻水","",110.480849,29.051827,"灵泉","China_IMG_2887_(28961159063).jpg","Kuruman from Tokyo, Japan","CC BY 2.0"],
   [0,"北俯视天门","North overlookin Tianmen Cave",110.48194,29.05164,"灵泉","China_IMG_2898_(29504279661).jpg","Kuruman from Tokyo, Japan","CC BY 2.0"],
   [0,"凌霄台","Heavenly platform",110.474961,29.051497,"珙桐园","China_IMG_3062_(29623167855).jpg","Kuruman from Tokyo, Japan","CC BY 2.0"],
-  [0,"天门洞","Viewpoint",110.482737,29.051363,"灵泉","Tianmen_Mountain_38265-Zhangjiajie_(48757757187).jpg","xiquinhosilva","CC BY 2.0"],
+  [0,"天门洞","Tianmen Cave (Heaven's Gate)",110.482737,29.051363,"灵泉","Tianmen_Mountain_38265-Zhangjiajie_(48757757187).jpg","xiquinhosilva","CC BY 2.0"],
   [0,"天门洞顶","Tianmen Cave",110.483041,29.050721,"灵泉","China_IMG_2901_(29504288331).jpg","Kuruman from Tokyo, Japan","CC BY 2.0"],
   [0,"仙源","Immortal source",110.483615,29.050348,"灵泉","China_IMG_2928_(28959238424).jpg","Kuruman from Tokyo, Japan","CC BY 2.0"],
   [0,"石门锁翠","Stone cave locking the woods",110.482768,29.050127,"灵泉","China_IMG_2939_(29294648190).jpg","Kuruman from Tokyo, Japan","CC BY 2.0"],

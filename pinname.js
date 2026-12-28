@@ -33,7 +33,9 @@ const PIN_PAREN = /[(（]([^)）]*)[)）]/, PIN_PART = /ตะวัน|เห�
 const pinWhole = s => normName(String(s || "").split(" · ")[0]);   // รวมคำในวงเล็บ
 /* ข้อความที่เติม/ตัดเป็นแค่โน้ตเวลาหรือกิจกรรม = ยังเป็นที่เดิมแน่ */
 /* ร้านชื่อเดียวกันมีหลายสาขา = ให้ตรวจ แต่ถนน/ย่านที่จัดหมวดคาเฟ่ไว้ (安福路, 思南公馆) มีที่เดียว */
-const PIN_ROAD = /^[一-龥]{1,8}(?:路|街|巷|公馆|文创公?园|记忆)$/, pinShopRow = x => pinShopTag(x.tag) && (!PIN_ROAD.test(x.zh) || /包|之路|鹿角巷/.test(x.zh));   // 东北大包玉林街, 花马天堂丝绸之路, 鹿角巷 = ชื่อร้าน
+/* v168: ย่าน/ตลาด/ถนนของกินที่อยู่ในหมวดกินหรือคาเฟ่ แต่มีที่เดียว ไม่ใช่ร้านที่มีหลายสาขา = หมุดตรงที่ */
+const PIN_SPOT = new Set("798艺术区 上海城隍庙 新天地 中华巴洛克街区 马迭尔宾馆 华梅西餐厅 红专街早市 师大夜市 永庆坊 海上世界 华侨城创意文化园 蛇口市场 水围社区 永兴坊 老菜场市井文化创意街区 龙井村 鹤鸣茶社 篆新农贸市场 木水花野生菌交易市场 忠义市场 築地場外市場 思い出横丁 仙台朝市 塩釜水産物仲卸市場 壱弐参横丁 黒門市場 新世界 大阪木津卸売市場 ジャンジャン横丁 錦市場 先斗町 二条市場 元祖さっぽろラーメン横丁 小樽三角市場 柳橋連合市場".split(" "));
+const PIN_ROAD = /^[一-龥]{1,8}(?:路|街|巷|公馆|文创公?园|记忆)$/, pinShopRow = x => pinShopTag(x.tag) && !PIN_SPOT.has(x.zh) && (!PIN_ROAD.test(x.zh) || /包|之路|鹿角巷/.test(x.zh));   // 东北大包玉林街, 花马天堂丝绸之路, 鹿角巷 = ชื่อร้าน
 const PIN_JUST = /^(?:[\s(（)）\-–:·,./+]|(?:ตอน|ช่วง|มื้อ)?(?:เช้า|สาย|เที่ยง|บ่าย|เย็น|ค่ำ|กลางคืน|กลางวัน)|ถ่ายรูป|เดินเล่น|แวะ|เที่ยว|ไป|กินข้าว|กินเจ|เจ|ไหว้พระ|จองแล้ว|ซื้อตั๋วแล้ว|วันแรก|วันสุดท้าย|กับ\s*(?:คุณ)?(?:พ่อแม่|แม่|พ่อ|เพื่อน|แฟน|ครอบครัว|ลูก|พี่|น้อง|ยาย|ตา|ภรรยา|สามี|เมีย|หลาน|ไกด์|ทัวร์)ๆ?|with\s+(?:my\s+)?(?:mom|mum|dad|parents|friends?|family|wife|husband|kids?)|!|น\.|at|morning|noon|afternoon|evening|night|photos?|lunch|dinner|booked|\d{1,2}[:.]\d{2}|\d{1,2}(?:\s*(?:[ap]m|น\.|โมง|ทุ่ม|ชั่วโมง|ชม\.?|นาที|hours?|hrs?|mins?))|[ap]m|[\p{Extended_Pictographic}\ufe0f])*$/iu;
 /* ชื่อที่ตัดโน้ตเวลา/กิจกรรมออกแล้ว: "วัด ก 09.30 น." กับ "วัด ก (แวะถ่ายรูป)" คือที่เดียวกัน · เลขเปล่า ("ร้าน 1" / "ร้าน 2") ไม่ใช่โน้ต */
 const pinNoNote = s => normName(String(s || "").replace(/[(（]([^)）]*)[)）]/g, (m, x) => PIN_JUST.test(x) ? " " : m).split(/\s+/).filter(t => t && !PIN_JUST.test(t)).join(" "));
@@ -66,10 +68,23 @@ function pinNameIx(city) {
   const n0 = (SUGGEST[city] || []).length; let ix = PIN_NM[city]; if (ix && ix.n0 === n0) return ix;   // ที่เที่ยวเพิ่มโหลดมาทีหลัง = ทำดัชนีใหม่
   ix = PIN_NM[city] = { n0, whole: new Map(), full: new Map(), core: new Map() }; const co = countryOfCity(city);
   const put = (nm, x) => { if (!nm || PIN_CJK.test(nm)) return; const y = Object.assign({}, x, { part: PIN_PART.test((PIN_PAREN.exec(nm) || [])[1] || ""), kind: pinKindOf(nm) }); [[ix.whole, pinWhole(nm)], [ix.full, pinFlat(nm)], [ix.core, pinCore(nm, city)]].forEach(([m, k]) => { if (k.length < 4) return; if (!m.has(k)) m.set(k, []); m.get(k).push(y); }); };
-  (SUGGEST[city] || []).forEach(s => { const ll = suggestLL(s); if (!ll) return; const x = { ll, zh: s.zh, en: s.en || "", name: s.name, sg: 1, tag: s.tag }; put(s.name, x); put(s.en, x); if (typeof LANG_EN_ZH !== "undefined" && LANG_EN_ZH[s.zh]) put(LANG_EN_ZH[s.zh][0], x); });
-  ((typeof POI !== "undefined" && POI[city]) || []).forEach(r => { const x = { ll: GEO.fromWgs([r[0], r[1]], co), zh: r[2], en: r[3] || "", name: r[4] || r[3] || r[2] }; put(r[3], x); put(r[4], x); });
+  (SUGGEST[city] || []).forEach(s => { const ll = suggestLL(s); if (!ll) return; const x = { ll, zh: s.zh, en: s.en || "", name: s.name, sg: 1, tag: s.tag }; put(s.name, x); put(s.en, x); put(s.zh, x); if (typeof LANG_EN_ZH !== "undefined" && LANG_EN_ZH[s.zh]) put(LANG_EN_ZH[s.zh][0], x); });
+  ((typeof POI !== "undefined" && POI[city]) || []).forEach(r => { const x = { ll: GEO.fromWgs([r[0], r[1]], co), zh: r[2], en: r[3] || "", name: r[4] || r[3] || r[2] }; put(r[2], x); put(r[3], x); put(r[4], x); });
   return ix;
 }
+/* v168: พิมพ์ตรงกับชื่อที่แอปแสดงทั้งข้อความ (ไทย อังกฤษ จีน รวมวงเล็บ) = ที่นั้นเลย · คำกว้างและแบรนด์หลายสาขาไม่นับ เว้นแต่ห้าง/ที่เที่ยวที่ทั้งเมืองมีที่เดียว */
+const PIN_SELF = {};
+function pinSelf(nm, city) {
+  const one = pinChain(nm) && ((typeof POI !== "undefined" && POI[city]) || []).find(r => r.more && r[2] === nm); if (one) return { ll: pinRound(GEO.fromWgs([one[0], one[1]], countryOfCity(city))), by: "name", at: "", zh: one[2], en: one[3] || "" };   // ห้างแบรนด์ที่ตรวจแล้วว่าเมืองนี้มีที่เดียว (来福士 ฉงชิ่ง)
+  const rows = SUGGEST[city] || []; let ix = PIN_SELF[city];
+  if (!ix || ix.n0 !== rows.length) { ix = PIN_SELF[city] = { n0: rows.length, m: new Map() }; rows.forEach(s => { const ll = suggestLL(s); if (!ll) return; new Set([s.zh, s.name, s.en].filter(Boolean).map(normName)).forEach(k => { if (k.length < 2) return; if (!ix.m.has(k)) ix.m.set(k, []); ix.m.get(k).push({ ll, zh: s.zh, en: s.en || "", name: s.name, sg: 1, tag: s.tag }); }); }); }
+  const n = normName(nm), l = ix.m.get(n), c0 = (CITIES[city] || {}).zh || "", nc = !l && c0 && String(nm).startsWith(c0) ? String(nm).slice(c0.length) : ""; if (nc && pinChain(nc)) return pinSelf(nc, city);   // 成都来福士广场 = แถว 来福士广场 ของเมืองนี้
+  if (!l || PIN_GENERIC.test(n) || PIN_EN_GEN.test(String(nm).trim()) || l.some(x => PIN_GENERIC.test(normName(x.zh)))) return null;
+  const x = pinNamed(l) || pinMain(l); if (!x || ((pinChain(x.zh) || pinChain(nm)) && pinShopTag(x.tag))) return null;
+  return { ll: pinRound(x.ll), by: pinShopRow(x) || pinChain(nm) ? "shop" : "known", at: "", zh: x.zh, en: x.en };
+}
+/* หลายที่ใช้ชื่ออังกฤษเดียวกัน (虎跳峡 กับ 中虎跳峡 = Tiger Leaping Gorge): ที่หลักคืออันที่ชื่อจีนอยู่ในชื่อของทุกอัน */
+const pinMain = l => { if (l.some(x => pinShopTag(x.tag))) return null; const c = l.filter(x => PIN_CJK.test(x.zh)); return c.length === 1 ? c[0] : c.find(x => c.every(y => y.zh.includes(x.zh))) || null; };
 /* ที่เที่ยวแนะนำมาก่อน OSM · หลายแห่งคนละย่าน = ไม่รู้ว่าอันไหน */
 function pinNamed(l) { if (!l || !l.length) return null; const s = l.filter(x => x.sg), u = s.length ? s : l, ll = pinOne(u.map(x => x.ll)); return ll ? u.find(x => x.ll === ll) || u[0] : null; }
 /* ชื่อไทย/อังกฤษ → { ll, by, at, zh, en } · ชื่อเดียวกับคำทั่วไป (แพนด้า ตลาด สวน) ไม่นับ */
@@ -79,10 +94,10 @@ const PIN_WHEN = /\s*[(（]\s*(?:ตอน|ช่วง|มื้อ)?(?:เช�
 const PIN_WHO = /(?:\s*!+|\s*กับ\s*(?:คุณ)?(?:พ่อแม่|แม่|พ่อ|เพื่อน|แฟน|ครอบครัว|ลูก|พี่|น้อง|ยาย|ภรรยา|สามี|เมีย|หลาน)ๆ?|\s+with\s+(?:my\s+)?(?:mom|mum|dad|parents|friends?|family|wife|husband|kids?))+$/i;
 /* "วัด ก ตอนเช้า" หาไม่เจอทั้งชื่อ = ลองตัดโน้ตเวลา/กิจกรรมหัวท้ายออก */
 function pinForeign(nm, city) {
-  const x = pinForeign1(nm, city); if (x) return x; const s = String(nm || "").trim(), s1 = s.replace(PIN_WHO, "").trim(), t = (s1 || s).split(/\s+/), n0 = s1 && s1 !== s ? 99 : t.length;   // 99 = ตัด "กับแม่" / "!" ไปแล้ว ต้องหาอีกครั้ง
+  const x = pinForeign1(nm, city); if (x) return pinChain(nm) && x.by !== "area" ? Object.assign(x, { by: "shop" }) : x; const s = String(nm || "").trim(), s1 = s.replace(PIN_WHO, "").trim(), t = (s1 || s).split(/\s+/), n0 = s1 && s1 !== s ? 99 : t.length;   // 99 = ตัด "กับแม่" / "!" ไปแล้ว ต้องหาอีกครั้ง
   while (t.length > 1 && PIN_JUST.test(t[t.length - 1])) t.pop(); while (t.length > 1 && /[\u0e00-\u0e7f\d]/.test(t[0]) && PIN_JUST.test(t[0])) t.shift(); return t.length < n0 ? pinForeign1(t.join(" "), city) : null;
 }
-const PIN_EN_GEN = /^(?:(?:food|snacks?|night|morning|old|ancient|shopping|pedestrian|walking|bar|cafe|coffee|art|local|street|flower|tea)\s+)+(?:street|market|town|road|area|district|food|park)$/i;   // คำกว้าง (Food Street) ไม่ใช่ชื่อที่
+const PIN_EN_GEN = /^(?:(?:food|snacks?|night|morning|old|ancient|shopping|pedestrian|walking|bar|cafe|coffee|art|local|street|flower|tea)\s+)+(?:street|market|town|road|area|district|food|park)$|^(?:view ?point|scenic spot|observation (?:deck|platform)|viewing platform|lookout|temple|church|museum|park|restaurant|cafe|hotel|mall|market)$/i;   // คำกว้าง (Food Street, Viewpoint) ไม่ใช่ชื่อที่
 function pinForeign1(nm, city) {
   nm = String(nm || "").replace(PIN_WHEN, "");
   if (!pinCity(city) || !nm || PIN_CJK.test(nm) || PIN_EN_GEN.test(nm.trim())) return null;
@@ -130,7 +145,7 @@ function pinLoose(zh, city, ix, exact, stn) {
 }
 const PIN_ADD = /^(?:景区|风景区|遗址公园|文创园|文创公园|商业街|商业步行街|步行街|老街|古街|广播电视塔|旅游区)$/;
 /* ที่กว้างเป็นสิบกิโล (ภูเขา หุบเขา ทะเลสาบ) ใช้เป็น "แถว" ไม่ได้ · ส่วนที่มักอยู่ไกลจากจุดหลัก (กระเช้า ประตู ศูนย์นักท่องเที่ยว) */
-const PIN_WIDE_HEAD = /[山沟湖源峡江河岛堰岭原寨]$/, PIN_AWAY = /索道|缆车|游客中心|门$|站$|县$|镇$|基地|谷$|机场|酒店|宾馆|民宿|分馆|新馆|[东西南北]馆$/;
+const PIN_WIDE_HEAD = /[山沟湖源峡江河岛堰岭原寨]$|水库$|^(?:若尔盖|沙坪坝|香格里拉|马尔康|普达措|武陵源|新都桥)$/, PIN_AWAY = /索道|缆车|游客中心|门$|站$|县$|镇$|基地|谷$|机场|酒店|宾馆|民宿|分馆|新馆|[东西南北]馆$/;
 /* แบรนด์หลายสาขา: ในข้อมูลมีสาขาเดียวไม่ได้แปลว่ามีสาขาเดียวจริง */
 const PIN_BRAND = /^(?:星巴克|starbucks|瑞幸|麦当劳|肯德基|海底捞|小龙坎|蜀大侠|大龙燚|喜茶|奈雪|霸王茶姬|蜜雪冰城|茶百道|必胜客|汉堡王|全家|罗森|7eleven|盒马|永辉|万达|万象|龙湖|吾悦)/;
 /* ชื่อจีนของที่เที่ยวในเมือง (ไม่รวมร้านสาขา) → พิกัด · ชื่อเดียวหลายที่ไกลกัน = ไม่เก็บ */

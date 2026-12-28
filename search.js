@@ -260,8 +260,8 @@ async function findPlaces(q, anchor) {
   if (city) {
     (POI[city] || []).forEach(r => {
       const kd = POI_KIND[r[5]] || POI_KIND.attraction, h = hit(false, r[2], r[3], r[4], r[7]);
-      const cat = !!word && !isFoodWord && (!!(word.kinds && word.kinds.includes(r[5]) && !(word.not || []).some(k => r[2].includes(k))) || hitZh(r[2]) || (catOnly && !!h)), isName = !catOnly && !!h;
-      if (isName || cat || isFull([r[2], r[3], r[4], r[7]])) add({ cat, city, sameCity: true, name: r[4] || r[3] || r[7] || r[2], disp: LANG === "en" ? r[3] || r[7] || r[2] : "", zh: r[2], en: r[3] || r[7] || "", sub: kd[1], type: kd[0] + " " + kd[1], tag: kd[2], icon: kd[0], ll: GEO.fromWgs([r[0], r[1]], countryOfCity(city)) }, isName, false);
+      const cat = !!word && !isFoodWord && (r[5] !== "place" || (catOnly && !!h)) && (!!(word.kinds && word.kinds.includes(r[5]) && !(word.not || []).some(k => r[2].includes(k))) || hitZh(r[2]) || (catOnly && !!h)), isName = !catOnly && !!h;
+      if (isName || cat || isFull([r[2], r[3], r[4], r[7]])) add({ cat, city, sameCity: true, name: r[4] || r[3] || r[7] || r[2], disp: LANG === "en" ? r[3] || r[7] || r[2] : "", zh: r[2], en: r[3] || r[7] || "", sub: kd[1], type: kd[0] + " " + kd[1], tag: kd[2], icon: kd[0], more: r.more, al: r[8], ll: GEO.fromWgs([r[0], r[1]], countryOfCity(city)) }, isName, false);
     });
     (await loadFood(city)).forEach(r => {
       const zh = r[2], cu = r[5] || "", h = hit(false, zh, r[3], r[6]);
@@ -281,7 +281,11 @@ async function findPlaces(q, anchor) {
   hits.sort((a, b) => tier(a) - tier(b) || dist(a) - dist(b));
   const fr = x => { const n = [x.name, x.zh, x.en].filter(Boolean).map(z => normName(String(z).split(" · ")[0].replace(/[(（].*$/, ""))); return n.includes(bq) ? 0 : n.some(z => z.startsWith(bq)) ? 1 : 2; };
   const eatQ = !!word && foodTag(word.tag); full.sort((a, b) => (eatQ ? 0 : foodTag(a.tag) - foodTag(b.tag)) || (a.ll ? 0 : 1) - (b.ll ? 0 : 1) || fr(a) - fr(b) || (a.food ? 1 : 0) - (b.food ? 1 : 0) || dist(a) - dist(b));
-  const back = (w, list, at) => ({ word: w, city, list: (at ? list : [...new Set([...full, ...list])]).slice(0, 30), near: at || null, pend: CN_ALL_OK ? null : pend });
+  /* v168: แถวจาก poi-more.js ที่เป็นที่เดียวกับอีกแถวในผล (ชื่อหลัก/ชื่อจีนเดียวกัน หรือต่างกันแค่คำบอกประเภท) โชว์แถวเดียว · ตัดเฉพาะเมื่ออีกแถวอยู่ในผลจริง */
+  const czh = city ? CITIES[city].zh : "", core2 = z => z.replace(/\s*[（(].*$/, "").replace(/中国|人民|革命|国家|遗址|风景|旅游|景区|度假|古镇|古城|购物中心|民俗村|文化|历史|街区|区$/g, "").replace(czh, "");
+  const twin = (x, y) => !y.food && x.ll && y.ll && !/[-—]|观景|店[)）]?$/.test(y.zh) && (d => y.zh === x.zh ? d < 5 : d < 1.2 && core2(x.zh).length > 1 && core2(x.zh) === core2(y.zh))(km(x.ll, y.ll));
+  const once = l => l.filter((x, i) => !x.more || !l.some((y, j) => y !== x && y.sameCity !== false && (y.zh === x.al && !!x.al || (!y.more || j < i) && (!!x.al && y.al === x.al || twin(x, y)))));
+  const back = (w, list, at) => ({ word: w, city, list: once(at ? list : [...new Set([...full, ...list])]).slice(0, 30), near: at || null, pend: CN_ALL_OK ? null : pend });
   if (!word) return back(null, hits);
   /* ชื่อเต็มที่พิมพ์ตรงกับสถานที่ ("พิพิธภัณฑ์ซูโจว") หรือแบรนด์ที่พิมพ์ มาก่อนของในหมวดเดียวกันที่ใกล้กว่า */
   const kq = more && /[ก-ฮ]/.test(q) ? thaiKey(q) : "";

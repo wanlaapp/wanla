@@ -1,0 +1,7226 @@
+[
+{
+"c": "chengdu",
+"zh": "望平滨河路",
+"w": [
+104.0876,
+30.657639
+],
+"src": "osm",
+"id": "w574533155",
+"kind": "highway=pedestrian"
+},
+{
+"c": "chengdu",
+"zh": "奎星楼街",
+"w": [
+104.051628,
+30.670589
+],
+"src": "osm",
+"id": "w834227926",
+"kind": "highway=residential"
+},
+{
+"c": "chengdu",
+"zh": "天府国际金融中心",
+"w": [
+104.063477,
+30.584834
+],
+"src": "osm",
+"id": "w629943608",
+"kind": "landuse=commercial"
+},
+{
+"c": "chengdu",
+"zh": "麓湖水城",
+"w": [
+104.065212,
+30.456656
+],
+"src": "osm",
+"id": "n13511789091",
+"kind": "highway=bus_stop public_transport=platform"
+},
+{
+"c": "chengdu",
+"zh": "彭镇老茶馆",
+"w": [
+103.869034,
+30.585699
+],
+"src": "nom",
+"id": "n10915856037",
+"kind": "amenity=cafe",
+"note": "ชื่อในแผนที่ 观音阁老茶馆"
+},
+{
+"c": "chengdu",
+"zh": "观音阁老茶馆",
+"w": [
+103.869034,
+30.585699
+],
+"src": "osm/wd",
+"id": "n10915856037",
+"kind": "amenity=cafe"
+},
+{
+"c": "chengdu",
+"zh": "成都城市音乐厅",
+"w": [
+104.076888,
+30.638604
+],
+"src": "osm/wd",
+"id": "w785085433",
+"kind": "amenity=theatre building=yes"
+},
+{
+"c": "chengdu",
+"zh": "五凤溪古镇",
+"w": [
+104.479931,
+30.609479
+],
+"src": "osm",
+"id": "w530939263",
+"kind": "tourism=attraction landuse=residential"
+},
+{
+"c": "chengdu",
+"zh": "鲤鱼沱大桥",
+"w": [
+103.607209,
+30.990368
+],
+"src": "osm",
+"id": "w1262429587",
+"kind": ""
+},
+{
+"c": "chengdu",
+"zh": "四川大学",
+"w": [
+104.086377,
+30.634471
+],
+"src": "wd",
+"id": "Q2281517",
+"kind": "university"
+},
+{
+"c": "chengdu",
+"zh": "西南民族大学",
+"w": [
+104.04675,
+30.641194
+],
+"src": "wd",
+"id": "Q920505",
+"kind": "university"
+},
+{
+"c": "chengdu",
+"zh": "猛追湾",
+"w": [
+104.087263,
+30.656647
+],
+"src": "nom",
+"id": "w837186670",
+"kind": "landuse=commercial",
+"note": "ชื่อในแผนที่ 猛追湾市民休闲区"
+},
+{
+"c": "chengdu",
+"zh": "镋钯街",
+"w": [
+104.080062,
+30.650083
+],
+"src": "osm",
+"id": "w115104790",
+"kind": "highway=residential"
+},
+{
+"c": "chengdu",
+"zh": "成都海昌极地海洋公园",
+"w": [
+104.071027,
+30.496889
+],
+"src": "nom",
+"id": "w483068129",
+"kind": "tourism=theme_park",
+"note": "ชื่อในแผนที่ 成都极地海洋公园"
+},
+{
+"c": "chengdu",
+"zh": "南桥",
+"w": [
+103.613962,
+30.999104
+],
+"src": "osm/wd",
+"id": "w641472614",
+"kind": "tourism=attraction building=yes"
+},
+{
+"c": "chengdu",
+"zh": "兰桂坊",
+"w": [
+104.082754,
+30.646953
+],
+"src": "osm",
+"id": "w288050114",
+"kind": "landuse=commercial"
+},
+{
+"c": "chengdu",
+"zh": "交子大道",
+"w": [
+104.052966,
+30.584887
+],
+"src": "osm",
+"id": "w471999414",
+"kind": "highway=secondary"
+},
+{
+"c": "chengdu",
+"zh": "交子双塔",
+"w": [
+104.062268,
+30.58532
+],
+"src": "nom",
+"id": "w475895965",
+"kind": "building=residential",
+"note": "ชื่อในแผนที่ 成都金融城双子塔（北塔）"
+},
+{
+"c": "chengdu",
+"zh": "桂溪生态公园",
+"w": [
+104.060126,
+30.565694
+],
+"src": "osm",
+"id": "w485158833",
+"kind": "leisure=park"
+},
+{
+"c": "chengdu",
+"zh": "东安湖公园",
+"w": [
+104.241647,
+30.592599
+],
+"src": "osm",
+"id": "w915012826",
+"kind": "leisure=park"
+},
+{
+"c": "chengdu",
+"zh": "四川省图书馆",
+"w": [
+104.060829,
+30.661437
+],
+"src": "osm/wd",
+"id": "w430059279",
+"kind": "amenity=library building=civic"
+},
+{
+"c": "chengdu",
+"zh": "抚琴街",
+"w": [
+104.038399,
+30.682728
+],
+"src": "osm",
+"id": "w347930334",
+"kind": "highway=tertiary"
+},
+{
+"c": "chengdu",
+"zh": "铁像寺水街",
+"w": [
+104.047922,
+30.560456
+],
+"src": "osm",
+"id": "w958215077",
+"kind": "landuse=retail"
+},
+{
+"c": "chengdu",
+"zh": "青龙湖湿地公园",
+"w": [
+104.188564,
+30.634508
+],
+"src": "osm",
+"id": "r13882630",
+"kind": "leisure=park"
+},
+{
+"c": "chengdu",
+"zh": "都江堰站",
+"w": [
+103.636446,
+30.959498
+],
+"src": "osm/wd",
+"id": "w542926630",
+"kind": "building=train_station"
+},
+{
+"c": "chengdu",
+"zh": "离堆公园站",
+"w": [
+103.622207,
+30.995324
+],
+"src": "wd",
+"id": "Q5613834",
+"kind": "railway station"
+},
+{
+"c": "chengdu",
+"zh": "青城山站",
+"w": [
+103.604897,
+30.894758
+],
+"src": "wd",
+"id": "Q7267794",
+"kind": "railway station"
+},
+{
+"c": "chengdu",
+"zh": "四姑娘山镇",
+"w": [
+102.830852,
+30.995599
+],
+"src": "osm/wd",
+"id": "n1703112593",
+"kind": "place=town"
+},
+{
+"c": "chengdu",
+"zh": "日隆镇",
+"w": [
+102.82968,
+30.99621
+],
+"src": "wd",
+"id": "Q7334302",
+"kind": "town of China"
+},
+{
+"c": "chengdu",
+"zh": "色达",
+"w": [
+100.3316,
+32.27036
+],
+"src": "wd",
+"id": "Q1200165",
+"kind": "county of China"
+},
+{
+"c": "chengdu",
+"zh": "新南门汽车站",
+"w": [
+104.071749,
+30.647319
+],
+"src": "osm",
+"id": "w265252112",
+"kind": "building=yes"
+},
+{
+"c": "chengdu",
+"zh": "宽巷子",
+"w": [
+104.04918,
+30.66734
+],
+"src": "osm/wd",
+"id": "Q10951691",
+"kind": "street"
+},
+{
+"c": "chengdu",
+"zh": "窄巷子",
+"w": [
+104.04918,
+30.66734
+],
+"src": "osm/wd",
+"id": "Q10951691",
+"kind": "street"
+},
+{
+"c": "chengdu",
+"zh": "井巷子",
+"w": [
+104.050417,
+30.66563
+],
+"src": "osm",
+"id": "w306455471",
+"kind": "highway=pedestrian"
+},
+{
+"c": "chengdu",
+"zh": "泡桐树街",
+"w": [
+104.050821,
+30.667751
+],
+"src": "osm",
+"id": "w658055758",
+"kind": "highway=unclassified"
+},
+{
+"c": "chengdu",
+"zh": "小通巷",
+"w": [
+104.050941,
+30.670241
+],
+"src": "osm",
+"id": "w352188739",
+"kind": "highway=residential"
+},
+{
+"c": "chengdu",
+"zh": "支矶石街",
+"w": [
+104.051434,
+30.667082
+],
+"src": "osm",
+"id": "w834227925",
+"kind": "highway=residential"
+},
+{
+"c": "chengdu",
+"zh": "浣花溪公园",
+"w": [
+104.026485,
+30.660285
+],
+"src": "osm/wd",
+"id": "r19930114",
+"kind": "leisure=park"
+},
+{
+"c": "chengdu",
+"zh": "芳草街",
+"w": [
+104.050789,
+30.632291
+],
+"src": "osm",
+"id": "w126463204",
+"kind": "highway=tertiary"
+},
+{
+"c": "chengdu",
+"zh": "大川巷",
+"w": [
+104.080495,
+30.647846
+],
+"src": "osm",
+"id": "w576634361",
+"kind": "highway=pedestrian"
+},
+{
+"c": "chengdu",
+"zh": "东门码头",
+"w": [
+104.083753,
+30.652008
+],
+"src": "osm",
+"id": "n9062014951",
+"kind": "leisure=marina"
+},
+{
+"c": "chengdu",
+"zh": "锦城湖公园",
+"w": [
+104.038638,
+30.573842
+],
+"src": "nom",
+"id": "r19919936",
+"kind": "leisure=park",
+"note": "ชื่อในแผนที่ 锦城湖"
+},
+{
+"c": "chengdu",
+"zh": "兴隆湖",
+"w": [
+104.086247,
+30.39903
+],
+"src": "osm",
+"id": "r6959413",
+"kind": "natural=water"
+},
+{
+"c": "chengdu",
+"zh": "府河摄影公园",
+"w": [
+104.042215,
+30.723401
+],
+"src": "osm",
+"id": "w837186653",
+"kind": "leisure=park"
+},
+{
+"c": "chengdu",
+"zh": "明月村",
+"w": [
+103.324653,
+30.262946
+],
+"src": "osm",
+"id": "n5412540118",
+"kind": "place=village"
+},
+{
+"c": "chengdu",
+"zh": "石象湖",
+"w": [
+103.424346,
+30.197262
+],
+"src": "osm",
+"id": "r10960978",
+"kind": "natural=water"
+},
+{
+"c": "chengdu",
+"zh": "瓦屋山",
+"w": [
+102.940727,
+29.645392
+],
+"src": "osm/wd",
+"id": "n5175875169",
+"kind": "natural=peak"
+},
+{
+"c": "chengdu",
+"zh": "贡嘎山",
+"w": [
+101.879167,
+29.595833
+],
+"src": "wd",
+"id": "Q1537157",
+"kind": "mountain"
+},
+{
+"c": "chengdu",
+"zh": "木格措",
+"w": [
+101.85,
+30.15
+],
+"src": "wd",
+"id": "Q11093043",
+"kind": "lake"
+},
+{
+"c": "chengdu",
+"zh": "康定",
+"w": [
+101.95499,
+30.00153
+],
+"src": "wd",
+"id": "Q1013814",
+"kind": "county-level city of China"
+},
+{
+"c": "chengdu",
+"zh": "玉垒阁",
+"w": [
+103.612388,
+31.004497
+],
+"src": "osm",
+"id": "w1222945922",
+"kind": "building=yes"
+},
+{
+"c": "chengdu",
+"zh": "宣化门",
+"w": [
+103.620698,
+30.998173
+],
+"src": "osm",
+"id": "w1214333678",
+"kind": "historic=city_gate building=yes"
+},
+{
+"c": "chengdu",
+"zh": "仰天窝广场",
+"w": [
+103.620015,
+30.996723
+],
+"src": "osm",
+"id": "w412711458",
+"kind": "leisure=park"
+},
+{
+"c": "chengdu",
+"zh": "成都融创乐园",
+"w": [
+103.620634,
+30.953917
+],
+"src": "osm",
+"id": "w937257285",
+"kind": "tourism=theme_park"
+},
+{
+"c": "chengdu",
+"zh": "梨花街",
+"w": [
+104.065862,
+30.65703
+],
+"src": "osm",
+"id": "w576634349",
+"kind": "highway=unclassified"
+},
+{
+"c": "chengdu",
+"zh": "送仙桥",
+"w": [
+104.031893,
+30.665122
+],
+"src": "osm",
+"id": "n9522200853",
+"kind": "highway=bus_stop public_transport=platform"
+},
+{
+"c": "chengdu",
+"zh": "琴台路",
+"w": [
+104.04341,
+30.662787
+],
+"src": "osm",
+"id": "w100305008",
+"kind": "highway=residential"
+},
+{
+"c": "chengdu",
+"zh": "吉祥街",
+"w": [
+104.051571,
+30.671107
+],
+"src": "osm",
+"id": "w355848933",
+"kind": "highway=residential"
+},
+{
+"c": "chengdu",
+"zh": "长顺街",
+"w": [
+104.054363,
+30.665221
+],
+"src": "nom",
+"id": "w116428415",
+"kind": "highway=secondary",
+"note": "ชื่อในแผนที่ 长顺上街"
+},
+{
+"c": "chengdu",
+"zh": "玉林东路",
+"w": [
+104.06006,
+30.631969
+],
+"src": "osm",
+"id": "w265592587",
+"kind": "highway=tertiary"
+},
+{
+"c": "chengdu",
+"zh": "科华路",
+"w": [
+104.074535,
+30.622484
+],
+"src": "nom",
+"id": "w458883930",
+"kind": "highway=primary",
+"note": "ชื่อในแผนที่ 科华北路"
+},
+{
+"c": "chengdu",
+"zh": "望平街",
+"w": [
+104.088282,
+30.657396
+],
+"src": "osm",
+"id": "w100286181",
+"kind": "highway=residential"
+},
+{
+"c": "chengdu",
+"zh": "香香巷",
+"w": [
+104.087114,
+30.656282
+],
+"src": "osm",
+"id": "w837186669",
+"kind": "highway=pedestrian"
+},
+{
+"c": "chengdu",
+"zh": "天府公园",
+"w": [
+104.070213,
+30.433023
+],
+"src": "osm",
+"id": "r13904069",
+"kind": "leisure=park"
+},
+{
+"c": "chengdu",
+"zh": "白鹭湾湿地公园",
+"w": [
+104.131763,
+30.568464
+],
+"src": "osm",
+"id": "w483225774",
+"kind": "leisure=park"
+},
+{
+"c": "chengdu",
+"zh": "成都植物园",
+"w": [
+104.127153,
+30.766828
+],
+"src": "osm",
+"id": "w263043270",
+"kind": "leisure=garden"
+},
+{
+"c": "chengdu",
+"zh": "成都理工大学",
+"w": [
+104.144409,
+30.677406
+],
+"src": "osm",
+"id": "w459158594",
+"kind": "amenity=university"
+},
+{
+"c": "chengdu",
+"zh": "成都大学",
+"w": [
+104.1878,
+30.655662
+],
+"src": "osm",
+"id": "r13916992",
+"kind": "amenity=university"
+},
+{
+"c": "chengdu",
+"zh": "仁恒置地广场",
+"w": [
+104.06426,
+30.65437
+],
+"src": "nom",
+"id": "w651930366",
+"kind": "building=yes",
+"note": "ชื่อในแผนที่ 仁恒置地广场-写字楼"
+},
+{
+"c": "chengdu",
+"zh": "晶融汇",
+"w": [
+104.079303,
+30.654177
+],
+"src": "nom",
+"id": "w262113462",
+"kind": "building=commercial",
+"note": "ชื่อในแผนที่ 晶融汇购物中心（西区）"
+},
+{
+"c": "chengdu",
+"zh": "天府四街",
+"w": [
+104.066692,
+30.544735
+],
+"src": "osm",
+"id": "w1410482002",
+"kind": "highway=secondary"
+},
+{
+"c": "chengdu",
+"zh": "华阳",
+"w": [
+104.067671,
+30.505811
+],
+"src": "osm",
+"id": "n8242891889",
+"kind": "railway=station public_transport=station"
+},
+{
+"c": "chengdu",
+"zh": "双流",
+"w": [
+103.91531,
+30.57582
+],
+"src": "wd",
+"id": "Q1339981",
+"kind": "Municipal district"
+},
+{
+"c": "chengdu",
+"zh": "郫县",
+"w": [
+103.898889,
+30.798611
+],
+"src": "wd",
+"id": "Q1027358",
+"kind": "Municipal district"
+},
+{
+"c": "chengdu",
+"zh": "新都",
+"w": [
+104.16054,
+30.82464
+],
+"src": "wd",
+"id": "Q1027369",
+"kind": "Municipal district"
+},
+{
+"c": "chengdu",
+"zh": "崇州",
+"w": [
+103.669167,
+30.635
+],
+"src": "wd",
+"id": "Q1076195",
+"kind": "county-level city of China"
+},
+{
+"c": "chengdu",
+"zh": "彭州",
+"w": [
+103.9382,
+30.98747
+],
+"src": "wd",
+"id": "Q1360118",
+"kind": "county-level city of China"
+},
+{
+"c": "chengdu",
+"zh": "石经寺",
+"w": [
+104.34548,
+30.504828
+],
+"src": "osm",
+"id": "w515604039",
+"kind": "amenity=place_of_worship"
+},
+{
+"c": "chengdu",
+"zh": "天师洞",
+"w": [
+103.558716,
+30.904561
+],
+"src": "osm/wd",
+"id": "n1309878727",
+"kind": "tourism=attraction"
+},
+{
+"c": "chengdu",
+"zh": "上清宫",
+"w": [
+103.560851,
+30.912654
+],
+"src": "osm/wd",
+"id": "w836118172",
+"kind": "landuse=religious"
+},
+{
+"c": "chengdu",
+"zh": "二王庙",
+"w": [
+103.608119,
+31.008308
+],
+"src": "osm/wd",
+"id": "w471774695",
+"kind": "amenity=place_of_worship building=temple"
+},
+{
+"c": "chengdu",
+"zh": "伏龙观",
+"w": [
+103.610574,
+31.000834
+],
+"src": "osm/wd",
+"id": "w471778968",
+"kind": "amenity=place_of_worship building=temple"
+},
+{
+"c": "chengdu",
+"zh": "安澜索桥",
+"w": [
+103.605554,
+31.007858
+],
+"src": "osm",
+"id": "w684398124",
+"kind": "highway=steps"
+},
+{
+"c": "chengdu",
+"zh": "鱼嘴",
+"w": [
+103.604285,
+31.009223
+],
+"src": "osm",
+"id": "n5845822640",
+"kind": "tourism=attraction"
+},
+{
+"c": "chengdu",
+"zh": "宝瓶口",
+"w": [
+103.610565,
+31.001132
+],
+"src": "osm",
+"id": "n5846543737",
+"kind": "tourism=attraction"
+},
+{
+"c": "chengdu",
+"zh": "雅安",
+"w": [
+102.998889,
+29.985278
+],
+"src": "wd",
+"id": "Q427557",
+"kind": "prefecture-level city of China"
+},
+{
+"c": "chengdu",
+"zh": "汶川",
+"w": [
+103.583333,
+31.483333
+],
+"src": "wd",
+"id": "Q1015140",
+"kind": "county of China"
+},
+{
+"c": "chengdu",
+"zh": "映秀",
+"w": [
+103.49338,
+31.06187
+],
+"src": "osm/wd",
+"id": "Q1005519",
+"kind": "town of China"
+},
+{
+"c": "chengdu",
+"zh": "理县",
+"w": [
+103.165493,
+31.438534
+],
+"src": "osm/wd",
+"id": "n4721795955",
+"kind": "place=city"
+},
+{
+"c": "chengdu",
+"zh": "桃坪羌寨",
+"w": [
+103.45677,
+31.557004
+],
+"src": "osm",
+"id": "n4440824693",
+"kind": "tourism=attraction"
+},
+{
+"c": "chengdu",
+"zh": "米亚罗",
+"w": [
+102.822041,
+31.643136
+],
+"src": "osm",
+"id": "n9131070280",
+"kind": ""
+},
+{
+"c": "chengdu",
+"zh": "鹧鸪山",
+"w": [
+102.678808,
+31.867329
+],
+"src": "osm",
+"id": "n4335855942",
+"kind": "natural=peak"
+},
+{
+"c": "chengdu",
+"zh": "马尔康",
+"w": [
+102.21673,
+31.90456
+],
+"src": "wd",
+"id": "Q808243",
+"kind": "county-level city of China"
+},
+{
+"c": "chengdu",
+"zh": "夹金山",
+"w": [
+102.686625,
+30.864537
+],
+"src": "osm",
+"id": "n11245547147",
+"kind": "natural=peak"
+},
+{
+"c": "chengdu",
+"zh": "牛背山",
+"w": [
+102.373642,
+29.775294
+],
+"src": "osm",
+"id": "n4714514185",
+"kind": "natural=peak"
+},
+{
+"c": "chengdu",
+"zh": "泸定桥",
+"w": [
+102.230167,
+29.9145
+],
+"src": "wd",
+"id": "Q1873911",
+"kind": "suspension bridge"
+},
+{
+"c": "chengdu",
+"zh": "映秀地震遗址",
+"w": [
+103.484132,
+31.061701
+],
+"src": "nom",
+"id": "n13470032690",
+"kind": "tourism=attraction",
+"note": "ชื่อในแผนที่ 映秀镇漩口中学遗址"
+},
+{
+"c": "chengdu",
+"zh": "甘堡藏寨",
+"w": [
+103.198533,
+31.486848
+],
+"src": "osm/wd",
+"id": "n12293320152",
+"kind": "place=locality"
+},
+{
+"c": "chengdu",
+"zh": "古尔沟",
+"w": [
+102.976612,
+31.499595
+],
+"src": "nom",
+"id": "r2167354",
+"kind": "boundary=administrative",
+"note": "ชื่อในแผนที่ 古尔沟镇"
+},
+{
+"c": "chengdu",
+"zh": "红原",
+"w": [
+102.54339,
+32.79237
+],
+"src": "wd",
+"id": "Q1364693",
+"kind": "county of China"
+},
+{
+"c": "chengdu",
+"zh": "若尔盖",
+"w": [
+102.96074,
+33.57647
+],
+"src": "wd",
+"id": "Q218429",
+"kind": "county of China"
+},
+{
+"c": "chongqing",
+"zh": "山城巷",
+"w": [
+106.563317,
+29.553808
+],
+"src": "osm",
+"id": "w734116601",
+"kind": "highway=footway"
+},
+{
+"c": "chongqing",
+"zh": "白象居",
+"w": [
+106.582897,
+29.560481
+],
+"src": "osm/wd",
+"id": "Q139955429",
+"kind": "building"
+},
+{
+"c": "chongqing",
+"zh": "龙门浩老街",
+"w": [
+106.591174,
+29.558807
+],
+"src": "osm",
+"id": "w1488704546",
+"kind": "landuse=commercial"
+},
+{
+"c": "chongqing",
+"zh": "戴家巷",
+"w": [
+106.57286,
+29.563879
+],
+"src": "osm",
+"id": "w59146709",
+"kind": "highway=pedestrian"
+},
+{
+"c": "chongqing",
+"zh": "重庆市人民大礼堂",
+"w": [
+106.550166,
+29.564406
+],
+"src": "osm/wd",
+"id": "w302764526",
+"kind": "building=yes"
+},
+{
+"c": "chongqing",
+"zh": "金佛山",
+"w": [
+107.192686,
+29.034432
+],
+"src": "osm",
+"id": "n3929901978",
+"kind": "natural=peak"
+},
+{
+"c": "chongqing",
+"zh": "重庆北站",
+"w": [
+106.547083,
+29.610417
+],
+"src": "wd",
+"id": "Q5104670",
+"kind": "railway station"
+},
+{
+"c": "chongqing",
+"zh": "弹子石老街",
+"w": [
+106.584306,
+29.582626
+],
+"src": "nom",
+"id": "w1240687202",
+"kind": "landuse=commercial",
+"note": "ชื่อในแผนที่ 长嘉汇弹子石老街"
+},
+{
+"c": "chongqing",
+"zh": "皇冠大扶梯",
+"w": [
+106.545378,
+29.554569
+],
+"src": "osm/wd",
+"id": "w421605016",
+"kind": "highway=steps"
+},
+{
+"c": "chongqing",
+"zh": "中山四路",
+"w": [
+106.544882,
+29.565869
+],
+"src": "osm",
+"id": "w585317779",
+"kind": "highway=tertiary"
+},
+{
+"c": "chongqing",
+"zh": "观音桥步行街",
+"w": [
+106.528596,
+29.57684
+],
+"src": "osm",
+"id": "r20160206",
+"kind": "highway=pedestrian"
+},
+{
+"c": "chongqing",
+"zh": "重庆江北国际机场",
+"w": [
+106.641667,
+29.719167
+],
+"src": "wd",
+"id": "Q788417",
+"kind": "international airport"
+},
+{
+"c": "chongqing",
+"zh": "沙坪坝",
+"w": [
+106.456377,
+29.556555
+],
+"src": "osm",
+"id": "r18777985",
+"kind": "building=train_station"
+},
+{
+"c": "chongqing",
+"zh": "三峡广场",
+"w": [
+106.45822,
+29.560176
+],
+"src": "osm",
+"id": "w413059654",
+"kind": "landuse=retail"
+},
+{
+"c": "chongqing",
+"zh": "重庆大学",
+"w": [
+106.465487,
+29.567928
+],
+"src": "osm w412480741",
+"kind": "university"
+},
+{
+"c": "chongqing",
+"zh": "罗中立美术馆",
+"w": [
+106.296551,
+29.604071
+],
+"src": "osm",
+"id": "w734137023",
+"kind": "tourism=gallery building=yes"
+},
+{
+"c": "chongqing",
+"zh": "南滨路",
+"w": [
+106.586987,
+29.557366
+],
+"src": "osm",
+"id": "w533423649",
+"kind": "highway=primary"
+},
+{
+"c": "chongqing",
+"zh": "江北嘴",
+"w": [
+106.574305,
+29.578946
+],
+"src": "nom",
+"id": "w964684393",
+"kind": "landuse=construction",
+"note": "ชื่อในแผนที่ 融创A-ONE江北嘴国际金融中心"
+},
+{
+"c": "chongqing",
+"zh": "来福士",
+"w": [
+106.583125,
+29.567555
+],
+"src": "nom",
+"id": "w1307164454",
+"kind": "shop=mall",
+"note": "ชื่อในแผนที่ 重庆来福士广场"
+},
+{
+"c": "chongqing",
+"zh": "洪崖洞民俗风貌区",
+"w": [
+106.574223,
+29.56478
+],
+"src": "wd",
+"id": "Q32171478",
+"kind": "commercial building"
+},
+{
+"c": "chongqing",
+"zh": "临江门",
+"w": [
+106.570686,
+29.561417
+],
+"src": "osm",
+"id": "n4139951945",
+"kind": "historic=yes"
+},
+{
+"c": "chongqing",
+"zh": "较场口",
+"w": [
+106.570289,
+29.556066
+],
+"src": "osm/wd",
+"id": "n4139952093",
+"kind": "historic=yes"
+},
+{
+"c": "chongqing",
+"zh": "八一路",
+"w": [
+106.574891,
+29.560622
+],
+"src": "osm",
+"id": "w589450447",
+"kind": "highway=tertiary"
+},
+{
+"c": "chongqing",
+"zh": "歌乐山",
+"w": [
+106.426285,
+29.584436
+],
+"src": "osm",
+"id": "n4143918481",
+"kind": "natural=peak"
+},
+{
+"c": "chongqing",
+"zh": "老君洞",
+"w": [
+106.598272,
+29.545256
+],
+"src": "osm",
+"id": "w1344496847",
+"kind": "amenity=place_of_worship"
+},
+{
+"c": "chongqing",
+"zh": "涂山寺",
+"w": [
+106.604391,
+29.552375
+],
+"src": "osm",
+"id": "w249650550",
+"kind": "amenity=place_of_worship"
+},
+{
+"c": "chongqing",
+"zh": "鲁祖庙",
+"w": [
+106.569136,
+29.559182
+],
+"src": "nom",
+"id": "w1374948896",
+"kind": "landuse=retail",
+"note": "ชื่อในแผนที่ 鲁祖庙西街"
+},
+{
+"c": "chongqing",
+"zh": "山城步道",
+"w": [
+106.562056,
+29.555303
+],
+"src": "nom",
+"id": "n13844483001",
+"kind": "tourism=viewpoint",
+"note": "ชื่อในแผนที่ 山城步道 （起点）"
+},
+{
+"c": "chongqing",
+"zh": "重庆园博园",
+"w": [
+106.54496,
+29.682662
+],
+"src": "osm/wd",
+"id": "w413051868",
+"kind": "leisure=park"
+},
+{
+"c": "chongqing",
+"zh": "铁山坪",
+"w": [
+106.687028,
+29.622805
+],
+"src": "osm",
+"id": "n4143868042",
+"kind": "natural=peak"
+},
+{
+"c": "chongqing",
+"zh": "缙云山",
+"w": [
+106.393516,
+29.839678
+],
+"src": "osm",
+"id": "n8543126630",
+"kind": "amenity=bus_station public_transport=station"
+},
+{
+"c": "chongqing",
+"zh": "北温泉",
+"w": [
+106.411257,
+29.860533
+],
+"src": "osm",
+"id": "n4144038948",
+"kind": "place=village"
+},
+{
+"c": "chongqing",
+"zh": "黑山谷",
+"w": [
+106.999321,
+28.888442
+],
+"src": "nom",
+"id": "w1137829249",
+"kind": "leisure=nature_reserve",
+"note": "ชื่อในแผนที่ 万盛黑山谷"
+},
+{
+"c": "chongqing",
+"zh": "四面山",
+"w": [
+106.405,
+28.6535
+],
+"src": "wd",
+"id": "Q7517768",
+"kind": "mountain"
+},
+{
+"c": "chongqing",
+"zh": "武隆",
+"w": [
+107.75828,
+29.32816
+],
+"src": "wd",
+"id": "Q1331251",
+"kind": "Municipal district"
+},
+{
+"c": "chongqing",
+"zh": "芙蓉洞",
+"w": [
+107.903328,
+29.228916
+],
+"src": "osm/wd",
+"id": "n4503846516",
+"kind": "natural=cave_entrance"
+},
+{
+"c": "chongqing",
+"zh": "龙水峡地缝",
+"w": [
+107.788202,
+29.401059
+],
+"src": "osm",
+"id": "w1446937864",
+"kind": "leisure=nature_reserve"
+},
+{
+"c": "chongqing",
+"zh": "东水门大桥",
+"w": [
+106.587496,
+29.56053
+],
+"src": "osm",
+"id": "w804790926",
+"kind": "highway=primary"
+},
+{
+"c": "chongqing",
+"zh": "菜园坝",
+"w": [
+106.544028,
+29.552639
+],
+"src": "wd",
+"id": "Q986869",
+"kind": "railway station"
+},
+{
+"c": "chongqing",
+"zh": "杨家坪步行街",
+"w": [
+106.511215,
+29.513755
+],
+"src": "nom",
+"id": "w1018995938",
+"kind": "building=retail",
+"note": "ชื่อในแผนที่ 重庆百货杨家坪商场"
+},
+{
+"c": "chongqing",
+"zh": "弹子石",
+"w": [
+106.58686,
+29.58521
+],
+"src": "wd",
+"id": "Q11069353",
+"kind": "subdistrict in China"
+},
+{
+"c": "chongqing",
+"zh": "龙门浩",
+"w": [
+106.59066,
+29.55549
+],
+"src": "wd",
+"id": "Q11181841",
+"kind": "subdistrict in China"
+},
+{
+"c": "chongqing",
+"zh": "呼归石",
+"w": [
+106.585754,
+29.577252
+],
+"src": "osm",
+"id": "r21108317",
+"kind": "public_transport=stop_area"
+},
+{
+"c": "chongqing",
+"zh": "万象城",
+"w": [
+106.514652,
+29.519883
+],
+"src": "nom",
+"id": "w1013341726",
+"kind": "landuse=retail",
+"note": "ชื่อในแผนที่ 华润万象城"
+},
+{
+"c": "chongqing",
+"zh": "重庆天地",
+"w": [
+106.505783,
+29.556004
+],
+"src": "osm",
+"id": "w1303917665",
+"kind": "landuse=commercial"
+},
+{
+"c": "chongqing",
+"zh": "化龙桥",
+"w": [
+106.51489,
+29.552696
+],
+"src": "osm",
+"id": "w1026451682",
+"kind": "building=train_station"
+},
+{
+"c": "chongqing",
+"zh": "嘉陵江大桥",
+"w": [
+106.53686,
+29.565268
+],
+"src": "osm/wd",
+"id": "w40541141",
+"kind": "highway=primary"
+},
+{
+"c": "chongqing",
+"zh": "黄花园大桥",
+"w": [
+106.562287,
+29.565222
+],
+"src": "osm/wd",
+"id": "w1531447205",
+"kind": "highway=trunk"
+},
+{
+"c": "xian",
+"zh": "长安十二时辰",
+"w": [
+108.961252,
+34.213493
+],
+"src": "nom",
+"id": "w1345439966",
+"kind": "building=yes",
+"note": "ชื่อในแผนที่ 长安十二时辰主题街区"
+},
+{
+"c": "xian",
+"zh": "西安咸阳国际机场",
+"w": [
+108.760123,
+34.442342
+],
+"src": "osm",
+"id": "w1377770481",
+"kind": "aeroway=aerodrome"
+},
+{
+"c": "xian",
+"zh": "大雁塔北广场",
+"w": [
+108.959561,
+34.222621
+],
+"src": "osm",
+"id": "w1416050925",
+"kind": "leisure=park"
+},
+{
+"c": "xian",
+"zh": "法门寺",
+"w": [
+107.898929,
+34.44036
+],
+"src": "osm/wd",
+"id": "w799159535",
+"kind": "landuse=religious"
+},
+{
+"c": "xian",
+"zh": "乾陵",
+"w": [
+108.214733,
+34.569176
+],
+"src": "wd",
+"id": "Q950653",
+"kind": "mausoleum"
+},
+{
+"c": "xian",
+"zh": "洒金桥",
+"w": [
+108.927963,
+34.267971
+],
+"src": "osm",
+"id": "w516364636",
+"kind": "highway=pedestrian"
+},
+{
+"c": "xian",
+"zh": "大皮院",
+"w": [
+108.93635,
+34.266072
+],
+"src": "osm",
+"id": "w40541070",
+"kind": "highway=unclassified"
+},
+{
+"c": "xian",
+"zh": "翠华山",
+"w": [
+109.00262,
+33.983189
+],
+"src": "osm",
+"id": "n3995724828",
+"kind": "natural=peak"
+},
+{
+"c": "xian",
+"zh": "大明宫",
+"w": [
+108.959444,
+34.291389
+],
+"src": "wd",
+"id": "Q1158530",
+"kind": "palace"
+},
+{
+"c": "xian",
+"zh": "兴庆公园",
+"w": [
+108.979025,
+34.255808
+],
+"src": "nom",
+"id": "w252867154",
+"kind": "leisure=park",
+"note": "ชื่อในแผนที่ 兴庆宫公园"
+},
+{
+"c": "xian",
+"zh": "曲江池",
+"w": [
+108.979945,
+34.202225
+],
+"src": "osm",
+"id": "r3366810",
+"kind": "natural=water"
+},
+{
+"c": "xian",
+"zh": "寒窑",
+"w": [
+108.983774,
+34.201559
+],
+"src": "osm",
+"id": "n12451270632",
+"kind": "railway=station public_transport=station"
+},
+{
+"c": "xian",
+"zh": "大唐西市",
+"w": [
+108.903352,
+34.247997
+],
+"src": "osm",
+"id": "w315443895",
+"kind": "landuse=commercial"
+},
+{
+"c": "xian",
+"zh": "德福巷",
+"w": [
+108.939682,
+34.25575
+],
+"src": "osm",
+"id": "w59868433",
+"kind": "highway=service"
+},
+{
+"c": "xian",
+"zh": "湘子庙",
+"w": [
+108.939693,
+34.254323
+],
+"src": "osm",
+"id": "w258742297",
+"kind": "amenity=place_of_worship"
+},
+{
+"c": "xian",
+"zh": "陕西大剧院",
+"w": [
+108.95833,
+34.21143
+],
+"src": "osm/wd",
+"id": "Q65054564",
+"kind": "theatre building"
+},
+{
+"c": "xian",
+"zh": "开元广场",
+"w": [
+108.959399,
+34.206094
+],
+"src": "osm",
+"id": "w1346633707",
+"kind": "highway=pedestrian"
+},
+{
+"c": "xian",
+"zh": "西安交通大学",
+"w": [
+108.983611,
+34.244722
+],
+"src": "wd",
+"id": "Q981237",
+"kind": "university"
+},
+{
+"c": "xian",
+"zh": "西安美术学院",
+"w": [
+108.924301,
+34.219731
+],
+"src": "osm/wd",
+"id": "w291162505",
+"kind": "amenity=university"
+},
+{
+"c": "xian",
+"zh": "白鹿原影视城",
+"w": [
+109.273017,
+34.078172
+],
+"src": "osm",
+"id": "w533105129",
+"kind": "leisure=park"
+},
+{
+"c": "xian",
+"zh": "马嵬驿",
+"w": [
+108.375369,
+34.324075
+],
+"src": "osm",
+"id": "w1547394692",
+"kind": "tourism=attraction"
+},
+{
+"c": "xian",
+"zh": "昆明池",
+"w": [
+108.782347,
+34.206307
+],
+"src": "nom",
+"id": "r14401715",
+"kind": "water=reservoir",
+"note": "ชื่อในแผนที่ 斗门水库（昆明池）"
+},
+{
+"c": "xian",
+"zh": "诗经里",
+"w": [
+108.733631,
+34.229768
+],
+"src": "osm",
+"id": "w999939781",
+"kind": "landuse=recreation_ground"
+},
+{
+"c": "xian",
+"zh": "汉长安城遗址",
+"w": [
+108.85863,
+34.30502
+],
+"src": "wd",
+"id": "Q11133390",
+"kind": "archaeological site"
+},
+{
+"c": "xian",
+"zh": "楼观台",
+"w": [
+108.324226,
+34.066026
+],
+"src": "osm 楼观台道文化景区",
+"kind": "Taoist temple"
+},
+{
+"c": "xian",
+"zh": "终南山",
+"w": [
+109.0192,
+33.9317
+],
+"src": "wd",
+"id": "Q197873",
+"kind": "mountain range"
+},
+{
+"c": "xian",
+"zh": "南五台",
+"w": [
+108.971679,
+33.992744
+],
+"src": "osm",
+"id": "w293254237",
+"kind": "amenity=place_of_worship"
+},
+{
+"c": "xian",
+"zh": "太白山",
+"w": [
+107.765,
+33.956667
+],
+"src": "wd",
+"id": "Q6924020",
+"kind": "Chinese AAAAA-rated tourist attraction"
+},
+{
+"c": "xian",
+"zh": "西安世博园",
+"w": [
+109.055135,
+34.323382
+],
+"src": "nom",
+"id": "w252885702",
+"kind": "leisure=park",
+"note": "ชื่อในแผนที่ 西安世博公园"
+},
+{
+"c": "xian",
+"zh": "化觉巷清真大寺",
+"w": [
+108.936656,
+34.263386
+],
+"src": "wd",
+"id": "Q820842",
+"kind": "mosque"
+},
+{
+"c": "xian",
+"zh": "大华1935",
+"w": [
+108.967293,
+34.286702
+],
+"src": "osm",
+"id": "r17466515",
+"kind": "public_transport=stop_area"
+},
+{
+"c": "beijing",
+"zh": "国家游泳中心",
+"w": [
+116.384173,
+39.991579
+],
+"src": "osm/wd",
+"id": "w29201257",
+"kind": "leisure=stadium building=yes"
+},
+{
+"c": "beijing",
+"zh": "五道营胡同",
+"w": [
+116.406391,
+39.947099
+],
+"src": "osm",
+"id": "w30662318",
+"kind": "highway=living_street"
+},
+{
+"c": "beijing",
+"zh": "明十三陵",
+"w": [
+116.2175,
+40.253333
+],
+"src": "wd",
+"id": "Q41135",
+"kind": "cemetery"
+},
+{
+"c": "beijing",
+"zh": "居庸关",
+"w": [
+116.068611,
+40.287778
+],
+"src": "wd",
+"id": "Q1330063",
+"kind": "mountain pass"
+},
+{
+"c": "beijing",
+"zh": "司马台长城",
+"w": [
+117.284558,
+40.660207
+],
+"src": "osm/wd",
+"id": "w33425432",
+"kind": "tourism=attraction historic=citywalls highwa"
+},
+{
+"c": "beijing",
+"zh": "古北水镇",
+"w": [
+117.265858,
+40.649174
+],
+"src": "osm/wd",
+"id": "w441960704",
+"kind": "landuse=retail"
+},
+{
+"c": "beijing",
+"zh": "金山岭长城",
+"w": [
+117.25084,
+40.678766
+],
+"src": "wd",
+"id": "Q1689619",
+"kind": "cultural heritage of China"
+},
+{
+"c": "beijing",
+"zh": "北京首都国际机场",
+"w": [
+116.584444,
+40.08
+],
+"src": "wd",
+"id": "Q32190",
+"kind": "international airport"
+},
+{
+"c": "beijing",
+"zh": "北京大兴国际机场",
+"w": [
+116.410556,
+39.511944
+],
+"src": "wd",
+"id": "Q1139574",
+"kind": "international airport"
+},
+{
+"c": "beijing",
+"zh": "前海",
+"w": [
+116.386781,
+39.935047
+],
+"src": "osm",
+"id": "r11518929",
+"kind": "natural=water"
+},
+{
+"c": "beijing",
+"zh": "潭柘寺",
+"w": [
+116.024451,
+39.902117
+],
+"src": "osm/wd",
+"id": "w537178957",
+"kind": "leisure=park"
+},
+{
+"c": "beijing",
+"zh": "戒台寺",
+"w": [
+116.079871,
+39.868387
+],
+"src": "osm/wd",
+"id": "w510058918",
+"kind": "historic=temple landuse=religious"
+},
+{
+"c": "beijing",
+"zh": "国贸",
+"w": [
+116.453083,
+39.908453
+],
+"src": "wd",
+"id": "Q1642373",
+"kind": "building complex"
+},
+{
+"c": "beijing",
+"zh": "蓝色港湾",
+"w": [
+116.469944,
+39.947861
+],
+"src": "wd",
+"id": "Q110269035",
+"kind": "shopping center"
+},
+{
+"c": "beijing",
+"zh": "中央电视台总部大楼",
+"w": [
+116.457966,
+39.913812
+],
+"src": "osm/wd",
+"id": "r7820447",
+"kind": "building=yes"
+},
+{
+"c": "beijing",
+"zh": "西单",
+"w": [
+116.3678,
+39.907558
+],
+"src": "osm/wd",
+"id": "Q839262",
+"kind": "administrative territorial entity"
+},
+{
+"c": "beijing",
+"zh": "景山",
+"w": [
+116.390484,
+39.923527
+],
+"src": "osm/wd",
+"id": "n9119424732",
+"kind": "natural=peak"
+},
+{
+"c": "beijing",
+"zh": "北海",
+"w": [
+116.382092,
+39.926338
+],
+"src": "osm/wd",
+"id": "r5451458",
+"kind": "natural=water"
+},
+{
+"c": "beijing",
+"zh": "东交民巷",
+"w": [
+116.401667,
+39.903056
+],
+"src": "osm/wd",
+"id": "Q2663651",
+"kind": "road"
+},
+{
+"c": "beijing",
+"zh": "前门",
+"w": [
+116.39162,
+39.89918
+],
+"src": "osm 正阳门",
+"kind": "building=yes"
+},
+{
+"c": "beijing",
+"zh": "琉璃厂",
+"w": [
+116.378366,
+39.893752
+],
+"src": "wd",
+"id": "Q2480126",
+"kind": "thoroughfare"
+},
+{
+"c": "beijing",
+"zh": "杨梅竹斜街",
+"w": [
+116.387094,
+39.894558
+],
+"src": "osm/wd",
+"id": "Q15909595",
+"kind": "hutong"
+},
+{
+"c": "beijing",
+"zh": "天桥",
+"w": [
+116.392339,
+39.885102
+],
+"src": "osm",
+"id": "w1115761808",
+"kind": ""
+},
+{
+"c": "beijing",
+"zh": "红螺寺",
+"w": [
+116.620344,
+40.37506
+],
+"src": "osm/wd",
+"id": "n1977207185",
+"kind": "amenity=place_of_worship"
+},
+{
+"c": "beijing",
+"zh": "十渡",
+"w": [
+115.5834,
+39.63942
+],
+"src": "wd",
+"id": "Q7496146",
+"kind": "town of China"
+},
+{
+"c": "beijing",
+"zh": "国家图书馆",
+"w": [
+116.31742,
+39.94283
+],
+"src": "wd",
+"id": "Q732353",
+"kind": "national library"
+},
+{
+"c": "beijing",
+"zh": "北京植物园",
+"w": [
+116.20934,
+39.992789
+],
+"src": "wd",
+"id": "Q894657",
+"kind": "region"
+},
+{
+"c": "beijing",
+"zh": "北京天文馆",
+"w": [
+116.330353,
+39.935961
+],
+"src": "osm/wd",
+"id": "n4743689135",
+"kind": "amenity=planetarium"
+},
+{
+"c": "beijing",
+"zh": "军事博物馆",
+"w": [
+116.317722,
+39.907669
+],
+"src": "wd",
+"id": "Q1789184",
+"kind": "built structure"
+},
+{
+"c": "beijing",
+"zh": "中国科技馆",
+"w": [
+116.39244,
+40.005
+],
+"src": "wd",
+"id": "Q1074292",
+"kind": "science museum"
+},
+{
+"c": "beijing",
+"zh": "水立方",
+"w": [
+116.384167,
+39.991667
+],
+"src": "wd",
+"id": "Q244877",
+"kind": "sports venue"
+},
+{
+"c": "beijing",
+"zh": "冰丝带",
+"w": [
+116.371208,
+40.016075
+],
+"src": "wd",
+"id": "Q20745708",
+"kind": "venue"
+},
+{
+"c": "beijing",
+"zh": "望京SOHO",
+"w": [
+116.481533,
+39.996504
+],
+"src": "osm/wd",
+"id": "Q16925182",
+"kind": "building complex"
+},
+{
+"c": "beijing",
+"zh": "草场地",
+"w": [
+116.499329,
+39.997179
+],
+"src": "osm/wd",
+"id": "w987659177",
+"kind": "landuse=residential"
+},
+{
+"c": "beijing",
+"zh": "潘家园",
+"w": [
+116.4476,
+39.8735
+],
+"src": "wd",
+"id": "Q7131256",
+"kind": "subdistrict in China"
+},
+{
+"c": "beijing",
+"zh": "双井",
+"w": [
+116.4606,
+39.89568
+],
+"src": "wd",
+"id": "Q7504470",
+"kind": "subdistrict in China"
+},
+{
+"c": "beijing",
+"zh": "建国门",
+"w": [
+116.4292,
+39.907317
+],
+"src": "wd",
+"id": "Q3270485",
+"kind": "door"
+},
+{
+"c": "beijing",
+"zh": "王府井",
+"w": [
+116.405275,
+39.911156
+],
+"src": "osm/wd",
+"id": "Q1009423",
+"kind": "thoroughfare"
+},
+{
+"c": "beijing",
+"zh": "东单",
+"w": [
+116.411667,
+39.906944
+],
+"src": "osm/wd",
+"id": "Q5295854",
+"kind": ""
+},
+{
+"c": "beijing",
+"zh": "五棵松",
+"w": [
+116.278685,
+39.913528
+],
+"src": "wd",
+"id": "Q8039137",
+"kind": "interchange"
+},
+{
+"c": "beijing",
+"zh": "中关村",
+"w": [
+116.308944,
+39.981167
+],
+"src": "wd",
+"id": "Q197834",
+"kind": "human settlement"
+},
+{
+"c": "beijing",
+"zh": "五道口",
+"w": [
+116.331648,
+39.991593
+],
+"src": "osm/wd",
+"id": "w72591068",
+"kind": "building=train_station"
+},
+{
+"c": "beijing",
+"zh": "圆明园",
+"w": [
+116.29715,
+40.00508
+],
+"src": "แอปเดิม 圆明园遗址公园",
+"kind": "Chinese garden"
+},
+{
+"c": "beijing",
+"zh": "北京野生动物园",
+"w": [
+116.328321,
+39.49476
+],
+"src": "osm/wd",
+"id": "w542184568",
+"kind": "tourism=zoo"
+},
+{
+"c": "beijing",
+"zh": "通州大运河森林公园",
+"w": [
+116.740689,
+39.869599
+],
+"src": "nom",
+"id": "w231113730",
+"kind": "leisure=park",
+"note": "ชื่อในแผนที่ 大运河森林公园"
+},
+{
+"c": "beijing",
+"zh": "城市绿心",
+"w": [
+116.719097,
+39.873889
+],
+"src": "wd",
+"id": "Q97324899",
+"kind": "park"
+},
+{
+"c": "beijing",
+"zh": "北京城市图书馆",
+"w": [
+116.708539,
+39.882926
+],
+"src": "osm/wd",
+"id": "w1151193750",
+"kind": "amenity=library building=yes"
+},
+{
+"c": "beijing",
+"zh": "箭扣长城",
+"w": [
+116.464477,
+40.45436
+],
+"src": "wd",
+"id": "Q1688894",
+"kind": "fortification"
+},
+{
+"c": "beijing",
+"zh": "密云水库",
+"w": [
+116.93773,
+40.513316
+],
+"src": "osm natural=water",
+"kind": "reservoir"
+},
+{
+"c": "beijing",
+"zh": "雁栖湖",
+"w": [
+116.679697,
+40.396578
+],
+"src": "osm/wd",
+"id": "n4510419942",
+"kind": "tourism=attraction"
+},
+{
+"c": "beijing",
+"zh": "爨底下村",
+"w": [
+115.638138,
+39.996863
+],
+"src": "osm/wd",
+"id": "n700344791",
+"kind": "tourism=attraction place=village"
+},
+{
+"c": "beijing",
+"zh": "灵山",
+"w": [
+115.453633,
+40.017086
+],
+"src": "wd",
+"id": "Q20984061",
+"kind": "mountain"
+},
+{
+"c": "beijing",
+"zh": "百花山",
+"w": [
+115.610448,
+39.856834
+],
+"src": "osm/wd",
+"id": "n9203724629",
+"kind": "natural=peak"
+},
+{
+"c": "beijing",
+"zh": "北京北站",
+"w": [
+116.347014,
+39.945009
+],
+"src": "osm/wd",
+"id": "w265943738",
+"kind": "landuse=railway"
+},
+{
+"c": "shanghai",
+"zh": "淮海中路",
+"w": [
+121.453345,
+31.218169
+],
+"src": "osm/wd",
+"id": "w1322916760",
+"kind": "highway=secondary"
+},
+{
+"c": "shanghai",
+"zh": "思南路",
+"w": [
+121.464071,
+31.215853
+],
+"src": "osm",
+"id": "w9704194",
+"kind": "highway=residential"
+},
+{
+"c": "shanghai",
+"zh": "上海虹桥站",
+"w": [
+121.3162,
+31.19603
+],
+"src": "osm/wd",
+"id": "w70364443",
+"kind": "building=train_station"
+},
+{
+"c": "shanghai",
+"zh": "上海站",
+"w": [
+121.450962,
+31.251407
+],
+"src": "osm/wd",
+"id": "w30785567",
+"kind": "building=train_station"
+},
+{
+"c": "shanghai",
+"zh": "上海虹桥国际机场",
+"w": [
+121.334219,
+31.19765
+],
+"src": "osm/wd",
+"id": "r21913346",
+"kind": "aeroway=aerodrome"
+},
+{
+"c": "shanghai",
+"zh": "上海浦东国际机场",
+"w": [
+121.805278,
+31.143333
+],
+"src": "wd",
+"id": "Q36420",
+"kind": "international airport"
+},
+{
+"c": "shanghai",
+"zh": "上海天文馆",
+"w": [
+121.922387,
+30.915167
+],
+"src": "osm/wd",
+"id": "w610744664",
+"kind": "tourism=museum amenity=planetarium"
+},
+{
+"c": "shanghai",
+"zh": "徐家汇书院",
+"w": [
+121.432514,
+31.192272
+],
+"src": "osm",
+"id": "w960132140",
+"kind": "amenity=library building=yes"
+},
+{
+"c": "shanghai",
+"zh": "愚园路",
+"w": [
+121.440468,
+31.225971
+],
+"src": "osm",
+"id": "w72157437",
+"kind": "highway=residential"
+},
+{
+"c": "shanghai",
+"zh": "巨鹿路",
+"w": [
+121.444399,
+31.220798
+],
+"src": "osm",
+"id": "w11756959",
+"kind": "highway=residential"
+},
+{
+"c": "shanghai",
+"zh": "长乐路",
+"w": [
+121.454125,
+31.222255
+],
+"src": "osm",
+"id": "w1068144848",
+"kind": "highway=tertiary"
+},
+{
+"c": "shanghai",
+"zh": "衡山路",
+"w": [
+121.438548,
+31.201874
+],
+"src": "osm/wd",
+"id": "w1068916343",
+"kind": "highway=secondary"
+},
+{
+"c": "shanghai",
+"zh": "佘山",
+"w": [
+121.193,
+31.093
+],
+"src": "wd",
+"id": "Q7495625",
+"kind": "mountain"
+},
+{
+"c": "shanghai",
+"zh": "湖南路",
+"w": [
+121.436875,
+31.210172
+],
+"src": "osm",
+"id": "w144504787",
+"kind": "highway=residential"
+},
+{
+"c": "shanghai",
+"zh": "新华路",
+"w": [
+121.423158,
+31.204516
+],
+"src": "osm",
+"id": "w682286683",
+"kind": "highway=tertiary"
+},
+{
+"c": "shanghai",
+"zh": "番禺路",
+"w": [
+121.425162,
+31.207086
+],
+"src": "osm",
+"id": "w11960339",
+"kind": "highway=tertiary"
+},
+{
+"c": "shanghai",
+"zh": "永康路",
+"w": [
+121.453885,
+31.212905
+],
+"src": "osm",
+"id": "w47226293",
+"kind": "highway=residential"
+},
+{
+"c": "shanghai",
+"zh": "五原路",
+"w": [
+121.44045,
+31.214516
+],
+"src": "osm",
+"id": "w15478839",
+"kind": "highway=residential"
+},
+{
+"c": "shanghai",
+"zh": "华山路",
+"w": [
+121.432447,
+31.213251
+],
+"src": "osm",
+"id": "w1119184688",
+"kind": "highway=secondary"
+},
+{
+"c": "shanghai",
+"zh": "铜仁路",
+"w": [
+121.445477,
+31.22799
+],
+"src": "osm",
+"id": "w13976528",
+"kind": "highway=residential"
+},
+{
+"c": "shanghai",
+"zh": "南京西路",
+"w": [
+121.451277,
+31.229682
+],
+"src": "osm",
+"id": "w488788630",
+"kind": "highway=secondary"
+},
+{
+"c": "shanghai",
+"zh": "南京东路",
+"w": [
+121.481837,
+31.240017
+],
+"src": "osm",
+"id": "w226657316",
+"kind": "highway=pedestrian"
+},
+{
+"c": "shanghai",
+"zh": "福州路",
+"w": [
+121.479246,
+31.236125
+],
+"src": "osm",
+"id": "w1074771164",
+"kind": "highway=tertiary"
+},
+{
+"c": "shanghai",
+"zh": "多伦路",
+"w": [
+121.478298,
+31.265406
+],
+"src": "osm/wd",
+"id": "w24474804",
+"kind": "highway=pedestrian"
+},
+{
+"c": "shanghai",
+"zh": "甜爱路",
+"w": [
+121.479179,
+31.268327
+],
+"src": "osm",
+"id": "w24474664",
+"kind": "highway=residential"
+},
+{
+"c": "shanghai",
+"zh": "苏州河",
+"w": [
+121.435936,
+31.237518
+],
+"src": "osm",
+"id": "w1005345489",
+"kind": "waterway=river"
+},
+{
+"c": "shanghai",
+"zh": "M50创意园",
+"w": [
+121.443469,
+31.250491
+],
+"src": "wd",
+"id": "Q23817",
+"kind": "arts district"
+},
+{
+"c": "shanghai",
+"zh": "后滩公园",
+"w": [
+121.464949,
+31.182803
+],
+"src": "nom",
+"id": "n8542957518",
+"kind": "tourism=attraction",
+"note": "ชื่อในแผนที่ 后滩滨江"
+},
+{
+"c": "shanghai",
+"zh": "前滩太古里",
+"w": [
+121.47724,
+31.15484
+],
+"src": "osm/wd",
+"id": "w511241817",
+"kind": "landuse=commercial"
+},
+{
+"c": "shanghai",
+"zh": "滨江大道",
+"w": [
+121.494867,
+31.235744
+],
+"src": "osm",
+"id": "w495006339",
+"kind": "highway=pedestrian"
+},
+{
+"c": "shanghai",
+"zh": "上海迪士尼度假区",
+"w": [
+121.662109,
+31.143422
+],
+"src": "osm/wd",
+"id": "w328312304",
+"kind": "tourism=yes leisure=resort place=locality"
+},
+{
+"c": "shanghai",
+"zh": "枫泾古镇",
+"w": [
+121.011417,
+30.88938
+],
+"src": "osm",
+"id": "w1329564960",
+"kind": "tourism=theme_park leisure=park"
+},
+{
+"c": "shanghai",
+"zh": "南翔老街",
+"w": [
+121.303917,
+31.293616
+],
+"src": "osm",
+"id": "w708724977",
+"kind": "landuse=retail"
+},
+{
+"c": "shanghai",
+"zh": "辰山植物园",
+"w": [
+121.178116,
+31.078655
+],
+"src": "osm/wd",
+"id": "w249578275",
+"kind": "leisure=nature_reserve landuse=recreation_gr"
+},
+{
+"c": "shanghai",
+"zh": "崇明岛",
+"w": [
+121.55333,
+31.61833
+],
+"src": "wd",
+"id": "Q378223",
+"kind": "island"
+},
+{
+"c": "shanghai",
+"zh": "滴水湖",
+"w": [
+121.936802,
+30.899886
+],
+"src": "osm/wd",
+"id": "r5606982",
+"kind": "natural=water"
+},
+{
+"c": "shanghai",
+"zh": "上海海昌海洋公园",
+"w": [
+121.900901,
+30.91584
+],
+"src": "osm/wd",
+"id": "r14742744",
+"kind": "tourism=theme_park"
+},
+{
+"c": "shanghai",
+"zh": "复旦大学",
+"w": [
+121.497924,
+31.298062
+],
+"src": "osm/wd",
+"id": "r3936746",
+"kind": "amenity=university"
+},
+{
+"c": "shanghai",
+"zh": "同济大学",
+"w": [
+121.49743,
+31.284668
+],
+"src": "osm",
+"id": "r18788116",
+"kind": "amenity=university"
+},
+{
+"c": "shanghai",
+"zh": "上海交通大学",
+"w": [
+121.42972,
+31.20083
+],
+"src": "wd",
+"id": "Q525169",
+"kind": "university"
+},
+{
+"c": "shanghai",
+"zh": "华东政法大学",
+"w": [
+121.412498,
+31.227776
+],
+"src": "osm/wd",
+"id": "w477227512",
+"kind": "amenity=university"
+},
+{
+"c": "shanghai",
+"zh": "徐家汇",
+"w": [
+121.434382,
+31.19554
+],
+"src": "osm/wd",
+"id": "n9270694559",
+"kind": "place=quarter"
+},
+{
+"c": "shanghai",
+"zh": "环球港",
+"w": [
+121.407889,
+31.234167
+],
+"src": "wd",
+"id": "Q16259176",
+"kind": "skyscraper"
+},
+{
+"c": "shanghai",
+"zh": "五角场",
+"w": [
+121.511201,
+31.301692
+],
+"src": "osm",
+"id": "n9270687236",
+"kind": "place=quarter"
+},
+{
+"c": "shanghai",
+"zh": "大宁音乐广场",
+"w": [
+121.439392,
+31.282258
+],
+"src": "osm",
+"id": "w989266619",
+"kind": "landuse=commercial"
+},
+{
+"c": "shanghai",
+"zh": "兴业太古汇",
+"w": [
+121.458564,
+31.230843
+],
+"src": "osm",
+"id": "w1157366233",
+"kind": "landuse=commercial"
+},
+{
+"c": "shanghai",
+"zh": "上海音乐厅",
+"w": [
+121.473373,
+31.228879
+],
+"src": "osm/wd",
+"id": "w133465370",
+"kind": "amenity=theatre building=yes"
+},
+{
+"c": "guangzhou",
+"zh": "广州白云国际机场",
+"w": [
+113.298889,
+23.3925
+],
+"src": "wd",
+"id": "Q44868",
+"kind": "international airport"
+},
+{
+"c": "guangzhou",
+"zh": "珠江新城",
+"w": [
+113.315805,
+23.121981
+],
+"src": "osm/wd",
+"id": "w995559493",
+"kind": "building=yes"
+},
+{
+"c": "guangzhou",
+"zh": "恩宁路",
+"w": [
+113.233008,
+23.116789
+],
+"src": "osm/wd",
+"id": "Q7235045",
+"kind": "road"
+},
+{
+"c": "guangzhou",
+"zh": "新河浦",
+"w": [
+113.291022,
+23.121244
+],
+"src": "wd",
+"id": "Q11083135",
+"kind": ""
+},
+{
+"c": "guangzhou",
+"zh": "太古仓",
+"w": [
+113.247272,
+23.091447
+],
+"src": "osm/wd",
+"id": "w372111671",
+"kind": "landuse=commercial"
+},
+{
+"c": "guangzhou",
+"zh": "红砖厂",
+"w": [
+113.364842,
+23.117398
+],
+"src": "osm",
+"id": "n8077680608",
+"kind": "highway=bus_stop public_transport=platform"
+},
+{
+"c": "guangzhou",
+"zh": "宝墨园",
+"w": [
+113.288964,
+22.897148
+],
+"src": "osm/wd",
+"id": "w604400712",
+"kind": "leisure=park"
+},
+{
+"c": "guangzhou",
+"zh": "莲花山",
+"w": [
+113.497698,
+22.993501
+],
+"src": "osm",
+"id": "n8314756134",
+"kind": "natural=peak"
+},
+{
+"c": "guangzhou",
+"zh": "一德路",
+"w": [
+113.25211,
+23.115488
+],
+"src": "osm/wd",
+"id": "w496390317",
+"kind": "building=train_station"
+},
+{
+"c": "guangzhou",
+"zh": "五羊石像",
+"w": [
+113.257497,
+23.140695
+],
+"src": "osm/wd",
+"id": "w146688674",
+"kind": "historic=memorial"
+},
+{
+"c": "guangzhou",
+"zh": "广州图书馆",
+"w": [
+113.320589,
+23.118853
+],
+"src": "osm",
+"id": "w240896441",
+"kind": "amenity=library building=yes"
+},
+{
+"c": "guangzhou",
+"zh": "猎德",
+"w": [
+113.327149,
+23.12087
+],
+"src": "osm",
+"id": "w503983388",
+"kind": "building=transportation"
+},
+{
+"c": "guangzhou",
+"zh": "琶醍",
+"w": [
+113.334231,
+23.110428
+],
+"src": "osm",
+"id": "n8282494297",
+"kind": "railway=station public_transport=station"
+},
+{
+"c": "guangzhou",
+"zh": "琶洲",
+"w": [
+113.361168,
+23.101045
+],
+"src": "osm",
+"id": "w520359278",
+"kind": "building=yes"
+},
+{
+"c": "guangzhou",
+"zh": "广交会展馆",
+"w": [
+113.355314,
+23.104136
+],
+"src": "wd",
+"id": "Q11061831",
+"kind": "convention center"
+},
+{
+"c": "guangzhou",
+"zh": "中山大学",
+"w": [
+113.292714,
+23.098278
+],
+"src": "wd",
+"id": "Q178972",
+"kind": "higher education institution"
+},
+{
+"c": "guangzhou",
+"zh": "华南理工大学",
+"w": [
+113.34226,
+23.155
+],
+"src": "osm/wd",
+"id": "Q835366",
+"kind": "public university"
+},
+{
+"c": "guangzhou",
+"zh": "暨南大学",
+"w": [
+113.348,
+23.128
+],
+"src": "wd",
+"id": "Q2687517",
+"kind": "university"
+},
+{
+"c": "guangzhou",
+"zh": "体育西路",
+"w": [
+113.316523,
+23.133809
+],
+"src": "osm",
+"id": "w266988233",
+"kind": "building=train_station"
+},
+{
+"c": "guangzhou",
+"zh": "六运小区",
+"w": [
+113.317594,
+23.132624
+],
+"src": "osm",
+"id": "w360013206",
+"kind": "landuse=residential"
+},
+{
+"c": "guangzhou",
+"zh": "黄埔军校",
+"w": [
+113.420278,
+23.089583
+],
+"src": "wd",
+"id": "Q26239",
+"kind": "military academy"
+},
+{
+"c": "guangzhou",
+"zh": "南沙天后宫",
+"w": [
+113.615698,
+22.760008
+],
+"src": "osm",
+"id": "w583389941",
+"kind": "tourism=attraction landuse=religious"
+},
+{
+"c": "guangzhou",
+"zh": "沙湾古镇",
+"w": [
+113.3317,
+22.904686
+],
+"src": "osm",
+"id": "w499814088",
+"kind": "tourism=attraction landuse=residential"
+},
+{
+"c": "guangzhou",
+"zh": "广州融创文旅城",
+"w": [
+113.232532,
+23.431867
+],
+"src": "osm",
+"id": "w1204686226",
+"kind": "landuse=commercial"
+},
+{
+"c": "guangzhou",
+"zh": "从化温泉",
+"w": [
+113.627485,
+23.619601
+],
+"src": "nom",
+"id": "r17458248",
+"kind": "boundary=administrative",
+"note": "ชื่อในแผนที่ 温泉镇"
+},
+{
+"c": "guangzhou",
+"zh": "石门国家森林公园",
+"w": [
+113.782417,
+23.632032
+],
+"src": "osm",
+"id": "w1410862355",
+"kind": "leisure=nature_reserve boundary=national_par"
+},
+{
+"c": "guangzhou",
+"zh": "白水寨",
+"w": [
+113.752972,
+23.597537
+],
+"src": "nom",
+"id": "n8302143429",
+"kind": "tourism=attraction",
+"note": "ชื่อในแผนที่ 白水寨景区"
+},
+{
+"c": "guangzhou",
+"zh": "华农",
+"w": [
+113.348194,
+23.158222
+],
+"src": "wd",
+"id": "Q7566809",
+"kind": "public university"
+},
+{
+"c": "guangzhou",
+"zh": "江南西",
+"w": [
+113.268585,
+23.099944
+],
+"src": "osm",
+"id": "w437229425",
+"kind": "building=train_station"
+},
+{
+"c": "guangzhou",
+"zh": "海珠湖",
+"w": [
+113.318044,
+23.075577
+],
+"src": "osm",
+"id": "r15426151",
+"kind": "natural=water"
+},
+{
+"c": "guangzhou",
+"zh": "海珠湿地公园",
+"w": [
+113.330967,
+23.068903
+],
+"src": "osm",
+"id": "r16048053",
+"kind": "leisure=park"
+},
+{
+"c": "guangzhou",
+"zh": "岭南印象园",
+"w": [
+113.400035,
+23.038156
+],
+"src": "osm",
+"id": "r20047289",
+"kind": "leisure=park"
+},
+{
+"c": "guangzhou",
+"zh": "广州大学城",
+"w": [
+113.388316,
+23.053407
+],
+"src": "osm/wd",
+"id": "n4623746405",
+"kind": "place=suburb"
+},
+{
+"c": "guangzhou",
+"zh": "海心桥",
+"w": [
+113.313791,
+23.110753
+],
+"src": "osm/wd",
+"id": "w1024168461",
+"kind": "highway=footway"
+},
+{
+"c": "guangzhou",
+"zh": "增城",
+"w": [
+113.805957,
+23.263275
+],
+"src": "osm place=city",
+"kind": "Municipal district"
+},
+{
+"c": "guangzhou",
+"zh": "南沙湿地公园",
+"w": [
+113.6348,
+22.6123
+],
+"src": "wd",
+"id": "Q28187030",
+"kind": "park"
+},
+{
+"c": "shenzhen",
+"zh": "东门老街",
+"w": [
+114.113609,
+22.546584
+],
+"src": "osm",
+"id": "w193927269",
+"kind": "highway=tertiary"
+},
+{
+"c": "shenzhen",
+"zh": "深圳宝安国际机场",
+"w": [
+113.810833,
+22.639444
+],
+"src": "wd",
+"id": "Q842297",
+"kind": "public company"
+},
+{
+"c": "shenzhen",
+"zh": "小梅沙",
+"w": [
+114.323813,
+22.60318
+],
+"src": "osm",
+"id": "w995436672",
+"kind": "natural=beach"
+},
+{
+"c": "shenzhen",
+"zh": "甘坑古镇",
+"w": [
+114.099728,
+22.658364
+],
+"src": "wd",
+"id": "Q109345235",
+"kind": "historic site"
+},
+{
+"c": "shenzhen",
+"zh": "东部华侨城",
+"w": [
+114.28347,
+22.622758
+],
+"src": "osm",
+"id": "n7119295804",
+"kind": "place=suburb"
+},
+{
+"c": "shenzhen",
+"zh": "罗湖口岸",
+"w": [
+114.113311,
+22.530921
+],
+"src": "osm/wd",
+"id": "w189787553",
+"kind": "building=government"
+},
+{
+"c": "shenzhen",
+"zh": "福田口岸",
+"w": [
+114.064776,
+22.518319
+],
+"src": "osm/wd",
+"id": "w130965710",
+"kind": "building=yes"
+},
+{
+"c": "shenzhen",
+"zh": "深圳图书馆",
+"w": [
+114.052071,
+22.548595
+],
+"src": "osm/wd",
+"id": "w146867406",
+"kind": "amenity=library building=yes"
+},
+{
+"c": "shenzhen",
+"zh": "锦绣中华",
+"w": [
+113.983611,
+22.535
+],
+"src": "wd",
+"id": "Q3493681",
+"kind": "miniature park"
+},
+{
+"c": "shenzhen",
+"zh": "华侨城创意园",
+"w": [
+113.988621,
+22.541221
+],
+"src": "nom",
+"id": "w741581536",
+"kind": "landuse=commercial",
+"note": "ชื่อในแผนที่ 华侨城创意文化园"
+},
+{
+"c": "shenzhen",
+"zh": "蛇口",
+"w": [
+113.911,
+22.486
+],
+"src": "wd",
+"id": "Q3138761",
+"kind": "neighborhood"
+},
+{
+"c": "shenzhen",
+"zh": "太子湾",
+"w": [
+113.906861,
+22.476131
+],
+"src": "osm",
+"id": "n10111219606",
+"kind": "railway=station public_transport=station"
+},
+{
+"c": "shenzhen",
+"zh": "海岸城",
+"w": [
+113.93096,
+22.5203
+],
+"src": "wd",
+"id": "Q21010005",
+"kind": "shopping mall"
+},
+{
+"c": "shenzhen",
+"zh": "前海石公园",
+"w": [
+113.884433,
+22.529061
+],
+"src": "osm",
+"id": "w542328084",
+"kind": "leisure=park"
+},
+{
+"c": "shenzhen",
+"zh": "西涌",
+"w": [
+114.531,
+22.4793
+],
+"src": "wd",
+"id": "Q2202005",
+"kind": "tourist destination"
+},
+{
+"c": "shenzhen",
+"zh": "七娘山",
+"w": [
+114.543805,
+22.525095
+],
+"src": "osm/wd",
+"id": "n1554828611",
+"kind": "natural=peak"
+},
+{
+"c": "shenzhen",
+"zh": "沙头角",
+"w": [
+114.223851,
+22.554867
+],
+"src": "osm n6249255660",
+"kind": "closed city"
+},
+{
+"c": "shenzhen",
+"zh": "观澜版画村",
+"w": [
+114.086242,
+22.743912
+],
+"src": "osm",
+"id": "n12099326769",
+"kind": "tourism=attraction"
+},
+{
+"c": "shenzhen",
+"zh": "深圳大学",
+"w": [
+113.933684,
+22.539256
+],
+"src": "wd",
+"id": "Q1945756",
+"kind": "university"
+},
+{
+"c": "shenzhen",
+"zh": "深圳站",
+"w": [
+114.112115,
+22.534488
+],
+"src": "osm/wd",
+"id": "w174194694",
+"kind": "building=train_station"
+},
+{
+"c": "shenzhen",
+"zh": "深圳西站",
+"w": [
+113.902528,
+22.530961
+],
+"src": "osm/wd",
+"id": "w239166251",
+"kind": "building=train_station"
+},
+{
+"c": "shenzhen",
+"zh": "深圳东站",
+"w": [
+114.114066,
+22.605911
+],
+"src": "osm/wd",
+"id": "w759768370",
+"kind": "landuse=railway"
+},
+{
+"c": "shenzhen",
+"zh": "福永",
+"w": [
+113.832165,
+22.649912
+],
+"src": "osm",
+"id": "n279959213",
+"kind": ""
+},
+{
+"c": "shenzhen",
+"zh": "沙井",
+"w": [
+113.819401,
+22.733589
+],
+"src": "osm",
+"id": "n5214804366",
+"kind": "railway=station public_transport=station"
+},
+{
+"c": "shenzhen",
+"zh": "光明农场",
+"w": [
+113.956312,
+22.763367
+],
+"src": "nom",
+"id": "w1274564885",
+"kind": "tourism=attraction",
+"note": "ชื่อในแผนที่ 光明农场大观园"
+},
+{
+"c": "shenzhen",
+"zh": "深圳当代艺术馆",
+"w": [
+114.056699,
+22.548526
+],
+"src": "nom",
+"id": "w456331569",
+"kind": "tourism=museum",
+"note": "ชื่อในแผนที่ 深圳市当代艺术与城市规划馆"
+},
+{
+"c": "shenzhen",
+"zh": "皇岗口岸",
+"w": [
+114.070706,
+22.52495
+],
+"src": "osm/wd",
+"id": "n11436338787",
+"kind": ""
+},
+{
+"c": "shenzhen",
+"zh": "深圳湾口岸",
+"w": [
+113.944722,
+22.503889
+],
+"src": "osm/wd",
+"id": "Q5972370",
+"kind": "port of entry"
+},
+{
+"c": "hangzhou",
+"zh": "断桥",
+"w": [
+120.146756,
+30.260556
+],
+"src": "wd",
+"id": "Q11080709",
+"kind": "bridge"
+},
+{
+"c": "hangzhou",
+"zh": "千岛湖",
+"w": [
+118.99,
+29.609167
+],
+"src": "wd",
+"id": "Q2470528",
+"kind": "reservoir"
+},
+{
+"c": "hangzhou",
+"zh": "杭州东站",
+"w": [
+120.208376,
+30.293293
+],
+"src": "wd",
+"id": "Q5648115",
+"kind": "railway station"
+},
+{
+"c": "hangzhou",
+"zh": "杭州站",
+"w": [
+120.1784,
+30.246
+],
+"src": "wd",
+"id": "Q986404",
+"kind": "railway station"
+},
+{
+"c": "hangzhou",
+"zh": "杭州萧山国际机场",
+"w": [
+120.434444,
+30.229444
+],
+"src": "wd",
+"id": "Q1197691",
+"kind": "airport"
+},
+{
+"c": "hangzhou",
+"zh": "九溪",
+"w": [
+120.10873,
+30.21529
+],
+"src": "wd",
+"id": "Q10878956",
+"kind": "scenic route"
+},
+{
+"c": "hangzhou",
+"zh": "宝石山",
+"w": [
+120.141721,
+30.262595
+],
+"src": "wd",
+"id": "Q10949462",
+"kind": "hill"
+},
+{
+"c": "hangzhou",
+"zh": "乌镇",
+"w": [
+120.487959,
+30.742693
+],
+"src": "wd",
+"id": "Q1371343",
+"kind": "Chinese AAAAA-rated tourist attraction"
+},
+{
+"c": "hangzhou",
+"zh": "南浔古镇",
+"w": [
+120.424045,
+30.871898
+],
+"src": "nom",
+"id": "w293551882",
+"kind": "tourism=attraction",
+"note": "ชื่อในแผนที่ 南浔古镇景区"
+},
+{
+"c": "hangzhou",
+"zh": "莫干山",
+"w": [
+119.895112,
+30.600321
+],
+"src": "osm 莫干山镇",
+"kind": "mountain"
+},
+{
+"c": "hangzhou",
+"zh": "湖滨步行街",
+"w": [
+120.157123,
+30.256004
+],
+"src": "nom",
+"id": "r13161114",
+"kind": "highway=pedestrian"
+},
+{
+"c": "hangzhou",
+"zh": "白堤",
+"w": [
+120.143639,
+30.256944
+],
+"src": "wd",
+"id": "Q16935921",
+"kind": "cultural heritage of China"
+},
+{
+"c": "hangzhou",
+"zh": "孤山",
+"w": [
+120.1375,
+30.253
+],
+"src": "wd",
+"id": "Q10122551",
+"kind": "island"
+},
+{
+"c": "hangzhou",
+"zh": "飞来峰",
+"w": [
+120.100446,
+30.236564
+],
+"src": "wd",
+"id": "Q112136057",
+"kind": "mountain"
+},
+{
+"c": "hangzhou",
+"zh": "永福寺",
+"w": [
+120.092765,
+30.241966
+],
+"src": "nom",
+"id": "w1104396361",
+"kind": "amenity=place_of_worship"
+},
+{
+"c": "hangzhou",
+"zh": "三天竺",
+"w": [
+120.100808,
+30.238895
+],
+"src": "nom",
+"id": "n5596588564",
+"kind": "highway=bus_stop"
+},
+{
+"c": "hangzhou",
+"zh": "梅家坞",
+"w": [
+120.08198,
+30.20476
+],
+"src": "osm n5468906796",
+"kind": "village of the People's Republic of China"
+},
+{
+"c": "hangzhou",
+"zh": "钱塘江大桥",
+"w": [
+120.134556,
+30.195167
+],
+"src": "wd",
+"id": "Q53272",
+"kind": "beam bridge"
+},
+{
+"c": "hangzhou",
+"zh": "大兜路",
+"w": [
+120.142113,
+30.298989
+],
+"src": "nom",
+"id": "w424289924",
+"kind": "highway=unclassified"
+},
+{
+"c": "hangzhou",
+"zh": "浙江大学",
+"w": [
+120.081389,
+30.306111
+],
+"src": "wd 浙江大学紫金港校区 (ที่ตั้งหลัก)",
+"kind": "university"
+},
+{
+"c": "hangzhou",
+"zh": "浙江大学紫金港校区",
+"w": [
+120.081389,
+30.306111
+],
+"src": "wd",
+"id": "Q8071853",
+"kind": "campus"
+},
+{
+"c": "hangzhou",
+"zh": "中国美术学院",
+"w": [
+120.15587,
+30.2455
+],
+"src": "wd",
+"id": "Q985670",
+"kind": "art academy"
+},
+{
+"c": "hangzhou",
+"zh": "良渚文化村",
+"w": [
+120.024415,
+30.366916
+],
+"src": "nom",
+"id": "n12643193078",
+"kind": "highway=bus_stop"
+},
+{
+"c": "hangzhou",
+"zh": "武林夜市",
+"w": [
+120.156383,
+30.264423
+],
+"src": "nom",
+"id": "w1110202078",
+"kind": "landuse=retail"
+},
+{
+"c": "hangzhou",
+"zh": "湖滨银泰",
+"w": [
+120.158826,
+30.255668
+],
+"src": "nom",
+"id": "w1110196946",
+"kind": "landuse=retail",
+"note": "ชื่อในแผนที่ 湖滨银泰·IN77"
+},
+{
+"c": "hangzhou",
+"zh": "杭州奥体中心",
+"w": [
+120.229026,
+30.226275
+],
+"src": "nom",
+"id": "w895366837",
+"kind": "building=train_station",
+"note": "ชื่อในแผนที่ 奥体中心"
+},
+{
+"c": "hangzhou",
+"zh": "径山寺",
+"w": [
+119.760306,
+30.382867
+],
+"src": "wd",
+"id": "Q11070179",
+"kind": "Buddhist temple"
+},
+{
+"c": "hangzhou",
+"zh": "超山",
+"w": [
+120.212859,
+30.436052
+],
+"src": "wd",
+"id": "Q107528703",
+"kind": "hill"
+},
+{
+"c": "hangzhou",
+"zh": "塘栖古镇",
+"w": [
+120.17819,
+30.48021
+],
+"src": "nom",
+"id": "w1190865343",
+"kind": "tourism=theme_park",
+"note": "ชื่อในแผนที่ 运河·塘栖古镇"
+},
+{
+"c": "hangzhou",
+"zh": "桐庐",
+"w": [
+119.68732,
+29.7954
+],
+"src": "wd",
+"id": "Q261793",
+"kind": "county of China"
+},
+{
+"c": "hangzhou",
+"zh": "富阳",
+"w": [
+119.936944,
+30.05
+],
+"src": "wd",
+"id": "Q24841664",
+"kind": "former county of China"
+},
+{
+"c": "hangzhou",
+"zh": "青芝坞",
+"w": [
+120.117152,
+30.260115
+],
+"src": "nom",
+"id": "n13786457009",
+"kind": "place=neighbourhood"
+},
+{
+"c": "hangzhou",
+"zh": "满觉陇",
+"w": [
+120.122594,
+30.221237
+],
+"src": "nom",
+"id": "n5604066843",
+"kind": "highway=bus_stop"
+},
+{
+"c": "hangzhou",
+"zh": "虎跑",
+"w": [
+120.12981,
+30.2119
+],
+"src": "wd",
+"id": "Q839278",
+"kind": "urban park"
+},
+{
+"c": "hangzhou",
+"zh": "杭州西站",
+"w": [
+119.981721,
+30.300484
+],
+"src": "wd",
+"id": "Q24832739",
+"kind": "railway station"
+},
+{
+"c": "hangzhou",
+"zh": "杭州南站",
+"w": [
+120.29,
+30.174444
+],
+"src": "wd",
+"id": "Q5648134",
+"kind": "railway station"
+},
+{
+"c": "suzhou",
+"zh": "虎丘",
+"w": [
+120.576,
+31.3375
+],
+"src": "wd",
+"id": "Q8013177",
+"kind": "hill"
+},
+{
+"c": "suzhou",
+"zh": "苏州站",
+"w": [
+120.606,
+31.3306
+],
+"src": "wd",
+"id": "Q1045582",
+"kind": "railway station"
+},
+{
+"c": "suzhou",
+"zh": "苏州北站",
+"w": [
+120.639,
+31.4236
+],
+"src": "wd",
+"id": "Q5926126",
+"kind": "railway station"
+},
+{
+"c": "suzhou",
+"zh": "木渎古镇",
+"w": [
+120.50674,
+31.253012
+],
+"src": "osm tourism=attraction",
+"kind": "town of China"
+},
+{
+"c": "suzhou",
+"zh": "玄妙观",
+"w": [
+120.621944,
+31.314444
+],
+"src": "wd",
+"id": "Q1518088",
+"kind": "Taoist temple"
+},
+{
+"c": "suzhou",
+"zh": "苏州大学",
+"w": [
+120.635556,
+31.310833
+],
+"src": "wd",
+"id": "Q1639978",
+"kind": "university"
+},
+{
+"c": "suzhou",
+"zh": "诚品书店",
+"w": [
+120.705852,
+31.323402
+],
+"src": "nom",
+"id": "n4774952023",
+"kind": "shop=books"
+},
+{
+"c": "suzhou",
+"zh": "苏州中心",
+"w": [
+120.677494,
+31.316647
+],
+"src": "wd",
+"id": "Q48926504",
+"kind": "shopping center"
+},
+{
+"c": "suzhou",
+"zh": "月光码头",
+"w": [
+120.701634,
+31.322783
+],
+"src": "nom",
+"id": "w510640676",
+"kind": "landuse=retail"
+},
+{
+"c": "suzhou",
+"zh": "李公堤",
+"w": [
+120.684752,
+31.304706
+],
+"src": "nom",
+"id": "r10257135",
+"kind": "landuse=commercial"
+},
+{
+"c": "suzhou",
+"zh": "圆融时代广场",
+"w": [
+120.708444,
+31.32122
+],
+"src": "wd",
+"id": "Q4992527",
+"kind": "shopping center"
+},
+{
+"c": "suzhou",
+"zh": "苏州奥体中心",
+"w": [
+120.740144,
+31.31056
+],
+"src": "nom",
+"id": "n4625474492",
+"kind": "railway=station"
+},
+{
+"c": "suzhou",
+"zh": "天平山",
+"w": [
+120.4963,
+31.2893
+],
+"src": "wd",
+"id": "Q6579555",
+"kind": "mountain"
+},
+{
+"c": "suzhou",
+"zh": "灵岩山",
+"w": [
+120.497,
+31.2647
+],
+"src": "wd",
+"id": "Q14950537",
+"kind": "mountain"
+},
+{
+"c": "suzhou",
+"zh": "穹窿山",
+"w": [
+120.4237,
+31.2635
+],
+"src": "wd",
+"id": "Q3424833",
+"kind": "mountain"
+},
+{
+"c": "suzhou",
+"zh": "东山",
+"w": [
+120.40197,
+31.08697
+],
+"src": "wd",
+"id": "Q31853789",
+"kind": "town of China"
+},
+{
+"c": "suzhou",
+"zh": "西山",
+"w": [
+120.2781,
+31.12126
+],
+"src": "wd",
+"id": "Q863306",
+"kind": "island"
+},
+{
+"c": "suzhou",
+"zh": "石公山",
+"w": [
+120.290818,
+31.064728
+],
+"src": "nom",
+"id": "n10019930730",
+"kind": "tourism=attraction"
+},
+{
+"c": "suzhou",
+"zh": "太湖",
+"w": [
+120.15,
+31.166667
+],
+"src": "wd",
+"id": "Q140712",
+"kind": "lake"
+},
+{
+"c": "suzhou",
+"zh": "阳澄湖",
+"w": [
+120.769749,
+31.391096
+],
+"src": "osm natural=water",
+"kind": ""
+},
+{
+"c": "suzhou",
+"zh": "重元寺",
+"w": [
+120.780167,
+31.406813
+],
+"src": "wd",
+"id": "Q27963900",
+"kind": "Buddhist temple"
+},
+{
+"c": "suzhou",
+"zh": "同里",
+"w": [
+120.71429,
+31.159157
+],
+"src": "แอปเดิม 同里古镇",
+"kind": "town of China"
+},
+{
+"c": "suzhou",
+"zh": "周庄",
+"w": [
+120.84594,
+31.11508
+],
+"src": "แอปเดิม 周庄古镇景区",
+"kind": "town of China"
+},
+{
+"c": "suzhou",
+"zh": "千灯古镇",
+"w": [
+120.997088,
+31.268487
+],
+"src": "osm Qiandeng Old Town",
+"kind": "town of China"
+},
+{
+"c": "suzhou",
+"zh": "苏州乐园",
+"w": [
+120.464666,
+31.322569
+],
+"src": "nom",
+"id": "n4068304784",
+"kind": "railway=tram_stop"
+},
+{
+"c": "suzhou",
+"zh": "苏州园区站",
+"w": [
+120.7066,
+31.342597
+],
+"src": "wd",
+"id": "Q7651043",
+"kind": "railway station"
+},
+{
+"c": "suzhou",
+"zh": "苏州新区站",
+"w": [
+120.520289,
+31.373597
+],
+"src": "wd",
+"id": "Q6579534",
+"kind": "railway station"
+},
+{
+"c": "kunming",
+"zh": "昆明站",
+"w": [
+102.720833,
+25.0175
+],
+"src": "wd",
+"id": "Q5976618",
+"kind": "railway station"
+},
+{
+"c": "kunming",
+"zh": "昆明南站",
+"w": [
+102.860235,
+24.87312
+],
+"src": "wd",
+"id": "Q6444895",
+"kind": "railway station"
+},
+{
+"c": "kunming",
+"zh": "昆明长水国际机场",
+"w": [
+102.929167,
+25.101944
+],
+"src": "wd",
+"id": "Q1371636",
+"kind": "international airport"
+},
+{
+"c": "kunming",
+"zh": "斗南花市",
+"w": [
+102.785485,
+24.904369
+],
+"src": "nom",
+"id": "w1373678429",
+"kind": "building=commercial",
+"note": "ชื่อในแผนที่ 斗南花卉电子交易中心"
+},
+{
+"c": "kunming",
+"zh": "滇池海埂公园",
+"w": [
+102.659173,
+24.96273
+],
+"src": "nom",
+"id": "r16653638",
+"kind": "leisure=park",
+"note": "ชื่อในแผนที่ 海埂公园"
+},
+{
+"c": "kunming",
+"zh": "西山龙门",
+"w": [
+102.63902,
+24.95217
+],
+"src": "wd",
+"id": "Q97172989",
+"kind": "built structure"
+},
+{
+"c": "kunming",
+"zh": "黑龙潭",
+"w": [
+102.745263,
+25.139937
+],
+"src": "nom",
+"id": "n13615889625",
+"kind": "highway=bus_stop"
+},
+{
+"c": "kunming",
+"zh": "陆军讲武堂",
+"w": [
+102.699033,
+25.050818
+],
+"src": "nom",
+"id": "w24046825",
+"kind": "tourism=museum",
+"note": "ชื่อในแผนที่ 云南陆军讲武堂历史博物馆"
+},
+{
+"c": "kunming",
+"zh": "九乡溶洞",
+"w": [
+103.382047,
+25.070816
+],
+"src": "nom",
+"id": "n3951366782",
+"kind": "natural=cave_entrance",
+"note": "ชื่อในแผนที่ 九乡洞"
+},
+{
+"c": "kunming",
+"zh": "轿子雪山",
+"w": [
+102.864444,
+26.085556
+],
+"src": "wd",
+"id": "Q16241859",
+"kind": "mountain"
+},
+{
+"c": "kunming",
+"zh": "东川红土地",
+"w": [
+103.078918,
+25.937118
+],
+"src": "nom",
+"id": "w880074700",
+"kind": "tourism=attraction"
+},
+{
+"c": "kunming",
+"zh": "斗南",
+"w": [
+102.777114,
+24.899525
+],
+"src": "nom",
+"id": "n12145815131",
+"kind": "place=village"
+},
+{
+"c": "kunming",
+"zh": "呈贡",
+"w": [
+102.82076,
+24.88858
+],
+"src": "nom",
+"id": "r2723827",
+"kind": "boundary=administrative",
+"note": "ชื่อในแผนที่ 呈贡区"
+},
+{
+"c": "kunming",
+"zh": "大理古城",
+"w": [
+100.16108,
+25.69391
+],
+"src": "wd",
+"id": "Q126678744",
+"kind": "fortified town"
+},
+{
+"c": "kunming",
+"zh": "洱海",
+"w": [
+100.1875,
+25.763333
+],
+"src": "wd",
+"id": "Q83628",
+"kind": "lake"
+},
+{
+"c": "lijiang",
+"zh": "黑龙潭公园",
+"w": [
+100.240374,
+26.892259
+],
+"src": "nom",
+"id": "w43625312",
+"kind": "leisure=park"
+},
+{
+"c": "lijiang",
+"zh": "丽江站",
+"w": [
+100.25118,
+26.8143
+],
+"src": "wd",
+"id": "Q10877547",
+"kind": "railway station"
+},
+{
+"c": "lijiang",
+"zh": "丽江三义国际机场",
+"w": [
+100.245833,
+26.679167
+],
+"src": "wd",
+"id": "Q1431877",
+"kind": "airport"
+},
+{
+"c": "lijiang",
+"zh": "泸沽湖",
+"w": [
+100.7975,
+27.701389
+],
+"src": "wd",
+"id": "Q1351120",
+"kind": "lake"
+},
+{
+"c": "lijiang",
+"zh": "玉湖村",
+"w": [
+100.212627,
+27.014617
+],
+"src": "nom",
+"id": "n9189060713",
+"kind": "place=village"
+},
+{
+"c": "lijiang",
+"zh": "甘海子",
+"w": [
+100.256049,
+27.102176
+],
+"src": "nom",
+"id": "w1000080666",
+"kind": "landuse=commercial",
+"note": "ชื่อในแผนที่ 甘海子旅游集散港"
+},
+{
+"c": "lijiang",
+"zh": "冰川公园",
+"w": [
+100.224687,
+27.112107
+],
+"src": "nom",
+"id": "n13586969982",
+"kind": "highway=bus_stop"
+},
+{
+"c": "lijiang",
+"zh": "玉水寨",
+"w": [
+100.201281,
+27.001225
+],
+"src": "wd",
+"id": "Q6121398",
+"kind": "natural village"
+},
+{
+"c": "lijiang",
+"zh": "观音峡",
+"w": [
+100.27498,
+26.75693
+],
+"src": "nom",
+"id": "n9194953979",
+"kind": "highway=bus_stop"
+},
+{
+"c": "lijiang",
+"zh": "文海",
+"w": [
+100.163247,
+26.979297
+],
+"src": "wd",
+"id": "Q11080047",
+"kind": "lake"
+},
+{
+"c": "lijiang",
+"zh": "老君山",
+"w": [
+99.702199,
+26.627712
+],
+"src": "wd",
+"id": "Q6487898",
+"kind": "mountain"
+},
+{
+"c": "lijiang",
+"zh": "宝山石头城",
+"w": [
+100.4302,
+27.475011
+],
+"src": "wd",
+"id": "Q116695922",
+"kind": "village"
+},
+{
+"c": "lijiang",
+"zh": "七一街",
+"w": [
+100.234392,
+26.874414
+],
+"src": "nom",
+"id": "w995096056",
+"kind": "highway=pedestrian"
+},
+{
+"c": "lijiang",
+"zh": "现文巷",
+"w": [
+100.233233,
+26.874825
+],
+"src": "nom",
+"id": "w995096049",
+"kind": "highway=footway"
+},
+{
+"c": "lijiang",
+"zh": "大水车",
+"w": [
+100.232184,
+26.879475
+],
+"src": "nom",
+"id": "n9188820891",
+"kind": "tourism=artwork",
+"note": "ชื่อในแผนที่ 如家精选酒店（丽江古城大水车店）"
+},
+{
+"c": "lijiang",
+"zh": "白水台",
+"w": [
+100.032071,
+27.501883
+],
+"src": "wd",
+"id": "Q4848697",
+"kind": "travertine"
+},
+{
+"c": "lijiang",
+"zh": "香格里拉",
+"w": [
+99.70779,
+27.82511
+],
+"src": "wd",
+"id": "Q28826703",
+"kind": ""
+},
+{
+"c": "lijiang",
+"zh": "普达措",
+"w": [
+99.995278,
+27.825
+],
+"src": "wd",
+"id": "Q1010677",
+"kind": "Chinese AAAAA-rated tourist attraction"
+},
+{
+"c": "lijiang",
+"zh": "独克宗古城",
+"w": [
+99.7,
+27.811
+],
+"src": "wd",
+"id": "Q15621631",
+"kind": "human settlement"
+},
+{
+"c": "lijiang",
+"zh": "松赞林寺",
+"w": [
+99.70434,
+27.86355
+],
+"src": "wd",
+"id": "Q1493369",
+"kind": "monastery"
+},
+{
+"c": "lijiang",
+"zh": "梅里雪山",
+"w": [
+98.683333,
+28.438333
+],
+"src": "wd",
+"id": "Q1937211",
+"kind": "mountain range"
+},
+{
+"c": "lijiang",
+"zh": "里格半岛",
+"w": [
+100.750375,
+27.730037
+],
+"src": "nom",
+"id": "n265568821",
+"kind": "natural=cape"
+},
+{
+"c": "zhangjiajie",
+"zh": "张家界西站",
+"w": [
+110.45699,
+29.17086
+],
+"src": "wd",
+"id": "Q81060013",
+"kind": "railway station"
+},
+{
+"c": "zhangjiajie",
+"zh": "张家界站",
+"w": [
+110.482,
+29.1072
+],
+"src": "wd",
+"id": "Q11066900",
+"kind": "railway station"
+},
+{
+"c": "zhangjiajie",
+"zh": "张家界荷花国际机场",
+"w": [
+110.443333,
+29.103056
+],
+"src": "wd",
+"id": "Q1134280",
+"kind": "airport"
+},
+{
+"c": "zhangjiajie",
+"zh": "凤凰古城",
+"w": [
+109.6,
+27.9525
+],
+"src": "wd",
+"id": "Q132776323",
+"kind": "list of National Famous Historical and Cultu"
+},
+{
+"c": "zhangjiajie",
+"zh": "杨家界",
+"w": [
+110.39162,
+29.356117
+],
+"src": "nom",
+"id": "n4179821813",
+"kind": "amenity=bus_station"
+},
+{
+"c": "zhangjiajie",
+"zh": "芙蓉镇",
+"w": [
+109.956149,
+28.762096
+],
+"src": "osm place=town",
+"kind": "town of China"
+},
+{
+"c": "zhangjiajie",
+"zh": "乌龙寨",
+"w": [
+110.423594,
+29.363442
+],
+"src": "nom",
+"id": "n2696145964",
+"kind": "place=hamlet"
+},
+{
+"c": "zhangjiajie",
+"zh": "御笔峰",
+"w": [
+110.491266,
+29.382289
+],
+"src": "nom",
+"id": "n5047022821",
+"kind": "tourism=viewpoint",
+"note": "ชื่อในแผนที่ 砂岩石柱群 （御笔峰）"
+},
+{
+"c": "harbin",
+"zh": "哈尔滨太平国际机场",
+"w": [
+126.250328,
+45.623403
+],
+"src": "wd",
+"id": "Q1156786",
+"kind": "international airport"
+},
+{
+"c": "harbin",
+"zh": "太阳岛",
+"w": [
+126.585833,
+45.788611
+],
+"src": "wd",
+"id": "Q1960102",
+"kind": "island"
+},
+{
+"c": "harbin",
+"zh": "老道外",
+"w": [
+126.634329,
+45.779996
+],
+"src": "nom",
+"id": "n3500446565",
+"kind": "place=neighbourhood"
+},
+{
+"c": "harbin",
+"zh": "哈药六厂",
+"w": [
+126.698795,
+45.762975
+],
+"src": "nom",
+"id": "w1349187075",
+"kind": "leisure=park",
+"note": "ชื่อในแผนที่ 哈药集团制药六厂旧址旅游区"
+},
+{
+"c": "harbin",
+"zh": "亚布力",
+"w": [
+128.450208,
+44.781456
+],
+"src": "wd",
+"id": "Q1005993",
+"kind": "ski resort"
+},
+{
+"c": "harbin",
+"zh": "群力音乐公园",
+"w": [
+126.542353,
+45.747091
+],
+"src": "nom",
+"id": "w415938327",
+"kind": "leisure=park",
+"note": "ชื่อในแผนที่ 音乐公园"
+},
+{
+"c": "chengdu",
+"zh": "西村大院",
+"w": [
+104.000274,
+30.6732
+],
+"src": "nom",
+"id": "w772692985",
+"kind": "landuse=retail",
+"note": "ชื่อในแผนที่ 西村·贝森大院"
+},
+{
+"c": "chengdu",
+"zh": "西村·贝森大院",
+"w": [
+104.000274,
+30.6732
+],
+"src": "nom",
+"id": "w772692985",
+"kind": "landuse=retail",
+"note": "ชื่อในแผนที่ 西村·贝森大院"
+},
+{
+"c": "chengdu",
+"zh": "西村贝森大院",
+"w": [
+104.000274,
+30.6732
+],
+"src": "nom",
+"id": "w772692985",
+"kind": "landuse=retail"
+},
+{
+"c": "chengdu",
+"zh": "建设路小吃街",
+"w": [
+104.100417,
+30.673076
+],
+"src": "osm",
+"id": "w280715573",
+"kind": "highway=pedestrian",
+"note": "ชื่อในแผนที่ 建设巷"
+},
+{
+"c": "chengdu",
+"zh": "泰安古镇",
+"w": [
+103.48808,
+30.92336
+],
+"src": "osm/wd",
+"id": "Q142274537",
+"kind": "historic district"
+},
+{
+"c": "chengdu",
+"zh": "青城后山",
+"w": [
+103.48808,
+30.92336
+],
+"src": "osm/wd",
+"id": "Q142274537",
+"kind": "historic district",
+"note": "ชื่อในแผนที่ 泰安古镇"
+},
+{
+"c": "chengdu",
+"zh": "华兴正街",
+"w": [
+104.07733,
+30.661775
+],
+"src": "osm",
+"id": "w576538059",
+"kind": "highway=unclassified"
+},
+{
+"c": "chengdu",
+"zh": "电子科技大学沙河校区",
+"w": [
+104.098704,
+30.676488
+],
+"src": "wd",
+"id": "Q136750241",
+"kind": "satellite campus"
+},
+{
+"c": "chengdu",
+"zh": "电子科技大学清水河校区",
+"w": [
+103.930235,
+30.752919
+],
+"src": "wd",
+"id": "Q99284994",
+"kind": "campus"
+},
+{
+"c": "chengdu",
+"zh": "西南财经大学光华校区",
+"w": [
+104.012424,
+30.669494
+],
+"src": "nom",
+"id": "w404143705",
+"kind": "amenity=university"
+},
+{
+"c": "chengdu",
+"zh": "成都市图书馆",
+"w": [
+104.058326,
+30.655258
+],
+"src": "osm",
+"id": "w314874524",
+"kind": "amenity=library building=yes"
+},
+{
+"c": "chengdu",
+"zh": "成都图书馆",
+"w": [
+104.058326,
+30.655258
+],
+"src": "osm",
+"id": "w314874524",
+"kind": "amenity=library building=yes",
+"note": "ชื่อในแผนที่ 成都市图书馆"
+},
+{
+"c": "chengdu",
+"zh": "成都银泰中心",
+"w": [
+104.06718,
+30.587217
+],
+"src": "nom",
+"id": "w484309767",
+"kind": "landuse=commercial"
+},
+{
+"c": "chengdu",
+"zh": "银泰in99",
+"w": [
+104.06718,
+30.587217
+],
+"src": "nom",
+"id": "w484309767",
+"kind": "landuse=commercial",
+"note": "ชื่อในแผนที่ 银泰中心"
+},
+{
+"c": "chengdu",
+"zh": "金融城",
+"w": [
+104.061493,
+30.584942
+],
+"src": "osm",
+"id": "n8242891887",
+"kind": "railway=station public_transport=station"
+},
+{
+"c": "chengdu",
+"zh": "天府双塔",
+"w": [
+104.061493,
+30.584942
+],
+"src": "osm",
+"id": "n8242891887",
+"kind": "railway=station public_transport=station",
+"note": "ชื่อในแผนที่ 金融城"
+},
+{
+"c": "chengdu",
+"zh": "中国西部国际博览城",
+"w": [
+104.079101,
+30.42406
+],
+"src": "osm",
+"id": "r9681280",
+"kind": "amenity=exhibition_centre building=yes"
+},
+{
+"c": "chengdu",
+"zh": "西博城",
+"w": [
+104.079101,
+30.42406
+],
+"src": "osm",
+"id": "r9681280",
+"kind": "amenity=exhibition_centre building=yes",
+"note": "ชื่อในแผนที่ 中国西部国际博览城"
+},
+{
+"c": "chengdu",
+"zh": "成都露天音乐公园",
+"w": [
+104.076926,
+30.729013
+],
+"src": "osm",
+"id": "w740880871",
+"kind": "leisure=park"
+},
+{
+"c": "chengdu",
+"zh": "凤凰山体育公园",
+"w": [
+104.076,
+30.771
+],
+"src": "wd",
+"id": "Q123001701",
+"kind": "sports venue"
+},
+{
+"c": "chengdu",
+"zh": "桐梓林",
+"w": [
+104.064662,
+30.617744
+],
+"src": "osm",
+"id": "n5619295508",
+"kind": "railway=station public_transport=station"
+},
+{
+"c": "chengdu",
+"zh": "华西坝",
+"w": [
+104.066617,
+30.641794
+],
+"src": "osm",
+"id": "n4786875822",
+"kind": "tourism=attraction"
+},
+{
+"c": "chengdu",
+"zh": "元通古镇",
+"w": [
+103.622117,
+30.735623
+],
+"src": "osm",
+"id": "r20062385",
+"kind": "tourism=theme_park"
+},
+{
+"c": "chengdu",
+"zh": "三圣花乡",
+"w": [
+104.147758,
+30.578085
+],
+"src": "osm",
+"id": "w685389332",
+"kind": "tourism=attraction"
+},
+{
+"c": "chengdu",
+"zh": "三圣乡",
+"w": [
+104.147758,
+30.578085
+],
+"src": "osm",
+"id": "w685389332",
+"kind": "tourism=attraction",
+"note": "ชื่อในแผนที่ 三圣花乡"
+},
+{
+"c": "chengdu",
+"zh": "都江堰熊猫乐园",
+"w": [
+103.569822,
+30.86323
+],
+"src": "nom",
+"id": "w412698726",
+"kind": "tourism=zoo",
+"note": "ชื่อในแผนที่ 中华大熊猫苑"
+},
+{
+"c": "chengdu",
+"zh": "中华大熊猫苑",
+"w": [
+103.569822,
+30.86323
+],
+"src": "nom",
+"id": "w412698726",
+"kind": "tourism=zoo",
+"note": "ชื่อในแผนที่ 中华大熊猫苑"
+},
+{
+"c": "chengdu",
+"zh": "新津",
+"w": [
+103.806858,
+30.415734
+],
+"src": "osm/wd",
+"id": "n244082390",
+"kind": "place=city",
+"note": "ชื่อในแผนที่ 新津区"
+},
+{
+"c": "chengdu",
+"zh": "新津区",
+"w": [
+103.806858,
+30.415734
+],
+"src": "osm/wd",
+"id": "n244082390",
+"kind": "place=city"
+},
+{
+"c": "chengdu",
+"zh": "小金",
+"w": [
+102.36236,
+31.00128
+],
+"src": "wd",
+"id": "Q1169539",
+"kind": "county of China",
+"note": "ชื่อในแผนที่ 小金县"
+},
+{
+"c": "chengdu",
+"zh": "小金县",
+"w": [
+102.36236,
+31.00128
+],
+"src": "wd",
+"id": "Q1169539",
+"kind": "county of China"
+},
+{
+"c": "chengdu",
+"zh": "新都桥",
+"w": [
+101.491804,
+30.046713
+],
+"src": "osm/wd",
+"id": "n817325348",
+"kind": "place=town",
+"note": "ชื่อในแผนที่ 新都桥镇"
+},
+{
+"c": "chengdu",
+"zh": "新都桥镇",
+"w": [
+101.491804,
+30.046713
+],
+"src": "osm/wd",
+"id": "n817325348",
+"kind": "place=town"
+},
+{
+"c": "chengdu",
+"zh": "塔公草原",
+"w": [
+101.552051,
+30.337091
+],
+"src": "osm",
+"id": "r21297744",
+"kind": "natural=grassland"
+},
+{
+"c": "chengdu",
+"zh": "塔公",
+"w": [
+101.522966,
+30.319335
+],
+"src": "osm/wd",
+"id": "n289125614",
+"kind": "place=town",
+"note": "ชื่อในแผนที่ 塔公镇"
+},
+{
+"c": "chengdu",
+"zh": "塔公镇",
+"w": [
+101.522966,
+30.319335
+],
+"src": "osm/wd",
+"id": "n289125614",
+"kind": "place=town"
+},
+{
+"c": "chengdu",
+"zh": "塔公寺",
+"w": [
+101.520672,
+30.321434
+],
+"src": "wd",
+"id": "Q21017397",
+"kind": "cultural heritage of China"
+},
+{
+"c": "chengdu",
+"zh": "子梅垭口",
+"w": [
+101.72109,
+29.517889
+],
+"src": "osm",
+"id": "n710090121",
+"kind": "natural=saddle"
+},
+{
+"c": "chengdu",
+"zh": "墨石公园",
+"w": [
+101.540858,
+30.443128
+],
+"src": "nom",
+"id": "w404209578",
+"kind": "leisure=park"
+},
+{
+"c": "chengdu",
+"zh": "墨石公园景区",
+"w": [
+101.540858,
+30.443128
+],
+"src": "nom",
+"id": "w404209578",
+"kind": "leisure=park",
+"note": "ชื่อในแผนที่ 墨石公园景区"
+},
+{
+"c": "chengdu",
+"zh": "鱼子西",
+"w": [
+101.586091,
+30.212715
+],
+"src": "nom",
+"id": "n12291949129",
+"kind": "tourism=camp_site"
+},
+{
+"c": "chengdu",
+"zh": "折多山垭口",
+"w": [
+101.834695,
+30.089833
+],
+"src": "osm",
+"id": "n13092228801",
+"kind": "tourism=information"
+},
+{
+"c": "chengdu",
+"zh": "折多山",
+"w": [
+101.834695,
+30.089833
+],
+"src": "osm",
+"id": "n13092228801",
+"kind": "tourism=information",
+"note": "ชื่อในแผนที่ 折多山垭口"
+},
+{
+"c": "chengdu",
+"zh": "雅拉雪山",
+"w": [
+101.699816,
+30.380818
+],
+"src": "nom",
+"id": "n3324926374",
+"kind": "natural=peak"
+},
+{
+"c": "chengdu",
+"zh": "阆中古城",
+"w": [
+105.967965,
+31.577428
+],
+"src": "osm",
+"id": "w1537631773",
+"kind": "tourism=theme_park"
+},
+{
+"c": "chengdu",
+"zh": "阆中",
+"w": [
+105.967965,
+31.577428
+],
+"src": "osm",
+"id": "w1537631773",
+"kind": "tourism=theme_park",
+"note": "ชื่อในแผนที่ 阆中古城"
+},
+{
+"c": "chengdu",
+"zh": "中天楼",
+"w": [
+105.964209,
+31.578932
+],
+"src": "osm",
+"id": "n11773114569",
+"kind": "tourism=attraction"
+},
+{
+"c": "chengdu",
+"zh": "川主寺",
+"w": [
+103.625142,
+32.783456
+],
+"src": "osm",
+"id": "n1475113683",
+"kind": "place=town",
+"note": "ชื่อในแผนที่ 川主寺镇"
+},
+{
+"c": "chengdu",
+"zh": "川主寺镇",
+"w": [
+103.625142,
+32.783456
+],
+"src": "osm",
+"id": "n1475113683",
+"kind": "place=town"
+},
+{
+"c": "chengdu",
+"zh": "松潘古城",
+"w": [
+103.595811,
+32.639841
+],
+"src": "osm",
+"id": "w519012579",
+"kind": "tourism=attraction landuse=residential",
+"note": "ชื่อในแผนที่ 松州古城"
+},
+{
+"c": "chengdu",
+"zh": "松州古城",
+"w": [
+103.595811,
+32.639841
+],
+"src": "osm",
+"id": "w519012579",
+"kind": "tourism=attraction landuse=residential"
+},
+{
+"c": "chengdu",
+"zh": "松潘",
+"w": [
+103.595811,
+32.639841
+],
+"src": "osm",
+"id": "w519012579",
+"kind": "tourism=attraction landuse=residential",
+"note": "ชื่อในแผนที่ 松州古城"
+},
+{
+"c": "chengdu",
+"zh": "花湖",
+"w": [
+102.825018,
+33.921613
+],
+"src": "osm",
+"id": "w1092139491",
+"kind": "tourism=attraction",
+"note": "ชื่อในแผนที่ 若尔盖花湖"
+},
+{
+"c": "chengdu",
+"zh": "若尔盖花湖",
+"w": [
+102.825018,
+33.921613
+],
+"src": "osm",
+"id": "w1092139491",
+"kind": "tourism=attraction"
+},
+{
+"c": "chengdu",
+"zh": "黄河九曲第一湾",
+"w": [
+102.469936,
+33.47921
+],
+"src": "osm",
+"id": "w1092139506",
+"kind": "tourism=attraction leisure=nature_reserve"
+},
+{
+"c": "chengdu",
+"zh": "黄河第一湾",
+"w": [
+102.469936,
+33.47921
+],
+"src": "osm",
+"id": "w1092139506",
+"kind": "tourism=attraction leisure=nature_reserve",
+"note": "ชื่อในแผนที่ 黄河九曲第一湾"
+},
+{
+"c": "chengdu",
+"zh": "唐克",
+"w": [
+102.467544,
+33.411225
+],
+"src": "nom",
+"id": "n3871384227",
+"kind": "place=town"
+},
+{
+"c": "chongqing",
+"zh": "酉阳桃花源",
+"w": [
+108.757704,
+28.843553
+],
+"src": "nom",
+"id": "r12284308",
+"kind": "boundary=administrative"
+},
+{
+"c": "chongqing",
+"zh": "酉阳",
+"w": [
+108.76471,
+28.84441
+],
+"src": "wd",
+"id": "Q1331332",
+"kind": "autonomous county"
+},
+{
+"c": "chongqing",
+"zh": "南山一棵树观景台",
+"w": [
+106.598882,
+29.547944
+],
+"src": "osm",
+"id": "w249650423",
+"kind": "tourism=viewpoint building=yes",
+"note": "ชื่อในแผนที่ 一棵树观景台"
+},
+{
+"c": "chongqing",
+"zh": "四川美术学院黄桷坪校区",
+"w": [
+106.537572,
+29.491413
+],
+"src": "nom",
+"id": "w266763947",
+"kind": "amenity=university"
+},
+{
+"c": "chongqing",
+"zh": "四川美术学院虎溪校区",
+"w": [
+106.293704,
+29.605566
+],
+"src": "nom",
+"id": "w412515702",
+"kind": "amenity=university"
+},
+{
+"c": "chongqing",
+"zh": "两江国际影视城",
+"w": [
+106.819094,
+29.687237
+],
+"src": "osm",
+"id": "w1111528596",
+"kind": "landuse=commercial"
+},
+{
+"c": "chongqing",
+"zh": "两江影视城",
+"w": [
+106.819094,
+29.687237
+],
+"src": "osm",
+"id": "w1111528596",
+"kind": "landuse=commercial",
+"note": "ชื่อในแผนที่ 两江国际影视城"
+},
+{
+"c": "chongqing",
+"zh": "南坪步行街",
+"w": [
+106.565592,
+29.528398
+],
+"src": "osm",
+"id": "w230692049",
+"kind": "shop=mall building=commercial",
+"note": "ชื่อในแผนที่ 南坪万达广场"
+},
+{
+"c": "chongqing",
+"zh": "南坪",
+"w": [
+106.56452,
+29.5341
+],
+"src": "wd",
+"id": "Q10907204",
+"kind": "subdistrict in China"
+},
+{
+"c": "chongqing",
+"zh": "重庆国际博览中心",
+"w": [
+106.541626,
+29.719411
+],
+"src": "nom",
+"id": "n11252183158",
+"kind": "railway=station",
+"note": "ชื่อในแผนที่ 国博中心"
+},
+{
+"c": "chongqing",
+"zh": "重庆国博中心",
+"w": [
+106.541626,
+29.719411
+],
+"src": "nom",
+"id": "n11252183158",
+"kind": "railway=station"
+},
+{
+"c": "chongqing",
+"zh": "国泰艺术中心",
+"w": [
+106.577109,
+29.560152
+],
+"src": "wd",
+"id": "Q85884867",
+"kind": "art museum",
+"note": "ชื่อในแผนที่ 重庆美术馆"
+},
+{
+"c": "chongqing",
+"zh": "重庆美术馆",
+"w": [
+106.577109,
+29.560152
+],
+"src": "wd",
+"id": "Q85884867",
+"kind": "art museum"
+},
+{
+"c": "chongqing",
+"zh": "龙湖时代天街",
+"w": [
+106.506403,
+29.539848
+],
+"src": "nom",
+"id": "n12249097578",
+"kind": "amenity=restaurant",
+"note": "ชื่อในแผนที่ 林食天便当(时代天街店)"
+},
+{
+"c": "chongqing",
+"zh": "时代天街",
+"w": [
+106.506403,
+29.539848
+],
+"src": "nom",
+"id": "n12249097578",
+"kind": "amenity=restaurant",
+"note": "ชื่อในแผนที่ 林食天便当(时代天街店)"
+},
+{
+"c": "chongqing",
+"zh": "重庆时代天街",
+"w": [
+106.506403,
+29.539848
+],
+"src": "nom",
+"id": "n12249097578",
+"kind": "amenity=restaurant",
+"note": "ชื่อในแผนที่ 林食天便当(时代天街店)"
+},
+{
+"c": "xian",
+"zh": "秦岭野生动物园",
+"w": [
+108.860574,
+34.048893
+],
+"src": "osm",
+"id": "w256930203",
+"kind": "tourism=zoo",
+"note": "ชื่อในแผนที่ 西安秦岭野生动物园"
+},
+{
+"c": "xian",
+"zh": "西安秦岭野生动物园",
+"w": [
+108.860574,
+34.048893
+],
+"src": "osm",
+"id": "w256930203",
+"kind": "tourism=zoo"
+},
+{
+"c": "xian",
+"zh": "赛格国际购物中心",
+"w": [
+108.943686,
+34.225239
+],
+"src": "osm",
+"id": "r19420522",
+"kind": "shop=mall building=commercial"
+},
+{
+"c": "xian",
+"zh": "小寨",
+"w": [
+108.943686,
+34.225239
+],
+"src": "osm",
+"id": "r19420522",
+"kind": "shop=mall building=commercial",
+"note": "ชื่อในแผนที่ 赛格国际购物中心"
+},
+{
+"c": "xian",
+"zh": "小寨赛格",
+"w": [
+108.943686,
+34.225239
+],
+"src": "osm",
+"id": "r19420522",
+"kind": "shop=mall building=commercial",
+"note": "ชื่อในแผนที่ 赛格国际购物中心"
+},
+{
+"c": "xian",
+"zh": "易俗大剧院",
+"w": [
+108.944811,
+34.262967
+],
+"src": "osm",
+"id": "w1465147194",
+"kind": "amenity=theatre building=yes"
+},
+{
+"c": "xian",
+"zh": "易俗社",
+"w": [
+108.944811,
+34.262967
+],
+"src": "osm",
+"id": "w1465147194",
+"kind": "amenity=theatre building=yes",
+"note": "ชื่อในแผนที่ 易俗大剧院"
+},
+{
+"c": "xian",
+"zh": "西安易俗社",
+"w": [
+108.944811,
+34.262967
+],
+"src": "osm",
+"id": "w1465147194",
+"kind": "amenity=theatre building=yes",
+"note": "ชื่อในแผนที่ 易俗大剧院"
+},
+{
+"c": "xian",
+"zh": "万寿八仙宫",
+"w": [
+108.975135,
+34.266495
+],
+"src": "nom",
+"id": "w967223622",
+"kind": "amenity=place_of_worship"
+},
+{
+"c": "xian",
+"zh": "八仙宫",
+"w": [
+108.975135,
+34.266495
+],
+"src": "nom",
+"id": "w967223622",
+"kind": "amenity=place_of_worship",
+"note": "ชื่อในแผนที่ 勅建万寿八仙宫"
+},
+{
+"c": "xian",
+"zh": "八仙庵",
+"w": [
+108.975135,
+34.266495
+],
+"src": "nom",
+"id": "w967223622",
+"kind": "amenity=place_of_worship",
+"note": "ชื่อในแผนที่ 勅建万寿八仙宫"
+},
+{
+"c": "xian",
+"zh": "西北大学太白校区",
+"w": [
+108.923217,
+34.249968
+],
+"src": "osm",
+"id": "w287278027",
+"kind": "amenity=university"
+},
+{
+"c": "xian",
+"zh": "西北大学长安校区",
+"w": [
+108.869826,
+34.146623
+],
+"src": "osm",
+"id": "w275396172",
+"kind": "amenity=university"
+},
+{
+"c": "xian",
+"zh": "袁家村",
+"w": [
+108.534074,
+34.590682
+],
+"src": "nom",
+"id": "w1087809798",
+"kind": "leisure=park",
+"note": "ชื่อในแผนที่ 袁家村-关中印象体验地"
+},
+{
+"c": "xian",
+"zh": "礼泉袁家村",
+"w": [
+108.534074,
+34.590682
+],
+"src": "nom",
+"id": "w1087809798",
+"kind": "leisure=park"
+},
+{
+"c": "xian",
+"zh": "未央宫",
+"w": [
+108.857222,
+34.304444
+],
+"src": "wd",
+"id": "Q3051521",
+"kind": "archaeological site"
+},
+{
+"c": "xian",
+"zh": "未央宫遗址",
+"w": [
+108.857222,
+34.304444
+],
+"src": "wd",
+"id": "Q3051521",
+"kind": "archaeological site",
+"note": "ชื่อในแผนที่ 未央宫"
+},
+{
+"c": "xian",
+"zh": "汉未央宫遗址",
+"w": [
+108.857222,
+34.304444
+],
+"src": "wd",
+"id": "Q3051521",
+"kind": "archaeological site",
+"note": "ชื่อในแผนที่ 未央宫"
+},
+{
+"c": "xian",
+"zh": "未央宫国家考古遗址公园",
+"w": [
+108.857222,
+34.304444
+],
+"src": "wd",
+"id": "Q3051521",
+"kind": "archaeological site",
+"note": "ชื่อในแผนที่ 未央宫"
+},
+{
+"c": "xian",
+"zh": "浐灞国家湿地公园",
+"w": [
+108.999722,
+34.421616
+],
+"src": "osm",
+"id": "r13957684",
+"kind": "leisure=park natural=grassland",
+"note": "ชื่อในแผนที่ 浐灞湿地公园"
+},
+{
+"c": "xian",
+"zh": "西安浐灞国家湿地公园",
+"w": [
+108.999722,
+34.421616
+],
+"src": "osm",
+"id": "r13957684",
+"kind": "leisure=park natural=grassland",
+"note": "ชื่อในแผนที่ 浐灞湿地公园"
+},
+{
+"c": "xian",
+"zh": "西安奥体中心",
+"w": [
+109.020948,
+34.377828
+],
+"src": "osm/wd",
+"id": "w979831217",
+"kind": "leisure=stadium"
+},
+{
+"c": "xian",
+"zh": "奥体中心",
+"w": [
+109.020948,
+34.377828
+],
+"src": "osm/wd",
+"id": "w979831217",
+"kind": "leisure=stadium",
+"note": "ชื่อในแผนที่ 西安奥体中心"
+},
+{
+"c": "xian",
+"zh": "长安大学渭水校区",
+"w": [
+108.897544,
+34.37162
+],
+"src": "osm",
+"id": "w271773865",
+"kind": "amenity=university"
+},
+{
+"c": "xian",
+"zh": "长安大学本部",
+"w": [
+108.952879,
+34.234383
+],
+"src": "nom",
+"id": "w379492031",
+"kind": "amenity=university"
+},
+{
+"c": "xian",
+"zh": "西安电子科技大学北校区",
+"w": [
+108.913242,
+34.233979
+],
+"src": "nom",
+"id": "w162542040",
+"kind": "amenity=university"
+},
+{
+"c": "beijing",
+"zh": "鼓楼东大街",
+"w": [
+116.39427,
+39.93941
+],
+"src": "osm/wd",
+"id": "Q15931983",
+"kind": "thoroughfare"
+},
+{
+"c": "beijing",
+"zh": "鼓楼西大街",
+"w": [
+116.38087,
+39.943002
+],
+"src": "osm/wd",
+"id": "w24399553",
+"kind": "highway=secondary"
+},
+{
+"c": "beijing",
+"zh": "旧鼓楼大街",
+"w": [
+116.393951,
+39.944616
+],
+"src": "osm/wd",
+"id": "Q11087017",
+"kind": "street"
+},
+{
+"c": "beijing",
+"zh": "颐和园东宫门",
+"w": [
+116.281075,
+39.997874
+],
+"src": "wd",
+"id": "Q10870031",
+"kind": "",
+"note": "ชื่อในแผนที่ 东宫门"
+},
+{
+"c": "beijing",
+"zh": "黄花城水长城",
+"w": [
+116.29536,
+40.411539
+],
+"src": "osm",
+"id": "w859712950",
+"kind": "leisure=nature_reserve",
+"note": "ชื่อในแผนที่ 黄花城水长城旅游区"
+},
+{
+"c": "beijing",
+"zh": "黄花城水长城旅游区",
+"w": [
+116.29536,
+40.411539
+],
+"src": "osm",
+"id": "w859712950",
+"kind": "leisure=nature_reserve"
+},
+{
+"c": "beijing",
+"zh": "青龙湖公园",
+"w": [
+116.082252,
+39.79531
+],
+"src": "osm",
+"id": "r9237440",
+"kind": "leisure=park"
+},
+{
+"c": "shanghai",
+"zh": "1933老场坊",
+"w": [
+121.487751,
+31.256553
+],
+"src": "nom",
+"id": "w131469476",
+"kind": "building=yes",
+"note": "ชื่อในแผนที่ 1933"
+},
+{
+"c": "shanghai",
+"zh": "上海1933老场坊",
+"w": [
+121.487751,
+31.256553
+],
+"src": "nom",
+"id": "w131469476",
+"kind": "building=yes",
+"note": "ชื่อในแผนที่ 1933"
+},
+{
+"c": "shanghai",
+"zh": "北外滩",
+"w": [
+121.49173,
+31.247982
+],
+"src": "nom",
+"id": "n11343520317",
+"kind": "amenity=cafe",
+"note": "ชื่อในแผนที่ 北外滩滨江"
+},
+{
+"c": "shanghai",
+"zh": "北外滩滨江",
+"w": [
+121.49173,
+31.247982
+],
+"src": "nom",
+"id": "n11343520317",
+"kind": "amenity=cafe"
+},
+{
+"c": "shanghai",
+"zh": "北外滩来福士",
+"w": [
+121.502611,
+31.254722
+],
+"src": "wd",
+"id": "Q114727480",
+"kind": ""
+},
+{
+"c": "shanghai",
+"zh": "川沙公园",
+"w": [
+121.696651,
+31.192919
+],
+"src": "osm",
+"id": "w727185851",
+"kind": "leisure=park"
+},
+{
+"c": "shanghai",
+"zh": "广富林遗址",
+"w": [
+121.190513,
+31.063559
+],
+"src": "osm/wd",
+"id": "n4881024689",
+"kind": "historic=archaeological_site"
+},
+{
+"c": "shanghai",
+"zh": "广富林文化遗址",
+"w": [
+121.190513,
+31.063559
+],
+"src": "osm/wd",
+"id": "n4881024689",
+"kind": "historic=archaeological_site",
+"note": "ชื่อในแผนที่ 广富林遗址"
+},
+{
+"c": "shanghai",
+"zh": "崇明东滩湿地公园",
+"w": [
+121.944885,
+31.519206
+],
+"src": "osm",
+"id": "w1016002075",
+"kind": "leisure=nature_reserve"
+},
+{
+"c": "shanghai",
+"zh": "东滩湿地公园",
+"w": [
+121.944885,
+31.519206
+],
+"src": "osm",
+"id": "w1016002075",
+"kind": "leisure=nature_reserve",
+"note": "ชื่อในแผนที่ 崇明东滩湿地公园"
+},
+{
+"c": "shanghai",
+"zh": "东滩湿地",
+"w": [
+121.944885,
+31.519206
+],
+"src": "osm",
+"id": "w1016002075",
+"kind": "leisure=nature_reserve",
+"note": "ชื่อในแผนที่ 崇明东滩湿地公园"
+},
+{
+"c": "shanghai",
+"zh": "上海环球港",
+"w": [
+121.408428,
+31.23612
+],
+"src": "nom",
+"id": "w298481570",
+"kind": "landuse=commercial"
+},
+{
+"c": "shanghai",
+"zh": "月星环球港",
+"w": [
+121.408428,
+31.23612
+],
+"src": "nom",
+"id": "w298481570",
+"kind": "landuse=commercial",
+"note": "ชื่อในแผนที่ 环球港购物中心"
+},
+{
+"c": "shanghai",
+"zh": "西塘古镇",
+"w": [
+120.889809,
+30.946065
+],
+"src": "osm",
+"id": "w1303203868",
+"kind": "tourism=theme_park leisure=park"
+},
+{
+"c": "shanghai",
+"zh": "西塘",
+"w": [
+120.889809,
+30.946065
+],
+"src": "osm",
+"id": "w1303203868",
+"kind": "tourism=theme_park leisure=park",
+"note": "ชื่อในแผนที่ 西塘古镇"
+},
+{
+"c": "hangzhou",
+"zh": "西塘古镇",
+"w": [
+120.889809,
+30.946065
+],
+"src": "osm",
+"id": "w1303203868",
+"kind": "tourism=theme_park leisure=park"
+},
+{
+"c": "hangzhou",
+"zh": "西塘",
+"w": [
+120.889809,
+30.946065
+],
+"src": "osm",
+"id": "w1303203868",
+"kind": "tourism=theme_park leisure=park",
+"note": "ชื่อในแผนที่ 西塘古镇"
+},
+{
+"c": "suzhou",
+"zh": "西塘古镇",
+"w": [
+120.889809,
+30.946065
+],
+"src": "osm",
+"id": "w1303203868",
+"kind": "tourism=theme_park leisure=park"
+},
+{
+"c": "suzhou",
+"zh": "西塘",
+"w": [
+120.889809,
+30.946065
+],
+"src": "osm",
+"id": "w1303203868",
+"kind": "tourism=theme_park leisure=park",
+"note": "ชื่อในแผนที่ 西塘古镇"
+},
+{
+"c": "guangzhou",
+"zh": "长隆旅游度假区",
+"w": [
+113.321218,
+23.003069
+],
+"src": "osm",
+"id": "n2702871754",
+"kind": "tourism=attraction"
+},
+{
+"c": "guangzhou",
+"zh": "广州长隆旅游度假区",
+"w": [
+113.321218,
+23.003069
+],
+"src": "osm",
+"id": "n2702871754",
+"kind": "tourism=attraction",
+"note": "ชื่อในแผนที่ 长隆旅游度假区"
+},
+{
+"c": "guangzhou",
+"zh": "长隆",
+"w": [
+113.321218,
+23.003069
+],
+"src": "osm",
+"id": "n2702871754",
+"kind": "tourism=attraction",
+"note": "ชื่อในแผนที่ 长隆旅游度假区"
+},
+{
+"c": "guangzhou",
+"zh": "南越王宫署",
+"w": [
+113.264779,
+23.129662
+],
+"src": "osm/wd",
+"id": "w288494693",
+"kind": "tourism=museum",
+"note": "ชื่อในแผนที่ 南越王宫博物馆"
+},
+{
+"c": "guangzhou",
+"zh": "南越王宫署遗址",
+"w": [
+113.264779,
+23.129662
+],
+"src": "osm/wd",
+"id": "w288494693",
+"kind": "tourism=museum",
+"note": "ชื่อในแผนที่ 南越王宫博物馆"
+},
+{
+"c": "guangzhou",
+"zh": "广州北站",
+"w": [
+113.199092,
+23.379627
+],
+"src": "osm/wd",
+"id": "w541288280",
+"kind": "building=train_station"
+},
+{
+"c": "guangzhou",
+"zh": "荔湾湖公园",
+"w": [
+113.227974,
+23.124232
+],
+"src": "osm/wd",
+"id": "w30678899",
+"kind": "leisure=park"
+},
+{
+"c": "shenzhen",
+"zh": "中国华润大厦",
+"w": [
+113.941611,
+22.517785
+],
+"src": "osm/wd",
+"id": "w529272473",
+"kind": "building=commercial"
+},
+{
+"c": "shenzhen",
+"zh": "春笋",
+"w": [
+113.941611,
+22.517785
+],
+"src": "osm/wd",
+"id": "w529272473",
+"kind": "building=commercial",
+"note": "ชื่อในแผนที่ 中国华润大厦"
+},
+{
+"c": "shenzhen",
+"zh": "西湾红树林公园",
+"w": [
+113.830972,
+22.592391
+],
+"src": "osm",
+"id": "r16078708",
+"kind": "leisure=park"
+},
+{
+"c": "shenzhen",
+"zh": "西湾红树林",
+"w": [
+113.830972,
+22.592391
+],
+"src": "osm",
+"id": "r16078708",
+"kind": "leisure=park",
+"note": "ชื่อในแผนที่ 西湾红树林公园"
+},
+{
+"c": "shenzhen",
+"zh": "东涌沙滩",
+"w": [
+114.577454,
+22.492526
+],
+"src": "osm",
+"id": "n9159985309",
+"kind": "highway=bus_stop public_transport=platform"
+},
+{
+"c": "shenzhen",
+"zh": "东涌海滩",
+"w": [
+114.577454,
+22.492526
+],
+"src": "osm",
+"id": "n9159985309",
+"kind": "highway=bus_stop public_transport=platform",
+"note": "ชื่อในแผนที่ 东涌沙滩"
+},
+{
+"c": "shenzhen",
+"zh": "东涌",
+"w": [
+114.577454,
+22.492526
+],
+"src": "osm",
+"id": "n9159985309",
+"kind": "highway=bus_stop public_transport=platform",
+"note": "ชื่อในแผนที่ 东涌沙滩"
+},
+{
+"c": "hangzhou",
+"zh": "吴山城隍阁",
+"w": [
+120.159932,
+30.238885
+],
+"src": "osm",
+"id": "w399030896",
+"kind": "tourism=attraction historic=building buildin",
+"note": "ชื่อในแผนที่ 城隍阁"
+},
+{
+"c": "hangzhou",
+"zh": "吴山",
+"w": [
+120.159932,
+30.238885
+],
+"src": "osm",
+"id": "w399030896",
+"kind": "tourism=attraction historic=building buildin",
+"note": "ชื่อในแผนที่ 城隍阁"
+},
+{
+"c": "hangzhou",
+"zh": "吴山广场",
+"w": [
+120.157815,
+30.24206
+],
+"src": "osm",
+"id": "w982160251",
+"kind": "building=train_station"
+},
+{
+"c": "hangzhou",
+"zh": "杭州来福士",
+"w": [
+120.2085,
+30.250778
+],
+"src": "wd",
+"id": "Q11102554",
+"kind": "skyscraper"
+},
+{
+"c": "hangzhou",
+"zh": "杭州市民中心",
+"w": [
+120.206306,
+30.248278
+],
+"src": "wd",
+"id": "Q11102497",
+"kind": "building of public administration"
+},
+{
+"c": "hangzhou",
+"zh": "钱江新城",
+"w": [
+120.206306,
+30.248278
+],
+"src": "wd",
+"id": "Q11102497",
+"kind": "building of public administration",
+"note": "ชื่อในแผนที่ 杭州市民中心"
+},
+{
+"c": "hangzhou",
+"zh": "城市阳台",
+"w": [
+120.212678,
+30.244175
+],
+"src": "osm",
+"id": "r8718551",
+"kind": "building=yes"
+},
+{
+"c": "hangzhou",
+"zh": "杭州城市阳台",
+"w": [
+120.212678,
+30.244175
+],
+"src": "osm",
+"id": "r8718551",
+"kind": "building=yes",
+"note": "ชื่อในแผนที่ 城市阳台"
+},
+{
+"c": "hangzhou",
+"zh": "新安江水电站",
+"w": [
+119.213904,
+29.483571
+],
+"src": "osm/wd",
+"id": "w184879657",
+"kind": "building=industrial waterway=dam"
+},
+{
+"c": "suzhou",
+"zh": "锦溪古镇",
+"w": [
+120.897111,
+31.183548
+],
+"src": "osm/wd",
+"id": "n3112959529",
+"kind": "place=town",
+"note": "ชื่อในแผนที่ 锦溪镇"
+},
+{
+"c": "suzhou",
+"zh": "锦溪镇",
+"w": [
+120.897111,
+31.183548
+],
+"src": "osm/wd",
+"id": "n3112959529",
+"kind": "place=town"
+},
+{
+"c": "suzhou",
+"zh": "锦溪",
+"w": [
+120.897111,
+31.183548
+],
+"src": "osm/wd",
+"id": "n3112959529",
+"kind": "place=town",
+"note": "ชื่อในแผนที่ 锦溪镇"
+},
+{
+"c": "suzhou",
+"zh": "双塔",
+"w": [
+120.629667,
+31.308861
+],
+"src": "wd",
+"id": "Q15926455",
+"kind": "pagoda",
+"note": "ชื่อในแผนที่ 罗汉院双塔"
+},
+{
+"c": "suzhou",
+"zh": "双塔市集",
+"w": [
+120.629667,
+31.308861
+],
+"src": "wd",
+"id": "Q15926455",
+"kind": "pagoda",
+"note": "ชื่อในแผนที่ 罗汉院双塔"
+},
+{
+"c": "suzhou",
+"zh": "沙家浜风景区",
+"w": [
+120.800403,
+31.556326
+],
+"src": "osm",
+"id": "w823328060",
+"kind": "leisure=park"
+},
+{
+"c": "suzhou",
+"zh": "沙家浜",
+"w": [
+120.800403,
+31.556326
+],
+"src": "osm",
+"id": "w823328060",
+"kind": "leisure=park",
+"note": "ชื่อในแผนที่ 沙家浜风景区"
+},
+{
+"c": "kunming",
+"zh": "国立西南联合大学旧址",
+"w": [
+102.69573,
+25.05913
+],
+"src": "wd",
+"id": "Q115176492",
+"kind": "cultural heritage of China"
+},
+{
+"c": "kunming",
+"zh": "西南联大旧址",
+"w": [
+102.69573,
+25.05913
+],
+"src": "wd",
+"id": "Q115176492",
+"kind": "cultural heritage of China",
+"note": "ชื่อในแผนที่ 国立西南联合大学旧址"
+},
+{
+"c": "kunming",
+"zh": "西南联合大学旧址",
+"w": [
+102.69573,
+25.05913
+],
+"src": "wd",
+"id": "Q115176492",
+"kind": "cultural heritage of China",
+"note": "ชื่อในแผนที่ 国立西南联合大学旧址"
+},
+{
+"c": "kunming",
+"zh": "云南师范大学",
+"w": [
+102.69757,
+25.05577
+],
+"src": "wd",
+"id": "Q2120272",
+"kind": "public university"
+},
+{
+"c": "kunming",
+"zh": "云南大学呈贡校区",
+"w": [
+102.851181,
+24.829718
+],
+"src": "nom",
+"id": "w287663050",
+"kind": "amenity=university"
+},
+{
+"c": "kunming",
+"zh": "圭山国家森林公园",
+"w": [
+103.59,
+24.64
+],
+"src": "wd",
+"id": "Q50356279",
+"kind": "nature reserve"
+},
+{
+"c": "lijiang",
+"zh": "狮子山公园",
+"w": [
+100.229366,
+26.8733
+],
+"src": "osm",
+"id": "w995072105",
+"kind": "leisure=park"
+},
+{
+"c": "lijiang",
+"zh": "狮子山",
+"w": [
+100.229366,
+26.8733
+],
+"src": "osm",
+"id": "w995072105",
+"kind": "leisure=park",
+"note": "ชื่อในแผนที่ 狮子山公园"
+},
+{
+"c": "lijiang",
+"zh": "大研古城",
+"w": [
+100.23571,
+26.873892
+],
+"src": "osm",
+"id": "w995072106",
+"kind": "tourism=attraction place=suburb landuse=resi",
+"note": "ชื่อในแผนที่ 丽江古城"
+},
+{
+"c": "lijiang",
+"zh": "大研古镇",
+"w": [
+100.23571,
+26.873892
+],
+"src": "osm",
+"id": "w995072106",
+"kind": "tourism=attraction place=suburb landuse=resi",
+"note": "ชื่อในแผนที่ 丽江古城"
+},
+{
+"c": "zhangjiajie",
+"zh": "72奇楼",
+"w": [
+110.450769,
+29.147573
+],
+"src": "nom",
+"id": "w1352953735",
+"kind": "tourism=theme_park"
+},
+{
+"c": "zhangjiajie",
+"zh": "七十二奇楼",
+"w": [
+110.450769,
+29.147573
+],
+"src": "nom",
+"id": "w1352953735",
+"kind": "tourism=theme_park",
+"note": "ชื่อในแผนที่ 72奇楼"
+},
+{
+"c": "zhangjiajie",
+"zh": "溪布老街",
+"w": [
+110.55243,
+29.347171
+],
+"src": "osm",
+"id": "w1350845340",
+"kind": "landuse=retail",
+"note": "ชื่อในแผนที่ 溪布街"
+},
+{
+"c": "zhangjiajie",
+"zh": "天门山索道",
+"w": [
+110.478483,
+29.114777
+],
+"src": "osm",
+"id": "n2706468456",
+"kind": "public_transport=station",
+"note": "ชื่อในแผนที่ 天门山索道下站"
+},
+{
+"c": "zhangjiajie",
+"zh": "天门山索道站",
+"w": [
+110.478483,
+29.114777
+],
+"src": "osm",
+"id": "n2706468456",
+"kind": "public_transport=station",
+"note": "ชื่อในแผนที่ 天门山索道下站"
+},
+{
+"c": "zhangjiajie",
+"zh": "天门山索道下站",
+"w": [
+110.478483,
+29.114777
+],
+"src": "osm",
+"id": "n2706468456",
+"kind": "public_transport=station"
+},
+{
+"c": "harbin",
+"zh": "731遗址",
+"w": [
+126.633177,
+45.606993
+],
+"src": "osm/wd",
+"id": "w760963004",
+"kind": "tourism=museum building=yes",
+"note": "ชื่อในแผนที่ 侵华日军第七三一部队罪证陈列馆"
+},
+{
+"c": "harbin",
+"zh": "七三一遗址",
+"w": [
+126.633177,
+45.606993
+],
+"src": "osm/wd",
+"id": "w760963004",
+"kind": "tourism=museum building=yes",
+"note": "ชื่อในแผนที่ 侵华日军第七三一部队罪证陈列馆"
+},
+{
+"c": "harbin",
+"zh": "731部队遗址",
+"w": [
+126.633177,
+45.606993
+],
+"src": "osm/wd",
+"id": "w760963004",
+"kind": "tourism=museum building=yes",
+"note": "ชื่อในแผนที่ 侵华日军第七三一部队罪证陈列馆"
+},
+{
+"c": "harbin",
+"zh": "中东铁路公园",
+"w": [
+126.623049,
+45.777142
+],
+"src": "osm",
+"id": "w625075475",
+"kind": "leisure=park"
+},
+{
+"c": "harbin",
+"zh": "中东铁路桥",
+"w": [
+126.618597,
+45.785
+],
+"src": "wd",
+"id": "Q15934729",
+"kind": "bridge",
+"note": "ชื่อในแผนที่ 滨洲铁路桥"
+},
+{
+"c": "harbin",
+"zh": "雪乡",
+"w": [
+128.202766,
+44.333097
+],
+"src": "osm",
+"id": "n11494326947",
+"kind": "tourism=attraction"
+},
+{
+"c": "harbin",
+"zh": "中国雪乡",
+"w": [
+128.202766,
+44.333097
+],
+"src": "osm",
+"id": "n11494326947",
+"kind": "tourism=attraction",
+"note": "ชื่อในแผนที่ 雪乡"
+},
+{
+"c": "harbin",
+"zh": "双峰林场",
+"w": [
+128.202766,
+44.333097
+],
+"src": "osm",
+"id": "n11494326947",
+"kind": "tourism=attraction",
+"note": "ชื่อในแผนที่ 雪乡"
+},
+{
+"c": "shanghai",
+"zh": "乌镇",
+"w": [
+120.48796,
+30.74269
+],
+"src": "wd",
+"id": "Q1371343",
+"kind": "Chinese AAAAA-rated tourist attraction"
+},
+{
+"c": "suzhou",
+"zh": "乌镇",
+"w": [
+120.48796,
+30.74269
+],
+"src": "wd",
+"id": "Q1371343",
+"kind": "Chinese AAAAA-rated tourist attraction"
+},
+{
+"c": "suzhou",
+"zh": "南浔古镇",
+"w": [
+120.42405,
+30.8719
+],
+"src": "nom",
+"id": "w293551882",
+"kind": "tourism=attraction"
+},
+{
+"c": "shanghai",
+"zh": "周庄",
+"w": [
+120.84594,
+31.11508
+],
+"src": "แอปเดิม 周庄古镇景区",
+"kind": "town of China"
+},
+{
+"c": "shanghai",
+"zh": "同里",
+"w": [
+120.71429,
+31.15916
+],
+"src": "แอปเดิม 同里古镇",
+"kind": "town of China"
+},
+{
+"c": "kunming",
+"zh": "云南大学",
+"w": [
+102.700043,
+25.057005
+],
+"src": "nom",
+"id": "云南大学东陆校区",
+"kind": "",
+"note": "ชื่อในแผนที่ 云南大学东陆校区"
+},
+{
+"c": "chengdu",
+"zh": "都江堰高铁站",
+"w": [
+103.63645,
+30.9595
+],
+"src": "osm/wd",
+"id": "都江堰站",
+"kind": "",
+"note": "ชื่อในแผนที่ 都江堰站"
+},
+{
+"c": "harbin",
+"zh": "巴洛克风情街",
+"w": [
+126.63629,
+45.7825
+],
+"src": "app",
+"id": "中华巴洛克街区",
+"kind": "",
+"note": "ชื่อในแผนที่ 中华巴洛克街区"
+}
+]

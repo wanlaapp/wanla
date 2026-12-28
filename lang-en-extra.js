@@ -1558,6 +1558,7 @@ Object.assign(LANG_EN, {
   "ใส่ชื่อที่พักด้วย": "Please enter the hotel name too",
   "อ่านตำแหน่งไม่ได้ ลองวางลิงก์ Amap/Google หรือพิกัด เช่น 30.657,104.066": "Could not read that location. Paste an Amap/Google link or coordinates such as 30.657,104.066",
   "เลือกที่เที่ยว": "Pick places",
+  "ย่าน/ถนน/สถานี": "Area/street/station",
   "ใกล้จุดล่าสุดของวัน": "Nearest to the day's last stop",
   "ใกล้ที่พัก": "Nearest to your stay",
   "ใกล้กลางเมือง": "Nearest to the city centre",

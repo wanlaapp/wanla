@@ -107,7 +107,7 @@ function findPlacesInText(text) {
       push({ city: c, tag: s.tag, name: s.name, zh: s.zh, en: s.en || "", desc: s.desc || "", ll: suggestLL(s) });
   }));
   Object.keys(typeof POI !== "undefined" ? POI : {}).forEach(c => POI[c].forEach(r => {
-    if (r[2] && r[2].length >= 3 && t.includes(r[2])) push({ city: c, tag: "see", name: r[4] || r[3] || r[2], zh: r[2], en: r[3] || "", desc: "", ll: GEO.wgs2gcj([r[0], r[1]]) });
+    if (r[2] && r[2].length >= 3 && t.includes(r[2]) && !(r[5] === "place" && /(?:站|机场|大学|学院|口岸)$/.test(r[2]))) push({ city: c, tag: "see", name: r[4] || r[3] || r[2], zh: r[2], en: r[3] || "", desc: "", ll: GEO.wgs2gcj([r[0], r[1]]) });
   }));
   return out.slice(0, 40);
 }
