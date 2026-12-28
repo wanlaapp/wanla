@@ -94,7 +94,7 @@ def nominatim():
         time.sleep(1.5)
 
 # 2.5) ที่อยู่ (ถนน + เลขที่) สำหรับร้านที่ไม่มีชื่อในแผนที่: เลขที่ตรง/ใกล้สุดบนถนนเดียวกัน · รายงานเป็น "ad" (ตรงเลข) "ad~" (เลขใกล้) "st" (กลางถนน)
-AD = re.compile(r"^(.*?(?:路|街|巷|子|大道|段))(\d+)?")
+AD = re.compile(r"^(.*?(?:路|街|巷子|巷|大道)(?:[东西南北中一二三四五]段)?)(\d+)?")
 def adkey(p):
     m = AD.match(p.get("ad") or ""); return (m[1], int(m[2]) if m and m[2] else 0) if m else (p.get("ad") or "", 0)
 def adhits(i, num, l, src):
