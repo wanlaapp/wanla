@@ -139,7 +139,7 @@ const TIKTOK_MAX_HOPS = 3;
 function parseSafeTikTokUrl(rawUrl: string): URL | null {
   try {
     const u = new URL(rawUrl);
-    if (u.protocol !== "https:") return null;
+    if (u.protocol !== "https:" || u.port || u.username || u.password) return null;
     if (!TIKTOK_SAFE_HOST_RE.test(u.hostname)) return null;
     return u;
   } catch {
@@ -285,8 +285,8 @@ function decodeHtmlEntities(s: string): string {
     .replace(/&#39;|&apos;/g, "'")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)));
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => { const cp = parseInt(h, 16); return cp >= 0x20 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff) ? String.fromCodePoint(cp) : m; })
+    .replace(/&#(\d+);/g, (m, d) => { const cp = parseInt(d, 10); return cp >= 0x20 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff) ? String.fromCodePoint(cp) : m; });
 }
 
 async function readTextLimited(res: Response, maxBytes: number): Promise<string> {
@@ -334,7 +334,7 @@ export async function fetchTikTokCaption(
   } catch {
     return empty;
   }
-  if (u.protocol !== "https:" || !TIKTOK_CAPTION_HOST_RE.test(u.hostname) || !TIKTOK_VIDEO_ID_RE.test(u.pathname)) {
+  if (u.protocol !== "https:" || u.port || u.username || u.password || !TIKTOK_CAPTION_HOST_RE.test(u.hostname) || !TIKTOK_VIDEO_ID_RE.test(u.pathname)) {
     return empty;
   }
 
@@ -674,11 +674,11 @@ export function scrubPII(input: string): string {
   );
   // 3. Thai 13-digit national ID (with or without spaces/dashes) & Chinese 18-digit ID
   s = s.replace(/\b\d[-\s]?\d{4}[-\s]?\d{5}[-\s]?\d{2}[-\s]?\d\b/g, "");
-  s = s.replace(/\b\d{17}[\dXx]\b/g, "");
-  // 4. Generic passport number pattern (1-2 uppercase letters + 7-8 digits)
-  s = s.replace(/\b[A-Z]{1,2}\d{7,8}\b/g, "");
-  // 5. Phone numbers (9+ digits with optional +/spaces/dashes/parens; preserves YYYY-MM-DD dates)
-  s = s.replace(/(?<!\d)(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?){2,4}\d{3,4}(?!\d)/g, (m) => {
+  s = s.replace(/\b\d{6}[-\s]?\d{8}[-\s]?\d{3}[\dXx]\b/g, "");
+  // 4. Generic passport number pattern (1-2 letters + optional space + 7-8 digits, case-insensitive)
+  s = s.replace(/\b[A-Z]{1,2}\s?\d{7,8}\b/gi, "");
+  // 5. Phone numbers (9+ digits incl. +66 (0)8x / +86 mobile; preserves YYYY-MM-DD dates)
+  s = s.replace(/(?<!\d)(?:\+\d{1,3}[\s.-]?(?:\(0\)[\s.-]?)?|\(\d{1,4}\)[\s.-]?)?(?:\(?\d{1,4}\)?[\s.-]?){2,4}\d{3,4}(?!\d)/g, (m) => {
     if (/^\d{4}-\d{2}-\d{2}$/.test(m.trim())) return m;
     const digits = m.replace(/\D/g, "");
     return digits.length >= 9 ? "" : m;
@@ -696,12 +696,42 @@ export function isThaiId(v: string): boolean {
   return (11 - (sum % 11)) % 10 === Number(d[12]);
 }
 
-/** Business phone (insurer hotline / hotel front desk) only: digits, +, spaces, dashes, parentheses. */
+/** Detect Thai personal mobiles (incl. +66 (0)8x / 0066) and Chinese personal mobiles (incl. 0086). */
+function isPersonalMobileDigits(rawDigits: string): boolean {
+  const d = rawDigits.replace(/^00(?=\d{10,})/, "");
+  return /^(?:660?|0)[689]\d{8}$/.test(d) || /^(?:86)?1[3-9]\d{9}$/.test(d);
+}
+
+/** Business phone (insurer hotline / hotel front desk) only: rejects personal mobiles and 13/18-digit IDs. */
 function businessPhone(type: string, v: unknown): string {
   if (type !== "insurance" && type !== "hotel") return "";
   const s = str(v, 30).replace(/[^\d+()\s-]/g, "").trim();
-  const n = s.replace(/\D/g, "").length;
-  return n >= 3 && n <= 15 && !isThaiId(s) ? s : "";
+  const digits = s.replace(/\D/g, "");
+  const n = digits.length;
+  if (n < 3 || n > 15 || isThaiId(s) || n === 13 || n === 18) return "";
+  if (isPersonalMobileDigits(digits)) return "";
+  return s;
+}
+
+/** Reject IDs, passports, emails, and phone-shaped strings in ticket/insurance reference numbers. */
+export function sanitizeTicketRef(type: string, rawRef: unknown): string {
+  const refRaw = str(rawRef, 40).trim();
+  if (!refRaw || type === "visa" || /@/.test(refRaw)) return "";
+  const refDigits = refRaw.replace(/\D/g, "");
+  const refCompact = refRaw.replace(/[\s-]+/g, "");
+  // Thai 13-digit ID (valid or mistyped) & Chinese 18-digit ID (compact or dashed/spaced)
+  if (isThaiId(refRaw) || (/^[\d\s-]+$/.test(refRaw) && (refDigits.length === 13 || refDigits.length === 18))) return "";
+  if (/^\d{17}[\dXx]$/.test(refCompact) || /\b\d{6}[-\s]?\d{8}[-\s]?\d{3}[\dXx]\b/.test(refRaw)) return "";
+  if (/^(?:id|national\s*id|citizen\s*id|บัตร(?:ประชาชน)?|เลขบัตร)\s*[:#：\-]?\s*\d[\d\s-]*$/i.test(refRaw) && (refDigits.length === 13 || refDigits.length === 18)) return "";
+  // Passport pattern (optional prefix like "Passport" / "P:" + 1-2 letters + optional space + 7-8 digits)
+  if (/^(?:(?:passport|p)\s*[:#：\-]?\s*)?[A-Z]{1,2}\s?\d{7,8}$/i.test(refRaw)) return "";
+  // Phone numbers (Thai/Chinese personal mobiles incl. 660/0086, or formatted 9-15 digit phone)
+  if (isPersonalMobileDigits(refDigits)) return "";
+  if (/^[\s+().\-0-9]+$/.test(refRaw) && refDigits.length >= 9 && refDigits.length <= 15 && (/^[+0(]/.test(refRaw) || /[\s().-]/.test(refRaw))) return "";
+  if (type !== "insurance" && /^\d{13,}$/.test(refDigits)) return "";
+  // Preserve legitimate insurer policy codes (e.g. TA-12345678901234) that already cleared ID/passport/mobile checks
+  if (type === "insurance" && /^[A-Za-z]{2,6}[-/]\d{8,16}$/.test(refRaw) && refDigits.length !== 13 && refDigits.length !== 18) return refRaw;
+  return scrubPII(refRaw);
 }
 
 export function normalizeResult(
@@ -733,10 +763,8 @@ export function normalizeResult(
   if (kind === "ticket") {
     if (raw.is_ticket === false) return { error: "not_a_ticket" };
     const type = ALLOWED_TICKET_TYPES.has(String(raw.type)) ? String(raw.type) : "other";
-    const refRaw = str(raw.ref, 40);
-    // เลขกรมธรรม์ยาวเกิน 13 หลักได้ (ตัดเฉพาะเลขบัตรประชาชนไทยที่ checksum ถูก) · วีซ่าไม่เก็บเลข
-    const refDigits = refRaw.replace(/\D/g, "");
-    const refClean = type === "visa" || /@/.test(refRaw) || (type === "insurance" ? isThaiId(refRaw) : /^\d{13,}$/.test(refDigits)) ? "" : refRaw;
+    // เลขกรมธรรม์ยาวเกิน 13 หลักได้ (ตัดเลขบัตร/พาสปอร์ต/เบอร์โทร) · วีซ่าไม่เก็บเลข
+    const refClean = sanitizeTicketRef(type, raw.ref);
     const rawLegs = type === "flight" && Array.isArray(raw.legs) ? raw.legs : [];
     const legs = rawLegs
       .filter((l): l is Record<string, unknown> => !!l && typeof l === "object")
@@ -758,13 +786,13 @@ export function normalizeResult(
     const l0 = legs[0];
     const result: Record<string, unknown> = {
       type,
-      number: str(raw.number, 40) || (l0 ? l0.number : ""),
+      number: scrubPII(str(raw.number, 40)) || (l0 ? l0.number : ""),
       date: str(raw.date, 10) || (l0 ? l0.date : ""),
       time: str(raw.time, 8) || (l0 ? l0.time : ""),
       end_date: str(raw.end_date, 10) || (l0 ? l0.end_date : ""),
       end_time: str(raw.end_time, 8) || (l0 ? l0.end_time : ""),
-      from: str(raw.from, 60) || (l0 ? l0.from : ""),
-      to: str(raw.to, 60) || (l0 ? l0.to : ""),
+      from: scrubPII(str(raw.from, 60)) || (l0 ? l0.from : ""),
+      to: scrubPII(str(raw.to, 60)) || (l0 ? l0.to : ""),
       place_zh: scrubPII(str(raw.place_zh, 120)),
       from_zh: ["bus", "ferry", "train", "transfer", "car"].includes(type) ? scrubPII(str(raw.from_zh, 80)) : "",
       to_zh: ["bus", "ferry", "train", "transfer", "car"].includes(type) ? scrubPII(str(raw.to_zh, 80)) : "",
@@ -926,6 +954,11 @@ async function uploadClipToGeminiFiles(
   }
   const uploadUrl = startRes.headers.get("x-goog-upload-url");
   if (!uploadUrl) throw new Error("gemini_upload_no_url");
+  let uploadParsed: URL;
+  try { uploadParsed = new URL(uploadUrl); } catch { throw new Error("gemini_upload_bad_url"); }
+  if (uploadParsed.origin !== GEMINI_BASE || uploadParsed.port || uploadParsed.username || uploadParsed.password) {
+    throw new Error("gemini_upload_bad_url");
+  }
 
   const uploadHeaders: Record<string, string> = {
     "X-Goog-Upload-Offset": "0",
@@ -939,6 +972,7 @@ async function uploadClipToGeminiFiles(
   // Stream storageRes.body directly without buffering the entire 50MB file into RAM.
   const uploadRes = await fetchImpl(uploadUrl, {
     method: "POST",
+    redirect: "manual",
     headers: uploadHeaders,
     body: storageRes.body,
     signal: signalFor(deadlineMs),
@@ -961,12 +995,15 @@ async function uploadClipToGeminiFiles(
   };
 }
 
+const GEMINI_FILE_NAME_RE = /^files\/[A-Za-z0-9_-]{1,120}$/;
+
 async function waitForGeminiFileActive(
   env: WorkerEnv,
   fileName: string,
   deadlineMs: number,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ uri: string; durationSec: number | null }> {
+  if (!GEMINI_FILE_NAME_RE.test(fileName)) throw new Error("gemini_bad_file_name");
   while (Date.now() < deadlineMs - 1_000) {
     const res = await fetchImpl(`${GEMINI_BASE}/v1beta/${fileName}`, {
       headers: { "x-goog-api-key": env.geminiApiKey },
@@ -996,6 +1033,7 @@ async function waitForGeminiFileActive(
 }
 
 async function deleteGeminiFile(env: WorkerEnv, fileName: string, fetchImpl: typeof fetch = fetch): Promise<void> {
+  if (!GEMINI_FILE_NAME_RE.test(fileName)) return;
   try {
     await fetchImpl(`${GEMINI_BASE}/v1beta/${fileName}`, {
       method: "DELETE",
@@ -1249,6 +1287,35 @@ export async function processJob(
 
 /* ----- HTTP Handler ----- */
 
+const MAX_REQ_BYTES = 16_384;
+const AMAP_RATE_WINDOW_MS = 60_000;
+const AMAP_RATE_MAX = 20;
+const AMAP_RATE_LOG = new Map<string, number[]>();
+
+export function resetAmapRateLimit(): void {
+  AMAP_RATE_LOG.clear();
+}
+
+function takeAmapBurstSlot(userId: string): boolean {
+  const now = Date.now();
+  const cutoff = now - AMAP_RATE_WINDOW_MS;
+  if (AMAP_RATE_LOG.size > 1000) {
+    for (const [k, ts] of AMAP_RATE_LOG) {
+      const kept = ts.filter((t) => t > cutoff);
+      if (kept.length) AMAP_RATE_LOG.set(k, kept);
+      else AMAP_RATE_LOG.delete(k);
+    }
+  }
+  const recent = (AMAP_RATE_LOG.get(userId) || []).filter((t) => t > cutoff);
+  if (recent.length >= AMAP_RATE_MAX) {
+    AMAP_RATE_LOG.set(userId, recent);
+    return false;
+  }
+  recent.push(now);
+  AMAP_RATE_LOG.set(userId, recent);
+  return true;
+}
+
 export async function handleRequest(
   req: Request,
   envOverride?: WorkerEnv,
@@ -1265,11 +1332,11 @@ export async function handleRequest(
   }
 
   const env = envOverride || getEnv();
-  if (!env.supabaseUrl || !env.serviceRoleKey || !env.geminiApiKey) {
+  if (!env.supabaseUrl || !env.serviceRoleKey || !env.anonKey) {
     return jsonResponse({ error: "server_not_configured" }, 500, cors);
   }
 
-  // 1. Verify caller JWT via Supabase Auth
+  // 1. Verify caller JWT via Supabase Auth (fail-closed: never fall back to serviceRoleKey)
   const authHeader = req.headers.get("authorization") || "";
   const tokenMatch = authHeader.match(/^Bearer\s+(\S+)$/i);
   if (!tokenMatch) {
@@ -1280,7 +1347,7 @@ export async function handleRequest(
   const userRes = await fetchImpl(`${env.supabaseUrl}/auth/v1/user`, {
     headers: {
       Authorization: `Bearer ${jwt}`,
-      apikey: env.anonKey || env.serviceRoleKey,
+      apikey: env.anonKey,
     },
   });
   if (!userRes.ok) {
@@ -1293,16 +1360,85 @@ export async function handleRequest(
     return jsonResponse({ error: "unauthorized" }, 401, cors);
   }
 
-  // 2. Parse & validate job_id
+  // 2. Cap request body size (streaming, works without Content-Length) and parse plain-object JSON
+  const cl = req.headers.get("content-length");
+  if (cl && /^\d+$/.test(cl) && Number(cl) > MAX_REQ_BYTES) {
+    return jsonResponse({ error: "payload_too_large" }, 413, cors);
+  }
+  let rawBody = "";
+  if (req.body) {
+    const reader = req.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          total += value.byteLength;
+          if (total > MAX_REQ_BYTES) {
+            await reader.cancel().catch(() => {});
+            return jsonResponse({ error: "payload_too_large" }, 413, cors);
+          }
+          chunks.push(value);
+        }
+      }
+    } catch {
+      await reader.cancel().catch(() => {});
+      return jsonResponse({ error: "bad_json" }, 400, cors);
+    }
+    const merged = new Uint8Array(total);
+    let offset = 0;
+    for (const c of chunks) {
+      merged.set(c, offset);
+      offset += c.byteLength;
+    }
+    rawBody = new TextDecoder().decode(merged);
+  }
   let payload: { job_id?: unknown; retry_stale?: unknown; amap?: unknown };
   try {
-    payload = await req.json() as { job_id?: unknown; retry_stale?: unknown; amap?: unknown };
+    const parsed: unknown = JSON.parse(rawBody);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return jsonResponse({ error: "bad_json" }, 400, cors);
+    }
+    payload = parsed as { job_id?: unknown; retry_stale?: unknown; amap?: unknown };
   } catch {
     return jsonResponse({ error: "bad_json" }, 400, cors);
   }
-  if (payload && typeof payload.amap === "string") {
+  if (typeof payload.amap === "string") {
+    if (!takeAmapBurstSlot(userId)) {
+      return jsonResponse({ error: "rate_limited" }, 429, cors);
+    }
+    try {
+      const qRes = await fetchImpl(`${env.supabaseUrl}/rest/v1/rpc/amap_take`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${jwt}`,
+          apikey: env.anonKey,
+          "Content-Type": "application/json",
+        },
+        body: "{}",
+        signal: AbortSignal.timeout(4_000),
+      });
+      if (!qRes.ok) {
+        const qTxt = await qRes.text().catch(() => "");
+        if (qRes.status === 429 || /quota_day|quota_month|rate/i.test(qTxt)) {
+          return jsonResponse({ error: "rate_limited" }, 429, cors);
+        }
+        if (qRes.status === 404 || /PGRST202|42883/i.test(qTxt)) {
+          return jsonResponse({ error: "amap_not_enabled" }, 400, cors);
+        }
+        return jsonResponse({ error: "rate_limit_unavailable" }, 503, cors);
+      }
+      await qRes.body?.cancel().catch(() => {});
+    } catch {
+      return jsonResponse({ error: "rate_limit_unavailable" }, 503, cors);
+    }
     const hit = payload.amap.length <= 300 ? await resolveAmapLink(payload.amap, fetchImpl) : null;
     return hit ? jsonResponse({ ok: true, ...hit }, 200, cors) : jsonResponse({ error: "no_position" }, 422, cors);
+  }
+  if (!env.geminiApiKey) {
+    return jsonResponse({ error: "server_not_configured" }, 500, cors);
   }
   const jobId = typeof payload.job_id === "string" ? payload.job_id.trim() : "";
   if (!UUID_RE.test(jobId)) {

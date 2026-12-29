@@ -71,6 +71,7 @@ function wizFlight(t) {
   const sky = dst && typeof skyUrl === "function" ? skyUrl(o, dst, a, b, LANG) : "";
   return `<h3 class="wz-h">✈️ <span>ตั๋วเครื่องบิน</span></h3><p class="wz-p">ส่งรูปตั๋ว (เลือกหลายรูปได้) หรือกรอกเอง กด "🔄 + ต่อเครื่อง" ถ้ามีเปลี่ยนเครื่อง</p>
     <div class="acts" style="margin:0 0 10px;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านจากรูปตั๋ว (เลือกได้หลายรูป)<input type="file" accept="image/*" multiple id="wz-flimg" hidden></label><button class="btn" type="button" id="wz-imp"><span>📋 วางข้อความตั๋ว</span></button>${sky ? `<a class="btn wz-sky" href="${esc(sky)}" target="_blank" rel="noopener"><span>🔎 ค้นตั๋ว</span></a>` : ""}</div>
+    <p class="mut" style="font-size:15px;margin:0 0 8px;line-height:1.5">Google Gemini AI Free Tier (อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้) · ระบบพยายามลบรูปหลังอ่านเสร็จ · ควรปิดบังข้อมูลสำคัญก่อนส่ง (<a href="privacy.html">นโยบายความเป็นส่วนตัว</a>)</p>
     <div id="wz-flmsg"></div>
     ${legs.map((f, k) => `${k > 0 && typeof flLayoverHTML === "function" ? flLayoverHTML(legs[k - 1], f) : ""}${wizFlightBox(k, f, f._label || (legs.length === 2 && !legs.some(x => x._split) && legs[1].to === legs[0].from ? (k === 0 ? "ขาไป" : "ขากลับ") : "เที่ยวบิน " + (k + 1)), legs.length > 1)}`).join("")}
     <div class="acts" style="margin-top:8px"><button class="btn sm" type="button" id="wz-addleg">+ เพิ่มเที่ยวบิน</button></div>
@@ -190,6 +191,7 @@ function wizHotel(t) {
   const H = wizHo(t), many = H.list.length > 1;
   return `<h3 class="wz-h">🏨 <span>ที่พัก</span></h3><p class="wz-p">ส่งรูปใบจองให้ Gemini กรอกให้ (หลายแห่งได้) แอปใส่ที่พักให้ตรงคืนที่เข้าพัก และเก็บในหน้าการจองด้วย ข้ามไปก่อนก็ได้</p>
     <div class="acts" style="margin:0 0 10px;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านใบจองที่พักจากรูป<input type="file" accept="image/*" multiple id="wz-hoimg" hidden></label></div>
+    <p class="mut" style="font-size:15px;margin:0 0 8px;line-height:1.5">Google Gemini AI Free Tier (อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้) · ระบบพยายามลบรูปหลังอ่านเสร็จ · ควรปิดบังข้อมูลสำคัญก่อนส่ง (<a href="privacy.html">นโยบายความเป็นส่วนตัว</a>)</p>
     <div id="wz-homsg">${H.note ? `<div class="rv-ai-note" role="status">${esc(H.note)}</div>` : ""}${H.warn ? `<div class="warn" role="alert" style="margin-top:8px">${esc(H.warn)}</div>` : ""}</div>
     ${H.list.map((h, k) => `<fieldset class="wz-fl" data-ho="${k}"><legend class="wz-fl-h"><span>${many ? "ที่พัก " + (k + 1) : "ที่พัก"}</span>${many ? `<button type="button" class="btn sm ghost" data-ho-rm="${k}" aria-label="ลบที่พักนี้">✕</button>` : ""}</legend>
       <div class="wz-grid wz-ho">${WIZ_HO_F.map(([key, l, ty, ph]) => `<label class="${/^(title|nameZh|address|pos)$/.test(key) ? "w2" : ""}"><span>${l}</span><input class="fld" data-h="${key}" type="${ty}" value="${esc(h[key] || "")}" placeholder="${esc(ph)}" autocomplete="off"></label>`).join("")}</div></fieldset>`).join("")}

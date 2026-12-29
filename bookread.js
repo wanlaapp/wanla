@@ -136,7 +136,7 @@ function bookReadDialog(preload) {
     <div class="acts" style="margin:0 0 10px;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านจากรูป (เลือกได้หลายรูป)<input type="file" accept="image/*" multiple id="br-img" hidden></label><button class="btn" id="br-x">ปิด</button></div>
     <textarea class="note-box" id="br-txt" placeholder="วางข้อความจากอีเมลจอง เช่น Booking.com, Agoda, Trip.com, 12306, ตั๋วสายการบิน"></textarea>
     <div class="acts" style="margin-top:10px"><button class="btn" id="br-go">อ่านข้อความ (ในเครื่อง)</button></div>
-    <p class="mut" style="margin:8px 0 0;font-size:15px;line-height:1.5">รูปส่งให้ Google Gemini AI อ่าน (สมาชิก ต้องมีเน็ต · ราว 5–30 วินาที · ลบรูปหลังอ่าน) ส่วนข้อความอ่านในเครื่อง ไม่ส่งออกไปไหน</p>
+    <p class="mut" style="margin:8px 0 0;font-size:15px;line-height:1.5">รูปส่งให้ Google Gemini AI Free Tier อ่าน (สมาชิก ต้องมีเน็ต · ราว 5–30 วินาที · ระบบพยายามลบรูปหลังอ่านเสร็จ · Google อาจนำไปปรับปรุงโมเดลและให้ผู้ตรวจสอบอ่านได้ ควรปิดบังข้อมูลสำคัญก่อนส่ง · <a href="privacy.html">นโยบายความเป็นส่วนตัว</a>) ส่วนข้อความอ่านในเครื่อง ไม่ส่งออกไปไหน</p>
     <div id="br-res"></div>`);
   const $$ = id => document.getElementById(id);
   const readCurrentItems = () => {
@@ -200,7 +200,7 @@ function bookReadDialog(preload) {
     const box = $$("br-res");
     if (typeof aiqReadTicketPhotos !== "function") { toast("ระบบ AI ยังไม่พร้อม"); return; }
     stopped = false;
-    box.innerHTML = `<div class="br-wait" style="margin-top:12px" role="status"><span class="ai-spin" aria-hidden="true"></span><span id="br-sub">กำลังย่อรูปและส่งให้ Gemini…</span></div>`;
+    box.innerHTML = `<div class="br-wait" style="margin-top:12px" role="status"><span class="ai-spin" aria-hidden="true"></span><span id="br-sub">กำลังย่อรูปและส่งให้ Gemini…</span></div><p class="mut" style="font-size:15px;margin:6px 0 0;line-height:1.5">Google Gemini AI Free Tier (อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้) · ระบบพยายามลบรูปหลังอ่านเสร็จ · <a href="privacy.html">นโยบายความเป็นส่วนตัว</a></p>`;
     try {
       const res = await aiqReadTicketPhotos(files, { onStatus: t => { const s = $$("br-sub"); if (s) s.textContent = t; }, shouldStop: () => stopped || !$$("br-sub") });
       if (res.stopped) return;

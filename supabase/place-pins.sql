@@ -42,7 +42,7 @@ revoke all on function public._pp_m(double precision, double precision, double p
 -- นับการใช้ต่อวัน (นับทุกครั้งที่เรียก ไม่ใช่จำนวนแถวที่เหลือ จึงปักแล้วถอนวนไม่ได้ · เพิ่มทีละแถวแบบล็อก เรียกพร้อมกันก็ไม่หลุด)
 create table if not exists public.place_pin_usage (
   user_id uuid not null references auth.users(id) on delete cascade,
-  day date not null default current_date,
+  day date not null default timezone('Asia/Bangkok', now())::date,
   n int not null default 0,
   primary key (user_id, day)
 );
@@ -50,13 +50,13 @@ alter table public.place_pin_usage enable row level security;
 revoke all on public.place_pin_usage from public, anon, authenticated;
 create or replace function public._pp_take(p_max int) returns void
 language plpgsql security definer set search_path = '' as $$
-declare me uuid := auth.uid(); c int;
+declare me uuid := auth.uid(); today date := timezone('Asia/Bangkok', now())::date; c int;
 begin
   if me is null then raise exception 'not signed in'; end if;
-  insert into public.place_pin_usage as u (user_id, day, n) values (me, current_date, 1)
+  insert into public.place_pin_usage as u (user_id, day, n) values (me, today, 1)
   on conflict (user_id, day) do update set n = u.n + 1 returning n into c;
   if c > p_max then raise exception 'too_many_pins'; end if;
-  delete from public.place_pin_usage x where x.user_id = me and x.day < current_date - 7;
+  delete from public.place_pin_usage x where x.user_id = me and x.day < today - 7;
 end; $$;
 revoke all on function public._pp_take(int) from public, anon, authenticated;
 
@@ -122,7 +122,7 @@ declare me uuid := auth.uid();
 begin
   if me is null then raise exception 'not signed in'; end if;
   perform public._pp_take(200);
-  insert into public.place_pin_flags (user_id, city, key, lng, lat, updated_at) values (me, p_city, p_key, p_lng, p_lat, now())
+  insert into public.place_pin_flags (user_id, city, key, lng, lat, updated_at) values (me, p_city, p_key, round(p_lng::numeric, 6)::double precision, round(p_lat::numeric, 6)::double precision, now())
   on conflict (user_id, city, key) do update set lng = excluded.lng, lat = excluded.lat, updated_at = now();
   delete from public.place_pins x where x.user_id = me and x.city = p_city and x.key = p_key and public._pp_m(x.lng, x.lat, p_lng, p_lat) <= 120;
 end; $$;

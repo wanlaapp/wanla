@@ -1,5 +1,5 @@
 /* ตรวจความปลอดภัย ai-worker (supabase/functions/ai-worker) ด้วย fetch จำลอง ไม่ต่อเน็ต · ต้องใช้ Node 24 (อ่าน .ts ได้) */
-import { handleRequest, processJob, isAllowedOrigin, isSafeJobPath, normalizeResult, resolveAmapLink } from "../supabase/functions/ai-worker/index.ts";
+import { handleRequest, processJob, isAllowedOrigin, isSafeJobPath, normalizeResult, resolveAmapLink, resetAmapRateLimit, sanitizeTicketRef } from "../supabase/functions/ai-worker/index.ts";
 let bad = 0; const ok = (n, v) => { if (!v) { bad++; console.log("FAIL " + n); } };
 const A = "11111111-1111-4111-8111-111111111111", B = "22222222-2222-4222-8222-222222222222", J = "33333333-3333-4333-8333-333333333333";
 const env = { supabaseUrl: "https://x.supabase.co", serviceRoleKey: "svc", anonKey: "anon", geminiApiKey: "g", geminiModel: "m", geminiFallbackModel: "m2" };
@@ -80,5 +80,78 @@ ok("v143: legs ของที่ไม่ใช่เที่ยวบิน�
   const bus = normalizeResult("ticket", { is_ticket: true, type: "bus", from: "ทางออก B สถานีทดสอบ", from_zh: "测试地铁站B口", to: "X", to_zh: "测试山", date: "2099-01-01" }).result, htl = normalizeResult("ticket", { is_ticket: true, type: "hotel", place_zh: "H", from_zh: "x", date: "2099-01-01" }).result;
   ok("v164: ชื่อจีนของจุดขึ้นรถส่งต่อเฉพาะใบรถ · prompt สั่งเลือกจุดที่จอง", bus.from_zh === "测试地铁站B口" && bus.to_zh === "测试山" && htl.from_zh === "" && /PICK-UP POINT RULE/.test(src));
   ok("v164: near ถูกส่งต่อและตัดความยาว ไม่มี = ว่าง", pl[0].near.length === 60 && pl[1].near === "");
+}
+// v170: กรอง PII ระดับบน, ref, businessPhone มือถือ, rate-limit { amap }, body cap, anonKey fail-closed, amap ไม่ต้องใช้ GEMINI_API_KEY
+{
+  const T = o => normalizeResult("ticket", { is_ticket: true, ...o }).result;
+  const topScrub = T({ type: "ticket", number: "AB1234567 081-234-5678", from: "foo@bar.com BKK", to: "11010119900101123X CTU", date: "2027-01-01" });
+  ok("v170: ช่อง number/from/to ระดับบนผ่าน scrubPII", !/AB1234567|081-234-5678|@|11010119900101123X/.test(topScrub.number + topScrub.from + topScrub.to));
+  ok("v170: sanitizeTicketRef ตัดบัตรไทยผิด/จีน18หลัก/พาสปอร์ต/มือถือ และเก็บโค้ดจริง",
+    sanitizeTicketRef("insurance", "1-1017-00230-70-9") === "" &&
+    sanitizeTicketRef("insurance", "11010119900101123X") === "" &&
+    sanitizeTicketRef("flight", "AA1234567") === "" &&
+    sanitizeTicketRef("insurance", "081-234-5678") === "" &&
+    sanitizeTicketRef("insurance", "+66812345678") === "" &&
+    sanitizeTicketRef("hotel", "13800138000") === "" &&
+    sanitizeTicketRef("insurance", "TA-12345678901234") === "TA-12345678901234" &&
+    sanitizeTicketRef("flight", "PNR999") === "PNR999");
+  ok("v170: businessPhone ตัดมือถือส่วนตัวและเลข 13/18 หลัก แต่เก็บเบอร์สายด่วน",
+    T({ type: "insurance", place_zh: "X", hotline: "0812345678" }).hotline === "" &&
+    T({ type: "insurance", place_zh: "X", hotline: "+66812345678" }).hotline === "" &&
+    T({ type: "insurance", place_zh: "X", hotline: "+66 (0)81-234-5678" }).hotline === "" &&
+    T({ type: "insurance", place_zh: "X", hotline: "008613800138000" }).hotline === "" &&
+    T({ type: "hotel", place_zh: "X", hotline: "13800138000" }).hotline === "" &&
+    T({ type: "insurance", place_zh: "X", hotline: "1101700230709" }).hotline === "" &&
+    T({ type: "insurance", place_zh: "X", hotline: "+66 2 000 0000" }).hotline === "+66 2 000 0000" &&
+    T({ type: "hotel", place_zh: "X", hotline: "400-820-8888" }).hotline === "400-820-8888");
+  ok("v170 R1: sanitizeTicketRef ตัดรูปแบบพาสปอร์ต/บัตรมีขีด/คำนำหน้า/รหัสประเทศซ้อน",
+    ["110101-19900101-123X", "Passport AB1234567", "AB 1234567", "P:AB1234567", "ID: 1101700230709", "660812345678", "008613800138000"]
+      .every(v => sanitizeTicketRef("insurance", v) === "" && sanitizeTicketRef("flight", v) === ""));
+  const r1Scrub = T({ type: "ticket", place_zh: "X", note_th: "ab1234567 +66 (0)8-1234-5678 110101-19900101-123X", date: "2027-01-01" }).note_th;
+  ok("v170 R1: scrubPII ตัดพาสปอร์ตตัวเล็ก/+66 (0)/บัตรจีนมีขีด", !/ab1234567|1234-5678|110101/i.test(r1Scrub));
+  resetAmapRateLimit();
+  let amapHits = 0, rpcMode = "ok";
+  const amMock = async (u, o = {}) => {
+    const url = String(u);
+    if (url.includes("/auth/v1/user")) return o.headers.Authorization === "Bearer good" ? json({ id: A }) : json({}, 401);
+    if (url.includes("/rest/v1/rpc/amap_take")) {
+      if (rpcMode === "quota") return json({ message: "quota_day" }, 400);
+      if (rpcMode === "missing") return json({ code: "PGRST202", message: "not found" }, 404);
+      if (rpcMode === "err500") return json({ message: "db error" }, 500);
+      if (rpcMode === "throw") throw new Error("network down");
+      return new Response(null, { status: 204 });
+    }
+    if (url.includes("surl.amap.com")) { amapHits++; return new Response(null, { status: 302, headers: { location: "https://wb.amap.com/?p=B0,30.65,104.07,X" } }); }
+    return json({}, 404);
+  };
+  const noGemEnv = { ...env, geminiApiKey: "" };
+  const amCall = (b, e = noGemEnv) => handleRequest(new Request("https://f/ai-worker", { method: "POST", headers: { authorization: "Bearer good" }, body: typeof b === "string" ? b : JSON.stringify(b) }), e, amMock);
+  ok("v170: amap ใช้ได้แม้ไม่ตั้ง GEMINI_API_KEY", (await amCall({ amap: "https://surl.amap.com/abCD12" })).status === 200);
+  ok("v170: job ปกติยังคืน 500 เมื่อไม่มี GEMINI_API_KEY", (await amCall({ job_id: J })).status === 500);
+  ok("v170: ไม่มี anonKey = 500 (fail-closed)", (await amCall({ amap: "https://surl.amap.com/abCD12" }, { ...env, anonKey: "" })).status === 500);
+  ok("v170 R1: JSON null / array = 400", (await amCall("null")).status === 400 && (await amCall("[]")).status === 400);
+  ok("v170: body เกิน 16KB = 413", (await amCall(JSON.stringify({ pad: "x".repeat(17000) }))).status === 413);
+  let pulled = 0;
+  const stream = new ReadableStream({
+    pull(c) {
+      if (pulled >= 256) { c.close(); return; }
+      pulled++;
+      c.enqueue(new Uint8Array(4096));
+    }
+  });
+  const streamRes = await handleRequest(new Request("https://f/ai-worker", { method: "POST", headers: { authorization: "Bearer good" }, body: stream, duplex: "half" }), noGemEnv, amMock);
+  ok("v170 R1: streaming body ไม่มี Content-Length เกิน 16KB = 413 และหยุดอ่านเร็ว", streamRes.status === 413 && pulled <= 6);
+  amapHits = 0; rpcMode = "quota";
+  ok("v170: amap_take คืน quota_day = 429 และไม่ดึง surl.amap.com", (await amCall({ amap: "https://surl.amap.com/abCD12" })).status === 429 && amapHits === 0);
+  amapHits = 0; rpcMode = "missing";
+  ok("v170 R1: amap_take คืน 404/PGRST202 = 400 (fail-closed)", (await amCall({ amap: "https://surl.amap.com/abCD12" })).status === 400 && amapHits === 0);
+  amapHits = 0; rpcMode = "err500";
+  ok("v170 R1: amap_take คืน 500 = 503 (fail-closed)", (await amCall({ amap: "https://surl.amap.com/abCD12" })).status === 503 && amapHits === 0);
+  amapHits = 0; rpcMode = "throw";
+  ok("v170 R1: amap_take timeout/error = 503 (fail-closed)", (await amCall({ amap: "https://surl.amap.com/abCD12" })).status === 503 && amapHits === 0);
+  rpcMode = "ok"; resetAmapRateLimit();
+  let lastSt = 0; for (let i = 0; i < 21; i++) lastSt = (await amCall({ amap: "https://surl.amap.com/abCD12" })).status;
+  ok("v170: amap ยิงเกิน 20 ครั้ง/นาที = 429", lastSt === 429 && amapHits === 20);
+  resetAmapRateLimit();
 }
 console.log(bad ? `${bad} ล้มเหลว` : "ai-worker ผ่านทุกข้อ"); process.exit(bad ? 1 : 0);

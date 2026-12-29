@@ -1943,11 +1943,22 @@ Object.assign(LANG_EN, {
   "ใส่วันเช็กอินของที่พัก": "Add the check-in date",
   "วันเช็กเอาต์ต้องหลังวันเช็กอิน": "Check-out must be after check-in",
   "🔒 รหัสจอง เบอร์โทร ราคา และโน้ต เก็บในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ · ชื่อ วัน เวลา และที่อยู่ที่พัก จะลงแผนรายวันให้ (ซิงก์ตามบัญชีของคุณ)": "🔒 Booking codes, phone numbers, prices and notes stay on this device only · Names, dates, times and hotel addresses go into your daily plan (synced with your account)",
-  "⚠️ ช่วงต่อเครื่องยังขาด {*} กรอกเพิ่ม หรือส่งรูปหน้ารายละเอียดเที่ยวบินที่เห็นทุกขา": "⚠️ The connection is missing details. Fill them in, or send a photo of the flight details page that shows every leg",
+  "⚠️ ช่วงต่อเครื่องยังขาด {*} กรอกเพิ่ม หรือส่งรูปหน้ารายละเอียดเที่ยวบินที่เห็นทุกขา": "⚠️ The connection is missing {1}. Fill them in, or send a photo of the flight details page that shows every leg",
   "บริษัท/ผู้ให้บริการ": "Company / provider",
   "เบอร์ฉุกเฉิน/ติดต่อ": "Emergency / contact number",
   "เพิ่มในการจองแล้ว": "Added to bookings",
-  "ส่งรูปใบจองให้ Gemini กรอกให้ (หลายแห่งได้) แอปใส่ที่พักให้ตรงคืนที่เข้าพัก และเก็บในหน้าการจองด้วย ข้ามไปก่อนก็ได้": "Send booking photos and Gemini fills them in (several hotels are fine). Hotels go on the right nights and into your bookings. You can skip this"
+  "ส่งรูปใบจองให้ Gemini กรอกให้ (หลายแห่งได้) แอปใส่ที่พักให้ตรงคืนที่เข้าพัก และเก็บในหน้าการจองด้วย ข้ามไปก่อนก็ได้": "Send booking photos and Gemini fills them in (several hotels are fine). Hotels go on the right nights and into your bookings. You can skip this",
+  "กำลังย่อรูปและส่งให้ Gemini…": "Resizing photos and sending to Gemini…",
+  "ไม่พบเที่ยวบินในรูป ลองถ่ายให้ชัดเห็นเลขไฟลต์ สนามบิน และเวลา หรือกด \"📋 วางข้อความตั๋ว\"": "No flights found in the photos. Try a clearer shot showing the flight number, airports and times, or tap \"📋 Paste ticket text\"",
+  "✨ Gemini อ่านได้ {n} เที่ยวบิน (รวมต่อเครื่อง) ตรวจให้ถูกแล้วกด \"บันทึกและไปต่อ\"": "✨ Gemini read {1} flight(s) (including connections). Check the details and tap \"Save & continue\"",
+  "ไม่พบข้อมูลที่พักในรูปนี้ ลองถ่ายหน้าใบยืนยันที่เห็นชื่อโรงแรมและวันเช็กอิน": "No hotel details found in this photo. Try the confirmation page showing the hotel name and check-in date",
+  "✨ Gemini อ่านใบจองที่พักได้ {n} แห่ง ตรวจให้ถูกแล้วกด \"บันทึกและไปต่อ\"": "✨ Gemini read {1} hotel booking(s). Check the details and tap \"Save & continue\"",
+  "แบ่งหมุด/ยืนยันให้คนอื่นใช้ต่อ (ส่งเมือง ชื่อที่ พิกัด และรหัสบัญชีเพื่อนับคน ไม่แสดงว่าใครปัก)": "Share / confirm this pin for others (sends city, place name, coordinates and account ID to count votes; your identity is not shown)",
+  "ชื่อที่เพื่อนเห็น": "Name shown to friends",
+  "ชื่อเริ่มต้นมาจากอีเมล เปลี่ยนเป็นชื่อเล่นก่อนแชร์ได้": "Default name comes from your email. You can change it to a nickname before sharing",
+  "ชื่อเริ่มต้นมาจากอีเมล เปลี่ยนเป็นชื่อเล่นก่อนเข้าร่วมได้": "Default name comes from your email. You can change it to a nickname before joining",
+  "อ่านลิงก์บ่อยเกินไป รอสักครู่แล้วลองใหม่": "Too many link lookups. Please wait a moment and try again",
+  "ระบบอ่านลิงก์ขัดข้องชั่วคราว ลองใหม่อีกครั้งหรือแตะปักบนแผนที่": "Link reader is temporarily unavailable. Try again or tap to pin on the map"
 });
 /* v145 */
 Object.assign(LANG_EN, {
@@ -2208,4 +2219,23 @@ Object.assign(LANG_EN, {
   "⚠ ยังไม่รู้ตำแหน่งที่พัก เวลาเดินทางจึงไม่ครบ · แตะเพื่อปักหมุด": "⚠ Hotel location unknown, so travel times are incomplete · tap to pin",
   "ที่พักนี้ยังไม่มีชื่อจีน จึงค้นตำแหน่งให้ไม่ได้ ปักเองด้านล่างได้": "This hotel has no Chinese name yet, so it can't be searched. You can pin it yourself below",
   "วางลิงก์ Google Maps หรือพิกัดที่นี่": "Paste a Google Maps link or coordinates here"
+});
+/* v170: AI upload notices (Gemini Free Tier + best-effort deletion) */
+Object.assign(LANG_EN, {
+  "อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน {n} นาที / {n} MB · ระบบพยายามลบหลังอ่านเสร็จ เก็บแค่ผลลัพธ์": "Upload only clips you filmed or have the right to use · Max {1} min / {2} MB · The system tries to delete clips after reading and keeps only the result",
+  "Google Gemini AI Free Tier อาจนำข้อมูลไปปรับปรุงโมเดลและให้ผู้ตรวจสอบอ่านได้ หลีกเลี่ยงข้อมูลส่วนตัว/ใบหน้าผู้อื่น (": "Google Gemini AI Free Tier may use data to improve models and allow human reviewers to read it. Avoid personal info or other people's faces (",
+  ") · ปกติราว {n}–{n} วินาที": ") · Usually about {1}–{2} seconds",
+  "ถ่ายใหม่หรือเลือกรูป/ภาพหน้าจอได้ · ระบบพยายามลบรูปหลังอ่านเสร็จ · Google Gemini AI Free Tier อาจนำไปปรับปรุงโมเดลและให้ผู้ตรวจสอบอ่านได้ · กรองข้อมูลส่วนตัวบางส่วน (ไม่รับประกัน {n}%) — ปิดบังชื่อ/เลขบัตร/เบอร์โทรก่อนส่ง (": "Take a photo or choose a picture/screenshot · The system tries to delete photos after reading · Google Gemini AI Free Tier may use data to improve models and allow human reviewers to read it · Partial personal-info filtering (not {1}% guaranteed) — blur names, IDs and phone numbers before sending (",
+  "อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน {n} นาที / {n} MB · ระบบพยายามลบหลังอ่านเสร็จ · Google Gemini AI Free Tier อาจใช้ปรับปรุงโมเดลและให้ผู้ตรวจสอบอ่านได้ (": "Upload only clips you filmed or have the right to use · Max {1} min / {2} MB · The system tries to delete clips after reading · Google Gemini AI Free Tier may use data to improve models and allow human reviewers to read it (",
+  "📷 ส่งรูปใบจองหรือแคปหน้าจอยืนยัน (เลือกหลายรูปได้) ให้ Google Gemini AI อ่านแล้วกรอกให้ (สมาชิก ต้องมีเน็ต · ราว {n}–{n} วินาที) รูปถูกย่อและตัดตำแหน่ง GPS ในเครื่องก่อนส่ง และระบบพยายามลบหลังอ่านเสร็จ · Google AI Free Tier อาจนำข้อมูลไปปรับปรุงโมเดลและให้ผู้ตรวจสอบอ่านได้ ควรปิดบังข้อมูลสำคัญก่อนส่ง (": "📷 Send booking photos or confirmation screenshots (multiple allowed) for Google Gemini AI to read and fill in (members, internet required · about {1}–{2} seconds). Photos are resized with GPS stripped on your device, and the system tries to delete them after reading · Google AI Free Tier may use data to improve models and allow human reviewers to read it. Hide sensitive info before sending (",
+  ") · รหัสจอง เบอร์โทร และราคาที่บันทึกเก็บในเครื่องนี้เท่านั้น": ") · Saved booking codes, phone numbers and prices stay on this device only",
+  "ปกติราว {n}–{n} วินาที (Google Gemini AI Free Tier — อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้) · รูปถูกย่อและตัดตำแหน่ง GPS ในเครื่องก่อนส่ง และระบบพยายามลบหลังอ่านเสร็จ ·": "Usually about {1}–{2} seconds (Google Gemini AI Free Tier — may be used to improve models / read by human reviewers) · Photos are resized with GPS stripped on your device, and the system tries to delete them after reading ·",
+  "ปกติราว {n}–{n} วินาที (Google Gemini AI Free Tier — อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้) · ส่งหลายรูปได้ · ระบบพยายามลบรูปหลังอ่านเสร็จ ·": "Usually about {1}–{2} seconds (Google Gemini AI Free Tier — may be used to improve models / read by human reviewers) · Multiple photos supported · The system tries to delete photos after reading ·",
+  "รูปส่งให้ Google Gemini AI Free Tier อ่าน (สมาชิก ต้องมีเน็ต · ราว {n}–{n} วินาที · ระบบพยายามลบรูปหลังอ่านเสร็จ · Google อาจนำไปปรับปรุงโมเดลและให้ผู้ตรวจสอบอ่านได้ ควรปิดบังข้อมูลสำคัญก่อนส่ง ·": "Photos are read by Google Gemini AI Free Tier (members, internet required · about {1}–{2} seconds · the system tries to delete photos after reading · Google may use data to improve models and allow human reviewers to read it; hide sensitive info before sending ·",
+  ") ส่วนข้อความอ่านในเครื่อง ไม่ส่งออกไปไหน": ") Pasted text is read on this device and never sent",
+  "Google Gemini AI Free Tier (อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้) · ระบบพยายามลบรูปหลังอ่านเสร็จ ·": "Google Gemini AI Free Tier (may be used to improve models / read by human reviewers) · The system tries to delete photos after reading ·",
+  "Google Gemini AI Free Tier (อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้) · ระบบพยายามลบรูปหลังอ่านเสร็จ · ควรปิดบังข้อมูลสำคัญก่อนส่ง (": "Google Gemini AI Free Tier (may be used to improve models / read by human reviewers) · The system tries to delete photos after reading · Hide sensitive info before sending (",
+  "รองรับตั๋วที่มีต่อเครื่อง: ส่งรูปตั๋วให้ Google Gemini AI Free Tier อ่าน (ราว {n}–{n} วินาที · ระบบพยายามลบรูปหลังอ่านเสร็จ · อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้ ควรปิดบังข้อมูลสำคัญก่อนส่ง ·": "Connections supported: send ticket photos to Google Gemini AI Free Tier (about {1}–{2} seconds · the system tries to delete photos after reading · may be used to improve models / read by human reviewers; hide sensitive info before sending ·",
+  ") หรือวางข้อความตั๋วด้านล่าง (อ่านในเครื่อง ไม่ส่งออก)": ") or paste the ticket text below (read on this device, never sent)",
+  "ข้อความและคำบรรยายจะถูกส่งให้ Google Gemini AI Free Tier อ่าน (อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้ ·": "The shared text and caption are sent to Google Gemini AI Free Tier (may be used to improve models / read by human reviewers ·"
 });

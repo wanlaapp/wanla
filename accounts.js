@@ -149,7 +149,7 @@ async function acctDelete() {
   const id = ACCT.id, t = await acctToken();
   if (!ACCT.demo && typeof cmPurgeMine === "function") await cmPurgeMine();   // v116: ลบไฟล์รูปในชุมชนของฉันก่อน (ถ้าล้มเหลวจะไม่ลบบัญชี ให้ลองใหม่)
   if (ACCT.demo) { const us = demoUsers(); delete us[ACCT.email]; demoSave(us); } else await sb("/rest/v1/rpc/delete_my_account", { method: "POST", token: t, body: {} });
-  try { localStorage.removeItem(GUEST_KEY + ":u:" + id); localStorage.removeItem(SYNC_KEY + ":" + id); localStorage.removeItem(SYNC_KEY + ":base:" + id); localStorage.removeItem("cd-rsv-v1:u:" + id); localStorage.removeItem("cd-rsv-keep-v1:u:" + id); localStorage.removeItem("cd-ins-v1:u:" + id); localStorage.removeItem("cd-ins-photo-v1:u:" + id); localStorage.removeItem("cd-ptundo-v1:u:" + id); localStorage.removeItem("cd-int-v1:u:" + id); localStorage.removeItem("cd-int-v1:u:" + id + ":asked"); } catch (e) { }
+  try { ["cd-trips-v1:u:", "cd-sync-v1:", "cd-sync-v1:base:", "cd-rsv-v1:u:", "cd-rsv-keep-v1:u:", "cd-ins-v1:u:", "cd-ins-photo-v1:u:", "cd-ptundo-v1:u:", "cd-int-v1:u:", "cd-pin-out-v1:u:", "cd-pin-mine-v1:u:"].forEach(p => localStorage.removeItem(p + id)); localStorage.removeItem("cd-int-v1:u:" + id + ":asked"); localStorage.removeItem("cd-pin-miss-v1"); localStorage.removeItem("cd-pin-share"); localStorage.removeItem("cd-st-join-v1"); } catch (e) { }
   ACCT = null; acctPersist(); location.reload();
 }
 

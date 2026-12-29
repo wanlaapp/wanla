@@ -33,12 +33,24 @@ async function ppFind(items) {
 }
 /* ส่งขึ้น (เน็ตไม่มี = เก็บไว้ส่งรอบหน้า ไม่เกิน 30 รายการ) */
 const ppQueue = () => { try { const l = JSON.parse(localStorage.getItem(acctKey(PP_OUT_KEY)) || "[]"); return Array.isArray(l) ? l.filter(x => x && x.fn && x.body) : []; } catch (e) { return []; } };
-const ppQueueSet = l => { try { if (l.length) localStorage.setItem(acctKey(PP_OUT_KEY), JSON.stringify(l.slice(-30))); else localStorage.removeItem(acctKey(PP_OUT_KEY)); } catch (e) { } };
-let PP_SENDING = false, PP_NO = "";   // PP_NO: รายการล่าสุดที่เซิร์ฟเวอร์ไม่รับ
-async function ppFlush() {
-  if (PP_SENDING || !ppOn() || navigator.onLine === false) return; PP_SENDING = true;
-  try { for (let l = ppQueue(); l.length; l = ppQueue()) { const x = l[0]; try { await ppRpc(x.fn, x.body); } catch (e) { if (!e || e.net || PP_OFF || !e.status || e.status === 401 || e.status === 408 || e.status === 429 || e.status >= 500 || /too_many/.test(e.message || "")) break; PP_NO = x.body.p_city + "|" + x.body.p_key; } ppQueueSet(ppQueue().slice(1)); } }   // เซิร์ฟเวอร์ไม่รับ (ค่าผิด/เกินโควตา) = ทิ้งรายการนั้น ไม่วนส่ง
-  finally { PP_SENDING = false; }
+const ppQueueSet = l => { try { if (l.length) localStorage.setItem(acctKey(PP_OUT_KEY), JSON.stringify(l.slice(-30))); else localStorage.removeItem(acctKey(PP_OUT_KEY)); return true; } catch (e) { return false; } };
+let PP_SENDING = false, PP_NO = "", PP_PROM = null, PP_SEQ = 0;   // PP_NO: รายการล่าสุดที่เซิร์ฟเวอร์ไม่รับ
+function ppFlush() {
+  if (PP_SENDING && PP_PROM) return PP_PROM;
+  if (PP_SENDING || !ppOn() || navigator.onLine === false) return Promise.resolve();
+  PP_SENDING = true;
+  PP_PROM = (async () => {
+    try {
+      for (let l = ppQueue(); l.length; l = ppQueue()) {
+        const x = l[0];
+        try { await ppRpc(x.fn, x.body); }
+        catch (e) { if (!e || e.net || PP_OFF || !e.status || e.status === 401 || e.status === 408 || e.status === 429 || e.status >= 500 || /too_many/.test(e.message || "")) break; PP_NO = x.body.p_city + "|" + x.body.p_key; }
+        // v170: ลบเฉพาะรายการที่ส่งเสร็จตาม id ไม่ใช้ slice(1) กันทิ้งรายการใหม่ที่เข้ามาแทนตำแหน่ง 0 ระหว่างรอ RPC · หยุดถ้าบันทึกคิวไม่สำเร็จกันวนไม่จบ
+        if (!ppQueueSet(ppQueue().filter(q => x.id ? q.id !== x.id : JSON.stringify(q) !== JSON.stringify(x)))) break;
+      }
+    } finally { PP_SENDING = false; PP_PROM = null; }
+  })();
+  return PP_PROM;
 }
 /* ที่ที่เครื่องนี้เคยแบ่งหมุดไว้: ย้ายไปใช้หมุดแบบอื่น (ลิงก์ Amap/พิกัด/เอาออก) = ถอนหมุดเดิมที่แบ่งไว้ ไม่ให้คนอื่นได้หมุดเก่าที่ผิด */
 const PP_MINE_KEY = "cd-pin-mine-v1", ppMine = () => { try { const l = JSON.parse(localStorage.getItem(acctKey(PP_MINE_KEY)) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
@@ -48,6 +60,7 @@ const ppForget = (p, city) => { if (ppMine().includes(city + "|" + ppKey(city, p
 async function ppSend(fn, p, city, ll) {
   if (!ppCan(p, city)) return "";
   const key = ppKey(city, p.zh), body = { p_city: city, p_key: key }; if (fn === "pp_put") body.p_zh = String(p.zh).slice(0, 80); if (ll) { body.p_lng = ll[0]; body.p_lat = ll[1]; }
+  const qid = Date.now().toString(36) + "-" + (++PP_SEQ).toString(36) + "-" + Math.random().toString(36).slice(2, 6);
   ppMineSet(city + "|" + key, fn === "pp_put");
-  const l = ppQueue().filter(x => !(x.body.p_city === city && x.body.p_key === key)); l.push({ fn, body }); ppQueueSet(l); PP_NO = ""; PP_ASKED.delete(pinKey(city, p.zh)); await ppFlush(); return PP_OFF || PP_NO === city + "|" + key ? "" : ppQueue().some(x => x.body.p_city === city && x.body.p_key === key) ? "later" : "sent";
+  const l = ppQueue().filter(x => !(x.body.p_city === city && x.body.p_key === key)); l.push({ id: qid, fn, body }); ppQueueSet(l); PP_NO = ""; PP_ASKED.delete(pinKey(city, p.zh)); await ppFlush(); return PP_OFF || PP_NO === city + "|" + key ? "" : ppQueue().some(x => x.body.p_city === city && x.body.p_key === key) ? "later" : "sent";
 }

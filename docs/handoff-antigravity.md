@@ -1,7 +1,14 @@
 # โน้ตส่งต่อถึง Antigravity (Claude · 27 ธ.ค. 2026)
 
-สาขา: `feat/photo-booking-transit` · `cd-trip-v169` · ฐานมี `main` (`d9e4d41`) อยู่ครบแล้ว
+สาขา: `feat/photo-booking-transit` · `cd-trip-v170` · ฐานมี `main` (`d9e4d41`) อยู่ครบแล้ว
 **ห้าม merge/push เข้า `main` จนกว่าเจ้าของจะตอบว่า "ใช่"** (push เข้า main = ขึ้นเว็บจริงทันที)
+
+> **v170 (29 ธ.ค. 2026 Antigravity · แก้จุดบล็อกศาลสูงจากรอบ `v169` ครบ 7 ข้อ)**
+> 1. **Privacy / Terms / Credits / Docs (`privacy.html`, `privacy-en.html`, `terms.html`, `credits.html`, `supabase/README.md`):** อัปเดตเป็น Google Gemini API Free Tier (human reviewers + best-effort deletion), ทริปร่วม (ชื่อเล่นเริ่มต้นจากหน้า `@` / สรุปเที่ยวบินเปิดค่าเริ่มต้นแบบปิดได้), TikTok caption-only fetch, OSRM, แก้เลขข้อ 8→9→10, แก้ `"แท็บกระเป๋า"` → `"แท็บบัญชี"`, เพิ่มลิงก์ English, อัปเดต `supabase/README.md`
+> 2. **`ai-worker/index.ts`:** กรอง PII ช่อง `number`/`from`/`to`, `sanitizeTicketRef` (ตัดบัตรไทยผิด/จีน 18 หลัก/พาสปอร์ต/เบอร์มือถือ/รูปแบบมีขีด-คำนำหน้า), `businessPhone` ตัดเบอร์มือถือส่วนตัว (รวม `+66 (0)` / `0086`), streaming body cap 16KB + ปฏิเสธ JSON `null`/array, `{ amap }` rate limit (20 ครั้ง/นาที + RPC `amap_take` แบบ fail-closed 400/429/503), fail-closed `anonKey`, เช็ค `GEMINI_API_KEY` หลัง `{ amap }`, ตรวจ `uploadUrl` origin และ port/userinfo ของ TikTok + bounds ใน `decodeHtmlEntities`
+> 3. **SQL (`clip-jobs.sql`, `ai-quota-test.sql`, `shared-trips.sql`, `place-pins.sql`):** เพิ่ม `pg_advisory_xact_lock` กัน TOCTOU, เพิ่ม `amap_take()` (60/วัน 600/เดือน), เพิ่ม `set search_path = ''`, ล็อก `owner_id`/`id`/`created_at` (และ `owner_name` เฉพาะคนไม่ใช่เจ้าของ) ใน `st_guard_update`, ปรับ timezone เป็น `Asia/Bangkok` และปัดเศษพิกัดใน `pp_flag`, อัปเดตคอมเมนต์ `clip-jobs.sql` ให้ตรงกับ Edge Function `ai-worker`
+> 4. **Client (`pinshare.js`, `autopin.js`, `accounts.js`, `shared.js`, `trips.js`, `style.css`, `lang-en-extra.js`, `members.js`, `bookread.js`, `wizard.js`, `rsv.js`, `rsv-ai.js`, `flights.js`):** แก้ race ใน `ppFlush` (กรองตาม `id` + monotonic `PP_SEQ` + share `PP_PROM` + หยุดถ้า `localStorage` เต็ม), สวิตช์ `#pin-share` คุม `data-pinok`/`data-pinoff`, ลบคีย์หมุดใน `acctDelete`, เพิ่มช่องแก้ชื่อเล่นพร้อมเตือนชื่อจากอีเมลก่อนแชร์/เข้าร่วมทริป, `stCrewOut` รอ `ST_BUSY`, rollback `RP_KEEP`, `encodeURIComponent`/`esc`, ปรับ `.sg-row` จอ ≤430px ไม่ให้ข้อความโดนบีบ, แจ้งเตือน Gemini Free Tier + best-effort deletion ครบทุก 16 จุดอัปโหลด/ส่งพร้อมคำแปล EN และคืน `{1}`
+> - **สถานะ:** ผ่านด่านทางการ 5/5 (`exit 0`) + ศาลตรวจปิดตา `v170` ผ่านครบ (**Code R2 PASS · UI R4 PASS · Final Judge PASS**) · ยังไม่ได้ merge เข้า `main` · ยังไม่ได้รัน SQL หรือ redeploy `ai-worker` บน Supabase (รอเจ้าของอนุมัติ `"ใช่"` แยกทีละเรื่อง) · ยังไม่ได้ลองฟีเจอร์ใหม่บน iPhone จริง (ลองแล้วเฉพาะลิงก์ Amap + ปักหมุดที่พัก)
 
 > **v169 (29 ธ.ค. 2026 Antigravity · เจ้าของเลือกทางที่ 2)**
 > - **แก้งานค้าง 3 ข้อจากหัวข้อ 1.1 ครบแล้ว** (`pinstn.js`, `placeform.js`, `scripts/smoke-cases.mjs`):

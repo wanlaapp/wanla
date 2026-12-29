@@ -285,7 +285,8 @@ function flightsSectionHTML() {
   const list = S.flights.map((f, k) => ({ f, k })).sort((a, b) => flSort(a.f, b.f));
   return `<div class="section-title">เที่ยวบิน</div>
     ${list.length ? flListWithLayoverHTML(list) + FL_NOTE : `<div class="card"><div class="panel"><p class="mut" style="margin:0">ยังไม่มีเที่ยวบิน ส่งรูปตั๋ว (เลือกหลายขาต่อเครื่องได้) วางข้อความ หรือเพิ่มเองได้เลย</p></div></div>`}${typeof crewFlightsHTML === "function" ? crewFlightsHTML() : ""}
-    <div class="acts" style="margin:10px 2px 0;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านจากรูปตั๋ว<input type="file" accept="image/*" multiple hidden data-flphoto="1"></label><button class="btn" data-flimp="1">📋 วางข้อความตั๋ว</button><button class="btn" data-fladd="1">+ เพิ่มเที่ยวบินเอง</button></div>`;
+    <div class="acts" style="margin:10px 2px 0;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านจากรูปตั๋ว<input type="file" accept="image/*" multiple hidden data-flphoto="1"></label><button class="btn" data-flimp="1">📋 วางข้อความตั๋ว</button><button class="btn" data-fladd="1">+ เพิ่มเที่ยวบินเอง</button></div>
+    <p class="mut" style="font-size:var(--f15,15px);margin:6px 2px 0;line-height:1.5">Google Gemini AI Free Tier (อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้) · ระบบพยายามลบรูปหลังอ่านเสร็จ · ควรปิดบังข้อมูลสำคัญก่อนส่ง (<a href="privacy.html">นโยบายความเป็นส่วนตัว</a>)</p>`;
 }
 
 /* ---------- ฟอร์ม ---------- */
@@ -313,7 +314,7 @@ async function flReadPhotosDialog(files, existingLegs, existingJids) {
   if (typeof aiqReadTicketPhotos !== "function") return toast("ระบบ AI ยังไม่พร้อม");
   if (typeof gated === "function" && gated("ai")) { dlg(`<h3 style="margin-top:0">🔒 ฟีเจอร์สำหรับสมาชิก</h3><div class="warn" role="alert">${esc(flPhotoErrMsg("gated"))}</div><div class="acts" style="margin-top:12px"><button class="btn primary" id="flp-ai" style="--c:var(--accent)">ดูสิทธิ์สมาชิก</button><button class="btn" id="flp-man">วางข้อความ / กรอกเอง</button></div>`); $("#flp-ai").onclick = () => { $("#dlg").close(); show("ai"); }; $("#flp-man").onclick = () => flightImport(existingLegs, existingJids); return; }
   let stopped = false;
-  dlg(`<h3 style="margin-top:0">📷 Gemini กำลังอ่านรูปตั๋ว</h3><div class="ai-wait" role="status"><span class="ai-spin" aria-hidden="true"></span><span id="flp-sub">กำลังย่อรูปและส่ง…</span></div><p class="mut" style="font-size:15px;margin:10px 0 0;line-height:1.55">ปกติราว 5–30 วินาที (ผ่าน Google Gemini AI) · ส่งพร้อมกันหลายรูปได้ถ้ามีต่อเครื่อง · รูปถูกลบหลังอ่านเสร็จ</p><div class="acts" style="margin-top:12px"><button class="btn" id="flp-x">ยกเลิก</button></div>`);
+  dlg(`<h3 style="margin-top:0">📷 Gemini กำลังอ่านรูปตั๋ว</h3><div class="ai-wait" role="status"><span class="ai-spin" aria-hidden="true"></span><span id="flp-sub">กำลังย่อรูปและส่ง…</span></div><p class="mut" style="font-size:15px;margin:10px 0 0;line-height:1.55">ปกติราว 5–30 วินาที (Google Gemini AI Free Tier — อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้) · ส่งหลายรูปได้ · ระบบพยายามลบรูปหลังอ่านเสร็จ · <a href="privacy.html">นโยบายความเป็นส่วนตัว</a></p><div class="acts" style="margin-top:12px"><button class="btn" id="flp-x">ยกเลิก</button></div>`);
   $("#flp-x").onclick = () => { stopped = true; $("#dlg").close(); };
   try {
     const res = await aiqReadTicketPhotos(files, { onStatus: t => { const el = document.getElementById("flp-sub"); if (el) el.textContent = t; }, shouldStop: () => stopped || !document.getElementById("flp-sub") });
@@ -390,7 +391,7 @@ function flightImport(preloadedLegs, jids, notice) {
   let legs = Array.isArray(preloadedLegs) ? preloadedLegs.slice() : [], usedJids = Array.isArray(jids) ? jids.slice() : [];
   dlg(`<h3 style="margin-top:0">อ่านจากตั๋ว</h3>
     <div class="acts" style="margin:0 0 10px;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านจากรูปตั๋ว (เลือกได้หลายรูป)<input type="file" accept="image/*" multiple id="fl-img" hidden></label><button class="btn" id="fl-x">ปิด</button></div>
-    <p class="mut" style="margin:0 0 8px;font-size:15px">รองรับตั๋วที่มีต่อเครื่อง: ส่งรูปตั๋วได้เลย (Gemini อ่านให้ราว 5–30 วินาที) หรือวางข้อความตั๋วด้านล่าง (อ่านในเครื่อง ไม่ส่งออก)</p>
+    <p class="mut" style="margin:0 0 8px;font-size:15px;line-height:1.5">รองรับตั๋วที่มีต่อเครื่อง: ส่งรูปตั๋วให้ Google Gemini AI Free Tier อ่าน (ราว 5–30 วินาที · ระบบพยายามลบรูปหลังอ่านเสร็จ · อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้ ควรปิดบังข้อมูลสำคัญก่อนส่ง · <a href="privacy.html">นโยบายความเป็นส่วนตัว</a>) หรือวางข้อความตั๋วด้านล่าง (อ่านในเครื่อง ไม่ส่งออก)</p>
     <details${legs.length ? "" : ""} style="margin-bottom:8px"><summary class="mut" style="cursor:pointer;font-size:15px;min-height:44px;display:flex;align-items:center">วิธีคัดลอกข้อความจากรูปตั๋ว (ถ้าไม่ใช้รูป)</summary><ol class="fl-how" style="margin-top:6px">${TICKET_HOW}</ol></details>
     <textarea class="note-box" id="fl-txt" placeholder="วางข้อความจากตั๋วที่นี่"></textarea>
     <div class="acts" style="margin-top:10px"><button class="btn" id="fl-go">อ่านข้อความ (ในเครื่อง)</button></div>

@@ -1,3 +1,4 @@
+-- ⚠️ ห้ามเปิดค้างในระบบจริง! (สำหรับช่วงทดสอบส่วนตัวเท่านั้น · ต้องรัน clip-jobs.sql ทับก่อนเปิดสาธารณะ)
 -- Wanla AI: ปลดโควตาต่อวัน/ต่อเดือนชั่วคราว สำหรับช่วงทดสอบ (มีผลกับทุกบัญชีที่ล็อกอิน)
 -- วิธีใช้: Supabase Dashboard > SQL Editor > วางทั้งไฟล์แล้วกด Run (ต้องรัน ai.sql และ clip-jobs.sql มาก่อน · รันซ้ำได้)
 -- ยังนับจำนวนครั้งลง ai_usage ตามเดิม (ดูยอดใช้ได้) และยังคงเพดานงานค้าง 3 งานต่อคน
@@ -8,6 +9,8 @@ returns uuid language plpgsql security definer set search_path = public as $$
 declare uid uuid := auth.uid(); today date := (now() at time zone 'Asia/Bangkok')::date;
 begin
   if uid is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  -- v170: ล็อกตามผู้ใช้กันคำขอพร้อมกันทะลุเพดานงานค้าง
+  perform pg_advisory_xact_lock(hashtext('ai_job_take:' || uid::text));
   if (select q.day_limit from _ai_quota(p_kind) q) is null then raise exception 'bad kind'; end if;
   if (select count(*) from clip_jobs where user_id = uid and status in ('queued','processing')) >= 3 then
     raise exception 'too_many_pending' using errcode = 'P0001'; end if;

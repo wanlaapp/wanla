@@ -1,6 +1,6 @@
 /* ===== หน้าสมาชิก "✨ AI & สมาชิก" (แถบหมวดในแท็บทริป) =====
-   ฟีเจอร์ที่ต้องต่อบริการภายนอก (AI ของ Anthropic, API ของ Amap) ยังไม่เชื่อมจริง: กดแล้วบอกว่ากำลังเตรียม
-   ส่วนที่ทำได้ในเครื่องโดยไม่ต้องใช้ AI/API ใช้ได้จริงแล้ว: เวลาพระอาทิตย์ขึ้น-ตก/แสงสวย, หาชื่อสถานที่จากข้อความรีวิวที่วาง, ระยะทางและเวลาโดยประมาณ */
+   ฟีเจอร์ AI (อ่านข้อความรีวิว คลิป รูปเมนู/ตั๋ว/ป้าย) ส่งผ่าน Supabase Edge Function `ai-worker` (Google Gemini API)
+   ส่วนที่ทำได้ในเครื่องโดยไม่ต้องใช้ AI/API: เวลาพระอาทิตย์ขึ้น-ตก/แสงสวย, หาชื่อสถานที่จากข้อความรีวิวแบบเร็ว, ระยะทางและเวลาโดยประมาณ */
 
 /* พระอาทิตย์ขึ้น-ตก (สูตรประมาณของ NOAA) คืนค่าเป็นนาทีตามเวลาท้องถิ่นของประเทศ (tz = ชั่วโมงจาก UTC เช่น จีน 8 ญี่ปุ่น 9 ไม่ใส่ = 8) */
 function sunTimes(iso, lng, lat, tz) {
@@ -56,14 +56,14 @@ function renderAI() {
     <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button class="btn" id="tk-find" style="--c:var(--accent)">✅ หาชื่อทันที (ในเครื่อง)</button><button class="btn" id="tk-ai">🤖 ให้ AI อ่านละเอียด</button></div>
     <div id="tk-out"></div>
     <div class="aiq-up"><label class="btn" for="aiq-file">🎬 อัปโหลดคลิปให้ AI ดู</label><input type="file" id="aiq-file" accept="video/mp4,video/quicktime,video/webm" hidden></div>
-    <p class="mut" style="font-size:15px;margin:6px 0 0;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน เก็บแค่ชื่อสถานที่<br>ประมวลผลผ่าน Google Gemini AI ปกติได้ผลในราว 5–30 วินาที (คลิปวิดีโออาจนานกว่าเล็กน้อย) ผลจะขึ้นในรายการด้านล่าง</p>
+    <p class="mut" style="font-size:15px;margin:6px 0 0;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · ระบบพยายามลบหลังอ่านเสร็จ เก็บแค่ผลลัพธ์<br>Google Gemini AI Free Tier อาจนำข้อมูลไปปรับปรุงโมเดลและให้ผู้ตรวจสอบอ่านได้ หลีกเลี่ยงข้อมูลส่วนตัว/ใบหน้าผู้อื่น (<a href="privacy.html">นโยบายความเป็นส่วนตัว</a>) · ปกติราว 5–30 วินาที</p>
     <div class="flab" style="margin-top:12px">📷 ถ่ายรูปให้ AI ช่วย</div>
     <div class="aiq-photo">
       <label><i>🍜</i>แปลเมนูอาหาร<input type="file" accept="image/*" data-aiqphoto="menu" hidden></label>
       <label><i>🎫</i>อ่านตั๋ว / ใบจอง<input type="file" accept="image/*" data-aiqphoto="ticket" hidden></label>
       <label><i>🔍</i>ป้ายนี้คืออะไร<input type="file" accept="image/*" data-aiqphoto="sign" hidden></label>
     </div>
-    <p class="mut" style="font-size:15px;margin:6px 0 0;line-height:1.55">ถ่ายใหม่หรือเลือกรูป/ภาพหน้าจอได้ · รูปถูกลบทันทีหลังอ่าน · ตั๋ว: AI ไม่เก็บชื่อผู้โดยสาร เลขบัตร หรือเบอร์โทร</p>
+    <p class="mut" style="font-size:15px;margin:6px 0 0;line-height:1.55">ถ่ายใหม่หรือเลือกรูป/ภาพหน้าจอได้ · ระบบพยายามลบรูปหลังอ่านเสร็จ · Google Gemini AI Free Tier อาจนำไปปรับปรุงโมเดลและให้ผู้ตรวจสอบอ่านได้ · กรองข้อมูลส่วนตัวบางส่วน (ไม่รับประกัน 100%) — ปิดบังชื่อ/เลขบัตร/เบอร์โทรก่อนส่ง (<a href="privacy.html">นโยบายความเป็นส่วนตัว</a>)</p>
     <div class="flab" style="margin-top:12px">งานที่ส่งให้ AI</div>
     <div id="aiq-jobs"><p class="mut" style="font-size:15px;margin:6px 0 0">กำลังโหลด…</p></div></div></div>
   <div class="card"><div class="panel">
@@ -141,10 +141,10 @@ document.addEventListener("click", e => {
   soonDialog("🧭 นำทางในแอป", `จาก <b>${esc(String(s.prev.name).split(" · ")[0])}</b> ไป <b>${esc(String(s.p.name).split(" · ")[0])}</b><br>ระยะเส้นตรง ${d.toFixed(1)} กม. · เดินราว ${walk} นาที · รถยนต์ราว ${car} นาที (ประมาณ)<br><br>นำทางตามถนนจริงในแอปสำหรับสมาชิกจะเปิดใช้หลังเชื่อมต่อ ${navName(tripCountry())} ระหว่างนี้กด "พาไปเลย" เพื่อเปิดแอป ${navName(tripCountry())}`);
 });
 
-/* ===== AI ของ Wanla (ไม่เสียค่า API) =====
+/* ===== AI ของ Wanla (Google Gemini API ผ่าน Edge Function) =====
    1) จัดแผนอัตโนมัติ: คำนวณในเครื่องทันที (ลดเวลาเดินทาง วางมื้ออาหารให้ตรงเวลา เคารพเวลานัด) ไม่ส่งข้อมูลออก
-   2) อ่านรีวิว/คลิป: ส่งเข้าคิวบน Supabase ให้ AI บนคอมของผู้ดูแล (tools/clip-reader/worker.py) อ่าน แล้วส่งชื่อสถานที่กลับ
-      คลิปถูกลบทันทีหลังอ่าน ได้ผลเมื่อคอมเปิดอยู่ (ราว 1 นาที) ถ้าปิดอยู่จะได้ผลเมื่อเปิดครั้งถัดไป */
+   2) อ่านรีวิว/คลิป/รูป: ส่งเข้าคิวบน Supabase ให้ Edge Function (ai-worker) เรียก Google Gemini API อ่าน แล้วส่งผลลัพธ์กลับ
+      ระบบพยายามลบคลิป/รูปหลังอ่านเสร็จ ปกติได้ผลราว 5–30 วินาที (ดูข้อควรระวังข้อมูลส่วนตัวใน privacy.html) */
 const aiLL = ll => Array.isArray(ll) ? [+(+ll[0]).toFixed(5), +(+ll[1]).toFixed(5)] : null;
 const aiName = p => String(p.name || p.zh || "").split(" · ")[0].split(" (")[0];
 function aiWait(title, sub) {
@@ -813,13 +813,13 @@ document.addEventListener("click", e => {
    คลิป → ถามแล้วส่งให้ AI อ่าน · รูป → เลือกว่าเป็นเมนู/ตั๋ว/ป้าย · ข้อความ/ลิงก์ → วางในช่องรีวิว */
 function shareInConfirmClip(file) {
   const mb = (file.size / 1048576).toFixed(1);
-  dlg(`<h3 style="margin-top:0">🎬 ส่งคลิปนี้ให้ AI อ่าน?</h3><p style="margin:0 0 8px;line-height:1.6">${esc(file.name)} · ${mb} MB</p><p class="mut" style="font-size:15px;margin:0 0 12px;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · คลิปถูกลบทันทีหลังอ่าน</p><div class="acts"><button class="btn primary" id="si-ok" style="--c:var(--accent)">ส่งให้ AI อ่าน</button><button class="btn" id="si-x">ยกเลิก</button></div>`);
+  dlg(`<h3 style="margin-top:0">🎬 ส่งคลิปนี้ให้ AI อ่าน?</h3><p style="margin:0 0 8px;line-height:1.6">${esc(file.name)} · ${mb} MB</p><p class="mut" style="font-size:15px;margin:0 0 12px;line-height:1.55">อัปโหลดเฉพาะคลิปที่คุณถ่ายเองหรือมีสิทธิ์ใช้ · ไม่เกิน 3 นาที / 50 MB · ระบบพยายามลบหลังอ่านเสร็จ · Google Gemini AI Free Tier อาจใช้ปรับปรุงโมเดลและให้ผู้ตรวจสอบอ่านได้ (<a href="privacy.html">นโยบายความเป็นส่วนตัว</a>)</p><div class="acts"><button class="btn primary" id="si-ok" style="--c:var(--accent)">ส่งให้ AI อ่าน</button><button class="btn" id="si-x">ยกเลิก</button></div>`);
   const d = document.getElementById("dlg");
   document.getElementById("si-x").onclick = () => d.close();
   document.getElementById("si-ok").onclick = () => aiqSend("clip", file);
 }
 function shareInPickPhoto(file) {
-  dlg(`<h3 style="margin-top:0">📷 ให้ AI ช่วยอะไรกับรูปนี้?</h3><div class="aiq-photo"><button class="btn" data-sik="menu"><i>🍜</i>แปลเมนู</button><button class="btn" data-sik="ticket"><i>🎫</i>อ่านตั๋ว/ใบจอง</button><button class="btn" data-sik="sign"><i>🔍</i>ป้ายนี้คืออะไร</button></div><div class="acts" style="margin-top:10px"><button class="btn ghost" id="si-x">ยกเลิก</button></div>`);
+  dlg(`<h3 style="margin-top:0">📷 ให้ AI ช่วยอะไรกับรูปนี้?</h3><div class="aiq-photo"><button class="btn" data-sik="menu"><i>🍜</i>แปลเมนู</button><button class="btn" data-sik="ticket"><i>🎫</i>อ่านตั๋ว/ใบจอง</button><button class="btn" data-sik="sign"><i>🔍</i>ป้ายนี้คืออะไร</button></div><p class="mut" style="font-size:15px;margin:8px 0 0;line-height:1.5">Google Gemini AI Free Tier (อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้) · ระบบพยายามลบรูปหลังอ่านเสร็จ · <a href="privacy.html">นโยบายความเป็นส่วนตัว</a></p><div class="acts" style="margin-top:10px"><button class="btn ghost" id="si-x">ยกเลิก</button></div>`);
   const d = document.getElementById("dlg");
   document.getElementById("si-x").onclick = () => d.close();
   d.querySelectorAll("[data-sik]").forEach(b => b.onclick = () => aiqSend(b.dataset.sik, file));
@@ -838,7 +838,7 @@ async function shareInHandle(x) {
   }
   if (x.text && TIKTOK_RE.test(x.text)) {
     const link = x.text.match(TIKTOK_RE)[0];
-    dlg(`<h3 style="margin-top:0">🎬 ให้ AI อ่านคลิป TikTok นี้?</h3><p class="mut" style="margin:0 0 8px;font-size:15px;word-break:break-all">${esc(link)}</p><p style="margin:0 0 12px;line-height:1.6;font-size:15px">AI จะอ่านคำบรรยายใต้คลิปแล้วหาชื่อสถานที่ให้ (ไม่ได้ดูวิดีโอ) ถ้าอยากให้อ่านป้ายและเสียงในคลิปด้วย ให้บันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา</p><div class="acts"><button class="btn primary" id="si-ok" style="--c:var(--accent)">อ่านคำบรรยาย</button><button class="btn" id="si-x">ยกเลิก</button></div>`);
+    dlg(`<h3 style="margin-top:0">🎬 ให้ AI อ่านคลิป TikTok นี้?</h3><p class="mut" style="margin:0 0 8px;font-size:15px;word-break:break-all">${esc(link)}</p><p style="margin:0 0 12px;line-height:1.6;font-size:15px">AI จะอ่านคำบรรยายใต้คลิปแล้วหาชื่อสถานที่ให้ (ไม่ได้ดูวิดีโอ) ถ้าอยากให้อ่านป้ายและเสียงในคลิปด้วย ให้บันทึกวิดีโอแล้วแชร์ไฟล์เข้ามา</p><p class="mut" style="font-size:var(--f15,15px);margin:0 0 12px;line-height:1.5">ข้อความและคำบรรยายจะถูกส่งให้ Google Gemini AI Free Tier อ่าน (อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้ · <a href="privacy.html">นโยบายความเป็นส่วนตัว</a>)</p><div class="acts"><button class="btn primary" id="si-ok" style="--c:var(--accent)">อ่านคำบรรยาย</button><button class="btn" id="si-x">ยกเลิก</button></div>`);
     const d = document.getElementById("dlg");
     document.getElementById("si-x").onclick = () => d.close();
     document.getElementById("si-ok").onclick = () => aiqSend("text", String(x.text).slice(0, 6000));
@@ -867,6 +867,7 @@ function tkViewer(url, jobId) {
   dlg(`<h3 style="margin-top:0">🎬 คลิป TikTok</h3><div id="tkv-player" class="tkv-player"></div>
     <div class="tkv-shot"><label class="btn sm primary" style="--c:var(--accent)">📸 ส่งภาพแคปจากคลิปให้ AI อ่าน<input type="file" accept="image/*" id="tkv-file" hidden></label>
     <span class="mut">เห็นชื่อร้าน ป้าย หรือซับที่บอกสถานที่: แคปหน้าจอแล้วกดปุ่มนี้ ทำได้หลายรูป</span></div>
+    <p class="mut" style="font-size:15px;margin:6px 0 0;line-height:1.5">Google Gemini AI Free Tier (อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้) · ระบบพยายามลบรูปหลังอ่านเสร็จ · <a href="privacy.html">นโยบายความเป็นส่วนตัว</a></p>
     <div class="flab" style="margin-top:10px">🤖 สถานที่ที่ AI เจอ</div><div id="tkv-places"></div>
     <p class="mut" style="font-size:15px;margin:8px 0 0;line-height:1.55">วางคำบรรยาย: คัดลอกข้อความใต้คลิปมาวางในช่องรีวิวก่อน เร็วและแม่นที่สุด · อยากให้ AI ดูทั้งคลิป (ป้าย + เสียงพูด): บันทึกวิดีโอใน TikTok แล้วแชร์ไฟล์เข้า Wanla · ในจีนต้องใช้ VPN ถึงจะเล่นคลิป TikTok ได้</p>
     <div class="acts" style="margin-top:10px"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">เปิดใน TikTok</a><button class="btn" id="tkv-x">ปิด</button></div>`);

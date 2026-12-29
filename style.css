@@ -1673,12 +1673,12 @@ dialog{border:1px solid var(--ink);box-shadow:0 12px 40px rgba(40,30,20,.25)}
   .wz-grid>label:has([data-k="no"]),.wz-grid>label:has([data-k="date"]),.fl-grid>label:has([data-k="no"]),.fl-grid>label:has([data-k="date"]){grid-column:1/-1}
 }
 /* ===== v141: ต่อเครื่อง + อ่านใบจอง/ตั๋วจากรูป (ใช้ตัวแปรธีมเท่านั้น) ===== */
-.fl-trans{display:flex;align-items:center;gap:6px;margin:6px 4px;padding:8px 12px;border-radius:var(--rb);background:var(--surface-2);border:1px dashed var(--line);font-size:15px;line-height:1.4;color:var(--fg)}
+.fl-trans{display:flex;align-items:center;gap:6px;margin:6px 4px;padding:8px 12px;border-radius:var(--rb);background:var(--surface-2);border:1px dashed var(--line);font-size:var(--f15,15px);line-height:1.4;color:var(--fg)}
 .fl-trans.warn{background:var(--warn-bg);border-color:var(--danger);color:var(--danger)}
 .wz-fl-h{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;flex-wrap:wrap;margin-bottom:6px}
 .wz-fl-btns{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
 .wz-fl-btns .btn,.wz-fl .wz-fl-h .btn,.fl-pick .wz-fl-h .btn,.br-card .wz-fl-h .btn{min-height:44px;min-width:44px;justify-content:center}
-.br-wait{display:flex;align-items:center;gap:10px;padding:12px;border-radius:var(--rb);background:var(--surface-2);font-size:15px;color:var(--fg)}
+.br-wait{display:flex;align-items:center;gap:10px;padding:12px;border-radius:var(--rb);background:var(--surface-2);font-size:var(--f15,15px);color:var(--fg)}
 .rv-batch{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 /* ===== v143: iPhone/Safari วาดช่องวันที่-เวลากว้างตามเนื้อหา ล้นกรอบและทับช่องข้างๆ · ใช้หน้าตาเดียวกับช่องข้อความ ===== */
 input[type=date].fld,input[type=time].fld{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;height:46px;min-height:44px;box-sizing:border-box;padding:0 10px;font-size:16px;line-height:44px;text-align:left}
@@ -1727,3 +1727,15 @@ input[type=date].fld::-webkit-date-and-time-value,input[type=time].fld::-webkit-
 .mvd-p{margin:0 0 12px;font-size:var(--f15,15px)}
 .sh-edit{min-height:44px}
 .mvbar{top:auto;bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 26px + var(--h52,52px))}.mvbar button{min-height:44px}.mvb-a{display:flex;flex:none;gap:8px}
+/* ===== v170: การ์ดสถานที่ใน dialog จอแคบ (≤430px) ไม่บีบข้อความเป็นแถบแคบ ===== */
+@media (max-width:430px){
+  dialog:not(.sheet){max-width:95vw;padding:14px}
+  dialog .sg-row:has(> .sg-ph){display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;gap:8px 10px}
+  dialog .sg-row:has(> .sg-ph) > .sg-ph{width:56px;height:56px;grid-column:1;grid-row:1}
+  dialog .sg-row:has(> .sg-ph) > .sg-b{grid-column:2;grid-row:1 / span 2;min-width:0}
+  dialog .sg-row:has(> .sg-ph) > .sg-add,
+  dialog .sg-row:has(> .sg-ph) > .sg-ok,
+  dialog .sg-row:has(> .sg-ph) > .wz-in{grid-column:1;grid-row:2;justify-self:center;align-self:start}
+  dialog .sg-row:has(> .sg-ph) > details,
+  dialog .sg-row:has(> .sg-ph) > .tr-det{grid-column:1/-1}
+}

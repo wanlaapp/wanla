@@ -655,4 +655,33 @@ export const cases = [
       o.push(negKeep&&aMe&&aStay&&pMe&&pStay&&dMe||[negKeep,aMe,aStay,pMe,pStay,dMe,byZ("成都大学夜市")]);
       return o.every(x=>x===true)||o
     }finally{photonSearch=ph;nominatimSearch=no;if(q("#dlg").open)q("#dlg").close();fresh()}}],
+  ["v170 คิว ppFlush ไม่ทิ้งรายการใหม่ · สวิตช์หมุดกลางคุมยืนยัน/แจ้งผิด · การ์ด .sg-row 375px กว้างอ่านได้", async()=>{
+    fresh();const rp=ppRpc,ac=ACCT,q=s=>document.querySelector(s),w=n=>new Promise(r=>setTimeout(r,n)),calls=[],o=[];
+    let releaseFirst=null;const firstWait=new Promise(r=>{releaseFirst=r;});let nCall=0;
+    ACCT={id:"00000000-0000-4000-8000-000000000010",name:"t"};PP_OFF=false;ppShareSet(true);
+    localStorage.removeItem(acctKey(PP_OUT_KEY));localStorage.removeItem(acctKey(PP_MINE_KEY));
+    ppRpc=async(fn,b)=>{calls.push([fn,b.p_key]);nCall++;if(nCall===1)await firstWait;return[];};
+    try{
+      const p={zh:"戊测试小馆",tag:"eat"};
+      const p1=ppSend("pp_put",p,"chengdu",[104.05,30.65]);
+      await w(20);
+      const p2=ppSend("pp_drop",p,"chengdu");
+      await w(20);
+      releaseFirst();
+      await Promise.all([p1,p2]);
+      o.push(calls.length===2&&calls[0][0]==="pp_put"&&calls[1][0]==="pp_drop"&&ppQueue().length===0);
+      calls.length=0;ppShareSet(false);
+      S.days[0].points.push({tag:"see",name:"己测试公园",zh:"己测试公园",ll:[104.09,30.66],llAuto:[104.09,30.66,"crowd","1"]});
+      const ci=S.days[0].points.length-1;cur=0;renderDays();
+      pinDialog(ci);await w(30);const box=q("#pin-share");const unchecked=!!box&&!box.checked;
+      q("[data-pinok]").click();await w(40);const noPut=calls.length===0&&!pinKind(S.days[0].points[ci]);
+      S.days[0].points[ci].ll=[104.09,30.66];S.days[0].points[ci].llAuto=[104.09,30.66,"crowd","1"];delete S.days[0].points[ci].llMe;
+      pinDialog(ci);await w(30);q("[data-pinoff]").click();await w(40);const noFlag=calls.length===0&&S.days[0].points[ci].noPin===1;
+      o.push(unchecked&&noPut&&noFlag||[unchecked,noPut,noFlag,calls]);
+      ppShareSet(true);show("days");addPlaceDialog();await w(200);
+      const row=q("#dlg .sg-row .sg-b");const rw=row?row.getBoundingClientRect().width:0;const ov=document.documentElement.scrollWidth>window.innerWidth+1;
+      if(q("#dlg").open)q("#dlg").close();
+      o.push(rw>=200&&!ov||[rw,ov]);
+      return o.every(x=>x===true)||o
+    }finally{localStorage.removeItem(acctKey(PP_OUT_KEY));localStorage.removeItem(acctKey(PP_MINE_KEY));ppShareSet(true);ppRpc=rp;ACCT=ac;PP_OFF=false;PP_ASKED.clear();if(q("#dlg").open)q("#dlg").close();fresh()}}],
 ];

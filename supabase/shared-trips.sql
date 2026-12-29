@@ -1,15 +1,14 @@
 -- Wanla (ทดลอง v116): ทริปเดียวใช้ร่วมกันหลายบัญชี
 -- สถานะ: ร่างสำหรับรอผู้ใช้อนุมัติ · ยังไม่เคยรันกับ Supabase จริง · ต้องรัน schema.sql ก่อน (ใช้ auth.users)
 -- วิธีใช้ (เมื่ออนุมัติ): Supabase Dashboard > SQL Editor > วางทั้งไฟล์ > Run (รันซ้ำได้)
--- แอปปิดฟีเจอร์นี้ไว้เป็นค่าเริ่มต้น (config.js: sharedTripsOn:false)
-
+-- แอปเปิดฟีเจอร์นี้แล้ว (config.js: sharedTripsOn: true) — ต้องรันไฟล์นี้ก่อน merge ขึ้นระบบจริง
 -- ---------- ตาราง ----------
 create table if not exists public.shared_trips (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references auth.users(id) on delete cascade,
   owner_name text not null default '' check (char_length(owner_name) <= 40),
   title text not null check (char_length(title) between 1 and 120),
-  data jsonb not null,                       -- เฉพาะหมวดที่เจ้าของเปิดแชร์ (ใบจอง/เที่ยวบิน/ค่าใช้จ่าย/โน้ตส่วนตัว ไม่อยู่ในนี้ถ้าปิดไว้)
+  data jsonb not null,                       -- แผนรายวัน + หมวดที่เจ้าของเปิดแชร์ (expenses/notes) + สรุปเที่ยวบินสมาชิก (crew: เปิดเป็นค่าเริ่มต้น ปิดได้ในสมาชิก · ไม่มีรหัสจอง/โรงแรม/เบอร์โทร)
   version int not null default 1,            -- เพิ่มทีละ 1 ทุกครั้งที่บันทึก ใช้กันเขียนทับกัน (optimistic lock)
   updated_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
@@ -71,9 +70,9 @@ create policy "st delete" on public.shared_trips for delete to authenticated usi
 
 -- editor แก้ได้เฉพาะเนื้อหา: ห้ามเปลี่ยนเจ้าของ/รหัสทริป และ version ต้องเพิ่มทีละ 1 เสมอ
 create or replace function public.st_guard_update() returns trigger
-language plpgsql as $$
+language plpgsql set search_path = '' as $$
 begin
-  if new.owner_id <> old.owner_id or new.id <> old.id then raise exception 'cannot change owner or id'; end if;
+  if new.owner_id <> old.owner_id or new.id <> old.id or new.created_at <> old.created_at or (new.owner_name <> old.owner_name and auth.uid() is distinct from old.owner_id) then raise exception 'cannot change owner or metadata'; end if;
   if new.version <> old.version + 1 then raise exception 'version conflict'; end if;
   new.updated_at := now();
   return new;
