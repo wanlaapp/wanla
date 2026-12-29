@@ -83,6 +83,9 @@ function placeForm(idx, draft) {
   );
   const nbBtn = $("#nb-open"); if (nbBtn) nbBtn.onclick = () => { const a = nearbyAnchor(); nearbyDialog(a.ll, a.label, day.points.length); };
   const read = () => ({ name: $("#f-n").value.trim(), zh: $("#f-z").value.trim(), en: $("#f-e").value.trim(), tag: $("#f-t").value, desc: $("#f-d").value.trim(), raw: $("#f-ll").value });
+  let llTouched = !!(draft && draft.llTouched);
+  const llEl = $("#f-ll");
+  if (llEl) ["input", "paste", "change"].forEach(ev => llEl.addEventListener(ev, () => { llTouched = true; }));
   $("#f-x").onclick = () => $("#dlg").close();
   const pickBtn = $("#f-pick");
   if (pickBtn) pickBtn.onclick = () => {
@@ -90,7 +93,7 @@ function placeForm(idx, draft) {
     $("#dlg").close();
     $("#pickbar").classList.remove("hide");
     const mapEl = BM.get("day").el; mapEl.scrollIntoView({ block: "center", behavior: "smooth" });
-    pickCb = ll => { pickCb = null; $("#pickbar").classList.add("hide"); placeForm(idx, Object.assign(d, { ll })); };
+    pickCb = ll => { pickCb = null; $("#pickbar").classList.add("hide"); placeForm(idx, Object.assign(d, { ll, llTouched: true })); };
   };
   const del = $("#f-del");
   if (del) del.onclick = () => confirmDlg("ลบ \"" + base.name + "\" ออกจากแผนวันนี้?", () => { day.points.splice(idx, 1); if (typeof rpJoin === "function") rpJoin(day); save(); renderDays(); });
@@ -105,14 +108,14 @@ function placeForm(idx, draft) {
       if (base.zh === base.name && !PIN_CJK.test(name + base.zh)) { zh = name; plain = true; sure = !oth && (pinSameName(name, base.name) || pinTypo(base.name, name) || pinAlias(base.name, name, pinWhere(base, cur))); note = note || sure; }   // sure = ที่เดิมแน่ · ชื่อซ้อนชื่อ (Summer Palace / Old Summer Palace) เก็บลิงก์ไว้ แต่ไม่รับหมุดของชื่อเดิมจากอีกเครื่อง
       else if ((base.zhBy || oth) && PIN_CJK.test(base.zh) && !(note && pinSameName(name, base.name)) && !pinAlias(base.zh, name, pinWhere(base, cur))) {
         let no = false; const ask = askYes(`“${name}” ยังเป็นที่เดียวกับ “${base.name}” (${base.zh}) ไหม?`, "ที่เดิม", "คนละที่"); $("#ay-n").addEventListener("click", () => { no = true; }, true);
-        if (!(await ask)) { if (!no) return placeForm(idx, f); zh = name; anew = true; if (f.en === base.en) f.en = ""; }   // ปิดคำถามโดยไม่ตอบ = กลับไปฟอร์ม ยังไม่บันทึก
+        if (!(await ask)) { if (!no) return placeForm(idx, Object.assign(f, { llTouched })); zh = name; anew = true; if (f.en === base.en) f.en = ""; }   // ปิดคำถามโดยไม่ตอบ = กลับไปฟอร์ม ยังไม่บันทึก
       }
     }
     else if (editing && !base.rsvPart && name !== base.name && zh === name && base.zh === base.name && !PIN_CJK.test(base.zh)) { plain = true; sure = note = pinAlias(base.name, name, pinWhere(base, cur)); }   // The Bund → 外滩
     let ll = null;
     if (f.raw.trim()) { ll = parsePos(f.raw); if (!ll && amapShort(f.raw)) { const r = await amapRead(f.raw); if (r.err) return toast(r.err); ll = r.ll; }
       if (!ll) return toast("อ่านตำแหน่งไม่ออก วางพิกัดแบบ ลองจิจูด,ละติจูด หรือลิงก์เต็ม"); }
-    const auto = editing && pinKind(base), kept = !!ll && f.raw.trim() === fmtLL(base.ll);
+    const kd = editing ? pinKind(base) : "", auto = kd && kd !== "stn2", kept = !llTouched && !!ll && f.raw.trim() === fmtLL(base.ll);
     /* เปลี่ยนชื่อสถานที่แต่พิกัดยังเป็นของที่เก่าที่แอปใส่ให้ หรือที่ใหม่แอปรู้จักและอยู่คนละจุด = หาหมุดใหม่ (人民公园 → 青城山 เคยนำทางไปที่เดิม 55 กม.) · หมุดที่คนปักเองกับชื่อที่แอปไม่รู้จัก = แก้คำผิด คงหมุดไว้ */
     if (editing && kept && !anew && !auto && !base.rsvPart && zh !== base.zh && (/[一-龥぀-ヿ가-힣]{2}/.test(base.zh) || (plain && base.llMe && !sure)) && typeof pinLocal === "function") {
       const c = pinWhere(base, cur), fd = pinCity(c) ? await pinData(c) : [], near = l => !!l && !!l.ll && km(l.ll, base.ll) < .003, k = knownSpot(base.zh, pinCity(c)), n = pinLocal(zh, c, fd), old = !base.llMe && (near(k) || near(pinLocal(base.zh, c, fd)));   // llMe = ผู้ใช้ปัก/กดยืนยันเอง แม้ตรงกับจุดของแอปพอดี
@@ -134,8 +137,9 @@ function placeForm(idx, draft) {
       if (plain || anew) { p.zhBy = by; if (normName(name) === normName(by)) delete p.pl; else if (!sure) p.pl = name; } else { delete p.zhBy; delete p.pl; }   // pl = บอกอีกเครื่องว่าเปลี่ยนเป็นคนละที่
       if (!day.points.some(q => q !== p && q.zh === was.zh)) [S.done, S.autoSeen].forEach(m => { const a = day.id + "|" + was.zh; if (!m || m[a] === undefined) return; if (plain) m[day.id + "|" + zh] = m[a]; if (plain || anew) delete m[a]; });
     }
-    if (!(auto && kept && ll)) delete p.llAuto;
+    if (!(kd && kept && ll)) delete p.llAuto;
     if (ll) { p.ll = ll; if (!kept) p.llMe = 1; } else { delete p.ll; delete p.llMe; }
+    if (kd === "stn2" && kept && ll && p.llAuto) p.llAuto[4] = typeof stnKeyOf === "function" ? stnKeyOf(p) : zh;
     if (p.rsvPart) { if ((ll && !pinKind(p)) || p.noPin) p.llFor = typeof stnKeyOf === "function" ? stnKeyOf(p) : zh; else delete p.llFor; }   // หมุดที่ปักเองบนการ์ดใบจอง ผูกกับจุดขึ้นรถนี้
     if (moved) { delete p.link; if (editing && was.ll && typeof ppForget === "function") ppForget({ zh: was.zh }, pinWhere(p, cur)); }
     if (!editing) { const d = Object.assign({}, f, { ll: ll || null }); delete d.raw; if (!(await askFarOk(day, p.ll))) return placeForm(idx, d); }   // ไม่ยืนยัน = กลับไปฟอร์มเดิม ข้อมูลที่พิมพ์ไม่หาย
