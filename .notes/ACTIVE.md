@@ -5,21 +5,19 @@
 > **Phase 3 (Headless Factory)**: **OFF** (disabled; never run autonomous headless edits to `main`, Auth/RLS, or Security).
 
 - **Updated**: `2026-12-29`
-- **`main`**: `d9e4d41` (`v138` — iOS runner `macos-26-intel`, `scripts/verify.mjs`)
-- **Next work**: `docs/antigravity-plan.md` (Antigravity owns all roles; cards T0–T7, start with T0; read section 1 + your card only) · **first: `docs/handoff-antigravity.md`** (Claude -> Antigravity, 2026-12-26)
+- **`main`**: `8374224` (`v170` — live on GitHub Pages `https://wanlaapp.github.io/wanla/`, `android-latest` rebuilt; `iOS IPA` run `52511275009` queued on `macos-26-intel`)
+- **Next work**: Real-device QA on iPhone/Android (Shared Trips nickname edit, `#pin-share` toggles, AI photo/clip uploads, EN mode, offline maps) per `docs/antigravity-plan.md` §6 + verify `iOS IPA` run `52511275009` completes · `docs/handoff-antigravity.md` holds deferred `pinstn.js`/`rsv-plan.js` edge cases
 
-## Recently Merged to `main` (2026-12-25)
+## Recently Merged to `main`
 
-- **PR #3 — `feat/more-spots-12x` (`f19a894`, `v138`)**: +206 curated spots (6 JP + 6 CN), 11/11 missing coords filled, JP Wikidata POIs wired (`poi-extra.js` 3,993 POIs / 311,407 B), `data/defunct-jp.json` (51 entries), Fukuoka WGS-84 fix (`search.js`/`nearby.js`), `sw.js` `cd-trip-v138`; CI `Check` + Tier 1 (2/2) + High Court (2/2) **PASS**; **not tested on real iPhone/Android yet**.
-- **PR #4 — `feat/agy-harness` (`c92b7b4`)**: `AGENTS.md`, `.notes/ACTIVE.md`, `.notes/archive/LOG.md`, `.agents/hooks.json` + 3 hooks (95/95 unit tests); CI `Check` + Tier 1 + High Court (2/2) **PASS**.
+- **`feat/photo-booking-transit` (`8374224`, `v170`, 2026-12-29)**: bookings -> daily plan sync, search rewrite, multi-traveller flight card, shared trips, auto-pin + shared pins + booking pick-up pins, plus all `v170` fixes (Gemini Free Tier + best-effort deletion notices + EN parity across all 16 AI upload/send surfaces, rewritten `privacy*.html`/`terms.html`/`credits*.html`/`supabase/README.md`, hardened `ai-worker` PII scrubbing + streaming 16KB body cap + fail-closed `amap_take`, SQL advisory locks + `st_guard_update` metadata locks + Bangkok TZ/rounding, `pinshare.js` race fix, `autopin.js` consent toggle, `accounts.js` pin cleanup, `shared.js` nickname prompt / `stCrewOut` / `RP_KEEP` rollback / URL-encoding, `style.css` 375px `.sg-row` grid). **Blind review:** Code R2 PASS · UI R4 PASS · Final Judge PASS (5/5 gates exit 0). **CI on `main`:** `Check` (`52511275044`), Pages (`52511261960`), `Android APK` (`52511275029`) **success**; `iOS IPA` (`52511275009`) queued. **Supabase (`fosyqwfzhyuigbxkpsaw`):** `clip-jobs.sql` (prod quotas restored + `amap_take`), `shared-trips.sql`, `place-pins.sql` applied; `ai-worker` deployed **v6** (`ACTIVE`, `verify_jwt: false`, CORS + `401` smoke-tested).
+- **PR #3 — `feat/more-spots-12x` (`f19a894`, `v138`, 2026-12-25)**: +206 curated spots (6 JP + 6 CN), 11/11 missing coords filled, JP Wikidata POIs wired (`poi-extra.js` 3,993 POIs / 311,407 B), `data/defunct-jp.json` (51 entries), Fukuoka WGS-84 fix (`search.js`/`nearby.js`), `sw.js` `cd-trip-v138`.
+- **PR #4 — `feat/agy-harness` (`c92b7b4`, 2026-12-25)**: `AGENTS.md`, `.notes/ACTIVE.md`, `.notes/archive/LOG.md`, `.agents/hooks.json` + 3 hooks (95/95 unit tests).
 
-## Active Feature Branches / Open PRs
+## Active Feature Branches / Closed PRs
 
-- **`data/poi-th`** (`v139`): 459 AI-translated Thai place names (`poi-th.js`), exact-name search ranking, plan doc — awaiting owner approval to merge.
-- **`feat/photo-booking-transit`** (`v170`, contains `main` `d9e4d41` + `data/poi-th`): bookings -> daily plan sync, search rewrite, multi-traveller flight card, shared trips, auto-pin + shared pins + booking pick-up pins. **v170 (Antigravity, 2026-12-29):** resolved all 7 `v169` Final Judge blockers + R1/R3/R4 hardening (rewrote `privacy.html`/`privacy-en.html`/`terms.html`/`supabase/README.md` with Gemini Free Tier, Shared Trips, TikTok caption fetch & OSRM disclosures + Account/Bag tab refs; added Free Tier + best-effort deletion notices + EN parity across all 16 AI upload/send UI surfaces; hardened `ai-worker` PII scrubbing, `businessPhone`, streaming 16KB body cap, plain-object JSON check, `{ amap }` rate-limit + fail-closed `amap_take`, `anonKey` fail-closed, TikTok/uploadUrl guards; added `pg_advisory_xact_lock` in `clip-jobs.sql`/`ai-quota-test.sql` + `st_guard_update` metadata locks + Bangkok TZ & rounding in `place-pins.sql`; fixed `pinshare.js` `ppFlush` race & queue failure break, `autopin.js` crowd consent toggle, `accounts.js` pin cleanup, `shared.js` nickname prompt / `stCrewOut` / `RP_KEEP` rollback / URL-encoding, `style.css` 375px `.sg-row` grid). **Blind review: UI R4 PASS · Code R2 PASS · Final Judge PASS (5/5 gates exit 0). Pending owner `"ใช่"` for Supabase SQL (`clip-jobs.sql`, `shared-trips.sql`, `place-pins.sql`), `ai-worker` redeploy, `main` merge, and closing PR #1.**
-- **PR #1 — `feat/gemini-edge-worker`** (`OPEN`, `v132`/`v133`)
-  - Protected files (do not touch on unrelated branches): `lang-en-1.js`, `lang-en-6.js`, `lang-en-extra.js`, `members.js`, `privacy*.html`, `rsv-ai.js`, `supabase/*`
-  - Synced with `main` 2026-12-26 (`649d87b`, `v140`); review fixes + mobile CORS added. Owner decisions pending: plan card T5.
+- **`data/poi-th`** (`v139`): already included inside `main` (`8374224`).
+- **PR #1 — `feat/gemini-edge-worker`** (`CLOSED` 2026-12-29 as superseded): Gemini `ai-worker` and Free Tier disclosures were upgraded and merged via `v170` (`8374224`).
 
 ## Known Deferred Items
 
