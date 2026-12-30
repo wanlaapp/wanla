@@ -304,6 +304,36 @@ ok(!/sh\.lost\s*=\s*sh\.lost\.slice/.test(sjs) && sjs.includes("data-lx") && sjs
   /* Regression: stRsvClean validates ISO dates and sanitizes phone chars */
   const clR2 = X.stCleanRemote({ v: 2, rsv: [{ id: "d1", type: "hotel", title: "H", date: "2027-02-30", endDate: "not-a-date", freeCancel: "2027-01-10", phone: "+66 (2) 123-4567 <x>abc" + "9".repeat(40) }] });
   ok(clR2.rsv.length === 1 && clR2.rsv[0].date === "" && clR2.rsv[0].endDate === "" && clR2.rsv[0].freeCancel === "2027-01-10" && !/[a-z<>]/i.test(clR2.rsv[0].phone) && clR2.rsv[0].phone.length === 30, "v171 stRsvClean: ตรวจวันที่ ISO และกรองเบอร์โทร ≤30 ตัวอักษร");
+  /* Regression: v170->v171 rescue migration keeps local bookings over [] / unions both / rescues guest / respects deliberate clear after migration */
+  {
+    const st = {}, ls = { getItem: k => (k in st ? st[k] : null), setItem: (k, v) => { st[k] = String(v); }, removeItem: k => { delete st[k]; } };
+    const ctx = { document: { addEventListener() { } }, localStorage: ls, acctKey: k => k + ":u:me", ACCT: { id: "me" }, GUEST_KEY: "cd-trips-v1", RSV_KEY: "cd-rsv-v1", ALL: { active: "t1", trips: [{ id: "t1", data: { days: [], rsv: [] } }, { id: "t2", data: { days: [], rsv: [{ id: "a", type: "hotel", title: "A", status: "ok" }] } }, { id: "tg", data: { days: [], rsv: [] } }] }, rsvSave: () => true, save: () => { }, stStable: X.stStable, console, JSON, Object, Array, String, Number, Set, Date, Math, isFinite };
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(root, "rsv-core.js"), "utf8"), ctx);
+    vm.runInContext(fs.readFileSync(path.join(root, "rsv.js"), "utf8"), ctx);
+    const rp = fs.readFileSync(path.join(root, "rsv-plan.js"), "utf8");
+    const mStart = rp.indexOf("const rpStable ="), mEnd = rp.indexOf("function insMirrorToTrip");
+    vm.runInContext(rp.slice(mStart, mEnd), ctx);
+    st["cd-rsv-v1:u:me"] = JSON.stringify({ t1: [{ id: "loc1", type: "hotel", title: "SavedOnV170", code: "OLD-1", status: "ok" }], t2: [{ id: "b", type: "note", title: "LocalB", status: "ok" }] });
+    st["cd-trips-v1"] = JSON.stringify({ trips: [{ id: "tg" }] });
+    st["cd-rsv-v1"] = JSON.stringify({ tg: [{ id: "g1", type: "hotel", title: "GuestHotel", code: "G-99", status: "ok" }] });
+    const h1 = vm.runInContext("rsvHydrateAll()", ctx);
+    ok(h1.saved && ctx.ALL.trips[0].data.rsv.length === 1 && ctx.ALL.trips[0].data.rsv[0].code === "OLD-1", "v171 rescue: ดึงการจองเดิมในเครื่องกลับแม้ทริปมี rsv: []");
+    ok(ctx.ALL.trips[1].data.rsv.length === 2 && ctx.ALL.trips[1].data.rsv.some(x => x.id === "a") && ctx.ALL.trips[1].data.rsv.some(x => x.id === "b"), "v171 rescue: รวมรายการจองจากเครื่องและคลาวด์ไม่ทับกัน");
+    ok(ctx.ALL.trips[2].data.rsv.length === 1 && ctx.ALL.trips[2].data.rsv[0].code === "G-99", "v171 rescue: ดึงการจองก่อนล็อกอินของทริปเดียวกันกลับมาได้");
+    ctx.ALL.trips[0].data.rsv = [];
+    vm.runInContext("rsvHydrateAll()", ctx);
+    ok(JSON.parse(st["cd-rsv-v1:u:me"]).t1.length === 0, "v171 rescue: หลังย้ายครั้งแรกแล้ว การลบเหลือ [] ทำงานปกติ");
+  }
+  /* Regression: cloudMix null vs real insurance object */
+  {
+    const ajs = fs.readFileSync(path.join(root, "accounts.js"), "utf8");
+    const mx = /function cloudMix\(l, c, b\) \{[\s\S]*?\n\}/.exec(ajs);
+    const stable = v => v === undefined ? "__u" : JSON.stringify(v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
+    const fn = new Function("stStable", (mx ? mx[0] : "") + "\nreturn cloudMix;")(stable);
+    const insObj = { company: "InsCo", policy: "P1" };
+    ok(fn(null, insObj, undefined)?.policy === "P1" && fn(null, insObj, null)?.policy === "P1" && fn(null, insObj, insObj) === null, "v171 cloudMix: null ไม่ทับประกันจริงเมื่อไม่มี base แต่ยังลบได้เมื่อมี base");
+  }
   ok(sjs.includes("stCleanRemote(") && !/\.hotels\b/.test(sjs), "shared.js: ใช้ stCleanRemote ตอนรับ และไม่มีสวิตช์โรงแรมเหลือ");
   ok(Object.values(X.ST_CAT_FIELD).includes("rsv") && Object.values(X.ST_CAT_FIELD).includes("ins"), "v171 ST_CAT_FIELD มีหมวด rsv และ ins");
 }

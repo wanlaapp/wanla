@@ -467,6 +467,7 @@ let RP_LAST = 0;   // จำนวนรายการที่ลงแผน�
   const b = rsvLoad(), ok = _save0(list); RP_LAST = 0; if (ok) {
     const tid = rsvTripId(), clean = rsvLoad();
     if (typeof ALL !== "undefined" && ALL && Array.isArray(ALL.trips)) { const t = ALL.trips.find(x => x.id === tid); if (t && t.data) t.data.rsv = JSON.parse(JSON.stringify(clean)); }
+    rpMigMark(RP_MIG_R, tid);
     { const o = RP_KEEP.all(); if (Object.keys(o).length) RP_KEEP.put(o); }
     const sh = activeTrip().shared, on = new Set(clean.filter(rpOn).map(r => r.id)); if (sh) { const x = b.filter(r => RP_STOP_T.includes(r.type) && !on.has(r.id)).map(r => r.id), k = (sh.gone || []).filter(id => !on.has(id) && !x.includes(id)).concat(x).slice(-80); if (k.length) sh.gone = k; else delete sh.gone; }
     const gone = b.filter(x => x.type === "flight" && !clean.some(r => r.id === x.id)).map(x => x.id); if (gone.length) S.flights.forEach(f => { if (Array.isArray(f.pax)) f.pax = f.pax.filter(p => !gone.includes(p.id)); }); }
@@ -477,6 +478,27 @@ const rsvPlanMsg = () => RP_LAST ? " · อัปเดตแผนรายว�
 
 /* v171: สะพานซิงก์รายการจอง (t.data.rsv) และประกันการเดินทาง (t.data.ins) · อยู่นอก rsv.js/insurance.js เพื่อให้ไฟล์หน้าจอยังไม่มีโค้ดเครือข่ายหรือ ALL/S */
 const rpStable = v => typeof stStable === "function" ? stStable(v) : JSON.stringify(v);
+const RP_MIG_R = "cd-rsv-mig-v1", RP_MIG_I = "cd-ins-mig-v1";
+const rpMigLoad = k => { try { const o = JSON.parse(localStorage.getItem(acctKey(k))); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+const rpMigSave = (k, o) => { try { localStorage.setItem(acctKey(k), JSON.stringify(o)); } catch (e) { } };
+const rpMigMark = (k, id) => { if (!id) return; const m = rpMigLoad(k); if (!m[id]) { m[id] = 1; rpMigSave(k, m); } };
+function rpGuestTripIds() {
+  if (typeof ACCT === "undefined" || !ACCT || typeof GUEST_KEY === "undefined") return new Set();
+  try { const g = JSON.parse(localStorage.getItem(GUEST_KEY)); return new Set(((g && g.trips) || []).map(x => x && x.id).filter(Boolean)); } catch (e) { return new Set(); }
+}
+function rpGuestRsv(id) {
+  try { const o = JSON.parse(localStorage.getItem(RSV_KEY)); return o && Array.isArray(o[id]) ? rsvClean(o[id]) : []; } catch (e) { return []; }
+}
+function rpGuestIns(id) {
+  try {
+    const m = JSON.parse(localStorage.getItem("cd-ins-v1")), r = m && m[id];
+    const pm = JSON.parse(localStorage.getItem("cd-ins-photo-v1")), ph = pm && typeof pm[id] === "string" ? pm[id] : "";
+    if (!r && !ph) return null;
+    const o = Object.assign({ company: "", plan: "", policy: "", phone: "", start: "", end: "", note: "" }, r && typeof r === "object" ? r : {});
+    if (ph) o.photo = ph;
+    return (o.company || o.plan || o.policy || o.phone || o.start || o.end || o.note || o.photo) ? o : null;
+  } catch (e) { return null; }
+}
 function rsvMirrorToTrip(t) {
   if (!t || !t.id || !t.data || t.data.rsv !== undefined) return false;
   const raw = rsvAll()[t.id]; if (!Array.isArray(raw)) return false;
@@ -489,17 +511,49 @@ function rsvApplyTrip(t) {
 }
 function rsvHydrateAll() {
   if (typeof ALL === "undefined" || !ALL || !Array.isArray(ALL.trips)) return { saved: false, active: false };
-  const all = rsvAll(); let saved = false, active = false;
+  const all = rsvAll(), mig = rpMigLoad(RP_MIG_R), guestIds = rpGuestTripIds();
+  let saved = false, active = false, migCh = false;
   ALL.trips.forEach(t => {
     if (!t || !t.id || !t.data) return;
-    if (Array.isArray(t.data.rsv)) {
-      if (rpStable(rsvClean(all[t.id])) !== rpStable(rsvClean(t.data.rsv))) {
+    const ro = !!(t.shared && t.shared.role === "viewer");
+    const loc = rsvClean(all[t.id]), tr = Array.isArray(t.data.rsv) ? rsvClean(t.data.rsv) : null;
+    if (!ro && !mig[t.id]) {
+      if (!loc.length && (!tr || !tr.length) && guestIds.has(t.id)) {
+        const gLoc = rpGuestRsv(t.id);
+        if (gLoc.length) {
+          t.data.rsv = JSON.parse(JSON.stringify(gLoc));
+          rsvApplyTrip(t);
+          if (t.shared) t.shared.localAt = Date.now();
+          saved = true; if (t.id === ALL.active) active = true;
+        }
+      } else if (loc.length) {
+        if (!tr || !tr.length) {
+          t.data.rsv = JSON.parse(JSON.stringify(loc));
+          if (t.shared) t.shared.localAt = Date.now();
+          saved = true;
+        } else {
+          const seen = new Set(tr.map(x => x.id));
+          const merged = rsvClean(tr.concat(loc.filter(x => !seen.has(x.id)))).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+          t.data.rsv = JSON.parse(JSON.stringify(merged));
+          rsvApplyTrip(t);
+          if (t.shared) t.shared.localAt = Date.now();
+          saved = true; if (t.id === ALL.active) active = true;
+        }
+      } else if (tr && tr.length) {
         if (rsvApplyTrip(t) && t.id === ALL.active) active = true;
       }
-    } else if (t.data.rsv === undefined && Array.isArray(all[t.id]) && all[t.id].length) {
-      if (rsvMirrorToTrip(t)) saved = true;
+      mig[t.id] = 1; migCh = true;
+    } else {
+      if (tr !== null) {
+        if (rpStable(loc) !== rpStable(tr)) {
+          if (rsvApplyTrip(t) && t.id === ALL.active) active = true;
+        }
+      } else if (!ro && loc.length) {
+        if (rsvMirrorToTrip(t)) { if (t.shared) t.shared.localAt = Date.now(); saved = true; }
+      }
     }
   });
+  if (migCh) rpMigSave(RP_MIG_R, mig);
   return { saved, active };
 }
 function insMirrorToTrip(t) {
@@ -515,15 +569,39 @@ function insApplyTrip(t) {
 }
 function insHydrateAll() {
   if (typeof ALL === "undefined" || !ALL || !Array.isArray(ALL.trips) || typeof INSCORE === "undefined" || typeof INSCORE.toSync !== "function") return false;
-  let ch = false;
+  const mig = rpMigLoad(RP_MIG_I), guestIds = rpGuestTripIds();
+  let ch = false, migCh = false;
   ALL.trips.forEach(t => {
     if (!t || !t.id || !t.data) return;
-    if (t.data.ins !== undefined) {
-      if (rpStable(INSCORE.toSync(t.id) || null) !== rpStable(t.data.ins || null)) insApplyTrip(t);
-    } else if (INSCORE.toSync(t.id)) {
-      if (insMirrorToTrip(t)) ch = true;
+    const ro = !!(t.shared && t.shared.role === "viewer");
+    const loc = INSCORE.toSync(t.id) || null, hasTi = t.data.ins !== undefined, ti = hasTi ? (t.data.ins || null) : undefined;
+    if (!ro && !mig[t.id]) {
+      if (!loc && !ti && guestIds.has(t.id)) {
+        const gIns = rpGuestIns(t.id);
+        if (gIns) {
+          t.data.ins = JSON.parse(JSON.stringify(gIns));
+          insApplyTrip(t);
+          t.data.ins = INSCORE.toSync(t.id);
+          if (t.shared) t.shared.localAt = Date.now();
+          ch = true;
+        }
+      } else if (loc && !ti) {
+        t.data.ins = JSON.parse(JSON.stringify(loc));
+        if (t.shared) t.shared.localAt = Date.now();
+        ch = true;
+      } else if (ti && !loc) {
+        insApplyTrip(t);
+      }
+      mig[t.id] = 1; migCh = true;
+    } else {
+      if (hasTi) {
+        if (rpStable(loc) !== rpStable(ti)) insApplyTrip(t);
+      } else if (!ro && loc) {
+        if (insMirrorToTrip(t)) { if (t.shared) t.shared.localAt = Date.now(); ch = true; }
+      }
     }
   });
+  if (migCh) rpMigSave(RP_MIG_I, mig);
   return ch;
 }
 if (typeof globalThis !== "undefined") globalThis.insOnChange = function (id) {
@@ -531,6 +609,7 @@ if (typeof globalThis !== "undefined") globalThis.insOnChange = function (id) {
   if (typeof ALL === "undefined" || !ALL || !Array.isArray(ALL.trips) || typeof INSCORE === "undefined" || typeof INSCORE.toSync !== "function") return;
   const t = ALL.trips.find(x => x.id === id); if (!t || !t.data) return;
   t.data.ins = INSCORE.toSync(id);
+  rpMigMark(RP_MIG_I, id);
   if (typeof save === "function") save();
 };
 

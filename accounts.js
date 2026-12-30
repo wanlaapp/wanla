@@ -36,6 +36,9 @@ function acctFromTokens(access, refresh, expiresIn, user) {
   };
 }
 
+function acctCopyGuestExtras(uid) {
+  ["cd-rsv-v1", "cd-ins-v1", "cd-ins-photo-v1"].forEach(k => { try { const v = localStorage.getItem(k); if (v && !localStorage.getItem(k + ":u:" + uid)) localStorage.setItem(k + ":u:" + uid, v); } catch (e) { } });
+}
 /* กลับมาจากการล็อกอินด้วย Google/Apple บนเว็บ: โทเคนอยู่ใน # ของ URL (ตั้งผู้ใช้ก่อน trips.js โหลด) */
 (function oauthReturn() {
   if (!cloudOn() || !/access_token=/.test(location.hash)) return;
@@ -44,7 +47,7 @@ function acctFromTokens(access, refresh, expiresIn, user) {
     if (a && jwtPayload(a) && jwtPayload(a).sub) {
       const guest = localStorage.getItem(GUEST_KEY);
       ACCT = acctFromTokens(a, r, q.get("expires_in"), null); acctPersist();
-      try { if (guest && !localStorage.getItem(GUEST_KEY + ":u:" + ACCT.id) && confirm("ย้ายทริปที่อยู่ในเครื่องนี้เข้าบัญชีของคุณด้วยไหม?")) localStorage.setItem(GUEST_KEY + ":u:" + ACCT.id, guest); } catch (e) { }
+      try { if (guest && !localStorage.getItem(GUEST_KEY + ":u:" + ACCT.id) && confirm("ย้ายทริปที่อยู่ในเครื่องนี้เข้าบัญชีของคุณด้วยไหม?")) { localStorage.setItem(GUEST_KEY + ":u:" + ACCT.id, guest); acctCopyGuestExtras(ACCT.id); } } catch (e) { }
     }
   } catch (e) { }
   history.replaceState(null, "", location.pathname + location.search);
@@ -121,7 +124,7 @@ async function acctEnter(j) {
       if (has && !(await askYes("ในเครื่องนี้และบนคลาวด์มีข้อมูลของบัญชีนี้ทั้งคู่ จะใช้ชุดไหน? (ถ้าเลือกข้อมูลในเครื่อง จะอัปโหลดทับคลาวด์)", "ใช้ข้อมูลจากคลาวด์", "ใช้ข้อมูลในเครื่อง"))) { localStorage.setItem(sk, JSON.stringify({ at: null, dirty: true })); }
       else { localStorage.setItem(ukey, JSON.stringify(cloud.data)); localStorage.setItem(sk, JSON.stringify({ at: cloud.updated_at, dirty: false })); }
     } else if (!has && guest && (() => { try { return JSON.parse(guest).trips.length > 0; } catch (e) { return false; } })() && (await askYes("ย้ายทริปที่อยู่ในเครื่องนี้เข้าบัญชีของคุณด้วยไหม? (ข้อมูลผู้เยี่ยมชมจะยังอยู่ในเครื่องเหมือนเดิม)", "ย้ายเข้าบัญชี", "ไม่ย้าย"))) {
-      localStorage.setItem(ukey, guest); localStorage.setItem(sk, JSON.stringify({ at: null, dirty: true }));
+      localStorage.setItem(ukey, guest); acctCopyGuestExtras(ACCT.id); localStorage.setItem(sk, JSON.stringify({ at: null, dirty: true }));
     }
   } catch (e) { }
   location.reload();
@@ -149,7 +152,7 @@ async function acctDelete() {
   const id = ACCT.id, t = await acctToken();
   if (!ACCT.demo && typeof cmPurgeMine === "function") await cmPurgeMine();   // v116: ลบไฟล์รูปในชุมชนของฉันก่อน (ถ้าล้มเหลวจะไม่ลบบัญชี ให้ลองใหม่)
   if (ACCT.demo) { const us = demoUsers(); delete us[ACCT.email]; demoSave(us); } else await sb("/rest/v1/rpc/delete_my_account", { method: "POST", token: t, body: {} });
-  try { ["cd-trips-v1:u:", "cd-sync-v1:", "cd-sync-v1:base:", "cd-rsv-v1:u:", "cd-rsv-keep-v1:u:", "cd-ins-v1:u:", "cd-ins-photo-v1:u:", "cd-ptundo-v1:u:", "cd-int-v1:u:", "cd-pin-out-v1:u:", "cd-pin-mine-v1:u:"].forEach(p => localStorage.removeItem(p + id)); localStorage.removeItem("cd-int-v1:u:" + id + ":asked"); localStorage.removeItem("cd-pin-miss-v1"); localStorage.removeItem("cd-pin-share"); localStorage.removeItem("cd-st-join-v1"); } catch (e) { }
+  try { ["cd-trips-v1:u:", "cd-sync-v1:", "cd-sync-v1:base:", "cd-rsv-v1:u:", "cd-rsv-keep-v1:u:", "cd-rsv-mig-v1:u:", "cd-ins-v1:u:", "cd-ins-photo-v1:u:", "cd-ins-mig-v1:u:", "cd-ptundo-v1:u:", "cd-int-v1:u:", "cd-pin-out-v1:u:", "cd-pin-mine-v1:u:"].forEach(p => localStorage.removeItem(p + id)); localStorage.removeItem("cd-int-v1:u:" + id + ":asked"); localStorage.removeItem("cd-pin-miss-v1"); localStorage.removeItem("cd-pin-share"); localStorage.removeItem("cd-st-join-v1"); } catch (e) { }
   ACCT = null; acctPersist(); location.reload();
 }
 
@@ -171,6 +174,7 @@ async function cloudPut(data) {
 function cloudMix(l, c, b) {
   const same = (x, y) => stStable(x) === stStable(y), obj = x => !!x && typeof x === "object" && !Array.isArray(x);
   if (same(l, c) || same(c, b)) return l; if (same(l, b) || l === undefined) return c; if (c === undefined) return l;
+  if (l === null && obj(c) && (b === undefined || b === null)) return c;
   if (Array.isArray(l) && Array.isArray(c)) {
     const by = a => { const n = {}, m = new Map(); (Array.isArray(a) ? a : []).forEach(x => { const k = obj(x) && x.id != null ? "i" + x.id : "v" + stStable(x); n[k] = (n[k] || 0) + 1; m.set(k + "#" + n[k], x); }); return m; }, L = by(l), C = by(c), B = by(b);
     return [...new Set([...L.keys(), ...C.keys()])].map(k => cloudMix(L.get(k), C.get(k), B.get(k))).filter(x => x !== undefined);

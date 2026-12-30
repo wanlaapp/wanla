@@ -757,6 +757,8 @@ function renderNotes() {
         }
         else if (Array.isArray(o.days) && o.days.length) { setActiveData(o); }
         else throw 0;
+        if (typeof rsvHydrateAll === "function") rsvHydrateAll();
+        if (typeof insHydrateAll === "function") insHydrateAll();
         cur = 0; save(); $("#dlg").close(); renderAll(); toast("นำเข้าแล้ว");
       } catch (e) { toast("ข้อมูลไม่ถูกต้อง"); }
     };
