@@ -86,7 +86,7 @@ function rvaiBatchForm(drafts, jids, warn) {
   const draw = () => {
     const hasFl = list.some(x => x.type === "flight");
     dlg(`<h3 style="margin-top:0">✨ Gemini อ่านได้ ${list.length} รายการ</h3>
-      <div class="rv-ai-note" role="note">ตรวจและแก้รายละเอียดก่อนกดบันทึก · รหัสจองเก็บในเครื่องนี้เท่านั้น ส่วนวันเวลาจะลงแผนรายวันให้</div>
+      <div class="rv-ai-note" role="note">ตรวจและแก้รายละเอียดก่อนกดบันทึก · รายการจองซิงก์บัญชี/ทริปร่วมตามหมวดที่เปิดแชร์ ส่วนวันเวลาจะลงแผนรายวันให้</div>
       ${warn ? `<div class="warn rvai-sum" role="alert" style="margin:0 0 10px">${esc(warn)}</div>` : ""}
       <div class="rv-batch">${list.map((d, i) => {
         const T = RSV_TYPES[d.type] || RSV_TYPES.note;

@@ -77,13 +77,16 @@ ok("รูป: ย่อผ่าน Canvas เป็น JPEG (ล้าง EXIF
 ok("Back/Esc: ดัก popstate (capture) + Escape + ปิดทีละชั้น", /addEventListener\("popstate"[\s\S]{0,700}true\);/.test(src) && /key === "Escape"/.test(src) && /function goBack/.test(src) && /stopImmediatePropagation/.test(src));
 ok("safe-area ทุกด้าน", /env\(safe-area-inset-top\)/.test(src) && /env\(safe-area-inset-bottom\)/.test(src) && /env\(safe-area-inset-left\)/.test(src) && /env\(safe-area-inset-right\)/.test(src));
 
-/* 7) ไม่หลุดไปส่วนแชร์/คอมมูนิตี้/การ์ด/อินโฟกราฟิก: ไฟล์เหล่านั้นต้องไม่อ้างถึงประกัน */
+/* 7) ไม่หลุดไปส่วนสาธารณะ (คอมมูนิตี้/เกม 2D) · v171: ทริปร่วมแชร์ประกันได้เมื่อเจ้าของเปิดไว้ (ค่าเริ่มต้นเปิด) พร้อมคัดกรองข้อมูล */
 const leakRe = /cd-ins|INSCORE|insDropTrip|G\.Ins\b|\bIns\.open|insurance|ประกัน/i;
-["quest2d.js", "quest2d-net.js", "community.js", "community-core.js", "shared.js", "shared-core.js", "supabase/quest-checkins.sql"].forEach(f => { if (fs.existsSync(path.join(root, f))) ok(f + ": ไม่อ้างถึงข้อมูลประกัน", !leakRe.test(read(f))); });
-const sc = read("shared-core.js"); ok("ทริปร่วม: ไม่มีหมวดประกันใน payload", !/ins(urance)?/i.test((sc.match(/ST_CAT_FIELD[\s\S]{0,600}/) || [""])[0]));
-ok("ที่เก็บทริป (trips.js/app.js/accounts.js) ไม่เก็บข้อมูลประกันในข้อมูลทริป", !/cd-ins-photo|INSCORE/.test(read("trips.js")) && !/INSCORE|insurance/i.test(read("app.js")) && /insDropTrip\(id\)/.test(read("trips.js")));
+["quest2d.js", "quest2d-net.js", "community.js", "community-core.js", "supabase/quest-checkins.sql"].forEach(f => { if (fs.existsSync(path.join(root, f))) ok(f + ": ไม่อ้างถึงข้อมูลประกัน", !leakRe.test(read(f))); });
+const sc = read("shared-core.js"), sj = read("shared.js");
+ok("ทริปร่วม: มีหมวด ins และตัวกรอง stInsClean (คัดรูป JPEG/ขนาด)", /"ins"/.test((sc.match(/ST_CAT_FIELD[\s\S]{0,600}/) || [""])[0]) && /function stInsClean/.test(sc) && /insApplyTrip/.test(sj));
+C.setRec("tTrim", rec); C.setPhoto("tTrim", jpg);
+ok("photoTrim: รับข้อมูลที่ตัดรูปเพราะเกินขนาดแล้วไม่ลบรูปในเครื่อง · รับ null แล้วล้างทั้งคู่", C.fromSync("tTrim", { company: "Co", policy: "POL2", photoTrim: 1 }) === true && C.getPhoto("tTrim") === jpg && C.getRec("tTrim").policy === "POL2" && C.fromSync("tTrim", null) === true && C.isEmpty(C.getRec("tTrim")) && C.getPhoto("tTrim") === "");
+ok("ที่เก็บทริป (trips.js/app.js/accounts.js) ไม่เก็บคีย์ประกันแยกใน localStorage ผิดที่", !/cd-ins-photo|INSCORE/.test(read("trips.js")) && !/INSCORE|insurance/i.test(read("app.js")) && /insDropTrip\(id\)/.test(read("trips.js")));
 ok("ลบบัญชี: ลบคีย์ประกันในเครื่องด้วย", /cd-ins-v1:u:/.test(read("accounts.js")) && /cd-ins-photo-v1:u:/.test(read("accounts.js")));
-ok("ไฟล์ที่ synced ขึ้นบัญชี (accounts.js) ไม่ส่งคีย์ประกันขึ้น cloud", !/(sb\(|fetch)[^\n]*cd-ins/.test(read("accounts.js")));
+ok("ไฟล์ที่ synced ขึ้นบัญชี (accounts.js) ไม่ส่งคีย์ประกันแยกจากทริป", !/(sb\(|fetch)[^\n]*cd-ins/.test(read("accounts.js")));
 
 /* 8) ไฟล์และแคช */
 const sw = read("sw.js"), ix = read("index.html");
@@ -102,5 +105,6 @@ ok("lang-en-extra: คีย์ประกันเพิ่มท้ายไ�
 
 // คอนทราสต์โหมดมืด: ปุ่มโทรฉุกเฉินใช้แดงเข้ม + ปุ่มหลักใช้ตัวอักษรเข้มแบบเดียวกับแอป
 ok("คอนทราสต์: ปุ่มโทรฉุกเฉินพื้นแดงเข้ม (danger-bg) ตัวอักษรขาว ทุกธีม (ไม่ใช้ --danger ที่สว่างในโหมดมืด)", /\.ins-call\{[^}]*background:var\(--danger-bg,#B8261D\)[^}]*color:var\(--danger-on,#fff\)/.test(src) && !/\.ins-call\{[^}]*background:var\(--danger\)/.test(src));
-ok("คอนทราสต์: ปุ่มหลักส้ม (.ins-btn.pri) โหมดมืดใช้ตัวอักษร #1E1712 ทั้ง data-theme=dark และตามระบบ", /:root\[data-theme=dark\] \.ins-btn\.pri\{color:#1E1712\}/.test(src) && /prefers-color-scheme:dark\)\{:root:not\(\[data-theme=light\]\) \.ins-btn\.pri\{color:#1E1712\}/.test(src));
+const css = read("style.css");
+ok("คอนทราสต์: ปุ่มหลักส้ม (.ins-btn.pri / .ins-ecall) ใช้ตัวแปร --accent-on และโหมดมืดเป็น #1E1712 ทั้ง data-theme=dark และตามระบบ", /\.ins-btn\.pri\{[^}]*color:var\(--accent-on\)/.test(src) && /\.ins-ecall\{[^}]*color:var\(--accent-on\)/.test(src) && /prefers-color-scheme:dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{[^}]*--accent-on:#1E1712/.test(css) && /:root\[data-theme="dark"\]\s*\{[^}]*--accent-on:#1E1712/.test(css));
 console.log(fail ? fail + " ล้มเหลว จาก " + n + " ข้อ" : "check-insurance ผ่านทั้งหมด " + n + " ข้อ"); process.exit(fail ? 1 : 0);

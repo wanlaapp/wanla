@@ -32,26 +32,27 @@ r = X.stMerge(mk([day("a", "A0")]), lm, mk([day("a", "A0")]), { role: "editor", 
 ok(r.merged.meta.name === "ของฉัน", "เปลี่ยนชื่อทริปฝั่งเดียว: ใช้ชื่อที่เปลี่ยน");
 const st = JSON.stringify(r.merged); ok(!r.conflicts.length && st.length > 0, "ไม่มีการชนเมื่อแก้คนละส่วน");
 
-/* 2 หมวดส่วนตัวไม่ถูกส่งเมื่อปิด */
-const trip = { name: "T", start: "2027-01-01", city: "chengdu", data: { days: [day("a", "A", { start: { kind: "hotel", zh: "酒店", name: "โรงแรม" }, after: [{ kind: "hotel", zh: "酒店2" }, { zh: "ร้าน" }] })], notes: { a: "โน้ตลับ" }, expenses: [{ amt: 99999 }], bookings: [{ ref: "ABC123" }], flights: [{ no: "CA421" }], checks: { x: 1 }, emg: "081-SECRET", shows: [{ n: "show" }] } };
-const off = X.stPayload(trip, {}), offStr = JSON.stringify(off);
-ok(!/โน้ตลับ|99999|ABC123|CA421|081-SECRET|酒店/.test(offStr), "ปิดทุกหมวด: ไม่มีใบจอง เที่ยวบิน โรงแรม ค่าใช้จ่าย โน้ต อยู่ในข้อมูลที่ส่ง");
-ok(off.days[0].after.length === 1 && off.days[0].after[0].zh === "ร้าน", "ตัดเฉพาะโรงแรม จุดอื่นในวันยังส่ง");
-const all = X.stPayload(trip, { bookings: 1, flights: 1, hotels: 1, expenses: 1, notes: 1 }), allStr = JSON.stringify(all);
-ok(/99999/.test(allStr) && /โน้ตลับ/.test(allStr), "เปิดค่าใช้จ่าย/โน้ต แล้วถึงส่ง");
-ok(!/ABC123|CA421|酒店/.test(allStr) && !("bookings" in all) && !("flights" in all), "v127: เปิดทุกสวิตช์ (รวมที่เคยมี ใบจอง/เที่ยวบิน/โรงแรม) ก็ไม่ส่งใบจอง เที่ยวบิน โรงแรม");
-ok(JSON.stringify(X.ST_CATS) === '["expenses","notes"]', "v127: หมวดที่แชร์ได้เหลือแค่ค่าใช้จ่ายกับโน้ต");
-ok(!/081-SECRET|"checks"|"emg"|"shows"/.test(allStr), "เช็กลิสต์ เบอร์ฉุกเฉิน รายการโชว์ ไม่ถูกส่งแม้เปิดทุกหมวด");
-const only = X.stPayload(trip, { expenses: true });
-ok(only.expenses && !("bookings" in only) && !("flights" in only) && !("notes" in only), "เปิดค่าใช้จ่ายอย่างเดียว: หมวดอื่นยังไม่ถูกส่ง");
+/* 2 (v171) ค่าเริ่มต้นแชร์ครบทุกหมวด · ปิดแยกหมวดได้ */
+const trip = { name: "T", start: "2027-01-01", city: "chengdu", data: { days: [day("a", "A", { start: { kind: "hotel", zh: "酒店", name: "โรงแรม" }, after: [{ kind: "hotel", zh: "酒店2" }, { zh: "ร้าน" }] })], notes: { a: "โน้ต" }, expenses: [{ amt: 99999 }], bookings: [{ ref: "ABC123" }], flights: [{ no: "CA421" }], checks: { x: 1 }, emg: "081-EMG", shows: [{ n: "show" }], rsv: [{ id: "r1", type: "hotel", title: "Hotel", code: "CODE1", status: "ok" }], ins: { company: "InsCo", policy: "POL1", phone: "+662", start: "2027-01-01", end: "2027-01-05" } } };
+const onAll = X.stPayload(trip), onStr = JSON.stringify(onAll);
+ok(/โน้ต/.test(onStr) && /99999/.test(onStr) && /ABC123/.test(onStr) && /CA421/.test(onStr) && /081-EMG/.test(onStr) && /酒店/.test(onStr) && /CODE1/.test(onStr) && /POL1/.test(onStr), "v171 ค่าเริ่มต้น: แชร์ครบทุกหมวดรวมโรงแรม ใบจอง เลขใบจอง ประกัน เที่ยวบิน เบอร์ฉุกเฉิน");
+ok(onAll.v === 2 && onAll.days[0].start.zh === "酒店" && onAll.days[0].after.length === 2, "v171: คงที่พักใน start/after ครบ");
+const legacyOff = X.stPayload(trip, { expenses: false, notes: false });
+ok(legacyOff.v === 2 && legacyOff.share.rsv === true && legacyOff.share.ins === true && legacyOff.share.expenses === true && legacyOff.share.notes === true && legacyOff.share.emg === true, "v171: ทริปร่วมรุ่นเก่า (ไม่มี v:2/rsv/ins) อัปเกรดเป็นแชร์ทั้งหมดอัตโนมัติ");
+const off = X.stPayload(trip, { v: 2, rsv: false, ins: false, expenses: false, notes: false, emg: false }), offStr = JSON.stringify(off);
+ok(!/โน้ต|99999|ABC123|CA421|081-EMG|CODE1|POL1/.test(offStr) && !("rsv" in off) && !("ins" in off) && !("expenses" in off) && !("notes" in off) && !("emg" in off), "v171: ปิดทุกหมวด (v:2) แล้วไม่ส่งหมวดที่ปิด (คงที่พักในแผนรายวัน)");
+ok(JSON.stringify(X.ST_CATS) === '["rsv","ins","expenses","notes","emg"]', "v171: ST_CATS ครบ 5 หมวด");
+const only = X.stPayload(trip, { v: 2, rsv: false, ins: false, expenses: true, notes: false, emg: false });
+ok(only.expenses && !("rsv" in only) && !("ins" in only) && !("bookings" in only) && !("flights" in only) && !("notes" in only), "v171: เปิดเฉพาะค่าใช้จ่าย = ส่งเฉพาะค่าใช้จ่าย");
 const loc2 = { id: "a", after: [{ kind: "hotel", zh: "酒店2" }] }, d2 = { id: "a", after: [{ kind: "hotel", zh: "酒店2" }] };
-ok(X.stReinjectHotels(loc2, d2).after.length === 1, "ใส่โรงแรมคืนแล้วไม่ซ้ำ");
+ok(X.stReinjectHotels(loc2, d2, true).after.length === 1, "ใส่โรงแรมคืน (legacy) แล้วไม่ซ้ำ");
+ok(!X.stReinjectHotels({ id: "a", start: { kind: "hotel", zh: "OLD" } }, { id: "a" }, false).start, "v171 (legacy=false): ที่พักที่ลบแล้วไม่คืนชีพ");
 
 /* 2b เที่ยวบินของเพื่อน (v151–v153) */
 {
   const fl = (no, s, x) => Object.assign({ no, date: "2027-01-01", from: "BKK", to: "CTU", dep: "09:00", arr: "13:00", p: [{ n: "ก", s }] }, x), slot = (...f) => ({ f });
   const st2 = { name: "T", start: "2027-01-01", city: "chengdu", shared: { uid: "u1", role: "editor", me: "ก" }, data: { days: [], flights: [{ no: "XX1", date: "2027-01-01", from: "BKK", to: "CTU", seat: "1A", pnr: "SECPNR", gate: "SECGATE", note: "SECNOTE", termD: "SECT", id: "SECID", rsv: "SECRSV", pax: [{ id: "SECPAX", n: "ก", s: "1A", code: "SECCODE" }] }] } };
-  const j = JSON.stringify(X.stPayload(st2, {})); ok(/XX1/.test(j) && /1A/.test(j) && !/SEC/.test(j), "crew: ส่งแค่ชื่อเล่น เที่ยวบิน ที่นั่ง ไม่มีรหัสจอง/เกต/โน้ต/รหัสภายใน");
+  const j = JSON.stringify(X.stPayload(st2, {}).crew); ok(/XX1/.test(j) && /1A/.test(j) && !/SEC/.test(j), "crew: ส่งแค่ชื่อเล่น เที่ยวบิน ที่นั่ง ไม่มีรหัสจอง/เกต/โน้ต/รหัสภายใน");
   const a1 = X.stCrewSlot(slot(fl("XX1", "1A")), slot(fl("XX1", "1A")), slot(fl("XX1", "1A"), fl("XX2", "2B")), false); ok(a1.f.length === 2, "บัญชีเดียวสองเครื่อง: เครื่องที่ไม่ได้แก้ ไม่ลบของอีกเครื่อง");
   const a2 = X.stCrewSlot(slot(fl("XX1", "1A")), slot(fl("XX1", "9C")), slot(fl("XX1", "1A"), fl("XX2", "2B")), false); ok(a2.f.length === 2 && a2.f.some(f => f.p[0].s === "9C"), "เครื่องที่แก้ ส่งเฉพาะเที่ยวที่แก้");
   ok(X.stCrewSlot(slot(fl("XX1", "1A")), null, slot(fl("XX1", "1A")), false) === null && X.stCrewSlot(null, slot(fl("XX1", "1A")), slot(fl("XX1", "1A")), true) === null, "ลบเที่ยวบิน/ปิดการแชร์: ช่องว่าง");
@@ -107,17 +108,18 @@ ok(X.stReinjectHotels(loc2, d2).after.length === 1, "ใส่โรงแรม
   const go = r => X.stMerge(b, T("2099-01-01", [dy("a", 0, "2099-01-01"), dy("c", 1, "2099-01-01")]), r, { role: "editor", localAt: 1, remoteAt: 2, label: lab }).merged.days.map(d => d.id + d.no).join();
   ok(go(T("2099-01-02", ["a", "b", "c"].map((d, i) => dy(d, i, "2099-01-02")))) === "a1,c2" && go(T("2099-01-02", ["a", "b", "c"].map((d, i) => dy(d, i, "2099-01-02", d === "b" ? { points: [{ zh: "甲" }] } : {})))) === "a1,b2,c3", "ลบวัน + เพื่อนเลื่อนวันเริ่ม: วันที่ลบไม่กลับมา เว้นแต่เพื่อนใส่ของในวันนั้น");
 }
-/* 2f v161: จุดรถส่งเฉพาะช่องที่อนุญาต · รายละเอียดยังอยู่ในเครื่อง (บรรทัด ST_PUB_KEYS เป็นที่เดียวใน shared-core.js ที่เอ่ยชื่อช่องผูกใบจอง: รหัสสุ่ม ไม่ใช่ข้อมูลในใบ) */
+/* 2f (v171): จุดรถส่งรายละเอียดครบให้เพื่อนในทริปเห็น · กรณีแอปรุ่นเก่าตัดเหลือป้ายกลางยังมี stRestorePub คืนให้ */
 {
-  const priv = { name: "🚕 รถรับส่ง: LEAKHOTEL → B", zh: "LEAKZH", en: "LEAKEN Hotel", desc: "LEAKDRIVER", ll: [104.1234, 30.1234], link: "LEAKLINK", note: "LEAKNOTE", photo: "LEAKPHOTO", cu: { a: "LEAKDEEP" } }, p = Object.assign({ tag: "see", at: "09:00", stay: 15, pub: "🚕 รถรับส่ง", pk: "xa", rsv: "x", rsvPart: "a", bkOn: "2099-01-01", bkAt: "09:00" }, priv), day = { id: "a", no: "1", points: [p], extra: [], after: [Object.assign({}, p)] };
-  const out = X.stSafeDay(day), txt = JSON.stringify(out); ok(!/LEAK|104\.1234/.test(txt) && out.points[0].name === "🚕 รถรับส่ง" && out.points[0].at === "09:00", "จุดรถ: ชื่อจุดรับ ชื่ออังกฤษ โน้ต หมุด และช่องที่ไม่รู้จัก ไม่ถูกส่งให้เพื่อน");
-  const back = X.stReinjectHotels(day, JSON.parse(txt)).points[0]; ok(Object.keys(priv).every(k => JSON.stringify(back[k]) === JSON.stringify(priv[k])), "จุดรถ: รายละเอียดของเครื่องนี้คืนครบหลังรับของเพื่อน");
+  const priv = { name: "🚕 รถรับส่ง: HOTEL → B", zh: "ZH", en: "EN Hotel", desc: "DRIVER", ll: [104.1234, 30.1234] }, p = Object.assign({ tag: "see", at: "09:00", stay: 15, pub: "🚕 รถรับส่ง", pk: "xa", rsv: "x", rsvPart: "a", bkOn: "2099-01-01", bkAt: "09:00" }, priv), day = { id: "a", no: "1", points: [p], extra: [], after: [Object.assign({}, p)] };
+  const out = X.stSafeDay(day), txt = JSON.stringify(out); ok(/HOTEL/.test(txt) && /104\.1234/.test(txt) && out.points[0].name === priv.name && out.points[0].at === "09:00", "v171 จุดรถ: ส่งชื่อจุดรับ-ส่ง ชื่ออังกฤษ โน้ต หมุด ครบให้เพื่อน");
+  const stripped = { id: "a", no: "1", points: [{ kind: undefined, tag: "see", pub: "🚕 รถรับส่ง", pk: "xa", name: "🚕 รถรับส่ง", zh: "🚕 รถรับส่ง", at: "09:00" }], extra: [], after: [] };
+  const back = X.stReinjectHotels(day, stripped, true).points[0]; ok(Object.keys(priv).every(k => JSON.stringify(back[k]) === JSON.stringify(priv[k])), "v171 จุดรถ: กรณีแอปรุ่นเก่าส่งป้ายกลาง คืนรายละเอียดเดิมได้ครบ");
 }
-/* 2g v162: วันส่งเฉพาะช่องที่อนุญาต · คำแนะนำจากตัวจัดแผน (มีชื่อโรงแรม) ไม่ออกจากเครื่อง และไม่หายจากเครื่องตัวเอง */
+/* 2g v162: วันส่งเฉพาะช่องที่อนุญาต · คำแนะนำจากตัวจัดแผน (aiTips) ไม่ออกจากเครื่อง และไม่หายจากเครื่องตัวเอง */
 {
-  const d = { id: "a", no: "1", title: "T", sum: "s", city: "chengdu", startTime: "08:00", points: [], extra: [], aiTips: ["ย้ายที่พักไป LEAKHOTEL"], unknown: "LEAKX" }, out = X.stSafeDay(d);
-  ok(!/LEAK/.test(JSON.stringify(out)) && out.city === "chengdu" && out.startTime === "08:00" && out.sum === "s", "วัน: คำแนะนำจากตัวจัดแผนและช่องที่ไม่รู้จัก ไม่ถูกส่งให้เพื่อน");
-  ok(X.stReinjectHotels(d, JSON.parse(JSON.stringify(out))).aiTips[0] === d.aiTips[0], "วัน: คำแนะนำยังอยู่ในเครื่องเจ้าของหลังรับของเพื่อน");
+  const d = { id: "a", no: "1", title: "T", sum: "s", city: "chengdu", startTime: "08:00", points: [], extra: [], aiTips: ["ย้ายที่พักไป H"], unknown: "X" }, out = X.stSafeDay(d);
+  ok(!/aiTips|"unknown"/.test(JSON.stringify(out)) && out.city === "chengdu" && out.startTime === "08:00" && out.sum === "s", "วัน: ช่องนอก ST_DAY_KEYS (aiTips/unknown) ไม่ถูกส่งให้เพื่อน");
+  ok(X.stReinjectHotels(d, JSON.parse(JSON.stringify(out)), false).aiTips[0] === d.aiTips[0], "วัน: คำแนะนำยังอยู่ในเครื่องเจ้าของหลังรับของเพื่อน");
 }
 /* 2h v165: ย้ายสถานที่ข้ามวัน ขณะที่อีกเครื่องแก้/ย้ายที่เดียวกัน = เหลือใบเดียว */
 {
@@ -212,50 +214,98 @@ ok(!/sh\.lost\s*=\s*sh\.lost\.slice/.test(sjs) && sjs.includes("data-lx") && sjs
   ok(Y.rsvText(items[1]).includes("TG614 · BKK → CTU") && Y.rsvText(items[1]).includes(SECRET) && Y.rsvTextAll(items).split("\n\n").length === 5, "รายการจอง: คัดลอกเป็นข้อความได้ครบ (ผู้ใช้วางเอง)");
   ok(!Y.rsvValid({ type: "hotel" }) && Y.rsvValid({ type: "flight", no: "TG1" }) && !Y.rsvValid({ type: "zzz", title: "x" }), "รายการจอง: ตรวจว่ากรอกพอบันทึก");
   ok(Y.rsvClean([{ type: "hotel", title: "ok", evil: "x", code: 5 }, { type: "bad" }, null]).length === 1 && !("evil" in Y.rsvClean([{ type: "hotel", title: "a", evil: 1 }])[0]), "รายการจอง: อ่านกลับจากเครื่องแล้วตัดฟิลด์แปลก/ชนิดไม่รู้จัก");
-  /* ต่อให้มีใครเผลอเอารายการจองไปไว้ในข้อมูลทริป ก็ไม่เข้า payload ทริปร่วม (ไม่อยู่ใน ST_CAT_FIELD) */
+  /* v171: รายการจองเข้า payload ทริปร่วมเมื่อเปิดหมวด rsv (ค่าเริ่มต้น) · ไม่ส่งเมื่อปิดหมวด rsv · ไม่เข้าคอมมูนิตี้ */
   const trip = { id: "t", name: "T", start: "2027-01-01", city: "chengdu", data: { days: [day("a", "A")], bookings: [], flights: [], expenses: [], notes: {}, rsv: items, reservations: items } };
-  const all = { bookings: true, flights: true, hotels: true, expenses: true, notes: true };
-  const pj = JSON.stringify(X.stPayload(trip, all));
-  ok(!pj.includes(SECRET) && !pj.includes(PHONE) && !Object.keys(X.ST_CAT_FIELD).concat(Object.values(X.ST_CAT_FIELD)).some(k => /rsv|reserv/i.test(k)), "รายการจอง: ไม่เข้าข้อมูลทริปร่วม (เปิดแชร์ทุกหมวดแล้วก็ไม่ติดไป)");
-  /* ที่เก็บ: คนละคีย์กับทริป และไฟล์ไม่มีโค้ดส่งข้อมูลออก/ไม่เขียนลงข้อมูลทริป */
+  const pjOn = JSON.stringify(X.stPayload(trip));
+  ok(pjOn.includes(SECRET) && pjOn.includes(PHONE), "v171 รายการจอง: ค่าเริ่มต้นเข้าข้อมูลทริปร่วมครบ");
+  const pjOff = JSON.stringify(X.stPayload(trip, { v: 2, rsv: false, ins: false, expenses: false, notes: false, emg: false }));
+  ok(!pjOff.includes(SECRET) && !pjOff.includes(PHONE), "v171 รายการจอง: ปิดหมวด rsv แล้วไม่ส่งเข้าข้อมูลทริปร่วม");
+  /* ที่เก็บ: คนละคีย์กับทริป และไฟล์ rsv.js/rsv-core.js ยังไม่มีโค้ดส่งข้อมูลออก/ไม่เขียนลง ALL หรือ S (sync bridge อยู่ใน rsv-plan.js) */
   const rs = fs.readFileSync(path.join(root, "rsv.js"), "utf8") + fs.readFileSync(path.join(root, "rsv-core.js"), "utf8");
-  ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|\bsb\s*\(|cloudSync|\bsave\s*\(\)|\bALL\b|\bS\.\w+\s*=/.test(rs.replace(/\/\*[\s\S]*?\*\//g, "")), "รายการจอง: โค้ดไม่มี fetch/ซิงก์/เขียนลง ALL หรือ S");
+  ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|\bsb\s*\(|cloudSync|\bsave\s*\(\)|\bALL\b|\bS\.\w+\s*=/.test(rs.replace(/\/\*[\s\S]*?\*\//g, "")), "รายการจอง: โค้ด rsv.js/rsv-core.js ไม่มี fetch/ซิงก์/เขียนลง ALL หรือ S");
   ok(/RSV_KEY = "cd-rsv-v1"/.test(rs) && !/cd-trips-v1/.test(rs), "รายการจอง: เก็บใน localStorage คีย์แยก cd-rsv-v1 (ไม่ใช่ที่เก็บทริป)");
   const acc = fs.readFileSync(path.join(root, "accounts.js"), "utf8"); ok(acc.includes('"cd-rsv-v1:u:"'), "รายการจอง: ลบบัญชีแล้วลบรายการจองในเครื่องด้วย");
-  ok(!/rsv|reserv/i.test(fs.readFileSync(path.join(root, "shared-core.js"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/const ST_PUB_KEYS = \[[^\]]*\];/, "")) && !/rsv|cd-rsv/i.test(fs.readFileSync(path.join(root, "community-core.js"), "utf8")), "รายการจอง: ไม่มีโค้ดทริปร่วม/คอมมูนิตี้อ้างถึงรายการจอง");
+  ok(!/rsv|cd-rsv/i.test(fs.readFileSync(path.join(root, "community-core.js"), "utf8")), "รายการจอง: คอมมูนิตี้ (สาธารณะ) ไม่อ้างถึงรายการจอง");
 }
 
-/* 7 (v127) ข้อมูลส่วนตัวไม่รั่วเข้าทริปร่วม: ใบจอง/เที่ยวบิน(PNR)/โรงแรม/เบอร์โทร/เลขเที่ยวบินในจุด — ทั้งตอนส่ง (push) และตอนรวม (merge) และผู้ร่วมทริปไม่ได้รับ */
+/* 7 (v171) แชร์ครบทุกหมวดในทริปร่วม: โรงแรม/เลขใบจอง/เที่ยวบิน(PNR)/ประกัน/เบอร์โทร/รถรับส่ง — ส่งและรับครบ · ปิดแยกหมวดได้ · viewer อ่านอย่างเดียว · รวม 3 ทาง + คัดกรอง + เพดาน 880KB */
 {
-  const PNR = "PNRZ9K2", TKT = "7812345678901", PH = "+66 81 234 5678", FN = "MU5301";
-  const secrets = [PNR, TKT, PH, FN];
+  const PNR = "PNRZ9K2", TKT = "7812345678901", PH = "+66 81 234 5678", FN = "MU5301", POL = "POL-777";
+  const allVals = [PNR, TKT, PH, FN, POL];
   const air = { kind: "air", code: "PVG", name: "Pudong", zh: "浦东", leg: "flight", legText: FN + " · BKK → PVG", desc: "ถึง 10:00" };
   const hot = { kind: "hotel", name: "โรงแรม", zh: "酒店", desc: "รหัสจอง " + PNR + " · " + PH };
   const myDay = day("a", "A", { points: [air, { zh: "ร้านอาหาร", name: "ร้าน" }], start: Object.assign({}, hot), after: [Object.assign({}, hot, { zh: "酒店2" })] });
-  const mine = { name: "T", start: "2027-01-01", city: "shanghai", data: { days: [myDay], bookings: [{ d: "1 ม.ค.", t: "🚄 G1 · รหัส " + PNR + " ตั๋ว " + TKT }], flights: [{ no: FN, ref: PNR, date: "2027-01-01", from: "BKK", to: "PVG", phone: PH }], expenses: [{ amt: 5 }], notes: { a: "ok" }, checks: {}, emg: PH } };
-  /* push: ทุกสวิตช์เปิด (รวมสวิตช์เก่าที่ผู้ใช้เคยเปิดไว้ใน share ที่เก็บในเครื่อง) */
-  const oldShare = { bookings: true, flights: true, hotels: true, expenses: true, notes: true };
-  const push = JSON.stringify(X.stPayload(mine, oldShare));
-  ok(secrets.every(x => !push.includes(x)), "push: PNR/เลขตั๋ว/เบอร์/เลขเที่ยวบิน/รหัสจองโรงแรม ไม่อยู่ใน payload แม้เปิดทุกสวิตช์เก่า");
-  ok(push.includes("BKK → PVG") && push.includes("ร้านอาหาร"), "push: ยังส่งเส้นทางและสถานที่อื่นในวันตามปกติ");
-  /* merge: เซิร์ฟเวอร์มีข้อมูลเก่าที่รั่วไว้ (รุ่นก่อน v127) → ตอนรับ/รวมต้องไม่ดึงเข้าเครื่อง */
-  const leaked = { meta: { name: "T" }, days: [day("a", "A", { points: [Object.assign({}, air)], after: [Object.assign({}, hot)] })], bookings: mine.data.bookings, flights: mine.data.flights, expenses: [{ amt: 9 }] };
-  const clean = X.stCleanRemote(leaked), cj = JSON.stringify(clean);
-  ok(secrets.every(x => !cj.includes(x)) && !("bookings" in clean) && !("flights" in clean) && clean.expenses[0].amt === 9, "รับจากเซิร์ฟเวอร์: ตัดใบจอง/เที่ยวบิน/โรงแรม/เลขเที่ยวบินที่ค้างจากรุ่นเก่าทิ้ง (ค่าใช้จ่ายยังรับ)");
-  const loc = JSON.parse(JSON.stringify(X.stPayload(mine, {})));
-  const rm = X.stMerge(mk([day("a", "A")]), loc, clean, { role: "editor", localAt: 2, remoteAt: 1 });
-  ok(secrets.every(x => !JSON.stringify(rm.merged).includes(x)) && !("bookings" in rm.merged) && !("flights" in rm.merged), "merge: ผลรวม (ที่ส่งกลับขึ้นเซิร์ฟเวอร์) ไม่มีข้อมูลส่วนตัว");
-  const vm2 = X.stMerge(mk([day("a", "A")]), loc, clean, { role: "viewer", localAt: 1, remoteAt: 2 });
-  ok(!("bookings" in vm2.merged) && !("flights" in vm2.merged), "ผู้ร่วมทริป (ดูอย่างเดียว/แก้ไขได้) ไม่ได้รับใบจอง/เที่ยวบินของเจ้าของ");
+  const rsvItem = { id: "r1", type: "hotel", title: "โรงแรม", code: PNR, phone: PH, status: "ok", date: "2027-01-01", endDate: "2027-01-03" };
+  const insItem = { company: "InsCo", plan: "Gold", policy: POL, phone: PH, start: "2027-01-01", end: "2027-01-05", note: "SOS" };
+  const mine = { name: "T", start: "2027-01-01", city: "shanghai", data: { days: [myDay], bookings: [{ d: "1 ม.ค.", t: "🚄 G1 · รหัส " + PNR + " ตั๋ว " + TKT }], flights: [{ id: "f1", no: FN, pnr: PNR, date: "2027-01-01", from: "BKK", to: "PVG", phone: PH }], expenses: [{ id: "e1", amt: 5 }], notes: { a: "ok" }, checks: {}, emg: PH, rsv: [rsvItem], ins: insItem } };
+  /* push: ค่าเริ่มต้นแชร์ทุกหมวด (v:2) */
+  const pushObj = X.stPayload(mine);
+  const push = JSON.stringify(pushObj);
+  ok(pushObj.v === 2 && allVals.every(x => push.includes(x)) && push.includes("BKK → PVG") && push.includes("ร้านอาหาร"), "v171 push: ส่งโรงแรม/PNR/เลขตั๋ว/เบอร์/เลขเที่ยวบิน/ประกัน ครบเป็นค่าเริ่มต้น");
+  /* merge & clean: เซิร์ฟเวอร์ส่งข้อมูลครบ → คงครบ · viewer รับได้แต่ needPush=false */
+  const clean = X.stCleanRemote(pushObj), cj = JSON.stringify(clean);
+  ok(clean.v === 2 && allVals.every(x => cj.includes(x)) && clean.expenses[0].amt === 5, "v171 รับจากเซิร์ฟเวอร์: stCleanRemote คงทุกหมวดครบ");
+  const rm = X.stMerge(mk([day("a", "A")]), pushObj, clean, { role: "editor", localAt: 2, remoteAt: 1 });
+  ok(allVals.every(x => JSON.stringify(rm.merged).includes(x)) && rm.merged.rsv[0].code === PNR && rm.merged.ins.policy === POL, "v171 merge: ผลรวมคงข้อมูลทุกหมวดครบ");
+  const vm2 = X.stMerge(mk([day("a", "A")]), mk([day("a", "A")]), clean, { role: "viewer", localAt: 9, remoteAt: 2 });
+  ok(vm2.needPush === false && vm2.merged.rsv[0].code === PNR && vm2.merged.ins.policy === POL && vm2.merged.bookings.length === 1 && vm2.merged.flights.length === 1, "v171 viewer: รับข้อมูลครบทุกหมวดแต่ needPush=false");
   const other = X.stMerge(mk([day("a", "A")]), mk([day("a", "A")]), clean, { role: "editor", localAt: 1, remoteAt: 2 });
-  ok(!("bookings" in other.merged) && !("flights" in other.merged), "ผู้ร่วมทริปคนอื่น: เครื่องของเขาไม่ได้รับ bookings/flights จากเซิร์ฟเวอร์");
-  /* ข้อมูลในเครื่องเจ้าของไม่เสีย: ใส่โรงแรมและเลขเที่ยวบินคืนหลังรวม */
-  const back = X.stReinjectHotels(myDay, JSON.parse(JSON.stringify(rm.merged.days[0])));
-  ok(back.points.some(p => p.legText === FN + " · BKK → PVG") && back.start && back.start.kind === "hotel" && back.after.some(p => p.zh === "酒店2"), "ในเครื่องไม่เสีย: โรงแรมและเลขเที่ยวบินของเราถูกใส่คืนหลังรวม");
+  ok(other.merged.rsv[0].code === PNR && other.merged.ins.policy === POL, "v171 editor: เครื่องเพื่อนได้รับ rsv/ins/bookings/flights ครบ");
+  /* stPayload ไม่แก้ต้นฉบับในเครื่อง */
   ok(JSON.stringify(mine.data.bookings).includes(PNR) && JSON.stringify(mine.data.flights).includes(PNR) && myDay.points[0].legText.startsWith(FN), "stPayload ไม่แก้ข้อมูลต้นฉบับในเครื่อง (สำเนาเท่านั้น)");
-  /* รายการจองหน้าใหม่ + ใบจอง/เที่ยวบิน ต้องไม่อยู่ใน ST_CAT_FIELD */
-  ok(!Object.values(X.ST_CAT_FIELD).some(k => /book|flight|hotel|rsv|reserv/i.test(k)), "ST_CAT_FIELD ไม่มีใบจอง/เที่ยวบิน/โรงแรม/รายการจอง");
+  /* stCleanRemote + stRsvClean + stInsClean + stTrimPayload */
+  const dirtyRsv = [{ id: "ok1", type: "hotel", title: "H\u0000\u0007ok", code: "C1", evil: "drop", status: "weird" }, { id: "ok1", type: "hotel", title: "dup" }, { id: "b1", type: "unknown", title: "bad" }, null];
+  const clR = X.stCleanRemote({ v: 2, rsv: dirtyRsv, ins: { company: "C", policy: "P", phone: "+66 (81) abc<script>", start: "2027-02-31", end: "2027-01-05", photo: "data:image/svg+xml;base64,AAAA" } });
+  ok(clR.rsv.length === 1 && !("evil" in clR.rsv[0]) && clR.rsv[0].status === "ok" && !/[\u0000-\u0008]/.test(clR.rsv[0].title), "v171 stRsvClean: ตัดฟิลด์แปลก ชนิดไม่รู้จัก id ซ้ำ และอักขระควบคุม");
+  ok(clR.ins.start === "" && clR.ins.end === "2027-01-05" && !/[a-z<>]/i.test(clR.ins.phone) && !clR.ins.photo, "v171 stInsClean: ตัดวันที่ผิด เบอร์แปลก และรูปที่ไม่ใช่ JPEG");
+  const manyRsv = Array.from({ length: 220 }, (_, i) => ({ id: "r" + i, type: "note", title: "n" + i }));
+  ok(X.stCleanRemote({ v: 2, rsv: manyRsv }).rsv.length === 200, "v171 stRsvClean: จำกัดไม่เกิน 200 รายการ");
+  const bigPhoto = "data:image/jpeg;base64," + "A".repeat(400000);
+  ok(!X.stCleanRemote({ v: 2, ins: { company: "C", photo: bigPhoto } }).ins.photo, "v171 stInsClean: ตัดรูปประกันใหญ่เกิน 380KB");
+  const tinyJpg = "data:image/jpeg;base64," + "A".repeat(300000);
+  const okSmall = X.stPayload({ name: "T", data: { days: [day("a", "A")], ins: { company: "C", photo: tinyJpg } } });
+  ok(okSmall.ins && okSmall.ins.photo === tinyJpg, "v171 stTrimPayload: ขนาดไม่เกิน 880KB คงรูปประกันไว้");
+  const bigDays = [day("a", "A", { sum: "ก".repeat(210000) })];
+  const trimmed = X.stPayload({ name: "T", data: { days: bigDays, ins: { company: "C", policy: "KEEP", photo: tinyJpg } } });
+  ok(trimmed.ins && !trimmed.ins.photo && trimmed.ins.photoTrim === 1 && trimmed.ins.policy === "KEEP", "v171 stTrimPayload: เกิน 880KB ตัดเฉพาะรูปประกัน ติดธง photoTrim เก็บเลขกรมธรรม์ครบ");
+  /* 3-way merge: rsv, ins, legacy v0 hotel protection */
+  const b3 = { v: 2, share: X.stShareOf(null), meta: { name: "T" }, days: [day("a", "A", { start: { kind: "hotel", zh: "H1", name: "H1" } })], rsv: [{ id: "1", type: "hotel", title: "H1", code: "C1", status: "ok" }, { id: "2", type: "note", title: "DelMe", status: "ok" }], ins: { company: "A", policy: "P1" } };
+  const l3 = JSON.parse(JSON.stringify(b3)), r3 = JSON.parse(JSON.stringify(b3));
+  l3.rsv[0].code = "C1-L"; l3.rsv.push({ id: "3", type: "note", title: "L-new", status: "ok" });
+  r3.rsv[0].note = "R-note"; r3.rsv = r3.rsv.filter(x => x.id !== "2"); r3.rsv.push({ id: "4", type: "note", title: "R-new", status: "ok" });
+  l3.ins.note = "L-ins"; r3.ins.phone = "02-111";
+  const m3 = X.stMerge(b3, l3, r3, { role: "editor", localAt: 2, remoteAt: 1 }).merged;
+  ok(m3.rsv.length === 3 && m3.rsv.find(x => x.id === "1").code === "C1-L" && m3.rsv.find(x => x.id === "1").note === "R-note" && !m3.rsv.some(x => x.id === "2") && m3.rsv.some(x => x.id === "3") && m3.rsv.some(x => x.id === "4"), "v171 3-way rsv: เพิ่ม/แก้คนละช่อง/ลบพร้อมกัน ไม่หายไม่ซ้ำ");
+  ok(m3.ins.note === "L-ins" && m3.ins.phone === "02-111" && m3.ins.policy === "P1", "v171 3-way ins: แก้คนละช่องรวมครบ");
+  const rClr = JSON.parse(JSON.stringify(b3)); rClr.ins = null;
+  ok(X.stMerge(b3, JSON.parse(JSON.stringify(b3)), rClr, { role: "editor", localAt: 1, remoteAt: 2 }).merged.ins === null, "v171 3-way ins: อีกฝั่งล้างประกัน = null ตาม");
+  const bNoIns = { v: 2, share: X.stShareOf(null), meta: { name: "T" }, days: [day("a", "A")] };
+  ok(X.stMerge(bNoIns, { v: 2, share: X.stShareOf(null), meta: { name: "T" }, days: [day("a", "A")], ins: null }, { v: 2, share: X.stShareOf(null), meta: { name: "T" }, days: [day("a", "A")], ins: { company: "Real", policy: "P9" } }, { role: "editor", localAt: 9, remoteAt: 1 }).merged.ins.policy === "P9", "v171 3-way ins: base ไม่มี ins → ข้อมูลประกันจริงชนะ null");
+  const mExpBase = { v: 2, share: X.stShareOf(null), meta: { name: "T" }, days: [day("a", "A")], expenses: [{ n: "B", amt: 2 }, { n: "A", amt: 1 }] };
+  const mExpRem = { v: 2, share: X.stShareOf(null), meta: { name: "T" }, days: [day("a", "A")], expenses: [{ n: "A", amt: 1 }, { n: "C", amt: 3 }, { n: "B", amt: 2 }] };
+  const mExpIdle = X.stMerge(mExpBase, JSON.parse(JSON.stringify(mExpBase)), mExpRem, { role: "editor", localAt: 9, remoteAt: 1 });
+  ok(!mExpIdle.needPush && JSON.stringify(mExpIdle.merged.expenses) === JSON.stringify(mExpRem.expenses), "v171 stMergeArr: เครื่องที่ไม่ได้แก้ไม่สลับลำดับ expenses ส่งวนไม่จบ");
+  const mTrimKeep = X.stMerge(b3, { v: 2, share: X.stShareOf(null), meta: { name: "T" }, days: [day("a", "A")], ins: { company: "C", policy: "P", photo: tinyJpg } }, { v: 2, share: X.stShareOf(null), meta: { name: "T" }, days: [day("a", "A")], ins: { company: "C", policy: "P", photoTrim: 1 } }, { role: "editor", localAt: 1, remoteAt: 2 });
+  ok(mTrimKeep.merged.ins && mTrimKeep.merged.ins.photo === tinyJpg && !mTrimKeep.merged.ins.photoTrim, "v171 ins photoTrim: รวมกับฝั่งที่ยังถือรูป (ไม่เกิน 880KB) แล้วรูปไม่หาย");
+  const remV0 = { v: 0, meta: { name: "T" }, days: [day("a", "A")] };
+  const edV0 = X.stPayload(mine, { v: 0, rsv: false, ins: false, expenses: false, notes: false, emg: false });
+  ok(!("v" in edV0) && !("share" in edV0) && !("rsv" in edV0) && !("ins" in edV0) && !edV0.days[0].start, "v171 legacy v0 editor: ไม่ประทับ v:2 ทับทริปรุ่นเก่าก่อนเจ้าของอัปเกรด");
+  const mV0 = X.stMerge({ v: 0, meta: { name: "T" }, days: [day("a", "A")] }, l3, remV0, { role: "owner", localAt: 2, remoteAt: 1 });
+  ok(mV0.merged.v === 2 && mV0.merged.days[0].start && mV0.merged.days[0].start.zh === "H1", "v171 legacy v0: เซิร์ฟเวอร์รุ่นเก่าไม่มีโรงแรม เจ้าของอัปเกรดเป็น v:2 และไม่ลบโรงแรมของเครื่อง");
+  const mV0Keep = X.stMerge(b3, b3, remV0, { role: "owner", localAt: 1, remoteAt: 2 });
+  ok(mV0Keep.merged.v === 2 && mV0Keep.merged.rsv && mV0Keep.merged.rsv.length === 2 && mV0Keep.merged.ins && mV0Keep.merged.ins.policy === "P1", "v171 legacy v0 overwrite: ทริป v2 ไม่เสีย rsv/ins เมื่อเครื่อง v170 เขียนทับชั่วคราว");
+  const remV2NoHo = { v: 2, share: X.stShareOf(null), meta: { name: "T" }, days: [day("a", "A")] };
+  const mV2Del = X.stMerge(b3, JSON.parse(JSON.stringify(b3)), remV2NoHo, { role: "editor", localAt: 1, remoteAt: 2 });
+  ok(!mV2Del.merged.days[0].start, "v171 v2: เพื่อนลบโรงแรมจริง ไม่คืนชีพเป็นซอมบี้");
+  /* Regression: owner disabled categories on v:2 trip, cached v170 editor overwrote remote with v:0 (no share) → v171 editor keeps disabled flags */
+  const bOff = { v: 2, share: { v: 2, rsv: true, ins: false, expenses: false, notes: true, emg: false }, meta: { name: "T" }, days: [day("a", "A")], rsv: [{ id: "1", type: "hotel", title: "H1", code: "C1", status: "ok" }] };
+  const mV0Off = X.stMerge(bOff, JSON.parse(JSON.stringify(bOff)), remV0, { role: "editor", localAt: 1, remoteAt: 2 });
+  ok(mV0Off.merged.v === 2 && mV0Off.merged.share.ins === false && mV0Off.merged.share.expenses === false && mV0Off.merged.share.emg === false && mV0Off.merged.ins === undefined && mV0Off.merged.rsv && mV0Off.merged.rsv.length === 1, "v171 legacy v0 overwrite (editor): คงหมวดที่เจ้าของปิดไว้ (ins/expenses/emg=false)");
+  /* Regression: stRsvClean validates ISO dates and sanitizes phone chars */
+  const clR2 = X.stCleanRemote({ v: 2, rsv: [{ id: "d1", type: "hotel", title: "H", date: "2027-02-30", endDate: "not-a-date", freeCancel: "2027-01-10", phone: "+66 (2) 123-4567 <x>abc" + "9".repeat(40) }] });
+  ok(clR2.rsv.length === 1 && clR2.rsv[0].date === "" && clR2.rsv[0].endDate === "" && clR2.rsv[0].freeCancel === "2027-01-10" && !/[a-z<>]/i.test(clR2.rsv[0].phone) && clR2.rsv[0].phone.length === 30, "v171 stRsvClean: ตรวจวันที่ ISO และกรองเบอร์โทร ≤30 ตัวอักษร");
   ok(sjs.includes("stCleanRemote(") && !/\.hotels\b/.test(sjs), "shared.js: ใช้ stCleanRemote ตอนรับ และไม่มีสวิตช์โรงแรมเหลือ");
+  ok(Object.values(X.ST_CAT_FIELD).includes("rsv") && Object.values(X.ST_CAT_FIELD).includes("ins"), "v171 ST_CAT_FIELD มีหมวด rsv และ ins");
 }
 
 /* 8 (v127) ลบทริป = ลบรายการจองของทริปนั้นในเครื่องด้วย + เตือนก่อน (ไม่ลบของทริปอื่น/บัญชีอื่น) */
@@ -309,13 +359,14 @@ ok(!/sh\.lost\s*=\s*sh\.lost\.slice/.test(sjs) && sjs.includes("data-lx") && sjs
   ok(/function dropTrip[\s\S]{0,900}rsvDropTrip\(id\)/.test(tjs), "trips.js: dropTrip เรียก rsvDropTrip");
   ok(/stDeleteTrip[\s\S]{0,1200}rsvAskDrop/.test(sjs), "shared.js: ลบ/ออกจากทริปร่วมเตือนรายการจองด้วย");
 }
-/* v128: stReinjectHotels หลายเที่ยวบินเส้นทางเดียวกันในวันเดียวกันต้องคืนเลขเที่ยวบินตามลำดับ ไม่เขียนทับกัน */
+/* v171: stSafeDay คงเลขเที่ยวบินทั้งสองเที่ยว · stReinjectHotels ยังคืนเลขเที่ยวบินได้กรณีแอปรุ่นเก่าตัดเหลือเส้นทางอย่างเดียว */
 {
   const locDay = { id: "d1", points: [{ name: "BKK", kind: "air", code: "TFU", legText: "CA456 · BKK → TFU" }, { name: "BKK2", kind: "air", code: "TFU", legText: "3U3936 · BKK → TFU" }] };
   const remDay = X.stSafeDay(locDay);
-  ok(remDay.points[0].legText === "BKK → TFU" && remDay.points[1].legText === "BKK → TFU", "v128: stSafeDay ตัดเลขเที่ยวบินออกทั้งสองเที่ยว");
-  const outDay = X.stReinjectHotels(locDay, remDay);
-  ok(outDay.points[0].legText === "CA456 · BKK → TFU" && outDay.points[1].legText === "3U3936 · BKK → TFU", "v128: stReinjectHotels คืนเลขเที่ยวบิน 2 เที่ยวเส้นทางเดียวกันตามลำดับไม่เขียนทับ");
+  ok(remDay.points[0].legText === "CA456 · BKK → TFU" && remDay.points[1].legText === "3U3936 · BKK → TFU", "v171: stSafeDay คงเลขเที่ยวบินทั้งสองเที่ยว");
+  const strippedDay = { id: "d1", points: [{ name: "BKK", kind: "air", code: "TFU", legText: "BKK → TFU" }, { name: "BKK2", kind: "air", code: "TFU", legText: "BKK → TFU" }] };
+  const outDay = X.stReinjectHotels(locDay, strippedDay);
+  ok(outDay.points[0].legText === "CA456 · BKK → TFU" && outDay.points[1].legText === "3U3936 · BKK → TFU", "v171: stReinjectHotels คืนเลขเที่ยวบิน 2 เที่ยวเส้นทางเดียวกันตามลำดับกรณีได้รับจากรุ่นเก่า");
 }
 
 if (bad) { console.error(bad + " check(s) failed"); process.exit(1); }

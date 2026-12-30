@@ -87,19 +87,19 @@ for (const scheme of ["light", "dark"]) {
     return o;
   });
   if (tg.none || tg.err || (tg.bad || tg.oldLabel || !/ข้อมูลน่ารู้/.test(tg.label || ""))) errors.push("กล่องข้อมูลน่ารู้เปิด/ปิดไม่ครบ: " + JSON.stringify(tg));
-  // v124: หน้าการจอง: เปิดได้ เพิ่ม/ลบได้ และเก็บแยกจากข้อมูลทริปที่ซิงก์ (ไม่อยู่ใน ALL / localStorage ของทริป)
+  // v171: หน้าการจอง: เปิดได้ เพิ่ม/ลบได้ ซิงก์เข้า t.data.rsv และ payload ทริปร่วมเมื่อเปิดแชร์ (ค่าเริ่มต้น) · ปิดหมวด rsv แล้วไม่ส่ง
   const rv = await page.evaluate(() => {
     const o = {}; try {
       show("rsv"); o.page = !!document.querySelector("#v-rsv .rv-priv");
-      const before = JSON.stringify(ALL);
       rsvSave([{ id: "t1", type: "hotel", status: "ok", title: "SMOKE-RSV", code: "SECRET-CODE-123", phone: "+86 1", date: "2099-01-01" }]); renderRsv();
       o.card = !!document.querySelector('#v-rsv [data-rid="t1"]');
-      o.notInTrips = JSON.stringify(ALL) === before && !JSON.stringify(ALL).includes("SECRET-CODE-123") && !localStorage.getItem(acctKey("cd-trips-v1")).includes("SECRET-CODE-123");
-      o.notInPayload = typeof stPayload !== "function" || !JSON.stringify(stPayload(activeTrip(), { bookings: true, flights: true, hotels: true, expenses: true, notes: true }) || "").includes("SECRET-CODE-123");
-      rsvSave([]); renderRsv(); o.gone = !document.querySelector('#v-rsv [data-rid="t1"]');
+      o.inTrips = JSON.stringify(activeTrip().data.rsv || []).includes("SECRET-CODE-123") && (localStorage.getItem(acctKey("cd-trips-v1")) || "").includes("SECRET-CODE-123");
+      o.inPayload = typeof stPayload === "function" && JSON.stringify(stPayload(activeTrip()) || "").includes("SECRET-CODE-123");
+      o.offPayload = typeof stPayload === "function" && !JSON.stringify(stPayload(activeTrip(), { v: 2, rsv: false, ins: false, expenses: false, notes: false, emg: false }) || "").includes("SECRET-CODE-123");
+      rsvSave([]); renderRsv(); o.gone = !document.querySelector('#v-rsv [data-rid="t1"]') && !JSON.stringify(activeTrip().data.rsv || []).includes("SECRET-CODE-123");
     } catch (e) { o.err = String(e); } return o;
   });
-  if (!rv.page || !rv.card || !rv.notInTrips || !rv.notInPayload || !rv.gone || rv.err) errors.push("หน้าการจองผิด/รั่วออกนอกเครื่อง: " + JSON.stringify(rv));
+  if (!rv.page || !rv.card || !rv.inTrips || !rv.inPayload || !rv.offPayload || !rv.gone || rv.err) errors.push("หน้าการจอง v171 ผิดพลาด: " + JSON.stringify(rv));
   // v125: ความสนใจสมาชิก (เก็บในเครื่อง ต่อบัญชี) + การ์ดจัดช่วงแสงถ่ายรูป
   const v5 = await page.evaluate(() => {
     const o = {}; try {
@@ -169,7 +169,7 @@ for (const scheme of ["light", "dark"]) {
       o.t1 = S.days[1].points.length === 2 && S.days[1].points[0].at === "08:30" && S.days[1].points[1].at === "13:00" && S.days[3].points.length === 1 && S.days[3].points[0].at === "18:00"; o.t1v = JSON.stringify([S.days[1].points, S.days[3].points]);
       upd("c1", { date: "2099-01-03", time: "07:00" }); o.c1 = S.days[1].points.length === 1 && S.days[2].points[0].at === "07:00";
       rsvSave(rsvLoad().concat([R({ id: "i1", type: "doc", kind: "ประกันเดินทาง", title: "Test Ins", code: "SECPOL", phone: "+66 2 000 0000", date: "2099-01-01", endDate: "2099-01-05" })])); o.i1 = INSCORE.getRec("smoke-pl").policy === "SECPOL";
-      const j = JSON.stringify(ALL) + localStorage.getItem(acctKey("cd-trips-v1")); o.leak = /SECCODE|SECPNR|SECDRIVER|SECCAR|SECPOL|0899999999|9999 THB/.test(j);
+      const j = JSON.stringify([S.days, S.flights]); o.leak = /SECCODE|SECPNR|SECDRIVER|SECCAR|SECPOL|0899999999|9999 THB/.test(j);
       upd("c1", { status: "cancel" }); rsvSave(rsvLoad().filter(r => !["t1", "f1", "f2", "h2"].includes(r.id)));
       o.del = S.flights.length === 0 && !pts(0).length && pts(1).join() === "แพนด้า" && !S.days[1].points[0].at && !S.days[2].points.length && !S.days[3].points.length && end() === "H-ONE (หนึ่ง)|-|-|-|-"; o.delv = JSON.stringify([S.flights, S.days.map(x => x.points.length), end()]);
       const s0 = JSON.stringify(S.days); rsvPlanSync(rsvLoad(), rsvLoad(), true); rsvPlanSync(rsvLoad(), rsvLoad(), true); o.idem = JSON.stringify(S.days) === s0;
@@ -195,7 +195,7 @@ for (const scheme of ["light", "dark"]) {
   if (pl2.err || pl2.end !== "Wiz A EN|Wiz A EN|Wiz B EN|Wiz C EN|-" || pl2.rsv !== "Wiz A:2099-01-01:2099-01-03:SECWA|Wiz B:2099-01-03:2099-01-04:SECWB|Wiz C:2099-01-04:2099-01-05:SECWC" || pl2.card !== 3) errors.push("wizard ที่พักไม่ตรงกับการจอง: " + JSON.stringify(pl2));
   if (mir !== "CAN" || gapOk !== 1) errors.push("ช่วงต่อเครื่อง: ไม่เตือน/ไม่เติมสนามบินขาถัดไป: " + mir + " " + gapOk);
   await page.evaluate(() => { const k = window.__pl.keep; document.getElementById("dlg").close(); rsvSave([], { noPlan: true }); INSCORE.setRec("smoke-pl", {}); aiqReadTicketPhotos = k.read; ALL.trips = k.trips; ALL.active = k.active; setActiveData(activeTrip().data); save(); renderAll(); show("days"); });
-  // v142: แชร์ทริปครบวงจร (เซิร์ฟเวอร์จำลอง · 2 บัญชี): ชวน → ลิงก์ → เพื่อนเข้าร่วม → เพื่อนแก้ → เจ้าของเห็น · ใบจอง/เลขไฟลต์/โรงแรมไม่หลุด
+  // v171: แชร์ทริปครบวงจร (เซิร์ฟเวอร์จำลอง · เจ้าของ + เพื่อนแก้ไข + เพื่อนดูอย่างเดียว): ที่พัก/เลขใบจอง/เที่ยวบิน/รถรับส่ง/ประกัน+รูป · ตรวจหน้าจอและโหมด EN
   try {
     await page.evaluate(() => {
       const db = window.__db = { trip: null, inv: {}, mem: {}, sent: "" }; window.__keep = { ACCT, sb, acctToken, trips: ALL.trips, active: ALL.active };
@@ -213,23 +213,88 @@ for (const scheme of ["light", "dark"]) {
         }
         return null;
       };
-      const d = blankData("2099-01-01", 2); d.days[0].points.push({ kind: "stop", name: "SMOKE-STOP", zh: "测试", ll: [104.06, 30.66] }); d.days[0].start = { kind: "hotel", name: "SECRET-HOTEL", zh: "SECRET-HOTEL" }; d.flights = [{ no: "XX999", pnr: "SECPNR", date: "2099-01-01", from: "BKK", to: "TFU" }];
-      ALL.trips = [{ id: "smoke-sh", name: "SMOKE-SHARE", start: "2099-01-01", city: "chengdu", data: d }]; ALL.active = "smoke-sh"; setActiveData(d); save(); renderTrips(); show("trips");
+      const d = blankData("2099-01-01", 3); d.days[0].points.push({ kind: "stop", name: "SMOKE-STOP", zh: "测试", ll: [104.06, 30.66] });
+      ALL.trips = [{ id: "smoke-sh", name: "SMOKE-SHARE", start: "2099-01-01", city: "chengdu", data: d }]; ALL.active = "smoke-sh"; setActiveData(d);
+      localStorage.removeItem(acctKey("cd-rsv-v1"));
+      rsvSave([
+        { id: "sh-h1", type: "hotel", status: "ok", title: "SMOKE-HOTEL", nameZh: "测试酒店", code: "HTL-999", address: "88 Chunxi Rd", phone: "+86 28 8888", date: "2099-01-01", endDate: "2099-01-03" },
+        { id: "sh-f1", type: "flight", status: "ok", no: "XX999", from: "BKK", to: "TFU", code: "PNR-888", date: "2099-01-01", time: "08:00", endTime: "12:00" },
+        { id: "sh-c1", type: "transfer", status: "ok", title: "TFU Shuttle", pickup: "TFU T2", dropoff: "SMOKE-HOTEL", date: "2099-01-01", time: "13:00" }
+      ]);
+      const cv = document.createElement("canvas"); cv.width = cv.height = 4; const ctx2 = cv.getContext("2d"); ctx2.fillStyle = "#c2410c"; ctx2.fillRect(0, 0, 4, 4);
+      const jpg = cv.toDataURL("image/jpeg", 0.5); window.__smokeJpg = jpg;
+      INSCORE.setRec("smoke-sh", { company: "SmokeIns", plan: "Gold", policy: "POL-777", phone: "+66 2 111 2222", start: "2099-01-01", end: "2099-01-03", note: "SOS" });
+      INSCORE.setPhoto("smoke-sh", jpg);
+      if (typeof insOnChange === "function") insOnChange("smoke-sh");
+      save(); renderTrips(); show("trips");
     });
-    await page.click('[data-st="invite"][data-id="smoke-sh"]'); await page.waitForTimeout(200); await page.screenshot({ path: path.join(outDir, `share-${scheme}.png`) });
+    await page.click('[data-st="invite"][data-id="smoke-sh"]'); await page.waitForTimeout(200);
+    const invAll = await page.evaluate(() => { const boxes = [...document.querySelectorAll('#dlg input[data-cat]')]; return { n: boxes.length, checked: boxes.every(b => b.checked) }; });
+    if (invAll.n !== 5 || !invAll.checked) errors.push("แชร์ทริป: หน้าชวนเพื่อนต้องติ๊กครบ 5 หมวดเป็นค่าเริ่มต้น: " + JSON.stringify(invAll));
+    await page.screenshot({ path: path.join(outDir, `share-${scheme}.png`) });
     await page.click("#st-mk"); await page.waitForSelector("#st-lnk", { timeout: 5000 }); const link = await page.inputValue("#st-lnk"); await page.click("#st-done");
     if (!/#join=/.test(link)) errors.push("แชร์ทริป: ลิงก์เชิญผิดรูป");
     const join = await page.evaluate(async lk => {
-      const own = ALL.trips, o = {}; ACCT = { id: "friend", name: "เพื่อนทดสอบ" }; ALL.trips = [];
-      const t = await stJoin(stCodeFromHash(lk.slice(lk.indexOf("#")))); o.name = t.name; o.role = t.shared.role; o.stop = JSON.stringify(t.data).includes("SMOKE-STOP");
-      t.data.days[1].points.push({ kind: "stop", name: "FRIEND-ADDED", zh: "朋友", ll: [104.07, 30.65] }); t.shared.localAt = Date.now(); await stSyncTrip(t); o.ferr = t.shared.err || "";
-      ACCT = { id: "owner", name: "เจ้าของทดสอบ" }; ALL.trips = own; ALL.active = "smoke-sh"; await stSyncTrip(own[0]); o.oerr = own[0].shared.err || "";
-      const s = JSON.stringify(own[0].data); o.seen = s.includes("FRIEND-ADDED"); o.kept = s.includes("SECRET-HOTEL") && !s.includes("SECPNR") && (localStorage.getItem(acctKey("cd-rsv-v1")) || "").includes("SECPNR");   // v145: รหัสจองย้ายไปหน้าการจองของเครื่องเจ้าของ
-      /* v151: เลขเที่ยวบินส่งได้เฉพาะในช่อง crew (เจ้าของแอปอนุมัติ) · ที่อื่นและรหัสจอง/โรงแรม ยังห้ามเหมือนเดิม */
-      const sent = String(window.__db.sent); o.leak = /SECRET-HOTEL|SECPNR/.test(sent) || /XX999/.test(sent.replace(/"no":"XX999"/g, "")); return o;
+      const own = ALL.trips, o = {}, jpg = window.__smokeJpg; ACCT = { id: "friend", name: "เพื่อนทดสอบ" }; ALL.trips = [];
+      const t = await stJoin(stCodeFromHash(lk.slice(lk.indexOf("#")))); ALL.active = t.id; setActiveData(t.data); cur = 0;
+      o.name = t.name; o.role = t.shared.role; o.stop = JSON.stringify(t.data).includes("SMOKE-STOP");
+      show("days"); renderAll();
+      o.hoMini = [...document.querySelectorAll("#v-days .ho-mini")].some(x => x.textContent.includes("HTL-999"));
+      const hoBtn = [...document.querySelectorAll("#v-days .stop")].find(el => el.querySelector(".ho-mini"))?.querySelector("[data-opencard]");
+      if (hoBtn) hoBtn.click();
+      const daysTxt = document.querySelector("#v-days").innerText;
+      o.hoExpanded = daysTxt.includes("HTL-999") && daysTxt.includes("88 Chunxi Rd") && !!document.querySelector('#v-days [data-copy="HTL-999"]');
+      show("notes"); renderNotes();
+      const notesTxt = document.querySelector("#v-notes").innerText;
+      o.staySum = notesTxt.includes("ที่พัก & ใบจองของทริป") && notesTxt.includes("HTL-999");
+      show("rsv"); renderRsv();
+      const rsvTxt = document.querySelector("#v-rsv").innerText;
+      o.rsvHas = rsvTxt.includes("HTL-999") && rsvTxt.includes("PNR-888") && !!document.querySelector('#v-rsv [data-copy="HTL-999"]');
+      o.insOk = INSCORE.getRec(t.id).policy === "POL-777" && INSCORE.getPhoto(t.id) === jpg;
+      // เพื่อน (editor) แก้เลขใบจอง + เพิ่มสถานที่ → เจ้าของต้องเห็นทั้งคู่
+      rsvSave(rsvLoad().map(r => r.id === "sh-h1" ? Object.assign({}, r, { code: "HTL-999-ED" }) : r));
+      t.data.days[1].points.push({ kind: "stop", name: "FRIEND-ADDED", zh: "朋友", ll: [104.07, 30.65] });
+      t.shared.localAt = Date.now(); await stSyncTrip(t); o.ferr = t.shared.err || "";
+      // เจ้าของซิงก์รับของที่เพื่อนแก้
+      ACCT = { id: "owner", name: "เจ้าของทดสอบ" }; ALL.trips = own; ALL.active = "smoke-sh"; setActiveData(own[0].data); await stSyncTrip(own[0]); o.oerr = own[0].shared.err || "";
+      o.seen = JSON.stringify(own[0].data).includes("FRIEND-ADDED") && rsvLoad().some(r => r.code === "HTL-999-ED");
+      // ตรวจสิทธิ์ viewer: เห็นครบ แต่แก้ไขไม่ได้ + stMerge needPush=false
+      const vw = Object.assign({}, own[0], { id: "smoke-vw", data: JSON.parse(JSON.stringify(own[0].data)), shared: Object.assign({}, own[0].shared, { role: "viewer" }) });
+      ALL.trips.push(vw); ALL.active = "smoke-vw"; setActiveData(vw.data); cur = 0; rsvApplyTrip(vw); insApplyTrip(vw);
+      o.roFlag = stReadOnly() && rsvRO();
+      show("rsv"); renderRsv();
+      o.vwRsv = !document.querySelector("#v-rsv #rv-add") && !document.querySelector("#v-rsv [data-rv-edit]") && !document.querySelector("#v-rsv [data-rv-del]") && document.querySelector("#v-rsv").innerText.includes("HTL-999-ED");
+      show("notes"); renderNotes();
+      o.vwNotes = !![...document.querySelectorAll("#v-notes [data-chk]")].every(x => x.disabled) && !document.querySelector("#v-notes #sh-add") && !document.querySelector("#v-notes #bk-add") && !document.querySelector("#v-notes #e-add") && !document.querySelector("#v-notes #bk-rst");
+      show("days"); renderAll();
+      o.vwNoAdd = !document.querySelector("#v-days [data-ho-add]") && !document.querySelector("#v-days #b-edit");
+      rsvForm("sh-h1"); o.vwRefuse = !document.getElementById("rv-form");
+      const mg = stMerge(stPayload(own[0]), stPayload(vw), stPayload(own[0]), { role: "viewer", localAt: 9, remoteAt: 1 });
+      o.vwNoPush = mg.needPush === false && JSON.stringify(mg.merged).includes("HTL-999-ED") && JSON.stringify(mg.merged).includes("POL-777");
+      o.sentOk = window.__db.sent.includes("HTL-999-ED") && window.__db.sent.includes("POL-777") && window.__db.sent.includes("PNR-888");
+      // ตรวจคำแปล EN ของข้อความ v171
+      const v171Thai = [
+        "ที่พัก ใบจอง และเลขใบจอง (รวมเที่ยวบิน รถรับส่ง ตั๋ว เอกสาร)",
+        "ประกันการเดินทาง (เลขกรมธรรม์ เบอร์ฉุกเฉิน รูปบัตร)",
+        "โน้ตและเช็กลิสต์", "เบอร์ฉุกเฉินส่วนตัว",
+        "ข้อมูลที่แชร์ในทริปนี้ (ค่าเริ่มต้น: แชร์ทั้งหมด)",
+        "เพื่อนที่เข้าร่วมด้วยลิงก์นี้จะเห็นข้อมูลทุกหมวดที่ติ๊กไว้ (รวมที่พัก เลขใบจอง ที่อยู่ เบอร์โทร และประกัน) · สิทธิ์ \"แก้ไขได้\" ช่วยเพิ่มหรือแก้ไขได้ทั้งสองฝั่ง · ส่งลิงก์ให้เฉพาะคนที่ไว้ใจ",
+        "ให้เพื่อนเห็นชื่อเล่น เลขเที่ยวบิน และที่นั่งของฉัน",
+        "คัดลอกรหัสจอง", "ทริปนี้ดูอย่างเดียว แก้ไขไม่ได้", "ทริปนี้ดูอย่างเดียว",
+        "1 คืน", "2 คืน", "🗣️ โชว์คนขับตัวใหญ่", "➕ ใส่เลขใบจอง", "เลขใบจอง",
+        "คัดลอกเลขใบจอง", "ยังไม่ใส่เลขใบจอง", "🗓️ เข้าพัก", "ยกเลิกฟรีถึง", "ของใคร",
+        "📋 คัดลอกใบจอง", "🗣️ โชว์ตัวใหญ่", "รายละเอียด", "ยังไม่มีข้อมูลที่พักของทริปนี้",
+        "➕ เพิ่มที่พัก / สแกนใบจอง", "🏨 ที่พัก & ใบจองของทริป",
+        "👀 ทริปร่วมนี้เป็นสิทธิ์ดูอย่างเดียว · ดูและคัดลอกข้อมูลได้ครบทุกส่วน",
+        "กรุณาพาไปที่นี่",
+        "เก็บในแท็บ \"การจอง\" ด้วย (ซิงก์บัญชี/ทริปร่วมตามหมวดที่เปิดแชร์ · ไม่ติ๊ก = ไม่เก็บรหัสจอง)",
+        "ตรวจและแก้รายละเอียดก่อนกดบันทึก · รายการจองซิงก์บัญชี/ทริปร่วมตามหมวดที่เปิดแชร์ ส่วนวันเวลาจะลงแผนรายวันให้"
+      ];
+      o.enMiss = typeof LT === "object" && LT.tr ? v171Thai.filter(s => /[ก-๙]/.test(LT.tr(s))) : ["no-LT"];
+      return o;
     }, link);
-    if (join.name !== "SMOKE-SHARE" || join.role !== "editor" || !join.stop || !join.seen || !join.kept || join.leak || join.ferr || join.oerr) errors.push("แชร์ทริปไม่ครบวงจร: " + JSON.stringify(join));
-    await page.evaluate(() => { const k = window.__keep; ACCT = k.ACCT; sb = k.sb; acctToken = k.acctToken; ALL.trips = k.trips; ALL.active = k.active; });
+    if (join.name !== "SMOKE-SHARE" || join.role !== "editor" || !join.stop || !join.hoMini || !join.hoExpanded || !join.staySum || !join.rsvHas || !join.insOk || !join.seen || !join.roFlag || !join.vwRsv || !join.vwNotes || !join.vwNoAdd || !join.vwRefuse || !join.vwNoPush || !join.sentOk || join.ferr || join.oerr || (join.enMiss && join.enMiss.length)) errors.push("แชร์ทริป v171 ไม่ครบวงจร: " + JSON.stringify(join));
+    await page.evaluate(() => { const k = window.__keep; ACCT = k.ACCT; sb = k.sb; acctToken = k.acctToken; ALL.trips = k.trips; ALL.active = k.active; setActiveData(activeTrip().data); OPEN_CARDS.clear(); const d = document.getElementById("dlg"); if (d.open) d.close(); show("days"); renderAll(); });
   } catch (e) { errors.push("แชร์ทริป: " + e.message.slice(0, 600)); }
   // v144: สถานการณ์ใช้งานจริง (ข้อมูลเก่า แก้ซ้ำ เลื่อนวัน สองเครื่อง)
   await page.evaluate(setup);

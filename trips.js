@@ -187,7 +187,8 @@ function addSampleTrip() {
 }
 function dupTrip(id) {
   const t = ALL.trips.find(x => x.id === id); if (!t) return;
-  ALL.trips.push({ id: uid("t"), name: t.name + " (สำเนา)", start: t.start, city: cityOf(t), data: clone(t.data) });
+  const d = clone(t.data); delete d.rsv; delete d.ins;
+  ALL.trips.push({ id: uid("t"), name: t.name + " (สำเนา)", start: t.start, city: cityOf(t), data: d });
   save(); renderTrips(); toast("ทำสำเนาแล้ว");
 }
 
@@ -236,6 +237,6 @@ document.addEventListener("click", e => {
   if (b.dataset.t === "open") return openTrip(b.dataset.id);
   if (b.dataset.t === "edit") return tripForm(b.dataset.id);
   if (b.dataset.t === "dup") return dupTrip(b.dataset.id);
-  if (b.dataset.addday !== undefined) return addDay();
-  if (b.id === "b-editday") return dayForm();
+  if (b.dataset.addday !== undefined) { if (typeof stReadOnly === "function" && stReadOnly()) return toast("ทริปนี้ดูอย่างเดียว แก้ไขไม่ได้"); return addDay(); }
+  if (b.id === "b-editday") { if (typeof stReadOnly === "function" && stReadOnly()) return toast("ทริปนี้ดูอย่างเดียว แก้ไขไม่ได้"); return dayForm(); }
 });

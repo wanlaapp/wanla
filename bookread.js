@@ -156,7 +156,7 @@ function bookReadDialog(preload) {
       }).join("")
       + `${hasFl ? `<div class="acts" style="margin-top:8px"><button type="button" class="btn sm" id="br-addtrans">🔄 + เพิ่มขาต่อเครื่อง</button></div>` : ""}`
       + `<label class="chk" style="margin-top:8px"><input type="checkbox" id="br-days" checked><span>ใส่ลงแผนรายวัน (สนามบิน / ที่พัก / รถ / ตั๋ว ตามวันเวลา)</span></label>
-      <label class="chk" style="margin-top:4px"><input type="checkbox" id="br-rsv" checked><span>เก็บในแท็บ "การจอง" ด้วย (เก็บในเครื่องนี้เท่านั้น · ไม่ติ๊ก = ไม่เก็บรหัสจอง)</span></label>
+      <label class="chk" style="margin-top:4px"><input type="checkbox" id="br-rsv" checked><span>เก็บในแท็บ "การจอง" ด้วย (ซิงก์บัญชี/ทริปร่วมตามหมวดที่เปิดแชร์ · ไม่ติ๊ก = ไม่เก็บรหัสจอง)</span></label>
       <div class="acts" style="margin-top:12px"><button class="btn primary" id="br-save" style="--c:var(--accent)">บันทึกที่เลือก</button></div>`;
     box.querySelectorAll("[data-brrm]").forEach(b => b.onclick = () => {
       const cur = readCurrentItems(); cur.splice(+b.dataset.brrm, 1); items = cur; renderItems();

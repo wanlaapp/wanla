@@ -1,8 +1,5 @@
-/* ===== ประกันการเดินทาง (เก็บข้อมูลไว้เปิดดูยามฉุกเฉิน · ออฟไลน์ 100% · ส่วนตัว) =====
-   เก็บเฉพาะใน localStorage ของเครื่องนี้ แยกจากข้อมูลทริป (ALL/S) ผูกกับทริปและบัญชีเหมือนหน้า "การจอง"
-   จึงไม่ถูกซิงก์ขึ้นบัญชี ไม่เข้าลิงก์แชร์ทริป/ทริปร่วม ไม่เข้าคอมมูนิตี้ ไม่เข้าการ์ดแชร์/อินโฟกราฟิก
-   ห้าม: fetch/XHR/sendBeacon, console.*, เขียนลง S/ALL, ถูกอ้างจากไฟล์แชร์/คอมมูนิตี้/ลุยเมือง 2D
-   (ตรวจใน scripts/check-insurance.mjs) · ส่วนแกน (INSCORE) เป็นฟังก์ชันล้วน ทดสอบได้โดยไม่ต้องมีหน้าจอ */
+/* ===== ประกันการเดินทาง (v171): เก็บไว้เปิดดูออฟไลน์ และซิงก์กับบัญชี/ทริปร่วมผ่านสะพานนอกไฟล์นี้ (insOnChange/toSync/fromSync) =====
+   ไม่ส่งไปคอมมูนิตี้ หมุดสาธารณะ หรือการ์ดแชร์ภายนอก · ไฟล์นี้ยังไม่มี fetch/XHR/sendBeacon, console.*, หรือเขียนลง S/ALL โดยตรง */
 (function () {
   "use strict";
   var G = typeof globalThis !== "undefined" ? globalThis : window;
@@ -80,7 +77,23 @@
   var MON_TH = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."], MON_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function dateLabel(iso, en) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); if (!m) return ""; return (+m[3]) + " " + (en ? MON_EN : MON_TH)[+m[2] - 1] + " " + m[1]; }
 
-  G.INSCORE = { KEY: KEY, PKEY: PKEY, clean: clean, validate: validate, isEmpty: isEmpty, isoOk: isoOk, phoneOk: phoneOk, telHref: telHref, coverage: coverage, okPhoto: okPhoto, addDays: addDays, dateLabel: dateLabel, esc: escH, getRec: getRec, setRec: setRec, getPhoto: getPhoto, setPhoto: setPhoto, LIM: LIM, PHOTO_MAX: PHOTO_MAX };
+  function toSync(id) {
+    var rec = getRec(id), ph = getPhoto(id);
+    if (isEmpty(rec) && !ph) return null;
+    var o = { company: rec.company, plan: rec.plan, policy: rec.policy, phone: rec.phone, start: rec.start, end: rec.end, note: rec.note };
+    if (ph) o.photo = ph;
+    return o;
+  }
+  function fromSync(id, obj) {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) { var a = setRec(id, {}), b = setPhoto(id, ""); return a && b; }
+    var r = clean(obj), ok = setRec(id, r);
+    if (obj.photoTrim && !obj.photo) return ok;
+    var p = okPhoto(obj.photo) ? obj.photo : "";
+    if (!setPhoto(id, p)) ok = false;
+    return ok;
+  }
+
+  G.INSCORE = { KEY: KEY, PKEY: PKEY, clean: clean, validate: validate, isEmpty: isEmpty, isoOk: isoOk, phoneOk: phoneOk, telHref: telHref, coverage: coverage, okPhoto: okPhoto, addDays: addDays, dateLabel: dateLabel, esc: escH, getRec: getRec, setRec: setRec, getPhoto: getPhoto, setPhoto: setPhoto, toSync: toSync, fromSync: fromSync, LIM: LIM, PHOTO_MAX: PHOTO_MAX };
   /* ใช้โดย trips.js (dropTrip) · บัญชีลบแล้วลบคีย์ใน accounts.js */
   G.insDropTrip = dropTrip;
 
@@ -99,21 +112,20 @@
     if (document.getElementById("ins-css")) return;
     var s = document.createElement("style"); s.id = "ins-css";
     s.textContent =
-      ".ins-entry-w{min-width:0;max-width:100%;display:flex;gap:8px;align-items:stretch;margin:10px 0}.ins-entry{flex:1;min-width:0;max-width:100%;display:flex;align-items:center;gap:10px;min-height:var(--h56,56px);padding:10px 14px;border:2px solid var(--accent);border-radius:12px;background:var(--accent-2);color:var(--accent-ink);font:inherit;text-align:left;cursor:pointer}.ins-entry>span:first-child{font-size:var(--f24,24px)}.ins-et{flex:1;min-width:0;display:flex;flex-direction:column}.ins-et b{font-size:var(--f16,16px)}.ins-et small{font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ins-ecall{flex:0 0 56px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:#fff;font-size:var(--f24,24px);text-decoration:none}" +
+      ".ins-entry-w{min-width:0;max-width:100%;display:flex;gap:8px;align-items:stretch;margin:10px 0}.ins-entry{flex:1;min-width:0;max-width:100%;display:flex;align-items:center;gap:10px;min-height:var(--h56,56px);padding:10px 14px;border:2px solid var(--accent);border-radius:12px;background:var(--accent-2);color:var(--accent-ink);font:inherit;text-align:left;cursor:pointer}.ins-entry>span:first-child{font-size:var(--f24,24px)}.ins-et{flex:1;min-width:0;display:flex;flex-direction:column}.ins-et b{font-size:var(--f16,16px)}.ins-et small{font-size:13px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ins-ecall{flex:0 0 56px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:var(--accent-on);font-size:var(--f24,24px);text-decoration:none}" +
       "#ins{position:fixed;inset:0;z-index:2500;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font-family:var(--font);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#ins[hidden]{display:none}#ins button,#ins input,#ins textarea{font-family:inherit}" +
       ".ins-top{display:flex;align-items:center;gap:8px;padding:6px 10px;min-height:var(--h52,52px);border-bottom:1px solid var(--line)}.ins-top b{font-size:var(--f17,17px)}.ins-x{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:var(--f20,20px);cursor:pointer}" +
       ".ins-body{flex:1;min-height:0;overflow-y:auto;padding:14px 14px 28px;display:flex;flex-direction:column;gap:12px}.ins-priv{margin:0;font-size:13px;color:var(--muted)}" +
       ".ins-em{border:3px solid var(--accent);border-radius:16px;background:var(--surface);padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow)}.ins-em small{color:var(--muted);font-size:13px}.ins-co{font-size:var(--f18,18px);font-weight:600;overflow-wrap:anywhere}.ins-plan{font-size:var(--f15,15px);color:var(--muted);overflow-wrap:anywhere}" +
       ".ins-pol{display:flex;gap:8px;align-items:center}.ins-pn{flex:1;min-width:0;font-size:var(--f20,20px);font-weight:600;letter-spacing:.5px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;padding:8px 10px;border-radius:10px;background:var(--surface-2)}" +
-      ".ins-btn{min-height:var(--h48,48px);padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--fg);font-size:var(--f16,16px);font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}.ins-btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}.ins-btn.dng{color:var(--danger);border-color:var(--danger)}.ins-btn[disabled]{opacity:.5}" +
+      ".ins-btn{min-height:var(--h48,48px);padding:0 14px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--fg);font-size:var(--f16,16px);font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}.ins-btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-on)}.ins-btn.dng{color:var(--danger);border-color:var(--danger)}.ins-btn[disabled]{opacity:.5}" +
       ".ins-call{min-height:var(--h56,56px);font-size:var(--f18,18px);font-weight:700;border-radius:14px;border:3px solid var(--danger-bg,#B8261D);background:var(--danger-bg,#B8261D);color:var(--danger-on,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;padding:6px 10px;text-align:center}.ins-call span{font-size:var(--f15,15px);font-weight:500;overflow-wrap:anywhere}" +
-      ".ins-cov{padding:10px 12px;border-radius:12px;font-size:var(--f15,15px);background:var(--surface-2);border:1px solid var(--line)}.ins-cov.ok{background:#DDF3E8;color:#0B5C46;border-color:#7CC4A5}.ins-cov.warn{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-line)}.ins-cov.bad{background:#FBE0DA;color:#8A1F10;border-color:#E39A8C}" +
-      ":root[data-theme=dark] .ins-btn.pri{color:#1E1712}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ins-btn.pri{color:#1E1712}}:root[data-theme=dark] .ins-cov.ok{background:#12403B;color:#8DE0D5;border-color:#2E7F73}:root[data-theme=dark] .ins-cov.bad{background:#4A2219;color:#FFB4A0;border-color:#9A4A3A}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .ins-cov.ok{background:#12403B;color:#8DE0D5;border-color:#2E7F73}:root:not([data-theme=light]) .ins-cov.bad{background:#4A2219;color:#FFB4A0;border-color:#9A4A3A}}" +
+      ".ins-cov{padding:10px 12px;border-radius:12px;font-size:var(--f15,15px);background:var(--surface-2);border:1px solid var(--line)}.ins-cov.ok{background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok-line)}.ins-cov.warn{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-line)}.ins-cov.bad{background:var(--bad-bg);color:var(--bad-fg);border-color:var(--bad-line)}" +
       ".ins-row{display:flex;flex-direction:column;gap:2px;font-size:var(--f15,15px)}.ins-row span{color:var(--muted);font-size:13px}.ins-row b{font-weight:500;overflow-wrap:anywhere;white-space:pre-wrap}.ins-acts{display:flex;gap:8px;flex-wrap:wrap}.ins-acts>.ins-btn{flex:1 1 140px}" +
       ".ins-empty{text-align:center;padding:26px 10px;display:flex;flex-direction:column;gap:10px;align-items:center}.ins-empty .big{font-size:var(--f56,56px);line-height:1}.ins-empty p{margin:0;color:var(--muted);max-width:300px}" +
       ".ins-f{display:flex;flex-direction:column;gap:12px}.ins-f label{display:flex;flex-direction:column;gap:4px;font-size:var(--f14,14px);color:var(--muted)}.ins-f input,.ins-f textarea{font-size:16px;min-height:var(--h46,46px);padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--surface);color:var(--fg);width:100%;box-sizing:border-box}.ins-f textarea{min-height:96px;resize:vertical}.ins-f input:focus,.ins-f textarea:focus{outline:3px solid var(--accent);outline-offset:1px}.ins-2{display:flex;gap:8px}.ins-2>label{flex:1;min-width:0}" +
       ".ins-err{margin:0;color:var(--danger);font-size:var(--f14,14px);min-height:18px}.ins-ph{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ins-ph img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:2px solid var(--accent)}" +
-      ".ins-pv{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;gap:10px;background:rgba(10,8,16,.96);padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px);color:#fff}.ins-pv[hidden]{display:none}.ins-pv img{flex:1;min-height:0;max-width:100%;object-fit:contain;border-radius:12px}.ins-pv .ins-acts .ins-btn{background:transparent;color:#fff;border-color:#fff}.ins-pv .ins-acts .ins-btn.dng{color:#FFB4A0;border-color:#FFB4A0}" +
+      ".ins-pv{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;gap:10px;background:var(--pv-bg);padding:calc(env(safe-area-inset-top) + 10px) 10px calc(env(safe-area-inset-bottom) + 10px);color:var(--pv-fg)}.ins-pv[hidden]{display:none}.ins-pv img{flex:1;min-height:0;max-width:100%;object-fit:contain;border-radius:12px}.ins-pv .ins-acts .ins-btn{background:transparent;color:var(--pv-fg);border-color:var(--pv-fg)}.ins-pv .ins-acts .ins-btn.dng{color:var(--bad-fg);border-color:var(--bad-line)}" +
       ".ins-live{position:absolute;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 60px);margin:0 auto;width:max-content;max-width:calc(100% - 20px);padding:8px 14px;border-radius:16px;text-align:center;font-weight:600;font-size:var(--f15,15px);background:var(--fg);color:var(--bg);z-index:5}.ins-live:empty{display:none}";
     document.head.appendChild(s);
   }
@@ -123,7 +135,7 @@
     r.innerHTML = '<div class="ins-top"><button type="button" class="ins-x" data-ins="back" aria-label="' + escH(tx("ปิด")) + '">←</button><b id="ins-t"></b></div><div class="ins-body" id="ins-b"></div><div class="ins-pv" id="ins-pv" hidden></div><p class="ins-live" id="ins-live" role="status" aria-live="polite"></p><input type="file" id="ins-file" accept="image/*" hidden>';
     document.body.appendChild(r); U.root = r;
     r.addEventListener("click", onClick);
-    r.querySelector("#ins-file").addEventListener("change", function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) attach(f); });
+    r.querySelector("#ins-file").addEventListener("change", function (e) { var f = e.target.files && e.target.files[0]; e.target.value = ""; if (f && !isRO()) attach(f); });
     return r;
   }
   var $i = function (id) { return U.root && U.root.querySelector(id); };
@@ -132,10 +144,11 @@
   function covHTML(rec) {
     var sp = tripSpan(), k = coverage(rec, sp.start, sp.n), c = COV[k]; return '<div class="ins-cov ' + c[0] + '" role="status">' + escH(tx(c[1])) + '</div>';
   }
+  var isRO = function () { return typeof G.stReadOnly === "function" && G.stReadOnly(); };
   function viewHTML() {
-    var id = tripId(), rec = getRec(id), ph = getPhoto(id);
+    var id = tripId(), rec = getRec(id), ph = getPhoto(id), ro = isRO();
     if (isEmpty(rec) && !ph) {
-      return '<div class="ins-empty"><div class="big" aria-hidden="true">🛡️</div><b>' + escH(tx("ยังไม่ได้บันทึกประกัน")) + '</b><p>' + escH(tx("เก็บเลขกรมธรรม์ เบอร์ฉุกเฉิน 24 ชม. และรูปบัตรประกันไว้ เปิดดูได้แม้ไม่มีเน็ต")) + '</p><button type="button" class="ins-btn pri" data-ins="edit">➕ ' + escH(tx("เพิ่มข้อมูลประกัน")) + '</button></div><p class="ins-priv">🔒 ' + escH(tx("เก็บในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ไม่ซิงก์ ไม่ติดไปกับลิงก์แชร์ทริปหรือโพสต์")) + '</p>';
+      return '<div class="ins-empty"><div class="big" aria-hidden="true">🛡️</div><b>' + escH(tx("ยังไม่ได้บันทึกประกัน")) + '</b><p>' + escH(tx("เก็บเลขกรมธรรม์ เบอร์ฉุกเฉิน 24 ชม. และรูปบัตรประกันไว้ เปิดดูได้แม้ไม่มีเน็ต")) + '</p>' + (ro ? '<p class="ins-priv">👀 ' + escH(tx("ทริปนี้ดูอย่างเดียว")) + '</p>' : '<button type="button" class="ins-btn pri" data-ins="edit">➕ ' + escH(tx("เพิ่มข้อมูลประกัน")) + '</button>') + '</div><p class="ins-priv">👥 ' + escH(tx("เก็บไว้เปิดดูออฟไลน์ในเครื่อง และซิงก์กับบัญชี/ทริปร่วมตามหมวดที่เปิดแชร์ (ไม่ส่งไปคอมมูนิตี้หรือหมุดสาธารณะ)")) + '</p>';
     }
     var tel = telHref(rec.phone), h = '<section class="ins-em" aria-label="' + escH(tx("การ์ดฉุกเฉิน")) + '"><small>' + escH(tx("การ์ดฉุกเฉิน")) + '</small>';
     h += '<div class="ins-co">' + escH(rec.company || tx("ไม่ระบุบริษัท")) + '</div>' + (rec.plan ? '<div class="ins-plan">' + escH(rec.plan) + '</div>' : "");
@@ -146,9 +159,14 @@
     var per = rec.start || rec.end ? (rec.start ? dateLabel(rec.start, isEn()) : "…") + " – " + (rec.end ? dateLabel(rec.end, isEn()) : "…") : "";
     h += row("ช่วงคุ้มครอง", per) + row("รายละเอียดความคุ้มครอง / โน้ตสำคัญ", rec.note);
     if (ph) h += '<button type="button" class="ins-btn" data-ins="pv">🖼️ ' + escH(tx("ดูรูปกรมธรรม์ / บัตรประกัน")) + '</button>';
-    h += '<div class="ins-acts"><button type="button" class="ins-btn" data-ins="edit">✏️ ' + escH(tx("แก้ไข")) + '</button>';
-    h += U.confirm ? '<button type="button" class="ins-btn dng" data-ins="delyes">' + escH(tx("ยืนยันลบข้อมูลประกัน")) + '</button><button type="button" class="ins-btn" data-ins="delno">' + escH(tx("ยกเลิก")) + '</button>' : '<button type="button" class="ins-btn dng" data-ins="del">🗑️ ' + escH(tx("ลบข้อมูลประกัน")) + '</button>';
-    return h + '</div><p class="ins-priv">🔒 ' + escH(tx("เก็บในเครื่องนี้เท่านั้น ไม่ส่งขึ้นเซิร์ฟเวอร์ ไม่ซิงก์ ไม่ติดไปกับลิงก์แชร์ทริปหรือโพสต์")) + '</p>';
+    if (ro) {
+      h += '<p class="ins-priv">👀 ' + escH(tx("ทริปนี้ดูอย่างเดียว")) + '</p>';
+    } else {
+      h += '<div class="ins-acts"><button type="button" class="ins-btn" data-ins="edit">✏️ ' + escH(tx("แก้ไข")) + '</button>';
+      h += U.confirm ? '<button type="button" class="ins-btn dng" data-ins="delyes">' + escH(tx("ยืนยันลบข้อมูลประกัน")) + '</button><button type="button" class="ins-btn" data-ins="delno">' + escH(tx("ยกเลิก")) + '</button>' : '<button type="button" class="ins-btn dng" data-ins="del">🗑️ ' + escH(tx("ลบข้อมูลประกัน")) + '</button>';
+      h += '</div>';
+    }
+    return h + '<p class="ins-priv">👥 ' + escH(tx("เก็บไว้เปิดดูออฟไลน์ในเครื่อง และซิงก์กับบัญชี/ทริปร่วมตามหมวดที่เปิดแชร์ (ไม่ส่งไปคอมมูนิตี้หรือหมุดสาธารณะ)")) + '</p>';
   }
   function fld(k, label, val, extra) { return '<label><span>' + escH(tx(label)) + '</span><input data-f="' + k + '" value="' + escH(val) + '" maxlength="' + (LIM[k] || 10) + '" autocomplete="off" ' + (extra || "") + '></label>'; }
   function formHTML() {
@@ -158,7 +176,7 @@
     h += '<label><span>' + escH(tx("รายละเอียดความคุ้มครอง / โน้ตสำคัญ")) + '</span><textarea data-f="note" maxlength="' + LIM.note + '">' + escH(d.note) + '</textarea></label>';
     h += '<div class="ins-ph">' + (U.photo ? '<img src="' + U.photo + '" alt="' + escH(tx("รูปกรมธรรม์")) + '"><button type="button" class="ins-btn" data-ins="pv">' + escH(tx("ดูเต็ม")) + '</button><button type="button" class="ins-btn dng" data-ins="rmph">' + escH(tx("ลบรูป")) + '</button>' : '') + '<button type="button" class="ins-btn" data-ins="pick">📷 ' + escH(tx(U.photo ? "เปลี่ยนรูป" : "แนบรูปกรมธรรม์ / บัตรประกัน")) + '</button></div>';
     h += '<p class="ins-err" id="ins-err" role="alert"></p><div class="ins-acts"><button type="button" class="ins-btn pri" data-ins="save">💾 ' + escH(tx("บันทึก")) + '</button><button type="button" class="ins-btn" data-ins="cancel">' + escH(tx("ยกเลิก")) + '</button></div></div>';
-    return h + '<p class="ins-priv">🔒 ' + escH(tx("รูปถูกย่อและล้างข้อมูลตำแหน่ง/EXIF ก่อนเก็บในเครื่องนี้เท่านั้น")) + '</p>';
+    return h + '<p class="ins-priv">👥 ' + escH(tx("รูปถูกย่อและล้างข้อมูลตำแหน่ง/EXIF ก่อนเก็บ (ซิงก์ในบัญชีและทริปร่วมเมื่อเปิดแชร์ ไม่ส่งไปที่สาธารณะ)")) + '</p>';
   }
   function render() {
     var b = $i("#ins-b"); if (!b) return;
@@ -170,7 +188,8 @@
     var pv = $i("#ins-pv"); if (!pv) return;
     if (!U.pvOpen || !U.photo) { pv.hidden = true; pv.innerHTML = ""; return; }
     pv.hidden = false;
-    pv.innerHTML = '<img src="' + U.photo + '" alt="' + escH(tx("รูปกรมธรรม์")) + '"><div class="ins-acts"><button type="button" class="ins-btn" data-ins="pvx">' + escH(tx("ปิด")) + '</button>' + (U.pvDel ? '<button type="button" class="ins-btn dng" data-ins="pvdelyes">' + escH(tx("แตะอีกครั้งเพื่อลบรูป")) + '</button>' : '<button type="button" class="ins-btn dng" data-ins="pvdel">🗑️ ' + escH(tx("ลบรูป")) + '</button>') + '</div>';
+    var delBtn = isRO() ? "" : (U.pvDel ? '<button type="button" class="ins-btn dng" data-ins="pvdelyes">' + escH(tx("แตะอีกครั้งเพื่อลบรูป")) + '</button>' : '<button type="button" class="ins-btn dng" data-ins="pvdel">🗑️ ' + escH(tx("ลบรูป")) + '</button>');
+    pv.innerHTML = '<img src="' + U.photo + '" alt="' + escH(tx("รูปกรมธรรม์")) + '"><div class="ins-acts"><button type="button" class="ins-btn" data-ins="pvx">' + escH(tx("ปิด")) + '</button>' + delBtn + '</div>';
     var x = pv.querySelector("[data-ins=pvx]"); try { x.focus({ preventScroll: true }); } catch (e) { }
   }
   function readDraft() {
@@ -195,15 +214,18 @@
     return false;
   }
   function onBackKey() { if (!goBack()) close(); }
-  function edit() { var id = tripId(); U.draft = clean(getRec(id)); U.photo = getPhoto(id); U.mode = "edit"; U.confirm = false; render(); var f = U.root.querySelector("[data-f=company]"); try { f.focus({ preventScroll: true }); } catch (e) { } }
+  function edit() { if (isRO()) { say(tx("ทริปนี้ดูอย่างเดียว")); return; } var id = tripId(); U.draft = clean(getRec(id)); U.photo = getPhoto(id); U.mode = "edit"; U.confirm = false; render(); var f = U.root.querySelector("[data-f=company]"); try { f.focus({ preventScroll: true }); } catch (e) { } }
   var ERR = { need: "กรอกชื่อบริษัทหรือเลขกรมธรรม์อย่างน้อย 1 อย่าง", phone: "เบอร์โทรใช้ได้เฉพาะตัวเลข + - ( ) และเว้นวรรค", start: "วันเริ่มคุ้มครองไม่ถูกต้อง", end: "วันสิ้นสุดคุ้มครองไม่ถูกต้อง", order: "วันสิ้นสุดต้องไม่ก่อนวันเริ่ม" };
+  function notify(id) { if (typeof G.insOnChange === "function") try { G.insOnChange(id); } catch (e) { } }
   function saveForm() {
+    if (isRO()) { say(tx("ทริปนี้ดูอย่างเดียว")); return; }
     var raw = readDraft(), errs = validate(raw), el = $i("#ins-err");
     if (errs.length) { el.textContent = errs.map(function (k) { return tx(ERR[k]); }).join(" · "); var bad = U.root.querySelector("[data-f=" + (errs[0] === "need" ? "company" : errs[0] === "order" ? "end" : errs[0]) + "]"); try { bad.focus(); } catch (e) { } return; }
     var id = tripId(), rec = clean(raw), prevPhoto = getPhoto(id);
     if (!setRec(id, rec)) { el.textContent = tx("พื้นที่เก็บในเครื่องเต็ม บันทึกไม่ได้ ลองลบรูปหรือข้อมูลอื่นก่อน"); return; }
     var photoFail = false;
     if (U.photo !== prevPhoto && !setPhoto(id, U.photo || "")) { photoFail = true; setPhoto(id, prevPhoto || ""); }
+    notify(id);
     U.mode = "view"; U.draft = null; U.photo = getPhoto(id); render(); refreshEntries();
     say(tx(photoFail ? "บันทึกข้อมูลแล้ว แต่พื้นที่เต็ม รูปจึงไม่ได้บันทึก" : "บันทึกข้อมูลประกันแล้ว"));
   }
@@ -222,7 +244,7 @@
         var w = im.naturalWidth, h = im.naturalHeight, mx = [1280, 960, 720], q = [.8, .68, .6];
         if (w && h) for (var n = 0; n < 3 && !out; n++) {
           var k = Math.min(1, mx[n] / Math.max(w, h)), cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
-          var c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(im, 0, 0, cv.width, cv.height);   /* วาดใหม่ลง Canvas = ไม่มี EXIF/GPS ติดไป */
+          var c = cv.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height); c.drawImage(im, 0, 0, cv.width, cv.height);
           var d = cv.toDataURL("image/jpeg", q[n]); if (okPhoto(d)) out = d;
         }
       } catch (e) { out = null; }
@@ -242,27 +264,31 @@
   }
   function onClick(e) {
     var b = e.target.closest && e.target.closest("[data-ins]"); if (!b) return; var a = b.dataset.ins;
-    if (a === "call") return;   /* ให้ลิงก์ tel: ทำงานตามปกติ */
+    if (a === "call") return;
     if (a === "back") { if (U.mode === "edit" || U.pvOpen) { goBack(); } else close(); return; }
-    if (a === "edit") return edit();
     if (a === "cancel") { goBack(); return; }
-    if (a === "save") return saveForm();
-    if (a === "pick") { $i("#ins-file").click(); return; }
     if (a === "copy") { var p = getRec().policy; if (!p) return; copyText(p).then(function (ok) { say(tx(ok ? "คัดลอกเลขกรมธรรม์แล้ว" : "คัดลอกไม่ได้ แตะค้างที่เลขเพื่อคัดลอกเอง")); }); return; }
     if (a === "pv") { U.pvOpen = true; U.pvDel = false; renderPv(); return; }
     if (a === "pvx") { U.pvOpen = false; U.pvDel = false; renderPv(); return; }
+    if (isRO()) { say(tx("ทริปนี้ดูอย่างเดียว")); return; }
+    if (a === "edit") return edit();
+    if (a === "save") return saveForm();
+    if (a === "pick") { $i("#ins-file").click(); return; }
     if (a === "rmph") { U.photo = ""; var dr = readDraft(); render(); U.root.querySelectorAll("[data-f]").forEach(function (el) { if (dr[el.dataset.f] != null) el.value = dr[el.dataset.f]; }); say(tx("ลบรูปแล้ว กดบันทึกเพื่อยืนยัน")); return; }
     if (a === "pvdel") { U.pvDel = true; renderPv(); return; }
     if (a === "pvdelyes") {
       U.pvDel = false;
       if (U.mode === "edit") { U.photo = ""; U.pvOpen = false; var d2 = readDraft(); render(); renderPv(); U.root.querySelectorAll("[data-f]").forEach(function (el) { if (d2[el.dataset.f] != null) el.value = d2[el.dataset.f]; }); say(tx("ลบรูปแล้ว กดบันทึกเพื่อยืนยัน")); return; }
-      if (!setPhoto(tripId(), "")) { say(tx("ลบรูปไม่สำเร็จ ลองใหม่")); renderPv(); return; }
+      var pid = tripId();
+      if (!setPhoto(pid, "")) { say(tx("ลบรูปไม่สำเร็จ ลองใหม่")); renderPv(); return; }
+      notify(pid);
       U.photo = ""; U.pvOpen = false; render(); renderPv(); refreshEntries(); say(tx("ลบรูปแล้ว")); return;
     }
     if (a === "del") { U.confirm = true; render(); return; }
     if (a === "delno") { U.confirm = false; render(); return; }
     if (a === "delyes") {
       var id = tripId(); if (!dropTrip(id)) { U.confirm = false; render(); say(tx("ลบไม่สำเร็จ ลองใหม่")); return; }
+      notify(id);
       U.confirm = false; U.photo = ""; render(); refreshEntries(); say(tx("ลบข้อมูลประกันแล้ว")); return;
     }
   }
@@ -299,5 +325,5 @@
   ["v-notes", "v-rsv"].forEach(function (id) { var v = document.getElementById(id); if (v) new MutationObserver(function () { mount(); }).observe(v, { childList: true }); });
   mount();
   G.insBusy = function () { return !!(U.open || U.swallow); };
-  G.Ins = { open: open, close: function () { close(); }, state: function () { return { open: U.open, mode: U.mode, pv: U.pvOpen }; } };
+  G.Ins = { open: open, close: function () { close(); }, refresh: function () { refreshEntries(); if (U.open && U.mode === "view") { U.photo = getPhoto(); renderPv(); render(); } }, state: function () { return { open: U.open, mode: U.mode, pv: U.pvOpen }; } };
 })();

@@ -8,7 +8,7 @@ create table if not exists public.shared_trips (
   owner_id uuid not null references auth.users(id) on delete cascade,
   owner_name text not null default '' check (char_length(owner_name) <= 40),
   title text not null check (char_length(title) between 1 and 120),
-  data jsonb not null,                       -- แผนรายวัน + หมวดที่เจ้าของเปิดแชร์ (expenses/notes) + สรุปเที่ยวบินสมาชิก (crew: เปิดเป็นค่าเริ่มต้น ปิดได้ในสมาชิก · ไม่มีรหัสจอง/โรงแรม/เบอร์โทร)
+  data jsonb not null,                       -- v171: แผนรายวัน (รวมที่พัก/เที่ยวบิน/รถรับส่ง) + หมวดที่เจ้าของเปิดแชร์เป็นค่าเริ่มต้นทั้งหมด (rsv/flights/bookings/shows/ins/expenses/notes/checks/checksJp/emg) + สรุปเที่ยวบินสมาชิก (crew)
   version int not null default 1,            -- เพิ่มทีละ 1 ทุกครั้งที่บันทึก ใช้กันเขียนทับกัน (optimistic lock)
   updated_at timestamptz not null default now(),
   created_at timestamptz not null default now(),

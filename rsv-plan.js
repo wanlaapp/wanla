@@ -462,14 +462,79 @@ function rsvPlanSync(before, after, force) {
   return n || 1;
 }
 let RP_LAST = 0;   // จำนวนรายการที่ลงแผนในการบันทึกครั้งล่าสุด (ใช้ต่อท้าย toast)
-{ const _save0 = rsvSave; rsvSave = function (list, opt) { const b = rsvLoad(), ok = _save0(list); RP_LAST = 0; if (ok) { { const o = RP_KEEP.all(); if (Object.keys(o).length) RP_KEEP.put(o); }   // ใบที่ลบแล้ว ไม่เก็บการ์ดไว้
-    const sh = activeTrip().shared, on = new Set(rsvLoad().filter(rpOn).map(r => r.id)); if (sh) { const x = b.filter(r => RP_STOP_T.includes(r.type) && !on.has(r.id)).map(r => r.id), k = (sh.gone || []).filter(id => !on.has(id) && !x.includes(id)).concat(x).slice(-80); if (k.length) sh.gone = k; else delete sh.gone; }   // v159: ใบที่เพิ่งลบ/ยกเลิก (รหัสสุ่มในเครื่อง ไม่ส่งออก)
-    const l = rsvLoad(), gone = b.filter(x => x.type === "flight" && !l.some(r => r.id === x.id)).map(x => x.id); if (gone.length) S.flights.forEach(f => { if (Array.isArray(f.pax)) f.pax = f.pax.filter(p => !gone.includes(p.id)); }); }
-  if (ok && !(opt && opt.noPlan)) RP_LAST = rsvPlanSync(b, rsvLoad()); return ok; }; }
+{ const _save0 = rsvSave; rsvSave = function (list, opt) {
+  if (typeof stReadOnly === "function" && stReadOnly() && !(opt && opt.fromSync)) return false;
+  const b = rsvLoad(), ok = _save0(list); RP_LAST = 0; if (ok) {
+    const tid = rsvTripId(), clean = rsvLoad();
+    if (typeof ALL !== "undefined" && ALL && Array.isArray(ALL.trips)) { const t = ALL.trips.find(x => x.id === tid); if (t && t.data) t.data.rsv = JSON.parse(JSON.stringify(clean)); }
+    { const o = RP_KEEP.all(); if (Object.keys(o).length) RP_KEEP.put(o); }
+    const sh = activeTrip().shared, on = new Set(clean.filter(rpOn).map(r => r.id)); if (sh) { const x = b.filter(r => RP_STOP_T.includes(r.type) && !on.has(r.id)).map(r => r.id), k = (sh.gone || []).filter(id => !on.has(id) && !x.includes(id)).concat(x).slice(-80); if (k.length) sh.gone = k; else delete sh.gone; }
+    const gone = b.filter(x => x.type === "flight" && !clean.some(r => r.id === x.id)).map(x => x.id); if (gone.length) S.flights.forEach(f => { if (Array.isArray(f.pax)) f.pax = f.pax.filter(p => !gone.includes(p.id)); }); }
+  if (ok && !(opt && opt.noPlan)) RP_LAST = rsvPlanSync(b, rsvLoad());
+  if (ok && !RP_LAST && !(opt && opt.noSave) && typeof ALL !== "undefined" && ALL && Array.isArray(ALL.trips) && ALL.trips.some(x => x.id === rsvTripId())) save();
+  return ok; }; }
 const rsvPlanMsg = () => RP_LAST ? " · อัปเดตแผนรายวันแล้ว" : "";
 
-/* v145: รหัสจองที่ค้างในข้อมูลทริป (ซิงก์กับบัญชี) → ย้ายเข้าหน้าการจองของเครื่องนี้ แล้วลบออกจากทริป · เรียกก่อนบันทึกทุกครั้งและตอนเปิดแอป (ทริปรุ่นเก่า)
-   เขียนการจองไม่ได้ (พื้นที่เต็ม) = ยังไม่ลบ ไม่ทำรหัสหาย */
+/* v171: สะพานซิงก์รายการจอง (t.data.rsv) และประกันการเดินทาง (t.data.ins) · อยู่นอก rsv.js/insurance.js เพื่อให้ไฟล์หน้าจอยังไม่มีโค้ดเครือข่ายหรือ ALL/S */
+const rpStable = v => typeof stStable === "function" ? stStable(v) : JSON.stringify(v);
+function rsvMirrorToTrip(t) {
+  if (!t || !t.id || !t.data || t.data.rsv !== undefined) return false;
+  const raw = rsvAll()[t.id]; if (!Array.isArray(raw)) return false;
+  const list = rsvClean(raw); if (!list.length) return false;
+  t.data.rsv = JSON.parse(JSON.stringify(list)); return true;
+}
+function rsvApplyTrip(t) {
+  if (!t || !t.id || !t.data || !Array.isArray(t.data.rsv)) return false;
+  try { const o = rsvAll(); o[t.id] = rsvClean(t.data.rsv); localStorage.setItem(acctKey(RSV_KEY), JSON.stringify(o)); return true; } catch (e) { return false; }
+}
+function rsvHydrateAll() {
+  if (typeof ALL === "undefined" || !ALL || !Array.isArray(ALL.trips)) return { saved: false, active: false };
+  const all = rsvAll(); let saved = false, active = false;
+  ALL.trips.forEach(t => {
+    if (!t || !t.id || !t.data) return;
+    if (Array.isArray(t.data.rsv)) {
+      if (rpStable(rsvClean(all[t.id])) !== rpStable(rsvClean(t.data.rsv))) {
+        if (rsvApplyTrip(t) && t.id === ALL.active) active = true;
+      }
+    } else if (t.data.rsv === undefined && Array.isArray(all[t.id]) && all[t.id].length) {
+      if (rsvMirrorToTrip(t)) saved = true;
+    }
+  });
+  return { saved, active };
+}
+function insMirrorToTrip(t) {
+  if (!t || !t.id || !t.data || t.data.ins !== undefined || typeof INSCORE === "undefined" || typeof INSCORE.toSync !== "function") return false;
+  const s = INSCORE.toSync(t.id); if (!s) return false;
+  t.data.ins = JSON.parse(JSON.stringify(s)); return true;
+}
+function insApplyTrip(t) {
+  if (!t || !t.id || !t.data || t.data.ins === undefined || typeof INSCORE === "undefined" || typeof INSCORE.fromSync !== "function") return false;
+  const ok = INSCORE.fromSync(t.id, t.data.ins);
+  if (typeof Ins !== "undefined" && Ins && typeof Ins.refresh === "function") try { Ins.refresh(); } catch (e) { }
+  return ok;
+}
+function insHydrateAll() {
+  if (typeof ALL === "undefined" || !ALL || !Array.isArray(ALL.trips) || typeof INSCORE === "undefined" || typeof INSCORE.toSync !== "function") return false;
+  let ch = false;
+  ALL.trips.forEach(t => {
+    if (!t || !t.id || !t.data) return;
+    if (t.data.ins !== undefined) {
+      if (rpStable(INSCORE.toSync(t.id) || null) !== rpStable(t.data.ins || null)) insApplyTrip(t);
+    } else if (INSCORE.toSync(t.id)) {
+      if (insMirrorToTrip(t)) ch = true;
+    }
+  });
+  return ch;
+}
+if (typeof globalThis !== "undefined") globalThis.insOnChange = function (id) {
+  if (typeof stReadOnly === "function" && stReadOnly()) return;
+  if (typeof ALL === "undefined" || !ALL || !Array.isArray(ALL.trips) || typeof INSCORE === "undefined" || typeof INSCORE.toSync !== "function") return;
+  const t = ALL.trips.find(x => x.id === id); if (!t || !t.data) return;
+  t.data.ins = INSCORE.toSync(id);
+  if (typeof save === "function") save();
+};
+
+/* v145: รหัสจองที่ค้างในข้อมูลทริป (รุ่นเก่า) → ย้ายเข้าหน้าการจองและ t.data.rsv ไม่ให้หาย */
 function rpScrub() {
   if (typeof ALL === "undefined" || !ALL || !Array.isArray(ALL.trips)) return false;
   const up = s => String(s || "").toUpperCase().replace(/\s+/g, ""), o = rsvAll(), fin = []; let add = 0;
@@ -486,13 +551,13 @@ function rpScrub() {
       }
       fin.push(() => { delete f.pnr; });
     });
-    (d.days || []).forEach(y => (y.points || []).forEach(p => {   // จุดรถจาก v143–v144: ใส่ป้ายที่เพื่อนในทริปร่วมเห็นแทนที่อยู่/ทะเบียน
+    (d.days || []).forEach(y => (y.points || []).forEach(p => {
       if (!p || !p.rsv || !p.rsvPart || p.pub || !ST_CAR_RE.test(p.name || "")) return; fin.push(() => { p.pub = ST_CAR_RE.exec(p.name)[0]; p.pk = p.rsv + p.rsvPart; });
     }));
-    list.filter(r => r.type === "transfer" && r.car).forEach(r => (d.days || []).forEach(y => (y.points || []).forEach(p => {   // v152: ทะเบียนรถที่เคยลงแผนไว้ เอาออก (อยู่ในการจองของเครื่องนี้)
+    list.filter(r => r.type === "transfer" && r.car).forEach(r => (d.days || []).forEach(y => (y.points || []).forEach(p => {
       if (p && p.rsv === r.id && p.desc && p.desc.includes(r.car)) fin.push(() => { p.desc = p.desc.split(" · ").filter(x => x !== r.car).join(" · "); });
     })));
-    (d.bookings || []).forEach(b => {   // แถวที่แอปสร้างเองจากใบจอง: "🏨 ชื่อ · รหัส XXXX · ที่อยู่"
+    (d.bookings || []).forEach(b => {
       const m = b && /^(🏨|🚄|🚆|🚕|🎟️|📑|🧾|✈️|🍽️|🎫)/u.test(b.t || "") && / · รหัส ([^·]+?)(?= · |$)/.exec(b.t); if (!m) return;
       const c = m[1].trim(), t2 = b.t.replace(m[0], ""), ic = b.t.match(/^\S+/)[0], ds = iso(b.d), name = t2.replace(/^\S+\s*/, "").split(" · ")[0].trim();
       if (!list.some(r => up(r.code) === up(c) || up(r.note).includes(up(c)))) put(ic === "🏨" ? { type: "hotel", title: name || "ที่พัก", date: ds[0], endDate: ds[1], code: c } : { type: "note", title: t2, date: ds[0], note: "รหัส " + c });
@@ -504,14 +569,14 @@ function rpScrub() {
       fin.push(() => { p.desc = p.desc.replace(m[0], "").replace(/^ · /, ""); });
     }));
     if (t.wiz && Array.isArray(t.wiz.legs)) t.wiz.legs.forEach(f => { if (f && f.pnr !== undefined) fin.push(() => { delete f.pnr; }); });
-    if (ch) { o[t.id] = list; add++; }
+    if (ch) { o[t.id] = list; add++; fin.push(() => { d.rsv = JSON.parse(JSON.stringify(list)); }); }
   });
   if (add) try { localStorage.setItem(acctKey(RSV_KEY), JSON.stringify(o)); } catch (e) { return false; }
   fin.forEach(f => f()); let pax = false; ALL.trips.forEach(t => { const l = rsvClean(o[t.id]); if (l.length && rpPax(t.data, l)) pax = true; if (rpAdopt(t)) pax = true; });
   return fin.length > 0 || pax;
 }
 if (typeof save === "function") { const _saveR = save; save = function () { try { rpScrub(); } catch (e) { console.warn("rsv scrub", e && e.name); } return _saveR.apply(this, arguments); }; }
-document.addEventListener("DOMContentLoaded", () => { try { if (rpScrub()) save(); } catch (e) { console.warn("rsv scrub", e && e.name); } });
+document.addEventListener("DOMContentLoaded", () => { try { const h = rsvHydrateAll(), a = rpScrub(), b = insHydrateAll(); if (h.saved || a || b) save(); if (h.active && typeof renderAll === "function") try { renderAll(); } catch (e) { } } catch (e) { console.warn("rsv scrub", e && e.name); } });
 
 /* เพิ่มหรือรวมกับรายการเดิม (รหัสจองเดียวกัน หรือชื่อ+วันเดียวกัน และไม่มีช่องสำคัญที่ขัดกัน) ช่องว่างไม่ทับของเดิม · คืน id ตามลำดับ */
 function rsvUpsert(items, opt) {
@@ -534,5 +599,6 @@ function rsvUpsert(items, opt) {
 }
 document.addEventListener("click", e => {
   if (!(e.target.closest && e.target.closest("#rv-toplan"))) return;
+  if (typeof stReadOnly === "function" && stReadOnly()) return toast("ทริปนี้ดูอย่างเดียว แก้ไขไม่ได้");
   const n = rsvPlanSync(rsvLoad(), rsvLoad(), true); toast(n ? "อัปเดตแผนรายวันตามการจองแล้ว" : "แผนรายวันตรงกับการจองอยู่แล้ว");
 });

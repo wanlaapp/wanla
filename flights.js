@@ -195,7 +195,7 @@ function flightCardHTML(f, i) {
     <div class="fl-m${ppl ? " two" : ""}">${meta}</div>${ppl}
     <div class="acts">${f.no ? (flDaysTo(f.date) > 1
       ? `<button class="btn sm primary" style="--c:var(--sky)" data-flst="${i}">📡 สถานะไฟลต์ ${esc(flDateLabel(f.date))}</button>`
-      : `<a class="btn sm primary" style="--c:var(--sky)" href="${esc(flUrlFA(f.no))}" target="_blank" rel="noopener">📡 เกต/สถานะสด${f.date ? " " + esc(flDateLabel(f.date)) : ""}</a><a class="btn sm ghost" href="${esc(flUrlFR(f.no))}" target="_blank" rel="noopener">Flightradar24</a>`) : ""}<button class="btn sm ghost" data-fledit="${i}">แก้ไข</button>${typeof crewPeopleHTML === "function" ? `<button class="btn sm ghost" data-fladdp="${i}">👤 + คนที่บินด้วย</button>` : ""}</div>
+      : `<a class="btn sm primary" style="--c:var(--sky)" href="${esc(flUrlFA(f.no))}" target="_blank" rel="noopener">📡 เกต/สถานะสด${f.date ? " " + esc(flDateLabel(f.date)) : ""}</a><a class="btn sm ghost" href="${esc(flUrlFR(f.no))}" target="_blank" rel="noopener">Flightradar24</a>`) : ""}${typeof stReadOnly === "function" && stReadOnly() ? "" : `<button class="btn sm ghost" data-fledit="${i}">แก้ไข</button>${typeof crewPeopleHTML === "function" ? `<button class="btn sm ghost" data-fladdp="${i}">👤 + คนที่บินด้วย</button>` : ""}`}</div>
   </div>`;
 }
 const FL_NOTE = `<p class="mut" style="margin:6px 2px 0;font-size:15px">เกตมักประกาศไม่กี่ชั่วโมงก่อนบินและเปลี่ยนได้ ให้กดเช็กสถานะสดก่อนไปสนามบิน (ต้องมีเน็ต) แล้วแก้เกตในการ์ดเก็บไว้ดูตอนออฟไลน์</p>`;
@@ -282,11 +282,11 @@ function dayFlightsHTML(i, withMap) {
   return `<div class="section-title">เที่ยวบินวันนี้</div>${withMap ? dayFlightMapHTML(i) : ""}${flListWithLayoverHTML(list)}${FL_NOTE}${pals}`;
 }
 function flightsSectionHTML() {
-  const list = S.flights.map((f, k) => ({ f, k })).sort((a, b) => flSort(a.f, b.f));
+  const list = S.flights.map((f, k) => ({ f, k })).sort((a, b) => flSort(a.f, b.f)), ro = typeof stReadOnly === "function" && stReadOnly();
   return `<div class="section-title">เที่ยวบิน</div>
-    ${list.length ? flListWithLayoverHTML(list) + FL_NOTE : `<div class="card"><div class="panel"><p class="mut" style="margin:0">ยังไม่มีเที่ยวบิน ส่งรูปตั๋ว (เลือกหลายขาต่อเครื่องได้) วางข้อความ หรือเพิ่มเองได้เลย</p></div></div>`}${typeof crewFlightsHTML === "function" ? crewFlightsHTML() : ""}
-    <div class="acts" style="margin:10px 2px 0;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านจากรูปตั๋ว<input type="file" accept="image/*" multiple hidden data-flphoto="1"></label><button class="btn" data-flimp="1">📋 วางข้อความตั๋ว</button><button class="btn" data-fladd="1">+ เพิ่มเที่ยวบินเอง</button></div>
-    <p class="mut" style="font-size:var(--f15,15px);margin:6px 2px 0;line-height:1.5">Google Gemini AI Free Tier (อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้) · ระบบพยายามลบรูปหลังอ่านเสร็จ · ควรปิดบังข้อมูลสำคัญก่อนส่ง (<a href="privacy.html">นโยบายความเป็นส่วนตัว</a>)</p>`;
+    ${list.length ? flListWithLayoverHTML(list) + FL_NOTE : `<div class="card"><div class="panel"><p class="mut" style="margin:0">ยังไม่มีเที่ยวบิน${ro ? "" : " ส่งรูปตั๋ว (เลือกหลายขาต่อเครื่องได้) วางข้อความ หรือเพิ่มเองได้เลย"}</p></div></div>`}${typeof crewFlightsHTML === "function" ? crewFlightsHTML() : ""}
+    ${ro ? "" : `<div class="acts" style="margin:10px 2px 0;flex-wrap:wrap"><label class="btn primary" style="--c:var(--accent);cursor:pointer">📷 อ่านจากรูปตั๋ว<input type="file" accept="image/*" multiple hidden data-flphoto="1"></label><button class="btn" data-flimp="1">📋 วางข้อความตั๋ว</button><button class="btn" data-fladd="1">+ เพิ่มเที่ยวบินเอง</button></div>
+    <p class="mut" style="font-size:var(--f15,15px);margin:6px 2px 0;line-height:1.5">Google Gemini AI Free Tier (อาจใช้ปรับปรุงโมเดล/ผู้ตรวจสอบอ่านได้) · ระบบพยายามลบรูปหลังอ่านเสร็จ · ควรปิดบังข้อมูลสำคัญก่อนส่ง (<a href="privacy.html">นโยบายความเป็นส่วนตัว</a>)</p>`}`;
 }
 
 /* ---------- ฟอร์ม ---------- */
@@ -405,7 +405,7 @@ function flightImport(preloadedLegs, jids, notice) {
       ${legs.map((f, k) => `${k > 0 ? flLayoverHTML(legs[k - 1], f) : ""}<div class="fl-pick" data-r="${k}"><div class="wz-fl-h"><label class="chk" style="margin:0"><input type="checkbox" class="fl-use" checked><span><b>${esc(f.no || "เที่ยวบิน " + (k + 1))}</b> ${esc(f.from || "?")} → ${esc(f.to || "?")}</span></label>${legs.length > 1 ? `<button type="button" class="btn sm ghost" data-flx="${k}" aria-label="ลบขานี้">✕</button>` : ""}</div>${flFieldsHTML(f, "fr" + k)}</div>`).join("")}
       <div class="acts" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="fl-addtrans">🔄 + เพิ่มขาต่อเครื่อง</button><label class="btn sm" style="cursor:pointer">📷 เพิ่มรูปอีกขา<input type="file" accept="image/*" multiple id="fl-img-more" hidden></label></div>
       ${ADDDAY_HTML}
-      <label class="chk" style="margin-top:6px"><input type="checkbox" id="fl-rsv" checked><span>เก็บในแท็บ "การจอง" ด้วย (เก็บในเครื่องนี้เท่านั้น · ไม่ติ๊ก = ไม่เก็บรหัสจอง)</span></label>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="fl-rsv" checked><span>เก็บในแท็บ "การจอง" ด้วย (ซิงก์บัญชี/ทริปร่วมตามหมวดที่เปิดแชร์ · ไม่ติ๊ก = ไม่เก็บรหัสจอง)</span></label>
       <div class="acts" style="margin-top:12px"><button class="btn primary" id="fl-save" style="--c:var(--accent)">บันทึกทั้งหมด (${legs.length} ขา)</button></div>`;
     box.querySelectorAll("[data-flx]").forEach(b => b.onclick = () => {
       const curL = readCurrent().map(x => x.f); curL.splice(+b.dataset.flx, 1); legs = curL; drawLegs();

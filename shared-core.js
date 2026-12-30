@@ -1,10 +1,9 @@
-/* ===== ทริปร่วมหลายบัญชี (ทดลอง v116) · ส่วนคำนวณล้วน ไม่แตะหน้าจอ/เครือข่าย =====
+/* ===== ทริปร่วมหลายบัญชี (v171): แชร์ครบทุกหมวดเป็นค่าเริ่มต้น (ที่พัก ใบจอง เลขใบจอง ประกัน เที่ยวบิน ค่าใช้จ่าย โน้ต เช็กลิสต์ เบอร์ฉุกเฉิน) =====
    ตรวจด้วย scripts/check-shared-trips.mjs (โหลดไฟล์นี้ใน Node ได้) · ชื่อทุกตัวขึ้นต้น st/ST_ กันชนกับไฟล์อื่น
-   หมวดข้อมูลที่เจ้าของเปิดแชร์ได้ทีละหมวด (ค่าเริ่มต้นปิดหมด): ค่าใช้จ่าย · โน้ต
-   v127: ใบจอง · เที่ยวบิน · โรงแรม ไม่ส่งขึ้นเซิร์ฟเวอร์เลย (มีรหัสจอง PNR เลขตั๋ว เบอร์โทร) ทั้งตอนส่งและตอนรับ
-   ไม่ส่งขึ้นเซิร์ฟเวอร์เลย: ใบจอง เที่ยวบิน โรงแรม เช็กลิสต์ เบอร์ฉุกเฉิน รายการโชว์ */
-const ST_CATS = ["expenses", "notes"];
-const ST_CAT_FIELD = { expenses: "expenses", notes: "notes" };
+   v171: เปิดแชร์ทุกหมวดเป็นค่าเริ่มต้น (v: 2) และเจ้าของปิดบางหมวดได้ในหน้าชวนเพื่อน */
+const ST_CATS = ["rsv", "ins", "expenses", "notes", "emg"];
+const ST_CAT_FIELD = { rsv: "rsv", ins: "ins", expenses: "expenses", notes: "notes", emg: "emg" };
+const ST_CAT_FIELDS = { rsv: ["rsv", "flights", "bookings", "shows"], ins: ["ins"], expenses: ["expenses"], notes: ["notes", "checks", "checksJp"], emg: ["emg"] };
 const ST_META = ["name", "start", "city", "cities"];
 const stClone = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o));
 function stStable(v) {   // JSON ที่เรียงคีย์เสมอ ใช้เทียบค่าเท่ากัน
@@ -17,7 +16,14 @@ const stSame = (a, b) => stStable(a) === stStable(b);
 const stNoSy = o => o === undefined ? undefined : JSON.parse(JSON.stringify(o, (k, v) => k === "sy" ? undefined : v));
 const stSameP = (a, b) => stStable(stNoSy(a)) === stStable(stNoSy(b));
 const stHasSy = d => JSON.stringify(d || {}).includes('"sy":1');
-const stShareOf = s => { const o = {}; ST_CATS.forEach(k => { o[k] = !!(s && s[k]); }); return o; };
+/* ค่าเริ่มต้น v171: แชร์ทุกหมวด (รวมทริปร่วมรุ่นเก่าที่ยังไม่มี v:2 หรือไม่มีช่อง rsv/ins) */
+const stShareOf = s => {
+  if (s && typeof s === "object" && s.v === 0) return { v: 0, rsv: false, ins: false, expenses: !!s.expenses, notes: !!s.notes, emg: !!s.emg };
+  const o = { v: 2 };
+  const legacy = !s || typeof s !== "object" || (s.v !== 2 && s.rsv === undefined && s.ins === undefined);
+  ST_CATS.forEach(k => { o[k] = legacy ? true : s[k] !== false; });
+  return o;
+};
 
 /* โรงแรมในวัน = จุด kind:"hotel" ใน start / end / after */
 const stIsHotel = p => !!p && p.kind === "hotel", stHoSame = (a, b) => (a.zh || a.name) === (b.zh || b.name);
@@ -28,30 +34,87 @@ function stStripHotels(day) {
   if (Array.isArray(d.after)) d.after = d.after.filter(p => !stIsHotel(p));
   return d;
 }
-/* v127: ป้ายเที่ยวบินในจุดสนามบิน ("CA421 · PEK → PVG") ตัดเลขเที่ยวบินออก เหลือเส้นทาง (เลขเที่ยวบินผูกกับใบจอง) */
+/* ป้ายเที่ยวบินในจุดสนามบิน ("CA421 · PEK → PVG") -> เหลือเส้นทาง (ใช้จับคู่กับแอปรุ่นเก่าและกันซ้ำ) */
 const stRouteOnly = s => String(s).replace(/^[^·→]*·\s*/, "");
 const stPointLists = d => ["points", "after", "extra"].filter(k => Array.isArray(d[k])).map(k => d[k]).concat([d.start, d.end].filter(Boolean).map(p => [p]));
-/* วันที่ปลอดภัยต่อการส่ง: ไม่มีโรงแรม ไม่มีเลขเที่ยวบิน (ใช้ทั้งตอนส่งและตอนรับ) */
 const ST_CAR_RE = /^🚕 (?:รถรับส่ง|รับรถ|คืนรถ)/u;
-/* จุดรถ: ช่องที่เพื่อนเห็นได้ นอกนั้น (ชื่อจุดรับ ชื่ออังกฤษ ที่อยู่ โน้ต หมุด ฯลฯ) อยู่ในเครื่องเท่านั้น · ช่องที่ขึ้นต้น bk และช่องเจ้าของใบ เป็นรหัสกับวันเวลา */
 const ST_PUB_KEYS = ["kind", "tag", "pub", "pk", "at", "stay", "bkOn", "bkAt", "rsv", "rsvCo", "rsvPart"];
 const stPubBack = (p, o) => Object.keys(o).forEach(k => { if (["name", "zh"].includes(k) || (!ST_PUB_KEYS.includes(k) && p[k] === undefined)) p[k] = stClone(o[k]); });
-/* v162: ช่องของวันที่ส่งได้ · นอกนั้นอยู่ในเครื่องเท่านั้น (เช่น aiTips คำแนะนำจากตัวจัดแผน มีชื่อโรงแรมอยู่ในข้อความ) */
 const ST_DAY_KEYS = ["id", "no", "date", "short", "label", "c", "title", "sum", "city", "startTime", "flightMap", "start", "end", "points", "extra", "after"];
+/* v171: คงโรงแรม เลขเที่ยวบิน และรายละเอียดรถรับส่งไว้ครบ · แปลงเฉพาะ syn → sy:1 (กันรหัสภายในชนกันระหว่างเครื่อง) */
 function stSafeDay(day) {
-  const d = stStripHotels(day); Object.keys(d).forEach(k => { if (!ST_DAY_KEYS.includes(k)) delete d[k]; });
-  stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") { if (Array.isArray(p.syn) && p.syn.length) p.sy = 1; delete p.syn; if (p.legText) p.legText = stRouteOnly(p.legText); } }));   // syn = รหัสเที่ยวบินในเครื่อง ไม่ส่งออก ส่งแค่ธง sy:1 บอกว่าจุดนี้ซิงก์จากเที่ยวบิน (ตอนรับคืน syn ให้เฉพาะจุดที่มีธงนี้ จุดผู้ใช้ไม่มีธงจึงไม่มีวันรับ syn)
-  /* v145: จุดที่มีป้ายกลาง pub (รถรับส่ง/เช่ารถ: ที่อยู่บ้าน โรงแรม ทะเบียนรถ) คนอื่นเห็นแค่ป้ายกลาง */
-  stPointLists(d).forEach(l => l.forEach(p => { if (p && !p.pub && ST_CAR_RE.test(p.name || "")) p.pub = ST_CAR_RE.exec(p.name)[0];   // จุดจากรุ่นก่อน v145 ที่ยังไม่มีป้าย
-    if (p && p.pub) { Object.keys(p).forEach(k => { if (!ST_PUB_KEYS.includes(k)) delete p[k]; }); p.name = p.pub; p.zh = p.pub; } }));   // v161: ส่งเฉพาะช่องที่อนุญาต (เดิมลบทีละช่อง ช่อง "ชื่ออังกฤษ" จึงหลุดไป)
+  const d = stClone(day); Object.keys(d).forEach(k => { if (!ST_DAY_KEYS.includes(k)) delete d[k]; });
+  stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") { if (Array.isArray(p.syn) && p.syn.length) p.sy = 1; delete p.syn; } }));
   return d;
 }
-/* ---------- v151: เที่ยวบินของเพื่อนในทริป (เจ้าของแอปอนุมัติ 26 ธ.ค. 2026: เห็น ชื่อเล่น เลขเที่ยวบิน ที่นั่ง) ----------
-   crew = { รหัสผู้ใช้: { f: [{ no, date, from, to, dep, arr, p: [{ n ชื่อเล่น, s ที่นั่ง }] }] } } · แต่ละคนเขียนเฉพาะช่องของตัวเอง
-   ใช้รายชื่อช่องที่อนุญาตเท่านั้น (ไม่คัดลอกทั้งก้อน) จึงไม่มีทางมีรหัสจอง เกต โน้ต หรือราคาติดไป */
+/* ---------- v171: คัดกรองรายการจองและประกันเดินทางก่อนส่ง/หลังรับ ---------- */
+const ST_RSV_FIELDS = {
+  flight: ["airline", "no", "from", "to", "date", "time", "endTime", "code", "bag", "who", "seat"],
+  hotel: ["title", "nameEn", "nameTh", "nameZh", "address", "date", "time", "endDate", "endTime", "code", "phone", "price", "freeCancel", "who"],
+  transfer: ["title", "car", "pickup", "dropoff", "date", "time", "endDate", "endTime", "driver", "phone", "code", "price", "who"],
+  rail: ["title", "from", "to", "date", "time", "endTime", "seat", "code", "who"],
+  ticket: ["title", "place", "date", "time", "session", "code", "phone", "who"],
+  doc: ["kind", "title", "date", "endDate", "code", "phone", "who"],
+  note: ["title", "date", "time"]
+};
+const ST_RSV_STATUS = { ok: 1, wait: 1, cancel: 1 };
+const stCleanTxt = (v, n, multi) => typeof v === "string" || typeof v === "number" ? String(v).replace(multi ? /[\u0000-\u0008\u000b\u000c\u000d\u000e-\u001f\u007f]/g : /[\u0000-\u001f\u007f]/g, " ").trim().slice(0, n) : "";
+function stRsvClean(arr) {
+  if (!Array.isArray(arr)) return [];
+  const seen = new Set(), out = [];
+  for (const x of arr) {
+    if (!x || typeof x !== "object" || !ST_RSV_FIELDS[x.type]) continue;
+    const id = stCleanTxt(x.id, 80); if (!id || seen.has(id)) continue; seen.add(id);
+    const o = { id, type: x.type, status: ST_RSV_STATUS[x.status] ? x.status : "ok", note: stCleanTxt(x.note, 2000, true) };
+    ST_RSV_FIELDS[x.type].forEach(k => {
+      let v = stCleanTxt(x[k], k === "seat" ? 60 : 500);
+      if (k === "date" || k === "endDate" || k === "freeCancel") v = stDateOK(v) ? v : "";
+      else if (k === "phone") v = String(x[k] == null ? "" : x[k]).replace(/[^0-9+()\-. ]/g, "").trim().slice(0, 30);
+      if (k === "seat" && x.type === "flight") { if (v) o[k] = v; }
+      else o[k] = v;
+    });
+    out.push(o);
+  }
+  out.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  return out.slice(0, 200);
+}
+const ST_INS_PHOTO_MAX = 380000, ST_INS_PHOTO_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+=*$/;
+function stInsClean(ins) {
+  if (!ins || typeof ins !== "object" || Array.isArray(ins)) return null;
+  const phone = String(ins.phone == null ? "" : ins.phone).replace(/[^0-9+()\-. ]/g, "").trim().slice(0, 30);
+  const o = {
+    company: stCleanTxt(ins.company, 80),
+    plan: stCleanTxt(ins.plan, 80),
+    policy: stCleanTxt(ins.policy, 60),
+    phone,
+    start: stDateOK(ins.start) ? ins.start : "",
+    end: stDateOK(ins.end) ? ins.end : "",
+    note: stCleanTxt(ins.note, 1000, true)
+  };
+  if (typeof ins.photo === "string" && ins.photo.length <= ST_INS_PHOTO_MAX && ST_INS_PHOTO_RE.test(ins.photo)) o.photo = ins.photo;
+  if (!(o.company || o.plan || o.policy || o.phone || o.start || o.end || o.note || o.photo)) return null;
+  if (ins.photoTrim && !o.photo) o.photoTrim = 1;
+  return o;
+}
+/* กันข้อมูลเกินเพดาน 1 MB ของ shared_trips (นับเป็นไบต์ UTF-8) — เกินแล้วตัดเฉพาะรูปประกันออกก่อนและติดธง photoTrim ไม่ให้ลบต้นฉบับในเครื่อง */
+const ST_MAX_BYTES = 880000;
+const stByteLen = s => {
+  if (typeof TextEncoder !== "undefined") try { return new TextEncoder().encode(s).length; } catch (e) { }
+  let n = 0; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); if (c < 0x80) n++; else if (c < 0x800) n += 2; else if (c >= 0xD800 && c <= 0xDBFF) { n += 4; i++; } else n += 3; } return n;
+};
+function stTrimPayload(p) {
+  if (p && p.ins && p.ins.photo && stByteLen(JSON.stringify(p)) > ST_MAX_BYTES) {
+    delete p.ins.photo;
+    if (p.ins.company || p.ins.plan || p.ins.policy || p.ins.phone || p.ins.start || p.ins.end || p.ins.note) p.ins.photoTrim = 1;
+    else p.ins = null;
+  }
+  return p;
+}
+/* ---------- v151: เที่ยวบินของเพื่อนในทริป ----------
+   crew = { รหัสผู้ใช้: { f: [{ no, date, from, to, dep, arr, p: [{ n ชื่อเล่น, s ที่นั่ง }] }] } } · แต่ละคนเขียนเฉพาะช่องของตัวเอง */
 const ST_FL_KEYS = ["no", "date", "from", "to", "dep", "arr"];
 const stTxt = (v, n) => typeof v === "string" || typeof v === "number" ? String(v).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, n) : "";
-const stDateOK = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if (!m) return false; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]; };
+const stDateOK = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if (!m) return false; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]; };
 const stCrewFlight = f => { const o = {}; ST_FL_KEYS.forEach(k => { o[k] = stTxt(f[k], 20); }); ["dep", "arr"].forEach(k => { if (!/^\d{1,2}:\d{2}$/.test(o[k])) o[k] = ""; }); o.p = (Array.isArray(f.p) ? f.p : []).slice(0, 12).filter(x => x && typeof x === "object").map(x => ({ n: stTxt(x.n, 40), s: stTxt(x.s, 24) })); return o; };
 function stCrewClean(c) {
   const o = {}; if (!c || typeof c !== "object" || Array.isArray(c)) return o;
@@ -86,55 +149,87 @@ function stCrewSlot(last, mine, srv, off) {
   M.forEach((v, e) => { if (!L.has(e) && !R.has(e)) put(v.k, v.p); });
   return out.size ? { f: [...out.values()].sort((a, b) => (a.date + a.dep + stCrewKey(a)).localeCompare(b.date + b.dep + stCrewKey(b))) } : null;
 }
-/* ข้อมูลจากเซิร์ฟเวอร์: เก็บเฉพาะเมตา วัน (ปลอดภัย) และหมวดที่อนุญาต ทิ้งใบจอง/เที่ยวบิน/โรงแรมที่ค้างจากรุ่นเก่า */
+/* ข้อมูลจากเซิร์ฟเวอร์: เก็บเมตา วัน (พร้อมที่พัก/เลขไฟลต์/รถ) และหมวดที่แชร์ทั้งหมดโดยคัดกรองข้อมูลผิดรูปแบบ */
 function stCleanRemote(rem) {
   rem = rem || {};
-  const o = { meta: stClone(rem.meta || {}), days: (rem.days || []).map(stSafeDay) };
-  Object.values(ST_CAT_FIELD).forEach(f => { if (rem[f] !== undefined) o[f] = stClone(rem[f]); });
+  const o = { v: rem.v >= 2 ? 2 : 0, meta: stClone(rem.meta || {}), days: (rem.days || []).map(stSafeDay) };
+  if (rem.share && typeof rem.share === "object") o.share = stShareOf(rem.share);
+  ST_CATS.forEach(c => ST_CAT_FIELDS[c].forEach(f => {
+    if (rem[f] === undefined) return;
+    if (f === "rsv") o.rsv = stRsvClean(rem.rsv);
+    else if (f === "ins") o.ins = rem.ins === null ? null : stInsClean(rem.ins);
+    else if (f === "emg") o.emg = typeof rem.emg === "string" ? rem.emg.slice(0, 500) : "";
+    else if (f === "notes" || f === "checks" || f === "checksJp") o[f] = rem[f] && typeof rem[f] === "object" && !Array.isArray(rem[f]) ? stClone(rem[f]) : {};
+    else o[f] = Array.isArray(rem[f]) ? stClone(rem[f]) : [];
+  }));
   const cr = stCrewClean(rem.crew); if (Object.keys(cr).length) o.crew = cr;
   return o;
 }
-/* หลังรับวันจากเซิร์ฟเวอร์ (ที่ไม่มีโรงแรม) เอาโรงแรมของวันเดียวกันในเครื่องใส่คืน ไม่ให้โรงแรมในเครื่องหาย */
-function stReinjectHotels(localDay, d) {
-  /* v153: ธง sy ค้างไว้ในเครื่องเพื่อน (จุดนี้ซิงก์จากเที่ยวบินของคนอื่น) ส่งกลับไปพร้อมวัน ไม่งั้นเครื่องเจ้าของคืน syn ไม่ได้ แล้วแผนไม่ตามเที่ยวบิน · จุดที่ได้ syn คืนแล้วไม่ต้องมีธง */
+/* หลังรับวันจากเซิร์ฟเวอร์: คืนช่องนอก ST_DAY_KEYS, syn บนจุดสนามบิน, และรองรับแอปรุ่นเก่า (legacy = true เท่านั้นที่ใส่โรงแรมคืน) */
+function stReinjectHotels(localDay, d, legacy) {
+  /* v153: ธง sy ค้างไว้ในเครื่องเพื่อน (จุดนี้ซิงก์จากเที่ยวบินของคนอื่น) ส่งกลับไปพร้อมวัน · จุดที่ได้ syn คืนแล้วไม่ต้องมีธง */
   const dropSy = () => stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air" && Array.isArray(p.syn) && p.syn.length) delete p.sy; }));
   if (!localDay) return d;
   Object.keys(localDay).forEach(k => { if (!ST_DAY_KEYS.includes(k) && d[k] === undefined) d[k] = stClone(localDay[k]); });
-  if (stIsHotel(localDay.start) && !d.start) d.start = stClone(localDay.start);
-  if (stIsHotel(localDay.end) && !d.end) d.end = stClone(localDay.end);
-  const hs = (localDay.after || []).filter(stIsHotel);
-  if (hs.length) { const have = new Set((d.after || []).filter(stIsHotel).map(p => p.zh || p.name)); d.after = (d.after || []).concat(stClone(hs.filter(p => !have.has(p.zh || p.name)))); }
-  const pv = new Map(); stPointLists(localDay).forEach(l => l.forEach(p => { if (p && p.pub && p.pk) pv.set(p.pk, p); }));   // v145: คืนรายละเอียดของเครื่องนี้ให้จุดที่ส่งไปแค่ป้ายกลาง
-  stPointLists(d).forEach(l => l.forEach(p => { const o = p && p.pub && pv.get(p.pk); if (o) stPubBack(p, o); }));
-  /* v128: คืนเลขเที่ยวบินในป้ายจุดสนามบินของเครื่องนี้ (เก็บเป็นคิวต่อคีย์ code|route กันหลายเที่ยวบินเส้นทางเดียวกันในวันเดียวเขียนทับกัน) · v129: คืนเครื่องหมาย syn ด้วย (ทั้งต้นทางและปลายทาง) เพื่อให้ลบเที่ยวบินแล้วจุดที่ซิงก์ยังถูกเอาออกได้ */
+  if (legacy) {
+    if (stIsHotel(localDay.start) && !d.start) d.start = stClone(localDay.start);
+    if (stIsHotel(localDay.end) && !d.end) d.end = stClone(localDay.end);
+    const hs = (localDay.after || []).filter(stIsHotel);
+    if (hs.length) { const have = new Set((d.after || []).filter(stIsHotel).map(p => p.zh || p.name)); d.after = (d.after || []).concat(stClone(hs.filter(p => !have.has(p.zh || p.name)))); }
+  }
+  const pv = new Map(); stPointLists(localDay).forEach(l => l.forEach(p => { if (p && p.pub && p.pk) pv.set(p.pk, p); }));
+  stPointLists(d).forEach(l => l.forEach(p => { const o = p && p.pub && p.name === p.pub && pv.get(p.pk); if (o) stPubBack(p, o); }));
+  /* คืนเลขเที่ยวบินเฉพาะเมื่อแอปรุ่นเก่าตัดออกไปแล้ว · คืน syn เฉพาะจุดที่มีธง sy */
   const tq = new Map(), sq = new Map(), akey = p => (p.code || "") + "|" + (p.legText ? stRouteOnly(p.legText) : ""), push = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
   stPointLists(localDay).forEach(l => l.forEach(p => { if (p && p.kind === "air") { if (p.legText) push(tq, akey(p), p.legText); if (Array.isArray(p.syn) && p.syn.length) push(sq, akey(p), p.syn); } }));
   stPointLists(d).forEach(l => l.forEach(p => { if (p && p.kind === "air") {
-    const t = tq.get(akey(p)); if (t && t.length) { const x = t.shift(); if (x) p.legText = x; }
-    if (p.sy) { const q = sq.get(akey(p)); if (q && q.length) p.syn = stClone(q.shift()); }   // v129b: คืน syn เฉพาะจุดที่มีธง sy (ซิงก์จากเที่ยวบิน) จุดผู้ใช้ปักเองไม่มีธง ไม่รับ syn
+    if (!p.legText || !/·/.test(p.legText)) { const t = tq.get(akey(p)); if (t && t.length) { const x = t.shift(); if (x) p.legText = x; } }
+    if (p.sy) { const q = sq.get(akey(p)); if (q && q.length) p.syn = stClone(q.shift()); }
   } }));
   dropSy();
   return d;
 }
 
-/* เพื่อนย้ายจุดป้ายกลางไปวันอื่น: หารายละเอียดของเครื่องนี้จากทุกวัน ไม่ใช่แค่วันเดียวกัน */
+/* เพื่อน (รุ่นเก่า) ย้ายจุดป้ายกลางไปวันอื่น: หารายละเอียดของเครื่องนี้จากทุกวัน */
 function stRestorePub(localDays, days) {
   const m = new Map(), each = (l, f) => (l || []).forEach(d => stPointLists(d).forEach(x => x.forEach(p => { if (p && p.pub && p.pk) f(p); })));
   each(localDays, p => { if (p.name !== p.pub) m.set(p.pk, p); });
-  /* ข้อมูลเก่าบนเซิร์ฟเวอร์ไม่มี pk: จับคู่จากป้าย+เวลา เฉพาะเมื่อมีตัวเดียว */
   (days || []).forEach(d => stPointLists(d).forEach(l => l.forEach(p => { if (!p || !p.pub || p.pk) return; const c = [...m.values()].filter(o => o.pub === p.pub && (o.at || "") === (p.at || "")); if (c.length === 1) p.pk = c[0].pk; })));
   each(days, p => { const o = p.name === p.pub && m.get(p.pk); if (o) stPubBack(p, o); });
   return days;
 }
-/* สิ่งที่ส่งขึ้นเซิร์ฟเวอร์: เมตาทริป + วัน + เฉพาะหมวดที่เปิดแชร์ */
+/* สิ่งที่ส่งขึ้นเซิร์ฟเวอร์: เมตาทริป + วัน (พร้อมที่พัก/ไฟลต์/รถ) + หมวดที่เปิดแชร์ (ค่าเริ่มต้น: แชร์ทั้งหมด) */
 function stPayload(t, share) {
   const sh = stShareOf(share), data = t.data || {}, meta = {};
   ST_META.forEach(k => { if (t[k] !== undefined) meta[k] = stClone(t[k]); });
-  const days = (data.days || []).map(stSafeDay);   // v127: โรงแรมและเลขเที่ยวบินไม่ถูกส่งเลย (ไม่มีสวิตช์)
-  const p = { meta, days };
-  Object.keys(ST_CAT_FIELD).forEach(c => { if (sh[c]) p[ST_CAT_FIELD[c]] = stClone(data[ST_CAT_FIELD[c]] !== undefined ? data[ST_CAT_FIELD[c]] : (c === "notes" ? {} : [])); });
+  if (sh.v === 0) {
+    const days = (data.days || []).map(d => stStripHotels(stSafeDay(d)));
+    const p = { meta, days };
+    ["expenses", "notes", "emg"].forEach(c => {
+      if (!sh[c]) return;
+      ST_CAT_FIELDS[c].forEach(f => {
+        if (f === "emg") p.emg = typeof data.emg === "string" ? data.emg.slice(0, 500) : "";
+        else if (f === "notes" || f === "checks" || f === "checksJp") p[f] = data[f] && typeof data[f] === "object" && !Array.isArray(data[f]) ? stClone(data[f]) : {};
+        else p[f] = Array.isArray(data[f]) ? stClone(data[f]) : [];
+      });
+    });
+    const cr = t.shared && t.shared.hold > Date.now() ? {} : stCrewAll(t); if (Object.keys(cr).length) p.crew = cr;
+    return p;
+  }
+  const days = (data.days || []).map(stSafeDay);
+  const p = { v: 2, meta, days, share: sh };
+  ST_CATS.forEach(c => {
+    if (!sh[c]) return;
+    ST_CAT_FIELDS[c].forEach(f => {
+      if (f === "rsv") p.rsv = stRsvClean(data.rsv || []);
+      else if (f === "ins") p.ins = stInsClean(data.ins);
+      else if (f === "emg") p.emg = typeof data.emg === "string" ? data.emg.slice(0, 500) : "";
+      else if (f === "notes" || f === "checks" || f === "checksJp") p[f] = data[f] && typeof data[f] === "object" && !Array.isArray(data[f]) ? stClone(data[f]) : {};
+      else p[f] = Array.isArray(data[f]) ? stClone(data[f]) : [];
+    });
+  });
   const cr = t.shared && t.shared.hold > Date.now() ? {} : stCrewAll(t); if (Object.keys(cr).length) p.crew = cr;
-  return p;
+  return stTrimPayload(p);
 }
 
 /* ---------- v156: สองคนแก้วันเดียวกัน = รวมทีละจุด ไม่ใช่เลือกทั้งวันของฝั่งเดียว (เดิมสถานที่ที่อีกคนเพิ่มหาย) ---------- */
@@ -245,9 +340,64 @@ function stFollow(base, loc, rem, localWins) {   // _mv = ป้ายชั่�
   const kept = new Map(); gone.forEach(([side, id, k]) => { const d = side.days.find(x => x.id === id), b = (base.days || []).find(x => x.id === id), key = (side === L ? "L" : "R") + id; if (!kept.has(key)) kept.set(key, !stSameP(stDayBare(d), stDayBare(b))); if (kept.get(key)) { const x = at(side, id, k, b && (b.points || []).find(p => stPtKey(p) === k)); if (x) x.a.splice(x.i, 1); } });
   return [L, R];
 }
+/* ---------- v171: รวมสามทางสำหรับหมวดข้อมูลที่แชร์ทั้งหมด ---------- */
+const stIsObj = x => !!x && typeof x === "object" && !Array.isArray(x);
+const stMergeScalar = (l, r, b, localWins) => stSameP(l, r) ? l : b !== undefined && stSameP(l, b) ? r : b !== undefined && stSameP(r, b) ? l : localWins ? l : r;
+function stMergeMap(l, r, b, localWins) {
+  const L = stIsObj(l) ? l : {}, R = stIsObj(r) ? r : {}, B = stIsObj(b) ? b : undefined, o = {};
+  new Set([...Object.keys(L), ...Object.keys(R)]).forEach(k => {
+    if (k === "__proto__" || k === "constructor" || k === "prototype") return;
+    const lv = L[k], rv = R[k], bv = B ? B[k] : undefined;
+    let v;
+    if (stSameP(lv, rv)) v = lv;
+    else if (B && stSameP(lv, bv)) v = rv;
+    else if (B && stSameP(rv, bv)) v = lv;
+    else if (lv === undefined) v = B && stSameP(rv, bv) ? undefined : rv;
+    else if (rv === undefined) v = B && stSameP(lv, bv) ? undefined : lv;
+    else if (stIsObj(lv) && stIsObj(rv)) v = stMergeMap(lv, rv, bv, localWins);
+    else v = localWins ? lv : rv;
+    if (v !== undefined) o[k] = stClone(v);
+  });
+  return o;
+}
+function stMergeById(l, r, b, localWins, keyFn) {
+  const mapOf = a => { const m = new Map(); (Array.isArray(a) ? a : []).forEach(x => { if (!stIsObj(x)) return; const k = keyFn(x); if (k) m.set(k, x); }); return m; };
+  const L = mapOf(l), R = mapOf(r), B = mapOf(b), hasB = Array.isArray(b), out = [];
+  [...new Set([...L.keys(), ...R.keys()])].sort().forEach(k => {
+    const x = L.get(k), y = R.get(k), z = B.get(k);
+    if (x && y) out.push(stSameP(x, y) ? stClone(x) : stMergeMap(x, y, z, localWins));
+    else { const one = x || y; if (!hasB || !z || !stSameP(one, z)) out.push(stClone(one)); }
+  });
+  return out;
+}
+function stMergeArr(l, r, b, localWins) {
+  const keyed = a => { const n = {}, m = new Map(); (Array.isArray(a) ? a : []).forEach(x => { const k = stIsObj(x) && x.id != null ? "i" + x.id : "v" + stStable(x); n[k] = (n[k] || 0) + 1; m.set(k + "#" + n[k], x); }); return m; };
+  const L = keyed(l), R = keyed(r), B = keyed(b), hasB = Array.isArray(b), out = [];
+  [...new Set([...L.keys(), ...R.keys()])].sort().forEach(k => {
+    const x = L.get(k), y = R.get(k), z = B.get(k);
+    if (x !== undefined && y !== undefined) {
+      if (stSameP(x, y)) out.push(stClone(x));
+      else if (hasB && stSameP(x, z)) out.push(stClone(y));
+      else if (hasB && stSameP(y, z)) out.push(stClone(x));
+      else out.push(stClone(stIsObj(x) && stIsObj(y) ? stMergeMap(x, y, z, localWins) : (localWins ? x : y)));
+    } else {
+      const one = x !== undefined ? x : y;
+      if (!hasB || z === undefined || !stSameP(one, z)) out.push(stClone(one));
+    }
+  });
+  return out;
+}
 function stMerge(base, loc, rem, o) {
   o = o || {}; base = base || { days: [], meta: {} };
-  const lat = +o.localAt || 0, rat = +o.remoteAt || 0, localWins = lat >= rat, loc0 = loc, rem0 = rem; [loc, rem] = stFollow(base, loc, rem, localWins);
+  const lat = +o.localAt || 0, rat = +o.remoteAt || 0, localWins = lat >= rat, loc0 = loc, rem0 = rem;
+  /* รองรับเซิร์ฟเวอร์รุ่นเก่า (v170, v===0): คืนโรงแรม/เลขไฟลต์/รถจากเครื่องก่อนรวม เพื่อไม่ให้ถูกลบโดยแอปรุ่นเก่า */
+  const legacyRemote = !!(rem0 && rem0.v === 0 && ((loc0 && loc0.v === 2) || (base && base.v === 2)));
+  if (legacyRemote) {
+    const lBy = new Map(((loc0 && loc0.days) || []).map(d => [d.id, d]));
+    rem = Object.assign({}, rem0, { days: (rem0.days || []).map(d => stReinjectHotels(lBy.get(d.id), stClone(d), true)) });
+    if (base && base.v !== 2) base = Object.assign({}, base, { days: (base.days || []).map(d => stReinjectHotels(lBy.get(d.id), stClone(d), true)) });
+  }
+  [loc, rem] = stFollow(base, loc, rem, localWins);
   const idx = a => new Map((a || []).map(d => [d.id, d]));
   const B = idx(base.days), L = idx(loc.days), R = idx(rem.days);
   const out = new Map(), conflicts = [];
@@ -259,18 +409,16 @@ function stMerge(base, loc, rem, o) {
       else if (b && stSameP(r, b)) pick = l;
       else { const m = stMergeDay(l, r, b, localWins, o); pick = m.day; if (m.clash) conflicts.push({ id, lost: localWins ? r : l, lostFrom: localWins ? "remote" : "local" }); }
     } else if (l) {
-      if (!b || !stSameP(stDayBare(l), stDayBare(b))) pick = l;       // เพิ่มใหม่ในเครื่อง หรือ (เซิร์ฟเวอร์ลบแต่ในเครื่องแก้ไว้) เก็บไว้
-      /* else: เซิร์ฟเวอร์ลบ และในเครื่องไม่ได้แก้ → ลบตาม */
+      if (!b || !stSameP(stDayBare(l), stDayBare(b))) pick = l;
     } else {
-      if (!b) { pick = r; }                      // อีกคนเพิ่มวันใหม่
-      else if (!stSameP(stDayBare(r), stDayBare(b))) { pick = r; }      // ในเครื่องลบแต่อีกคนแก้ไว้ → เก็บ
+      if (!b) { pick = r; }
+      else if (!stSameP(stDayBare(r), stDayBare(b))) { pick = r; }
     }
     if (pick) out.set(id, pick);
   }
   const orderOf = a => (a || []).map(d => d.id), ordB = orderOf(base.days), ordL = orderOf(loc.days), ordR = orderOf(rem.days);
-  const prefer = stSame(ordL, ordB) ? ordR : ordL;                         // ลำดับ: ถ้าในเครื่องไม่ได้สลับ ใช้ของเซิร์ฟเวอร์
+  const prefer = stSame(ordL, ordB) ? ordR : ordL;
   const ids = prefer.filter(id => out.has(id));
-  /* v157: วันที่ขาดไปกลับเข้าที่เดิม (ต่อจากวันก่อนหน้ามัน) ไม่ใช่ไปอยู่ท้ายทริป · วันใหม่ของสองคนที่ตำแหน่งเดียวกันเรียงต่อกัน */
   [ordL, ordR].forEach(o2 => o2.forEach((id, i) => { if (!out.has(id) || ids.includes(id)) return; let at = -1; for (let j = i - 1; j >= 0 && at < 0; j--) at = ids.indexOf(o2[j]); if (!B.has(id)) while (at + 1 < ids.length && !B.has(ids[at + 1])) at++; ids.splice(at + 1, 0, id); }));
   const meta = {}, bm = base.meta || {}, lm = loc.meta || {}, rm = rem.meta || {};
   ST_META.forEach(k => {
@@ -278,8 +426,8 @@ function stMerge(base, loc, rem, o) {
     if (stSame(lm[k], rm[k])) v = lm[k]; else if (stSame(lm[k], bm[k])) { v = rm[k]; } else if (stSame(rm[k], bm[k])) v = lm[k]; else { v = localWins ? lm[k] : rm[k]; }
     if (v !== undefined) meta[k] = stClone(v);
   });
-  const merged = { meta, days: ids.map(id => stClone(out.get(id))) }; [merged.days, conflicts.map(c => c.lost)].forEach(l => l.forEach(d => (d.points || []).forEach(p => { if (p) delete p._mv; })));
-  /* v160: วันที่หายไปเพราะอีกฝั่งลบ แต่ฝั่งนี้เพิ่งแก้/เพิ่มตั๋วในวันนั้น: สิ่งที่แก้ตามไปที่การ์ดใบเดียวกันซึ่งย้ายวันแล้ว · ตั๋วใหม่ไปอยู่วันบนตั๋ว */
+  const merged = { meta, days: ids.map(id => stClone(out.get(id))) };
+  [merged.days, conflicts.map(c => c.lost)].forEach(l => l.forEach(d => (d.points || []).forEach(p => { if (p) delete p._mv; })));
   [[L, R], [R, L]].forEach(([mineD, other]) => mineD.forEach((d, id) => {
     if (out.has(id) || other.has(id)) return; const b = B.get(id), bs = new Map(((b && b.points) || []).map(p => [stPtKey(p), p]));
     (d.points || []).filter(p => p && p.bkId).forEach(p => {
@@ -290,17 +438,50 @@ function stMerge(base, loc, rem, o) {
     });
   }));
   if (o.label && /^\d{4}-\d\d-\d\d$/.test(meta.start || "")) stRenumber(merged.days, meta.start, o.label);
-  Object.values(ST_CAT_FIELD).forEach(f => {
-    const src = o.role === "owner" ? loc : rem;
-    if (src[f] !== undefined) merged[f] = stClone(src[f]);
+  const hasV2 = !!((loc0 && (loc0.v === 2 || loc0.share)) || (rem0 && (rem0.v === 2 || rem0.share)) || (base && base.v === 2));
+  const remSh = rem0 && rem0.share ? rem0.share : ((base && base.v === 2 && base.share) || (loc0 && loc0.v === 2 && loc0.share) || null);
+  const effShare = o.role === "owner" ? stShareOf(loc0 && loc0.share) : stShareOf(remSh);
+  if (hasV2) { merged.v = 2; merged.share = effShare; }
+  ST_CATS.forEach(c => {
+    if (hasV2 && !effShare[c]) return;
+    ST_CAT_FIELDS[c].forEach(f => {
+      const lv = loc0 ? loc0[f] : undefined, rv = rem0 ? rem0[f] : undefined, bv = base ? base[f] : undefined;
+      if (o.role === "viewer") { if (rv !== undefined) merged[f] = stClone(rv); return; }
+      if (lv === undefined && rv === undefined) return;
+      if (lv === undefined) { if (bv === undefined || !stSameP(rv, bv)) merged[f] = stClone(rv); return; }
+      if (rv === undefined) { if (legacyRemote || bv === undefined || !stSameP(lv, bv)) merged[f] = stClone(lv); return; }
+      if (f === "rsv") merged.rsv = stRsvClean(stMergeById(lv, rv, bv, localWins, x => x.id));
+      else if (f === "flights") merged.flights = stMergeById(lv, rv, bv, localWins, x => x.id ? "id:" + x.id : [x.no, x.date, x.from, x.to, x.dep].join("|"));
+      else if (f === "ins") {
+        let mi;
+        if (stSameP(lv, rv)) mi = stClone(lv);
+        else if (bv !== undefined && stSameP(lv, bv)) mi = stClone(rv);
+        else if (bv !== undefined && stSameP(rv, bv)) mi = stClone(lv);
+        else if (lv === null && rv && (bv === undefined || bv === null)) mi = stClone(rv);
+        else if (rv === null && lv && (bv === undefined || bv === null)) mi = stClone(lv);
+        else if (lv === null || rv === null) mi = localWins ? stClone(lv) : stClone(rv);
+        else mi = stInsClean(stMergeMap(lv, rv, bv, localWins));
+        if (mi && mi.photoTrim && !mi.photo) {
+          const ph = (lv && lv.photo) || (rv && rv.photo);
+          if (ph) { mi.photo = ph; delete mi.photoTrim; }
+        }
+        if (mi && mi.photo && mi.photoTrim) delete mi.photoTrim;
+        merged.ins = mi;
+      } else if (f === "emg") merged.emg = stMergeScalar(lv, rv, bv, localWins);
+      else if (stSameP(lv, rv)) merged[f] = stClone(lv);
+      else if (bv !== undefined && stSameP(lv, bv)) merged[f] = stClone(rv);
+      else if (bv !== undefined && stSameP(rv, bv)) merged[f] = stClone(lv);
+      else if (f === "notes" || f === "checks" || f === "checksJp") merged[f] = stMergeMap(lv, rv, bv, localWins);
+      else merged[f] = stMergeArr(lv, rv, bv, localWins);
+    });
   });
-  /* เที่ยวบินของสมาชิก: ช่องของตัวเองใช้ของเครื่องนี้เสมอ · ของคนอื่นใช้ของเซิร์ฟเวอร์ เว้นแต่เครื่องนี้เพิ่งเอาออก (เจ้าของลบสมาชิก) */
   const lc = stCrewClean(loc.crew), rc = stCrewClean(rem.crew), bc = stCrewClean(base.crew), cr = {};
   new Set([...Object.keys(rc), ...Object.keys(lc)]).forEach(k => {
     const v = o.uid && k === o.uid && o.role !== "viewer" ? lc[k] : stSame(lc[k], bc[k]) ? rc[k] : stSame(rc[k], bc[k]) ? lc[k] : rc[k];
     if (v) cr[k] = stClone(v);
   });
   if (Object.keys(cr).length) merged.crew = cr;
+  stTrimPayload(merged);
   const needPush = o.role !== "viewer" && !stSameP(merged, rem0);
   return { merged, conflicts, needPush, changedLocal: !stSameP(merged, loc0) };
 }

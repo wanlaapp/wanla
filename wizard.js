@@ -186,7 +186,7 @@ function wizHo(t) {
   const list = wizHoDefault(t); if (old) { const add = old.list.filter(h => !h.id && h.title); if (add.length) list.splice(0, list.length, ...list.filter(h => h.title), ...add); }   // การจองถูกแก้จากหน้าอื่นหลังเปิดร่าง: ยึดค่าล่าสุด เก็บเฉพาะแห่งที่ยังไม่เคยบันทึก
   return (WIZ_HO = { id: t.id, snap, list, note: "", warn: "", jids: old ? old.jids : [] });
 }
-const WIZ_HO_F = [["title", "ชื่อที่พัก", "text", "เช่น Holiday Inn Express Chunxi"], ["nameEn", "ชื่ออังกฤษ", "text", ""], ["nameTh", "ชื่อไทย", "text", ""], ["nameZh", "ชื่อจีน/ญี่ปุ่น ไว้โชว์คนขับ (ไม่ใส่ก็ได้)", "text", ""], ["date", "เช็กอิน", "date", ""], ["endDate", "เช็กเอาต์", "date", ""], ["address", "ที่อยู่", "text", ""], ["code", "รหัสจอง (เก็บในเครื่องนี้)", "text", ""], ["pos", "ตำแหน่ง (ลิงก์ Amap/Google หรือพิกัด)", "text", "เช่น 30.657,104.066"]];
+const WIZ_HO_F = [["title", "ชื่อที่พัก", "text", "เช่น Holiday Inn Express Chunxi"], ["nameEn", "ชื่ออังกฤษ", "text", ""], ["nameTh", "ชื่อไทย", "text", ""], ["nameZh", "ชื่อจีน/ญี่ปุ่น ไว้โชว์คนขับ (ไม่ใส่ก็ได้)", "text", ""], ["date", "เช็กอิน", "date", ""], ["endDate", "เช็กเอาต์", "date", ""], ["address", "ที่อยู่", "text", ""], ["code", "รหัสจอง", "text", ""], ["pos", "ตำแหน่ง (ลิงก์ Amap/Google หรือพิกัด)", "text", "เช่น 30.657,104.066"]];
 function wizHotel(t) {
   const H = wizHo(t), many = H.list.length > 1;
   return `<h3 class="wz-h">🏨 <span>ที่พัก</span></h3><p class="wz-p">ส่งรูปใบจองให้ Gemini กรอกให้ (หลายแห่งได้) แอปใส่ที่พักให้ตรงคืนที่เข้าพัก และเก็บในหน้าการจองด้วย ข้ามไปก่อนก็ได้</p>
